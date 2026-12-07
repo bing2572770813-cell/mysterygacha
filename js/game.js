@@ -985,6 +985,9 @@
 
     const recipeList = $('recipeList');
     const inv = save.cards;
+    const craftable = pool.recipes.filter(r => Synth.check(inv, r, save.stardust).ok).length;
+    const note = $('craftNote');
+    if (note) note.textContent = `配方 ${pool.recipes.length} 条，当前可合成 ${craftable} 条 · 需要材料卡都在图鉴里，抽到即算持有`;
     recipeList.innerHTML = pool.recipes.map(r => {
       const out = pool.card(r.output);
       const mats = r.inputs.map(id => {
@@ -996,7 +999,9 @@
       return `<div class="recipe">
         <div class="recipe-head"><span class="recipe-name">${r.name}</span><span class="recipe-cost">${r.cost ? r.cost + ' 星辰' : '免费'}</span></div>
         <div class="recipe-body">${mats}<span class="arrow">→</span><span class="mat">${out.name_cn} (${out.rarity})</span></div>
-        <div class="recipe-foot"><span class="muted">${r.desc}</span><button class="btn" type="button" data-craft="${r.id}" ${ok ? '' : 'disabled'}>合成</button></div>
+        <div class="recipe-foot"><span class="muted">${r.desc}${
+          ok ? '' : `　<b class="lack-hint">缺 ${r.inputs.filter(id => !inv[id]).map(id => (pool.card(id) || {}).name_cn || id).join('、') || '星辰不足'}</b>`
+        }</span><button class="btn" type="button" data-craft="${r.id}" ${ok ? '' : 'disabled'}>合成</button></div>
       </div>`;
     }).join('');
     recipeList.querySelectorAll('[data-craft]').forEach(b => {
