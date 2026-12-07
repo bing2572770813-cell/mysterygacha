@@ -54,6 +54,7 @@ const TRIGRAM = {
 const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map(n => [n, p])));
 
 const GLYPH_MAP = JSON.parse(readFileSync(join(HERE, 'src/glyph-map.json'), 'utf8'));
+const MANUAL_CITE = JSON.parse(readFileSync(join(HERE, 'src/citations.json'), 'utf8'));
 const applyGlyphMap = list => { for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id]; };
 const cards = [];
 const push = c => cards.push(c);
@@ -328,7 +329,15 @@ function namedCite(list) {
     }
   }
 }
-namedCite(cards);  // 用真实 Unicode 覆盖可考证的符印
+namedCite(cards);
+// 人工核对的出处优先级最高：覆盖自动生成的定位
+function manualCite(list) {
+  for (const c of list) {
+    const m = MANUAL_CITE[c.id];
+    if (m) c.cite = { work: m.work, part: m.part, locator: m.locator, version: m.version };
+  }
+}
+manualCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {
