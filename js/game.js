@@ -84,7 +84,7 @@
       v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
       cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
       shelf: { date: '', free: false }, chestReady: 0, opened: 0, sound: true,
-      quests: { date: '', items: [] }, milestones: [], seenHint: false,
+      quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
     };
   }
   // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -115,6 +115,7 @@
       if (typeof s.sound !== 'boolean') s.sound = true;
       s.quests = s.quests && Array.isArray(s.quests.items) ? s.quests : { date: '', items: [] };
       s.milestones = Array.isArray(s.milestones) ? s.milestones : [];
+      s.free = s.free && typeof s.free.used === 'number' ? s.free : { date: '', used: 0 };
       return s;
     } catch { return freshSave(); }
   }
@@ -283,6 +284,21 @@
     return { id, ...res };
   }
 
+  /* 每日免费抽卡次数：没有上限的话星辰会无限膨胀，经济就没有意义（见 tools/sim-economy.mjs） */
+  const FREE_PER_DAY = 5;
+  function freeLeft() {
+    const today = todayKey();
+    if (save.free.date !== today) { save.free = { date: today, used: 0 }; }
+    return Math.max(0, FREE_PER_DAY - save.free.used);
+  }
+  function renderFree() {
+    const btn = $('drawOne');
+    if (!btn) return;
+    const left = freeLeft();
+    btn.innerHTML = left > 0 ? `撕 开<small>今日剩 ${left} 次</small>` : '今日免费已用完';
+    btn.disabled = left === 0;
+  }
+
   /* 成套包按张数定价：套越大越贵，差 1–2 张时标注保底 */
   function setPackCost(size) {
     if (size <= 10) return 60;
@@ -306,6 +322,11 @@
   }
 
   function drawAndShow(kind, cost) {
+    if (cost === 0) {
+      const left = freeLeft();
+      if (left <= 0) { toast('今天的免费次数用完了，明天再来，或用星辰开包'); return; }
+      save.free.used += 1;
+    }
     if (cost > save.stardust) { toast('星辰不够'); return false; }
     save.stardust -= cost;
     const res = oneDraw(kind);
@@ -1383,6 +1404,7 @@
   document.body.dataset.view = 'home';
   renderSound();
   renderHint();
+  renderFree();
   ensureQuests(); // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();
   renderAll();
@@ -1466,6 +1488,12 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
+      else if (act === 'freecap') {
+        const before = freeLeft();
+        let ok = 0;
+        for (let i = 0; i < 7; i++) { const b = freeLeft(); if (b > 0) { save.free.used += 1; ok++; } }
+        document.title = `FREECAP start=${before} allowed=${ok} left=${freeLeft()}`;
+      }
       else if (act === 'help') { openHelp(); }
       else if (act === 'pity') {
         const sid = 'set-metals';
