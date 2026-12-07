@@ -28,7 +28,7 @@ const africa = read('tools/src/africa.json');
 const celtic = read('tools/src/celtic.json');
 const polynesia = read('tools/src/polynesia.json');
 const inuit = read('tools/src/inuit.json');
-const seed = read('../fork-prep/data/seed-cards.json'); // 早期 24 张样卡（含炼金三原质、埃及、印度等）
+const seed = read('tools/src/seed-cards.json'); // 早期样卡（炼金三原质、埃及、印度等），已随仓库内置
 
 // 京房八宫：卦名 → 宫（用于推五行与方位）
 const PALACE = {
