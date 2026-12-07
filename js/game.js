@@ -283,6 +283,17 @@
     return { id, ...res };
   }
 
+  /* 成套包按张数定价：套越大越贵，差 1–2 张时标注保底 */
+  function setPackCost(size) {
+    if (size <= 10) return 60;
+    if (size <= 30) return 100;
+    if (size <= 60) return 150;
+    return 200;
+  }
+  function setMissing(set) {
+    return set.ids.filter(id => !save.cards[id]).length;
+  }
+
   /* 成套保底：某套只差 1–2 张时，该套卡包必出缺的那张 */
   function pitySetDraw(kind) {
     if (!String(kind).startsWith('set:')) return null;
@@ -674,7 +685,7 @@
     for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
       const b = el('button', 'pack-chip', `${s.name} <b>60</b>`);
       b.type = 'button';
-      b.onclick = () => drawAndShow('set:' + s.id, 60);
+      b.onclick = () => drawAndShow('set:' + s.id, setPackCost(s.ids.length));
       row.appendChild(b);
     }
   }
@@ -1105,7 +1116,11 @@
     const tiles = [
       { key: 'ten', name: '十连', sub: '第 10 抽保 SR', cost: Econ.TEN_PULL_COST },
       { key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: 250 },
-      ...pool.sets.filter(s => s.ids.length >= 4).map(s => ({ key: 'set:' + s.id, name: s.name, sub: `${s.ids.length} 张`, cost: 60 })),
+      ...pool.sets.filter(s => s.ids.length >= 4).map(s => {
+      const miss = setMissing(s);
+      const tag = miss === 0 ? '已齐' : (miss <= 2 ? `差 ${miss} 张 · 保底` : `差 ${miss} 张`);
+      return { key: 'set:' + s.id, name: s.name, sub: `${s.ids.length} 张 · ${tag}`, cost: setPackCost(s.ids.length) };
+    }),
     ];
     $('shop').innerHTML = tiles.map(t => `
       <div class="pack-tile">
