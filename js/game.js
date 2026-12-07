@@ -31,7 +31,17 @@
       document.body.dataset.loading = '';
     }
   }
-  const data = await loadPoolData();
+  let data;
+  try {
+    data = await loadPoolData();
+  } catch (err) {
+    const el = $('loadFail');
+    if (el) el.hidden = false;
+    const retry = $('loadRetry');
+    if (retry) retry.onclick = () => location.reload();
+    document.title = '卡池加载失败';
+    return;
+  }
   const pool = Pool.createPool(data);
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -1154,7 +1164,30 @@
     toast(save.sound ? '音效已开启' : '音效已关闭');
   };
 
-  $('openAbout').onclick = () => {
+  function openSettings() {
+    openDialog('设置', `
+      <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
+      <div class="set-row"><span>动效降级</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
+      <div class="set-row"><span>进度存档</span><span><button class="btn tiny" id="setExport" type="button">导出</button> <button class="btn tiny" id="setImport" type="button">导入</button></span></div>
+      <div class="set-row"><span>清空进度</span><button class="btn tiny" id="setReset" type="button">清空</button></div>
+      <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里；换设备请先导出。</p>`);
+    $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
+    $('setMotion').onclick = () => {
+      const on = document.body.classList.toggle('reduce-motion');
+      $('setMotion').textContent = on ? '开' : '关';
+    };
+    $('setExport').onclick = () => exportSave();
+    $('setImport').onclick = () => importSave();
+    $('setReset').onclick = () => {
+      if (!confirm('清空本机进度？导出的存档不受影响。')) return;
+      localStorage.removeItem(STORE);
+      location.reload();
+    };
+  }
+
+  // 「说明」改成设置面板；玩法与概率说明放在里面的一节
+  const OPENABOUT_SRC = null;
+  function openHelp() {
     openDialog('说明', `
       <p>这是一个符号收集卡牌小游戏。抽卡得到的是「符号卡」：每张卡带体系、元素、行星、金属、颜色、数字、方位、释义、出处与一句戏仿台词。</p>
       <dl class="detail-grid">
@@ -1162,10 +1195,14 @@
         <dt>概率</dt><dd>Lv1 时 N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级向上限逼近（N 39 / SR 20 / SSR 8 / UR 3）</dd>
         <dt>保底</dt><dd>10 抽内保 SR+，50 抽内保 SSR+，首张 UR 前 50 抽、之后 80 抽</dd>
         <dt>回收</dt><dd>重复卡自动拆成星辰：N 1 / R 2 / SR 5 / SSR 20 / UR 100；新卡收录 +10</dd>
-        <dt>来源</dt><dd>符号取自公共领域文献（《卢恩诗》《周易》、炼金术与赫尔墨斯主义文献、埃及与印度传统）与 Unicode 字形；卡面符印为程序自绘，未使用任何现代整理版插图</dd>
+        <dt>来源</dt><dd>符号取自公共领域文献与 Unicode 字形；卡面符印为程序自绘，未使用任何现代整理版插图</dd>
         <dt>声明</dt><dd>个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导</dd>
       </dl>`);
-  };
+  }
+
+  $('openAbout').onclick = () => openSettings();
+  const helpBtn = document.getElementById('openHelp');
+  if (helpBtn) helpBtn.onclick = openHelp;
 
   // ── 事件 ──
   if (pack3d.ok) {

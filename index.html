@@ -16,6 +16,11 @@
 <body>
 <a class="skip-link" href="#main">跳到主内容</a>
 <noscript><p style="margin:0;padding:14px 18px;background:#fff3c4;color:#241d2a;font-size:14px">本站需要 JavaScript 才能抽卡与保存进度，请在浏览器设置里开启后刷新。</p></noscript>
+<div class="load-fail" id="loadFail" hidden role="alert">
+  <p><b>卡池没加载出来</b></p>
+  <p class="muted">可能是网络中断，或浏览器拦了请求。进度还在本地，重试不会丢。</p>
+  <button class="btn primary" id="loadRetry" type="button">重试</button>
+</div>
 <div class="paper-grid" aria-hidden="true"></div>
 <div class="glow" aria-hidden="true"></div>
 
@@ -152,7 +157,8 @@
 <footer class="foot">
   <button class="link" id="openData" type="button">存档数据</button>
   <button class="link" id="soundToggle" type="button" aria-pressed="true">音效</button>
-  <button class="link" id="openAbout" type="button">说明</button>
+  <button class="link" id="openHelp" type="button">说明</button>
+  <button class="link" id="openAbout" type="button">设置</button>
   <a class="link" href="about.html">关于</a>
   <a class="link" href="sources.html">来源</a>
   <a class="link" href="privacy.html">隐私</a>
