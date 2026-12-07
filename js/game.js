@@ -268,7 +268,9 @@
 
   function oneDraw(kind) {
     const floor = Econ.advancePity(save.pity);
-    const id = pool.draw(kind, Econ.levelOdds(levelState().level), floor, rng);
+    const pityId = pitySetDraw(kind);
+    const id = pityId || pool.draw(kind, Econ.levelOdds(levelState().level), floor, rng);
+    if (pityId) toast('成套保底：这张是你缺的');
     const tier = pool.tierIndex(id);
     Econ.settlePity(save.pity, tier);
     const res = collect(id);
@@ -279,6 +281,17 @@
     save.opened += 1;
     gainExp(Econ.expFor(tier));
     return { id, ...res };
+  }
+
+  /* 成套保底：某套只差 1–2 张时，该套卡包必出缺的那张 */
+  function pitySetDraw(kind) {
+    if (!String(kind).startsWith('set:')) return null;
+    const sid = String(kind).slice(4);
+    const set = pool.set(sid);
+    if (!set) return null;
+    const missing = set.ids.filter(id => !save.cards[id]);
+    if (missing.length === 0 || missing.length > 2) return null;
+    return missing[Math.floor(Math.random() * missing.length)];
   }
 
   function drawAndShow(kind, cost) {
@@ -1429,6 +1442,15 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
+      else if (act === 'pity') {
+        const sid = 'set-metals';
+        const set = pool.set(sid);
+        set.ids.forEach((id, i) => { if (i > 1) save.cards[id] = 1; });   // 只剩前 2 张未拥有
+        const missing = set.ids.filter(id => !save.cards[id]);
+        const got = [];
+        for (let i = 0; i < 3; i++) { const pid = pitySetDraw('set:' + sid); got.push(pid); }
+        document.title = 'PITY ' + (got.every(x => missing.includes(x)) ? 'OK' : 'FAIL') + ' ' + got.join(',');
+      }
       else if (act === 'dialog') { openCard(sp.get('id') || data.cards[0].id); }
       else if (act === 'binder') { if (sp.get('sort')) binderSort = sp.get('sort'); if (sp.get('cite')) binderCite = sp.get('cite'); go('binder'); }
       else if (act === 'binder-sys') { go('binder'); bindTab = 'sys'; renderBinder(); }
