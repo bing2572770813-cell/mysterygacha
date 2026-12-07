@@ -1246,15 +1246,24 @@
   const OPENABOUT_SRC = null;
   function openHelp() {
     openDialog('说明', `
-      <p>这是一个符号收集卡牌小游戏。抽卡得到的是「符号卡」：每张卡带体系、元素、行星、金属、颜色、数字、方位、释义、出处与一句戏仿台词。</p>
+      <p><b>怎么玩</b></p>
       <dl class="detail-grid">
-        <dt>卡池</dt><dd>${pool.size} 张 · ${pool.sets.length} 套 · ${pool.recipes.length} 条合成配方</dd>
-        <dt>概率</dt><dd>Lv1 时 N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级向上限逼近（N 39 / SR 20 / SSR 8 / UR 3）</dd>
-        <dt>保底</dt><dd>10 抽内保 SR+，50 抽内保 SSR+，首张 UR 前 50 抽、之后 80 抽</dd>
-        <dt>回收</dt><dd>重复卡自动拆成星辰：N 1 / R 2 / SR 5 / SSR 20 / UR 100；新卡收录 +10</dd>
-        <dt>来源</dt><dd>符号取自公共领域文献与 Unicode 字形；卡面符印为程序自绘，未使用任何现代整理版插图</dd>
-        <dt>声明</dt><dd>个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导</dd>
-      </dl>`);
+        <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 稀有包 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
+        <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
+        <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
+        <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
+        <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励，合成 30 条配方含二级链条</dd>
+      </dl>
+      <p style="margin-top:12px"><b>数值</b></p>
+      <dl class="detail-grid">
+        <dt>概率</dt><dd>Lv1：N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级移向上限（N 39 / SR 20 / SSR 8 / UR 3）</dd>
+        <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>
+        <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
+        <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
+      </dl>
+      <p style="margin-top:12px"><b>依据</b></p>
+      <p>每张卡的出处标着「条目级 / 卷级 / 仅书名」，卡详情里能看到该体系的文献与版本。逐套说明见<a href="sources.html">数据来源</a>。</p>
+      <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
   }
 
   $('openAbout').onclick = () => openSettings();
@@ -1442,6 +1451,7 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
+      else if (act === 'help') { openHelp(); }
       else if (act === 'pity') {
         const sid = 'set-metals';
         const set = pool.set(sid);
