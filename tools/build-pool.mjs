@@ -54,6 +54,7 @@ const TRIGRAM = {
 const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map(n => [n, p])));
 
 const GLYPH_MAP = JSON.parse(readFileSync(join(HERE, 'src/glyph-map.json'), 'utf8'));
+const SYSTEM_NOTES = JSON.parse(readFileSync(join(HERE, 'src/system-notes.json'), 'utf8'));
 const MANUAL_CITE = JSON.parse(readFileSync(join(HERE, 'src/citations.json'), 'utf8'));
 const applyGlyphMap = list => { for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id]; };
 const cards = [];
@@ -393,6 +394,7 @@ const out = {
   pool: 'v1',
   tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
   arts: { fonts: ['fonts/NotoSansRunic-Regular.ttf', 'fonts/NotoSansSymbols-Regular.ttf', 'fonts/NotoSansSymbols2-Regular.ttf'] },
+  notes: Object.fromEntries(Object.entries(SYSTEM_NOTES).filter(([k]) => !k.startsWith('_'))),
   stats: { total: cards.length, tiers: tierCount, sets: sets.length, recipes: recipes.length },
   sets,
   recipes,
@@ -418,6 +420,7 @@ const index = {
   tiers: out.tiers,
   stats: out.stats,
   arts: out.arts,
+  notes: out.notes,
   sets: sets.map(s => ({ ...s, cards: undefined, shard: shards[s.id] })),
   recipes,
   shards,

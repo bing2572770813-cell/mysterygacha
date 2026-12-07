@@ -789,3 +789,7 @@ main:focus { outline: none; }
 .cite-lv.is-entry { background: #e8f0e6; color: #4a6b4a; }
 .cite-lv.is-volume { background: #f3eee0; color: #7a6a45; }
 .cite-lv.is-book { background: #f0eeee; color: #8a7f7f; }
+
+.basis-box { margin-top: 14px; padding: 11px 13px; border-radius: 12px; background: #f7f2e6; border: 1px solid #ebe0c9; font-size: 12px; }
+.basis-box p { margin: 2px 0; }
+.basis-title { font-size: 10.5px; letter-spacing: .1em; color: #8a6f3c; }

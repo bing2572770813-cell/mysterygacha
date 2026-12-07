@@ -812,7 +812,7 @@
     </div>`);
     const relatedHtml = related.length
       ? `<p class="muted" style="margin-top:12px">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
-    openDialog(c.name_cn, body + relatedHtml);
+    openDialog(c.name_cn, body + basisHtml(c) + relatedHtml);
     $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
     const buy = $('cardBuy');
     if (buy) buy.onclick = () => { buyCard(id); $('dialog').close(); };
@@ -1105,6 +1105,13 @@
   }
 
   // ── 对话框 ──
+  function basisHtml(c) {
+    const n = data.notes && data.notes[c.system];
+    if (!n) return '';
+    const lv = { entry: '条目级', volume: '卷级', book: '仅书名' }[n.level] || n.level;
+    return `<div class="basis-box"><p class="basis-title">本体系依据 · ${lv}</p><p><b>${n.work}</b></p><p class="muted">${n.version} · ${n.note}</p></div>`;
+  }
+
   function openDialog(title, html) {
     $('dialogTitle').textContent = title;
     $('dialogBody').innerHTML = html;
