@@ -315,7 +315,20 @@ function numberedCite(list) {
     c.cite = { work: r.work, part: r.part, version: r.version, locator: r.loc(c) };
   }
 }
-numberedCite(cards);  // 用真实 Unicode 覆盖可考证的符印
+numberedCite(cards);
+// 塔罗与欧甘：牌名即定位
+function namedCite(list) {
+  for (const c of list) {
+    if (c.system === '塔罗大阿卡纳') {
+      c.cite = { work: '马赛塔罗 · 韦特塔罗图像传统', part: '大阿卡纳', version: '15 世纪意大利起源；1909 年韦特版普及', locator: `第 ${Number(c.number)} 号「${c.name_orig}」` };
+    } else if (c.system === '塔罗小阿卡纳') {
+      c.cite = { work: '马赛塔罗 · 韦特塔罗图像传统', part: '小阿卡纳', version: '15 世纪意大利起源；1909 年韦特版普及', locator: c.name_orig };
+    } else if (c.system === '欧甘字母') {
+      c.cite = { work: '《欧甘字母表》（Auraicept na n-Éces）', part: 'aicme 字母组', version: '中世纪抄本传统', locator: `第 ${Number(c.number)} 字母「${c.name_orig}」` };
+    }
+  }
+}
+namedCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {
