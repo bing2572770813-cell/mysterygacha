@@ -799,3 +799,6 @@ main:focus { outline: none; }
 
 .binder-progress { margin: 2px 0 8px; font-size: 11.5px; color: #6b6058; }
 .binder-progress b { color: #2b2450; }
+
+.code-input { width: 120px; padding: 5px 8px; border-radius: 8px; border: 1px solid #e2d8c5; background: #fffdf8; font: 12px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.code-show { font-family: ui-monospace, monospace; letter-spacing: .1em; }

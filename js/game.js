@@ -1290,11 +1290,23 @@
     toast(save.sound ? '音效已开启' : '音效已关闭');
   };
 
+  /* 兑换码：纯静态实现——码由卡 id 派生，收到码就在卡池里反查 */
+  function redeemCode(raw) {
+    const idx = window.MysticaCodes ? window.MysticaCodes.decode(raw) : null;
+    if (idx === null || !data.cards[idx]) { toast('这串码不对'); return null; }
+    const hit = data.cards[idx];
+    if (save.cards[hit.id]) { toast(`「${hit.name_cn}」你已经有了`); return hit; }
+    collect(hit.id); checkTrophies(); persist(); renderAll();
+    toast(`兑换成功：${hit.name_cn}`);
+    return hit;
+  }
+
   function openSettings() {
     openDialog('设置', `
       <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
       <div class="set-row"><span>动效降级</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
       <div class="set-row"><span>进度存档</span><span><button class="btn tiny" id="setExport" type="button">导出</button> <button class="btn tiny" id="setImport" type="button">导入</button></span></div>
+      <div class="set-row"><span>兑换码</span><span><input id="codeInput" class="code-input" placeholder="XXXX-XXXX" aria-label="兑换码"> <button class="btn tiny" id="codeGo" type="button">兑换</button></span></div>
       <div class="set-row"><span>清空进度</span><button class="btn tiny" id="setReset" type="button">清空</button></div>
       <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里；换设备请先导出。</p>`);
     $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
@@ -1304,6 +1316,8 @@
     };
     $('setExport').onclick = () => exportSave();
     $('setImport').onclick = () => importSave();
+    const cg = $('codeGo');
+    if (cg) cg.onclick = () => { const r = redeemCode($('codeInput').value); if (r) $('dialog').close(); };
     $('setReset').onclick = () => {
       if (!confirm('清空本机进度？导出的存档不受影响。')) return;
       localStorage.removeItem(STORE);
@@ -1477,6 +1491,13 @@
   } else if (act) {
     setTimeout(() => {
       if (act === 'draw') drawAndShow('base', 0);
+      else if (act === 'redeem') {
+        const target = data.cards.findIndex(x => x.id === 'gua-01');
+        const code = window.MysticaCodes.make(target);
+        const before = !!save.cards['gua-01'];
+        const got = redeemCode(code);
+        document.title = `REDEEM ${code} idx=${target} before=${before} after=${!!save.cards['gua-01']} got=${got ? got.id : 'null'}`;
+      }
       else if (act === 'tear') tearAndDraw();
       else if (act === 'ur') {
         showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
