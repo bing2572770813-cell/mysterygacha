@@ -74,7 +74,7 @@
   /* 把一张卡渲染成卡面内容（不含外层框架）。 */
   function face(card, opts = {}) {
     if (isSvgGlyph(card.glyph)) {
-      return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
+      return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-tag">重构</span><span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
     }
     return `<div class="glyph glyph-text" data-glyph="${escapeAttr(card.glyph)}">${card.glyph}</div>`;
   }

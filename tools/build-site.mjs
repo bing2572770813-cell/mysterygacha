@@ -30,7 +30,18 @@ if (existsSync(headersSrc)) cpSync(headersSrc, join(DIST, '_headers'));
 // 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
 const stats = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
 const uniq = k => new Set(stats.cards.map(c => c[k])).size;
+const bySys = new Map();
+for (const c of stats.cards) {
+  const e = bySys.get(c.system) || { real: 0, rec: 0 };
+  if (String(c.glyph).startsWith('svg:')) e.rec++; else e.real++;
+  bySys.set(c.system, e);
+}
+const glyphTable = [...bySys.entries()]
+  .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec))
+  .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
+  .join('\n');
 const tokens = {
+  '{{glyphTable}}': glyphTable,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
