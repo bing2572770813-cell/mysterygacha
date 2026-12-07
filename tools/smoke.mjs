@@ -5,7 +5,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { request } from 'node:http';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
@@ -31,7 +32,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); lo
    undici（fetch 底层）在这种响应上会触发内部断言，改用原生 request 更稳。 */
 function httpGet(url) {
   return new Promise((resolve, reject) => {
-    const req = request(url, { timeout: 5000 }, res => {
+    const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => resolve({ status: res.statusCode, buf: Buffer.concat(chunks) }));
