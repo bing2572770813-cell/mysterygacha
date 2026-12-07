@@ -278,6 +278,7 @@
     questTrack('draw');
     if (res.isNew) questTrack('collect');
     if (tier === 4) questTrack('ur');
+    if (tier >= 3) questTrack('ssr');
     save.pulls += 1;
     save.opened += 1;
     gainExp(Econ.expFor(tier));
@@ -329,6 +330,7 @@
     }
     if (cost > save.stardust) { toast('星辰不够'); return false; }
     save.stardust -= cost;
+    if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
     const res = oneDraw(kind);
     checkTrophies();
     persist(); renderAll(); showResult(res);
@@ -1174,7 +1176,7 @@
     if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
     save.stardust -= price;
     save.cards[id] = 1;
-    checkTrophies(); sfx.buy(); persist(); renderAll();
+    checkTrophies(); sfx.buy(); questTrack('exchange'); persist(); renderAll();
     toast(`收下「${pool.card(id).name_cn}」`);
   }
 

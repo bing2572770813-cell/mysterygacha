@@ -13,8 +13,12 @@
     { id: 'synth2', type: 'synth', target: 2, name: '完成两次合成', reward: 150 },
     { id: 'new5', type: 'collect', target: 5, name: '收录五张新卡', reward: 90 },
     { id: 'new10', type: 'collect', target: 10, name: '收录十张新卡', reward: 180 },
-    { id: 'ur1', type: 'ur', target: 1, name: '抽到一张 UR', reward: 300 },
+    { id: 'ur1', type: 'ur', target: 1, name: '抽到一张 UR', reward: 300, heavy: true },
     { id: 'fav1', type: 'fav', target: 1, name: '收藏一张卡', reward: 40 },
+    { id: 'synth3', type: 'synth', target: 3, name: '合成三次', reward: 180 },
+    { id: 'exchange1', type: 'exchange', target: 1, name: '定向兑换一张卡', reward: 100 },
+    { id: 'pack1', type: 'pack', target: 1, name: '买一次成套包', reward: 80 },
+    { id: 'ssr1', type: 'ssr', target: 1, name: '抽到一张 SSR 及以上', reward: 150 },
   ]);
 
   const def = id => POOL.find(q => q.id === id);
@@ -35,7 +39,7 @@
     })();
     const draws = POOL.filter(q => q.type === 'draw');
     const picked = [draws[Math.floor(random() * draws.length)]];
-    const rest = POOL.filter(q => q.id !== picked[0].id);
+    const rest = POOL.filter(q => q.id !== picked[0].id && !q.heavy);
     while (picked.length < 3 && rest.length) {
       picked.push(rest.splice(Math.floor(random() * rest.length), 1)[0]);
     }
