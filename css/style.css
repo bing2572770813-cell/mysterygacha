@@ -1,3 +1,4 @@
+@font-face { font-family: "Mystica Egypt"; src: url("../fonts/sub/NotoSansEgyptianHieroglyphs-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mystica Hebrew"; src: url("../fonts/sub/NotoSansHebrew.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mystica Deva"; src: url("../fonts/sub/NotoSansDevanagari.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mystica Runic"; src: url("../fonts/sub/NotoSansRunic-Regular.ttf") format("truetype"); font-display: swap; }
