@@ -67,7 +67,12 @@
     <div class="search-row">
       <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
-      <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
+      <select id="sortBy" aria-label="排序方式">
+      <option value="">默认顺序</option>
+      <option value="score-asc">著录低 → 高</option>
+      <option value="score-desc">著录高 → 低</option>
+    </select>
+    <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
     </div>
     <p class="binder-count" id="binderCount"></p>
     <div class="grid" id="binderGrid"></div>

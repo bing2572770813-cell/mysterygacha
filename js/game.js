@@ -651,6 +651,7 @@
   let bindTab = 'all';
   let tierFilter = '';
   let binderVolume = '';
+  let binderSort = '';
   let rotateTimer = 0;
   let ceremony = null;
 
@@ -705,6 +706,8 @@
   }
 
   function renderTierPills() {
+    const sb = $('sortBy');
+    if (sb) { sb.value = binderSort; sb.onchange = () => { binderSort = sb.value; binderPage = 0; renderBinder(); }; }
     const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
     $('tierPills').innerHTML = items
       .map(([v, label]) => `<button class="rarity-pill r-${v || 'all'}${tierFilter === v ? ' is-on' : ''}" data-tier="${v}" type="button"><i></i>${label}</button>`)
@@ -731,7 +734,14 @@
         if (!hay.includes(q)) return false;
       }
       return true;
-    });
+    })
+    if (binderSort) {
+      const dir = binderSort === 'score-asc' ? 1 : -1;
+      const scored = list.map(c => ({ c, s: entryScore(c).total }));
+      scored.sort((a, b) => (a.s - b.s) * dir);
+      list.splice(0, list.length, ...scored.map(x => x.c));
+    }
+;
     const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
     if (binderPage >= pages) binderPage = pages - 1;
     const pageList = list.slice(binderPage * PAGE_SIZE, (binderPage + 1) * PAGE_SIZE);
@@ -1329,7 +1339,7 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
-      else if (act === 'binder') go('binder');
+      else if (act === 'binder') { if (sp.get('sort')) binderSort = sp.get('sort'); go('binder'); }
       else if (act === 'binder-sys') { go('binder'); bindTab = 'sys'; renderBinder(); }
       else if (act === 'archive') go('archive');
       else if (act === 'quests') {
