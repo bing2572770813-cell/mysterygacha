@@ -40,6 +40,11 @@ const lv = stats.cards.reduce((a, c) => (a[c.citeLevel] = (a[c.citeLevel] || 0) 
 const total = stats.cards.length;
 const pct = n => `${Math.round((n / total) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;
+const NOTES = JSON.parse(readFileSync(join(ROOT, 'tools/src/system-notes.json'), 'utf8'));
+const LVNAME = { entry: '条目级', volume: '卷级', book: '仅书名' };
+const basisTable = Object.entries(NOTES).filter(([k]) => !k.startsWith('_'))
+  .map(([name, n]) => `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`)
+  .join('\n');
 const glyphTable = [...bySys.entries()]
   .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec))
   .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
@@ -47,6 +52,7 @@ const glyphTable = [...bySys.entries()]
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,
+  '{{basisTable}}': basisTable,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
