@@ -993,7 +993,7 @@
       const mats = r.inputs.map(id => {
         const c = pool.card(id);
         const have = inv[id] || 0;
-        return `<span class="mat${have ? '' : ' lack'}">${c ? c.name_cn : id}${have > 1 ? ' ×' + have : ''}</span>`;
+        return `<span class="mat${have ? '' : ' lack is-link'}" data-card="${id}">${c ? c.name_cn : id}${have > 1 ? ' ×' + have : ''}</span>`;
       }).join('<span class="arrow">+</span>');
       const ok = Synth.check(inv, r, save.stardust).ok;
       return `<div class="recipe">
@@ -1006,6 +1006,12 @@
     }).join('');
     recipeList.querySelectorAll('[data-craft]').forEach(b => {
       b.onclick = () => craft(b.dataset.craft);
+    });
+    recipeList.querySelectorAll('.mat.is-link').forEach(el => {
+      el.onclick = () => openCard(el.dataset.card);
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(el.dataset.card); } };
     });
   }
 
