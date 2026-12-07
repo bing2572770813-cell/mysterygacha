@@ -1,6 +1,8 @@
 name: deploy
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'   # 兜底：本账号的 push 事件不触发 Actions，靠定时+手动
   push:
     branches: [main]
     tags: ['v*']

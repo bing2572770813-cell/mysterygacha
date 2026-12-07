@@ -50,3 +50,11 @@ msedge --headless=new --window-size=430,940 --virtual-time-budget=9000 \
 ```
 
 `?smoke=phone&act=` 支持 `draw` / `ten` / `binder` / `archive` / `market` / `trophy` / `quests` / `ur` / `share` / `tenshare`。
+
+
+## 已知：push 不触发 Actions
+
+实测本账号（`bing2572770813-cell`）向该仓库 push 后**不会**产生 `push` 事件的 workflow run——Actions 处于启用、工作流文件正确、权限正常，但 `?event=push` 的 run 数为 0。因此部署走两条路：
+
+1. 手动：`gh workflow run deploy --ref main`（或 `npm run deploy`，它会把 dist 组好、提交、推送并发起部署）。
+2. 兜底：工作流带 `schedule: 0 */6 * * *`，每六小时若无手动部署也会重建一次。
