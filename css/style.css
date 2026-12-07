@@ -772,3 +772,13 @@ main:focus { outline: none; }
 /* 著录度与经典序列 */
 .chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
 .chip-canon { background: #efe6f7; border-color: #ddcdf0; color: #6a4f92; }
+
+
+/* 首次进入提示 */
+.first-hint {
+  max-width: 320px; margin: 14px auto 0; padding: 11px 14px; border-radius: 14px;
+  background: #fffdf8; border: 1px solid #ece2cf; box-shadow: 0 10px 20px -20px #4a423099;
+  font-size: 12px; color: #574a63; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+}
+.first-hint b { color: #2b2450; }
+.first-hint .btn { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; border-radius: 8px; }

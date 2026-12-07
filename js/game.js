@@ -74,7 +74,7 @@
       v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
       cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
       shelf: { date: '', free: false }, chestReady: 0, opened: 0, sound: true,
-      quests: { date: '', items: [] }, milestones: [],
+      quests: { date: '', items: [] }, milestones: [], seenHint: false,
     };
   }
   // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -1134,6 +1134,14 @@
     };
   };
 
+  function renderHint() {
+    const el = $('firstHint');
+    if (!el) return;
+    el.hidden = !!save.seenHint;
+    const close = $('hintClose');
+    if (close) close.onclick = () => { save.seenHint = true; persist(); el.hidden = true; };
+  }
+
   function renderSound() {
     const b = $('soundToggle');
     b.textContent = save.sound ? '音效 开' : '音效 关';
@@ -1256,6 +1264,7 @@
 
   document.body.dataset.view = 'home';
   renderSound();
+  renderHint();
   ensureQuests(); // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();
   renderAll();
