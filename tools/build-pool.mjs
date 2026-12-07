@@ -287,7 +287,21 @@ for (const [tier, n] of Object.entries(QUOTA)) {
   for (let k = 0; k < n && cursor < queue.length; k++, cursor++) queue[cursor].rarity = tier;
 }
 for (; cursor < queue.length; cursor++) queue[cursor].rarity = 'N';
-applyGlyphMap(cards);  // 用真实 Unicode 覆盖可考证的符印
+applyGlyphMap(cards);
+// 结构化出处试点：七十二柱的灵号即文献序号，逐条可核对
+function structuredCite(list) {
+  const goetia = list.filter(c => c.system === '七十二柱');
+  goetia.forEach((c, i) => {
+    c.cite = {
+      work: 'Ars Goetia',
+      part: '《所罗门的小钥匙》第一部',
+      version: '17 世纪抄本',
+      locator: `第 ${Number(c.number) || i + 1} 号灵`,
+    };
+    c.source = 'Ars Goetia（《所罗门的小钥匙》第一部，17 世纪抄本）；封印按文献描述自绘';
+  });
+}
+structuredCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {
