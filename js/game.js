@@ -796,13 +796,14 @@
     // 最接近集齐的一套
     let best = null;
     for (const s of pool.sets) {
+      if (s.ids.length < 4) continue;  // 少于 4 张的不算成套，不进推荐（避免「差 2 张」这种劣质建议）
       const miss = s.ids.filter(id => !save.cards[id]).length;
       if (!best || miss < best.miss) best = { name: s.name, miss };
     }
     const parts = [
       `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
       nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
-      best ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
+      best && best.miss <= 5 ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
     ].filter(Boolean);
     el.innerHTML = parts.join('　·　');
   }
