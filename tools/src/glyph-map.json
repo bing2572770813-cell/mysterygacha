@@ -1,0 +1,21 @@
+{
+ "_note": "卡片 id → 真实 Unicode 字符（名称见 data/unicode-inventory.json）。未列入者为按传统构成规则的程序化重构。",
+ "_source": "Unicode Character Database 名称；欧甘字名见 Auraicept na n-Éces 传统，炼金符名见 Unicode 15.0 命名",
+ "alch-stone": "🜀",
+ "alch-salt": "🜔",
+ "alch-saltpeter": "🜕",
+ "alch-alum": "🝅",
+ "alch-borax": "🝂",
+ "alch-arsenic": "🜺",
+ "alch-antimony": "🜫",
+ "alch-aqua-regia": "🜆",
+ "alch-aqua-vitae": "🜈",
+ "alch-caduceus": "🝐",
+ "alch-putrefactio": "🝤",
+ "alch-sublimatio": "🝞",
+ "alch-solutio": "🝡",
+ "alch-distillatio": "🝠",
+ "alch-crucible": "🝥",
+ "alch-raven": "🝎",
+ "_ogham_note": "欧甘：字体无 Ogham 覆盖，改为按字母定义（aicme 组与刻痕数）程序绘制，规则见 js/ui/glyphs.js 的 OGHAM 表。"
+}

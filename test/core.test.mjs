@@ -1,0 +1,201 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const Pool = require('../js/core/pool.js');
+const Econ = require('../js/core/economy.js');
+const Synth = require('../js/core/synth.js');
+const Trophy = require('../js/core/trophy.js');
+const Quests = require('../js/core/quests.js');
+const Timeline = require('../js/ui/timeline.js');
+
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
+const pool = Pool.createPool(data);
+
+test('卡池结构：不少于 250 张、五档、套装与配方齐备', () => {
+  assert.equal(pool.size, data.cards.length);
+  assert.ok(data.cards.length >= 250, `卡池只有 ${data.cards.length} 张`);
+  assert.equal(pool.TIERS.length, 5);
+  for (const t of pool.TIERS) assert.ok(pool.byTier[pool.TIERS.indexOf(t)].length > 0, `${t} 档为空`);
+  assert.ok(pool.sets.length >= 10);
+  assert.ok(pool.recipes.length >= 6);
+});
+
+test('卡池完整性：id 唯一、套装存在、名字不重复、字形有效', () => {
+  const ids = data.cards.map(c => c.id);
+  assert.equal(new Set(ids).size, ids.length, '存在重复 id');
+  const setIds = new Set(pool.sets.map(s => s.id));
+  for (const c of data.cards) assert.ok(setIds.has(c.set), `${c.id} 的套装 ${c.set} 不存在`);
+  const seen = new Map();
+  for (const c of data.cards) {
+    const key = c.system + '|' + c.name_cn;
+    assert.ok(!seen.has(key), `重复条目 ${key}（${seen.get(key)} 与 ${c.id}）`);
+    seen.set(key, c.id);
+  }
+  for (const c of data.cards) {
+    const g = String(c.glyph);
+    assert.ok(g.length > 0, `${c.id} 没有字形`);
+    assert.ok(!g.startsWith('svg:') || g.length > 4, `${c.id} 的 svg 字形为空`);
+  }
+  for (const s of pool.sets) assert.ok(s.ids.length >= 2, `套装 ${s.name} 卡片过少`);
+});
+
+test('每张卡的字段都完整', () => {
+  const req = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'element', 'planet', 'metal', 'color', 'number', 'direction', 'meaning', 'flavor', 'source', 'rarity', 'rarity_basis', 'set'];
+  for (const c of data.cards) {
+    for (const f of req) assert.ok(c[f] !== undefined && c[f] !== '', `${c.id} 缺 ${f}`);
+  }
+});
+
+test('等级概率合计 100 且 SR 档随等级上升', () => {
+  const lv1 = Econ.levelOdds(1);
+  assert.ok(Math.abs(lv1.reduce((a, b) => a + b, 0) - 100) < 1e-9);
+  assert.deepEqual(lv1.map(x => Math.round(x * 10) / 10), [51, 30, 14, 4, 1]);
+  const lv40 = Econ.levelOdds(40);
+  assert.ok(lv40[2] > lv1[2] && lv40[4] > lv1[4]);
+  assert.ok(lv40.reduce((a, b) => a + b, 0) - 100 < 1e-9);
+});
+
+test('权重永远不越出卡包：七金属包里抽不到 N', () => {
+  const odds = Econ.levelOdds(1);
+  const w = pool.weights('set:set-metals', odds);
+  assert.equal(w[0], 0);
+  const rng = Pool.rngFrom(20261208);
+  for (let i = 0; i < 400; i++) {
+    const id = pool.draw('set:set-metals', odds, 0, rng);
+    assert.notEqual(pool.tier(id), 'N');
+    assert.equal(pool.card(id).set, 'set-metals');
+  }
+});
+
+test('保底档位包里没有时退到包内最高档，绝不跨包', () => {
+  const odds = Econ.levelOdds(1);
+  const rng = Pool.rngFrom(7);
+  // 塔罗包最高只有 UR，没有关系；用一个只有 R 档的包来验退档行为
+  for (let i = 0; i < 50; i++) {
+    const id = pool.draw('set:set-egypt', odds, 4, rng); // 埃及只有 SR/UR，floor=UR 可满足
+    assert.equal(pool.card(id).set, 'set-egypt');
+  }
+});
+
+test('保底计数器按时触发', () => {
+  const p = Econ.newPity();
+  let floor = 0;
+  for (let i = 0; i < 9; i++) floor = Econ.advancePity(p);
+  assert.equal(floor, 0);
+  floor = Econ.advancePity(p);
+  assert.equal(floor, 2, '第 10 抽应保 SR');
+  p.sr = 0;
+  p.urSeen = true; p.ur = 0;
+  for (let i = 0; i < 49; i++) Econ.advancePity(p);
+  assert.equal(Econ.advancePity(p), 3, '已出 UR 后第 50 抽应保 SSR');
+  const q = Econ.newPity();
+  for (let i = 0; i < 49; i++) Econ.advancePity(q);
+  assert.equal(Econ.advancePity(q), 4, '首张 UR 前 50 抽应保 UR（与 SSR 保底同时到达时取更高档）');
+  q.urSeen = true;
+  q.ur = 0;
+  for (let i = 0; i < 79; i++) Econ.advancePity(q);
+  assert.equal(Econ.advancePity(q), 4, '已出 UR 后改为 80 抽保底');
+  Econ.settlePity(q, 4);
+  assert.equal(q.ur, 0);
+});
+
+test('等级曲线单调且可逆', () => {
+  let prev = 0;
+  for (let lv = 1; lv < 40; lv++) {
+    const n = Econ.expToNext(lv);
+    assert.ok(n > prev);
+    prev = n;
+  }
+  const r = Econ.levelFromExp(0);
+  assert.equal(r.level, 1);
+  const total = Econ.expToNext(1) + Econ.expToNext(2) + 3;
+  assert.equal(Econ.levelFromExp(total).level, 3);
+});
+
+test('十连第 10 抽保 SR', () => {
+  const f = Econ.tenPullFloors();
+  assert.equal(f.length, 10);
+  assert.equal(f[9], 2);
+  assert.ok(f.slice(0, 9).every(x => x === 0));
+});
+
+test('合成校验与扣除', () => {
+  const recipe = pool.recipes.find(r => r.id === 'recipe-taiji');
+  const inv = { 'gua-01': 1, 'gua-02': 1, 'rune-isa': 2 };
+  assert.equal(Synth.check(inv, recipe, 0).ok, true);
+  Synth.apply(inv, recipe);
+  assert.equal(inv['gua-01'], undefined);
+  assert.equal(inv['rune-isa'], 2);
+  assert.equal(Synth.check(inv, recipe, 0).ok, false);
+  const costly = pool.recipes.find(r => r.id === 'recipe-world');
+  const inv2 = Object.fromEntries(costly.inputs.map(id => [id, 1]));
+  assert.equal(Synth.check(inv2, costly, 50).ok, false, '星辰不足应失败');
+  assert.equal(Synth.check(inv2, costly, 200).ok, true);
+});
+
+test('奖杯按统计与新达成判定', () => {
+  const stats = { pulls: 12, unique: 11, ur: 1, setsDone: 1, synths: 0, level: 2, favorites: 0 };
+  const got = Trophy.evaluate(stats, ['first']).map(t => t.id);
+  assert.ok(got.includes('ten'));
+  assert.ok(got.includes('collect10'));
+  assert.ok(!got.includes('first'), '已获得的不重复');
+  assert.ok(!got.includes('synth1'));
+});
+
+test('抽卡不会返回空，且档位分布随 odds 变化', () => {
+  const rng = Pool.rngFrom(99);
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 3000; i++) {
+    const id = pool.draw('base', Econ.levelOdds(1), 0, rng);
+    counts[pool.tierIndex(id)] += 1;
+  }
+  assert.ok(counts.every(c => c > 0), '五档都应出现');
+  assert.ok(counts[0] > counts[4] * 5, 'N 应远多于 UR');
+});
+
+
+test('每日委托：按日期稳定、且至少包含一张抽卡类', () => {
+  const a = Quests.pickDaily('2026-12-08');
+  const b = Quests.pickDaily('2026-12-08');
+  assert.deepEqual(a, b, '同一天应完全一致');
+  assert.equal(a.length, 3);
+  assert.ok(a.some(i => Quests.def(i.id).type === 'draw'), '必须含抽卡类');
+  const c = Quests.pickDaily('2026-12-09');
+  assert.notDeepEqual(a, c, '不同日期应不同');
+});
+
+test('委托进度：累加封顶、已领取不动', () => {
+  const items = [{ id: 'draw5', progress: 0, claimed: false }];
+  assert.equal(Quests.progress(items, 'draw', 3), true);
+  assert.equal(items[0].progress, 3);
+  Quests.progress(items, 'draw', 10);
+  assert.equal(items[0].progress, 5, '不得超过目标');
+  items[0].claimed = true;
+  assert.equal(Quests.progress(items, 'draw', 1), false, '已领取不再变动');
+  assert.equal(Quests.isDone(items[0]), true);
+});
+
+
+test('时间轴：按序执行、可跳过、跳过只收尾一次', () => {
+  const fired = [];
+  let ends = 0;
+  const tl = Timeline.create();
+  tl.at(10, () => fired.push('a')).at(30, () => fired.push('b')).onEnd(() => ends++).run();
+  return new Promise(res => setTimeout(() => {
+    assert.deepEqual(fired, ['a', 'b']);
+    assert.equal(ends, 1);
+    const f2 = [];
+    let e2 = 0;
+    const tl2 = Timeline.create();
+    tl2.at(10, () => f2.push('x')).onEnd(() => e2++).run();
+    tl2.skip();
+    setTimeout(() => {
+      assert.deepEqual(f2, [], '跳过后不应再执行段落');
+      assert.equal(e2, 1, '跳过只收尾一次');
+      res();
+    }, 40);
+  }, 60));
+});

@@ -1,0 +1,378 @@
+// 把 tools/src/*.json 编译成 data/cards.json（卡池 + 套装 + 配方 + 卡包）
+// 用法：node tools/build-pool.mjs
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..');
+const read = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
+
+const runes = read('tools/src/runes.json');
+const hexagrams = read('tools/src/hexagrams.json');
+const mt = read('tools/src/metals-tarot.json');
+const egypt = read('tools/src/egypt.json');
+const taoist = read('tools/src/taoist.json');
+const kabbalah = read('tools/src/kabbalah.json');
+const india = read('tools/src/india.json');
+const goetia = read('tools/src/goetia.json');
+const alchemy = read('tools/src/alchemy.json');
+const norse = read('tools/src/norse.json');
+const ogam = read('tools/src/ogam.json');
+const mesopotamia = read('tools/src/mesopotamia.json');
+const mesoamerica = read('tools/src/mesoamerica.json');
+const eastasia = read('tools/src/eastasia.json');
+const tarotMinor = read('tools/src/tarot-minor.json');
+const slavic = read('tools/src/slavic.json');
+const africa = read('tools/src/africa.json');
+const celtic = read('tools/src/celtic.json');
+const polynesia = read('tools/src/polynesia.json');
+const inuit = read('tools/src/inuit.json');
+const seed = read('../fork-prep/data/seed-cards.json'); // 早期 24 张样卡（含炼金三原质、埃及、印度等）
+
+// 京房八宫：卦名 → 宫（用于推五行与方位）
+const PALACE = {
+  乾: ['乾', '姤', '遁', '否', '观', '剥', '晋', '大有'],
+  兑: ['兑', '困', '萃', '咸', '蹇', '谦', '小过', '归妹'],
+  离: ['离', '旅', '鼎', '未济', '蒙', '涣', '讼', '同人'],
+  震: ['震', '豫', '解', '恒', '升', '井', '大过', '随'],
+  巽: ['巽', '小畜', '家人', '益', '无妄', '噬嗑', '颐', '蛊'],
+  坎: ['坎', '节', '屯', '既济', '革', '丰', '明夷', '师'],
+  艮: ['艮', '贲', '大畜', '损', '睽', '履', '中孚', '渐'],
+  坤: ['坤', '复', '临', '泰', '大壮', '夬', '需', '比'],
+};
+const TRIGRAM = {
+  乾: { el: '金', dir: '西北', co: '白', num: '4', pl: '金星' },
+  兑: { el: '金', dir: '西', co: '白', num: '4', pl: '金星' },
+  离: { el: '火', dir: '南', co: '赤', num: '2', pl: '火星' },
+  震: { el: '木', dir: '东', co: '青', num: '3', pl: '木星' },
+  巽: { el: '木', dir: '东南', co: '青', num: '3', pl: '木星' },
+  坎: { el: '水', dir: '北', co: '黑', num: '1', pl: '水星' },
+  艮: { el: '土', dir: '东北', co: '黄', num: '5', pl: '土星' },
+  坤: { el: '土', dir: '西南', co: '黄', num: '5', pl: '土星' },
+};
+const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map(n => [n, p])));
+
+const GLYPH_MAP = JSON.parse(readFileSync(join(HERE, 'src/glyph-map.json'), 'utf8'));
+const applyGlyphMap = list => { for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id]; };
+const cards = [];
+const push = c => cards.push(c);
+
+// 卢恩
+for (const c of runes.cards) {
+  push({
+    id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o,
+    tradition: runes.tradition, system: runes.system, era: runes.era,
+    element: c.el || '—', planet: c.pl || '—', metal: c.me || '—',
+    color: c.co || '—', number: c.num || '—', direction: c.di || '—',
+    meaning: c.m, flavor: c.f, source: runes.source,
+    rarity: c.r, rarity_basis: c.rb || `${runes.system} · 第 ${c.num} 字`,
+    related: [], set: runes.set.id,
+  });
+}
+
+// 通用来源：字段名较短，逐条展开成统一卡片
+function pushSource(src) {
+  for (const c of src.cards) {
+    push({
+      id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o || '—',
+      tradition: src.tradition, system: c.sy || src.system, era: c.era || src.era,
+      element: c.el || '—', planet: c.pl || '—', metal: c.me || '—',
+      color: c.co || '—', number: c.num || '—', direction: c.di || '—',
+      meaning: c.m, flavor: c.f, source: c.src || src.source,
+      rarity: c.r, rarity_basis: c.rb || `${c.sy || src.system} · ${c.n}`,
+      related: [], set: src.set.id,
+    });
+  }
+}
+pushSource(egypt);
+pushSource(taoist);
+pushSource(kabbalah);
+pushSource(india);
+pushSource(goetia);
+pushSource(alchemy);
+pushSource(norse);
+pushSource(ogam);
+pushSource(mesopotamia);
+pushSource(mesoamerica);
+pushSource(eastasia);
+pushSource(tarotMinor);
+pushSource(slavic);
+pushSource(africa);
+pushSource(celtic);
+pushSource(polynesia);
+pushSource(inuit);
+
+// 六十四卦（字形按 King Wen 顺序对应 U+4DC0..U+4DFF）
+hexagrams.cards.forEach((c, i) => {
+  const palace = palaceOf[c.n];
+  const t = TRIGRAM[palace] || { el: '—', dir: '—', co: '—', num: '—', pl: '—' };
+  push({
+    id: c.id, glyph: String.fromCodePoint(0x4DC0 + i), name_cn: c.n, name_orig: `第 ${i + 1} 卦`,
+    tradition: hexagrams.tradition, system: hexagrams.system, era: hexagrams.era,
+    element: t.el, planet: t.pl, metal: t.el === '金' ? '金' : '—',
+    color: t.co, number: String(i + 1), direction: t.dir,
+    meaning: c.m, flavor: c.f, source: hexagrams.source,
+    rarity: c.r, rarity_basis: c.rb || `${hexagrams.system} · ${palace}宫`,
+    related: [], set: hexagrams.set.id,
+  });
+});
+
+// 七金属
+for (const c of mt.metals.cards) {
+  push({
+    id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o,
+    tradition: mt.metals.tradition, system: mt.metals.system, era: mt.metals.era,
+    element: c.el, planet: c.pl, metal: c.me, color: c.co, number: c.num, direction: c.di,
+    meaning: c.m, flavor: c.f, source: mt.metals.source,
+    rarity: c.r, rarity_basis: `${mt.metals.system} · ${c.pl}对应`,
+    related: [], set: mt.metals.set.id,
+  });
+}
+
+// 二十二大阿卡纳（无字形，走自绘符印）
+for (const c of mt.tarot.cards) {
+  push({
+    id: c.id, glyph: `svg:${c.id}`, name_cn: c.n, name_orig: c.o,
+    tradition: mt.tarot.tradition, system: mt.tarot.system, era: mt.tarot.era,
+    element: c.el || '—', planet: c.pl || '—', metal: '—', color: c.co || '—', number: c.num, direction: '—',
+    meaning: c.m, flavor: c.f, source: mt.tarot.source,
+    rarity: c.r, rarity_basis: `${mt.tarot.system} · ${c.num} 号牌`,
+    related: [], set: mt.tarot.set.id,
+  });
+}
+
+// 早期样卡：保留未被上面覆盖的（炼金三原质、第五原质、埃及、印度、卡巴拉、所罗门、五芒星）
+const taken = new Set(cards.map(c => c.id));
+const setName = c => {
+  if (c.system.includes('三原质') || c.system === '四元素' || c.system === '贤者之石') return 'set-alchemy';
+  if (c.system === '十质点') return 'set-kabbalah';
+  if (c.system === '七十二柱') return 'set-goetia';
+  if (c.system === '象形文字') return 'set-egypt';
+  if (c.system === '种子字') return 'set-mantra';
+  return 'set-misc';
+};
+const DROP = new Set(['yijing-qian', 'yijing-kun', 'kabbalah-tree', 'kabbalah-keter']); // 已被 gua-01/gua-02 取代
+let skipped = 0;
+for (const c of seed.cards) {
+  if (taken.has(c.id) || DROP.has(c.id)) { skipped++; continue; }
+  push({ ...c, set: setName(c), related: c.related || [] });
+}
+
+// 统一体系命名：早期样卡遗留的旧体系名并入现行体系
+const SYSTEM_ALIAS = {
+  '象形文字': '埃及圣书体',
+  '种子字': '脉轮与种子字',
+  '三原质': '炼金工序',
+  '四元素': '炼金工序',
+  '贤者之石': '炼金工序',
+  '阴阳': '中国图式',
+  '护符': '跨传统护符',
+};
+for (const c of cards) if (SYSTEM_ALIAS[c.system]) c.system = SYSTEM_ALIAS[c.system];
+
+// 套装
+const sets = [
+  runes.set, hexagrams.set, mt.metals.set, mt.tarot.set,
+  { id: 'set-alchemy', name: '炼金术基础', reward: { stardust: 300, unlock: 'recipe-quintessence' } },
+  { id: 'set-kabbalah', name: '卡巴拉质点', reward: { stardust: 200, unlock: null } },
+  { id: 'set-goetia', name: '所罗门七十二柱', reward: { stardust: 200, unlock: null } },
+  { id: 'set-egypt', name: '埃及圣书体', reward: { stardust: 500, unlock: 'recipe-weighing' } },
+  { id: 'set-taoist', name: '道教与中华信仰', reward: { stardust: 600, unlock: 'recipe-thunder' } },
+  { id: 'set-norse', name: '北欧九界', reward: { stardust: 400, unlock: null } },
+  { id: 'set-ogham', name: '欧甘字母', reward: { stardust: 400, unlock: null } },
+  { id: 'set-mesopotamia', name: '美索不达米亚', reward: { stardust: 500, unlock: null } },
+  { id: 'set-mesoamerica', name: '中美洲', reward: { stardust: 500, unlock: null } },
+  { id: 'set-eastasia', name: '东亚信仰', reward: { stardust: 500, unlock: null } },
+  { id: 'set-slavic', name: '斯拉夫神话', reward: { stardust: 500, unlock: null } },
+  { id: 'set-africa', name: '非洲与加勒比', reward: { stardust: 500, unlock: null } },
+  { id: 'set-celtic', name: '凯尔特神话', reward: { stardust: 500, unlock: null } },
+  { id: 'set-polynesia', name: '波利尼西亚', reward: { stardust: 500, unlock: null } },
+  { id: 'set-inuit', name: '因纽特', reward: { stardust: 500, unlock: null } },
+  { id: 'set-mantra', name: '印度与密教', reward: { stardust: 200, unlock: null } },
+  { id: 'set-misc', name: '散见符号', reward: { stardust: 100, unlock: null } },
+].map(s => {
+  const ids = cards.filter(c => c.set === s.id).map(c => c.id);
+  return { ...s, cards: ids, count: ids.length };
+}).filter(s => s.count > 0);
+
+// 配方
+const recipes = [
+  { id: 'recipe-quintessence', name: '三原质归一', inputs: ['alch-sulfur', 'alch-mercury', 'alch-salt'], output: 'alch-stone', cost: 0, desc: '硫、汞、盐合而为一，得第五原质。' },
+  { id: 'recipe-taiji', name: '乾坤合德', inputs: ['gua-01', 'gua-02'], output: 'cn-taiji', cost: 0, desc: '纯阳与纯阴互抱，太极成图。' },
+  { id: 'recipe-gold', name: '铅中生金', inputs: ['metal-lead', 'metal-quicksilver'], output: 'metal-gold', cost: 0, desc: '最卑下的金属，遇上穿行万物的灵。' },
+  { id: 'recipe-world', name: '轮转之钥', inputs: ['tarot-10', 'tarot-19', 'tarot-18'], output: 'tarot-21', cost: 200, desc: '轮、日、月同时在场，花环才会合上。' },
+  { id: 'recipe-weighing', name: '称心', inputs: ['egypt-maat-feather', 'egypt-heart'], output: 'egypt-scales', cost: 150, desc: '一根羽毛，一颗心，天平自有分晓。' },
+  // —— 二级合成：产物可再作材料，形成链条 ——
+  { id: 'recipe-gold-liquid', name: '金液', inputs: ['alch-stone', 'metal-gold'], output: 'alch-potable-gold', cost: 200, desc: '把金子溶成可以喝下去的东西，炼金术最古老的执念。' },
+  { id: 'recipe-albedo', name: '白化', inputs: ['alch-raven', 'alch-solutio'], output: 'alch-white-eagle', cost: 120, desc: '黑到尽头，洗净之后才见白。' },
+  { id: 'recipe-egg', name: '哲人蛋', inputs: ['alch-putrefactio', 'alch-congelatio'], output: 'alch-egg', cost: 150, desc: '腐坏与凝固同处一壳，胚变才开始。' },
+  { id: 'recipe-caduceus', name: '双蛇合杖', inputs: ['alch-mercury', 'alch-sulfur'], output: 'alch-caduceus', cost: 150, desc: '硫与汞缠上同一根杖，对立开始调和。' },
+  { id: 'recipe-stages', name: '四阶段流转', inputs: ['alch-calcinatio', 'alch-solutio', 'alch-distillatio'], output: 'alch-stages', cost: 200, desc: '烧、溶、蒸，一次完整的死与生。' },
+  { id: 'recipe-aquaregia', name: '王水', inputs: ['alch-saltpeter', 'alch-alum'], output: 'alch-aqua-regia', cost: 140, desc: '只溶王的那种水，配方写在两个盐里。' },
+  { id: 'recipe-einsof', name: '归于无限', inputs: ['kab-keter', 'kab-binah'], output: 'kab-ein-sof', cost: 300, desc: '最高的质点与理解相合，退回到「无终」。' },
+  { id: 'recipe-adamkadmon', name: '原人成形', inputs: ['kab-tiferet', 'kab-yesod', 'kab-malkuth'], output: 'kab-adam-kadmon', cost: 250, desc: '美、基础、王国三者立住，人才有了形状。' },
+  { id: 'recipe-pillars', name: '三柱鼎立', inputs: ['kab-chesed', 'kab-gevurah'], output: 'kab-pillars', cost: 180, desc: '慈悲与严厉各站一边，中柱自然出现。' },
+  { id: 'recipe-shekhinah', name: '临在', inputs: ['kab-yesod', 'kab-malkuth'], output: 'kab-shekhinah', cost: 200, desc: '基础落进王国，神性于是有了住处。' },
+  { id: 'recipe-taiji', name: '河洛成图', inputs: ['tao-hetu', 'tao-luoshu'], output: 'cn-taiji', cost: 250, desc: '数图相合，阴阳自转。' },
+  { id: 'recipe-leiyin', name: '雷部合印', inputs: ['tao-wulei', 'tao-leizu'], output: 'tao-leizu-yin', cost: 160, desc: '符与符相验，雷部才发印。' },
+  { id: 'recipe-huasha', name: '镜盘定煞', inputs: ['tao-bagua-jing', 'tao-luopan'], output: 'tao-huasha', cost: 140, desc: '先照见，再定向，煞才有处可化。' },
+  { id: 'recipe-sanqing', name: '三清合符', inputs: ['tao-sanqing-yin', 'tao-yuhuang-yin'], output: 'tao-sanqing-fu', cost: 220, desc: '两印相合，才够格称「三清」。' },
+  { id: 'recipe-weighing2', name: '称心（密仪）', inputs: ['egypt-anubis', 'egypt-maat-feather'], output: 'egypt-scales', cost: 220, desc: '由引路者执秤，羽毛才有对手。' },
+  { id: 'recipe-yggdrasil', name: '世界树', inputs: ['rune-eihwaz', 'norse-urdarbrunnr'], output: 'norse-yggdrasil', cost: 300, desc: '紫杉立于命运之泉旁，九界由此贯通。' },
+  { id: 'recipe-sun', name: '星月成日', inputs: ['tarot-17', 'tarot-18'], output: 'tarot-19', cost: 150, desc: '星星与月亮退场，太阳才出来。' },
+  { id: 'recipe-judgement', name: '塔后审判', inputs: ['tarot-13', 'tarot-16'], output: 'tarot-20', cost: 200, desc: '先死后塌，号角才有意义。' },
+  { id: 'recipe-amaterasu', name: '三神器归位', inputs: ['ea-yatakagami', 'ea-kusanagi', 'ea-yasakani'], output: 'ea-amaterasu', cost: 500, desc: '镜、剑、玉同处一室，她才肯出来。' },
+  { id: 'recipe-astrolabe', name: '天象成板', inputs: ['mes-cuneiform', 'mes-tablet'], output: 'mes-astrolabe', cost: 180, desc: '字写在板上，天就有了档案。' },
+  { id: 'recipe-quetzalcoatl', name: '羽蛇归来', inputs: ['meso-sunstone', 'meso-kukulkan'], output: 'meso-quetzalcoatl', cost: 250, desc: '历法与羽蛇相合，回来的那天才算数。' },
+  { id: 'recipe-thor', name: '雷神整装', inputs: ['norse-mjolnir', 'norse-jarngreipr'], output: 'norse-thor', cost: 300, desc: '锤与手套齐了，他才握得住那一击。' },
+  { id: 'recipe-ashe', name: '阿谢之言', inputs: ['afr-eshu', 'afr-ori'], output: 'afr-ashe', cost: 200, desc: '路口之神与个人的头商定，话才生效。' },
+  { id: 'recipe-mandala', name: '坛城现前', inputs: ['india-vajra', 'india-dharma-wheel'], output: 'india-mandala', cost: 200, desc: '杵与轮同时在场，圆心才立得住。' },
+  { id: 'recipe-thunder', name: '五雷合符', inputs: ['tao-wulei', 'tao-leizu-yin'], output: 'tao-leizu', cost: 150, desc: '符与印相合，雷部的文书才算办妥。' },
+];
+
+// ── 稀有度重排 ──
+// 手工标注的稀有度只当「声望提示」，最终按系统轮转 + 配额生成金字塔，
+// 避免某个体系一口气吃掉所有 UR，也避免 N 段没有卡可抽。
+const RANK = { UR: 0, SSR: 1, SR: 2, R: 3, N: 4 };
+const TOTAL_CARDS = cards.length + 1; // 预先估算，用于比例配额
+const QUOTA = {
+  SSR: Math.max(10, Math.round((cards.length + 1) * 0.12)),
+  SR: Math.max(20, Math.round((cards.length + 1) * 0.24)),
+  R: Math.max(30, Math.round((cards.length + 1) * 0.30)),
+};
+
+for (const c of cards) c.rarityHint = c.rarity;
+
+// UR 上限：按体系轮流取「源数据标 UR」的卡，保证每套都有终点但不至于泛滥
+const UR_CAP = Math.max(10, Math.round((cards.length + 1) * 0.035));
+const urPool = new Map();
+for (const c of cards) {
+  if (c.rarity !== 'UR') continue;
+  if (!urPool.has(c.system)) urPool.set(c.system, []);
+  urPool.get(c.system).push(c);
+}
+const urKeep = new Set();
+for (let round = 0; urKeep.size < UR_CAP; round++) {
+  let moved = false;
+  for (const list of urPool.values()) {
+    if (round < list.length && urKeep.size < UR_CAP) { urKeep.add(list[round]); moved = true; }
+  }
+  if (!moved) break;
+}
+for (const c of cards) c.rarity = urKeep.has(c) ? 'UR' : 'SR';
+
+const bySystem = new Map();
+for (const c of cards) {
+  if (c.rarity === 'UR') continue;
+  if (!bySystem.has(c.system)) bySystem.set(c.system, []);
+  bySystem.get(c.system).push(c);
+}
+for (const list of bySystem.values()) {
+  list.sort((a, b) => (RANK[a.rarityHint] - RANK[b.rarityHint]) || a.id.localeCompare(b.id));
+}
+// 系统轮转：每一轮从每个体系各取一张，依次灌进 SSR → SR → R，剩下的给 N
+const sysOrder = [...bySystem.keys()];
+const queue = [];
+for (let i = 0; ; i++) {
+  let moved = false;
+  for (const s of sysOrder) {
+    const list = bySystem.get(s);
+    if (i < list.length) { queue.push(list[i]); moved = true; }
+  }
+  if (!moved) break;
+}
+let cursor = 0;
+for (const [tier, n] of Object.entries(QUOTA)) {
+  for (let k = 0; k < n && cursor < queue.length; k++, cursor++) queue[cursor].rarity = tier;
+}
+for (; cursor < queue.length; cursor++) queue[cursor].rarity = 'N';
+applyGlyphMap(cards);  // 用真实 Unicode 覆盖可考证的符印
+
+// ── 构建期校验：任何一条不达标都让构建失败 ──
+function validate() {
+  const errors = [];
+  const ids = new Set();
+  const nameBySystem = new Map();
+  const setIds = new Set(sets.map(s => s.id));
+  const cardIds = new Set(cards.map(c => c.id));
+  const REQ = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'element', 'planet',
+    'metal', 'color', 'number', 'direction', 'meaning', 'flavor', 'source', 'rarity', 'set'];
+
+  for (const c of cards) {
+    for (const f of REQ) {
+      if (c[f] === undefined || c[f] === null || c[f] === '') errors.push(`${c.id}: 缺字段 ${f}`);
+    }
+    if (ids.has(c.id)) errors.push(`${c.id}: id 重复`);
+    ids.add(c.id);
+    if (!['N', 'R', 'SR', 'SSR', 'UR'].includes(c.rarity)) errors.push(`${c.id}: 非法稀有度 ${c.rarity}`);
+    if (!setIds.has(c.set)) errors.push(`${c.id}: 套装 ${c.set} 不存在`);
+    const key = c.system + '|' + c.name_cn;
+    if (nameBySystem.has(key)) errors.push(`${key}: 与 ${nameBySystem.get(key)} 重名`);
+    nameBySystem.set(key, c.id);
+    if (String(c.glyph).startsWith('svg:') && String(c.glyph).length <= 4) errors.push(`${c.id}: svg 字形为空`);
+    if (!String(c.glyph).startsWith('svg:') && [...String(c.glyph)].length !== 1) errors.push(`${c.id}: 字形应为单字符或 svg:`);
+  }
+  for (const s of sets) if (!s.cards || !s.cards.length) errors.push(`套装 ${s.id} 没有卡`);
+  for (const r of recipes) {
+    for (const i of r.inputs) if (!cardIds.has(i)) errors.push(`配方 ${r.id}: 材料 ${i} 不存在`);
+    if (!cardIds.has(r.output)) errors.push(`配方 ${r.id}: 产物 ${r.output} 不存在`);
+    if (!r.inputs.length) errors.push(`配方 ${r.id}: 没有材料`);
+  }
+  if (errors.length) {
+    console.error(`校验失败 ${errors.length} 条：`);
+    for (const e of errors.slice(0, 30)) console.error('  - ' + e);
+    process.exit(1);
+  }
+  console.log(`校验通过：${cards.length} 张 / ${sets.length} 套 / ${recipes.length} 配方`);
+}
+
+// 稀有度统计
+const tierCount = {};
+for (const c of cards) tierCount[c.rarity] = (tierCount[c.rarity] || 0) + 1;
+
+const out = {
+  pool: 'v1',
+  tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+  arts: { fonts: ['fonts/NotoSansRunic-Regular.ttf', 'fonts/NotoSansSymbols-Regular.ttf', 'fonts/NotoSansSymbols2-Regular.ttf'] },
+  stats: { total: cards.length, tiers: tierCount, sets: sets.length, recipes: recipes.length },
+  sets,
+  recipes,
+  cards,
+};
+
+mkdirSync(join(ROOT, 'data'), { recursive: true });
+// 开发用整包（单测与审计读这个）
+writeFileSync(join(ROOT, 'data/cards.json'), JSON.stringify(out, null, 1));
+
+// 部署用分片：index 只放元数据 + 套装索引，每套一张分片
+const shardDir = join(ROOT, 'data/sets');
+mkdirSync(shardDir, { recursive: true });
+const shards = {};
+for (const s of sets) {
+  const file = `data/sets/${s.id}.json`;
+  const cardsOfSet = cards.filter(c => c.set === s.id);
+  writeFileSync(join(ROOT, file), JSON.stringify(cardsOfSet, null, 0));
+  shards[s.id] = file;
+}
+const index = {
+  pool: out.pool,
+  tiers: out.tiers,
+  stats: out.stats,
+  arts: out.arts,
+  sets: sets.map(s => ({ ...s, cards: undefined, shard: shards[s.id] })),
+  recipes,
+  shards,
+};
+writeFileSync(join(ROOT, 'data/index.json'), JSON.stringify(index, null, 1));
+const idxSize = readFileSync(join(ROOT, 'data/index.json')).length;
+const shardSize = Object.values(shards).reduce((n, f) => n + readFileSync(join(ROOT, f)).length, 0);
+console.log(`分片：index ${(idxSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`);
+validate();
+
+console.log(`卡池 ${cards.length} 张（跳过重复 ${skipped} 张）`);
+console.log('稀有度：', tierCount);
+console.log('套装：', sets.map(s => `${s.name}(${s.count})`).join(' · '));
+console.log('配方：', recipes.length, '条');
+
+

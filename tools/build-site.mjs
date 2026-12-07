@@ -1,0 +1,59 @@
+// 组装可部署目录 dist/：只带运行时需要的文件。
+import { cpSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+const DIST = join(ROOT, 'dist');
+
+if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
+mkdirSync(DIST, { recursive: true });
+
+const items = [
+  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt',
+  'css/style.css', 'css/page.css',
+  'js/game.js', 'js/core', 'js/ui',
+  'fonts/sub',
+  'data/index.json', 'data/sets',
+];
+let bytes = 0, files = 0;
+for (const item of items) {
+  const src = join(ROOT, item);
+  if (!existsSync(src)) { console.warn('缺文件：', item); continue; }
+  const dest = join(DIST, item);
+  cpSync(src, dest, { recursive: true });
+}
+// 托管配置放到站点根：/dist/_headers
+const headersSrc = join(ROOT, 'deploy/_headers');
+if (existsSync(headersSrc)) cpSync(headersSrc, join(DIST, '_headers'));
+
+// 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
+const stats = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
+const uniq = k => new Set(stats.cards.map(c => c[k])).size;
+const tokens = {
+  '{{cards}}': stats.cards.length,
+  '{{sets}}': stats.sets.length,
+  '{{systems}}': uniq('system'),
+  '{{traditions}}': uniq('tradition'),
+  '{{recipes}}': stats.recipes.length,
+};
+for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
+  const p = join(DIST, f);
+  let html = readFileSync(p, 'utf8');
+  let changed = false;
+  for (const [k, v] of Object.entries(tokens)) {
+    if (html.includes(k)) { html = html.split(k).join(String(v)); changed = true; }
+  }
+  if (changed) writeFileSync(p, html);
+}
+
+function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p);
+    else { bytes += st.size; files++; }
+  }
+}
+walk(DIST);
+console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);

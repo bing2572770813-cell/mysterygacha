@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f7f5ef">
+<meta name="description" content="符号抽卡 · 抽一张符号，看看它想说什么。古今中外神秘学符号收集卡牌。">
+<title>符号抽卡</title>
+<meta property="og:title" content="符号抽卡">
+<meta property="og:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f7f5ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f5ef%27 stroke=%27%23c9bda6%27/%3E%3Cpath d=%27M16 6 L25 16 L16 26 L7 16 Z%27 fill=%27none%27 stroke=%27%23a8823c%27 stroke-width=%271.4%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.4%27 fill=%27%23a8823c%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主内容</a>
+<noscript><p style="margin:0;padding:14px 18px;background:#fff3c4;color:#241d2a;font-size:14px">本站需要 JavaScript 才能抽卡与保存进度，请在浏览器设置里开启后刷新。</p></noscript>
+<div class="paper-grid" aria-hidden="true"></div>
+<div class="glow" aria-hidden="true"></div>
+
+<div class="wallet-mini"><span>星辰</span><b id="stardust">0</b></div>
+
+<header class="hero">
+  <h1><em>符号</em>抽卡</h1>
+  <p class="tag">抽一张，收一张 · 每一张都标着出处</p>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- 主页 -->
+  <section id="view-home" class="view is-active">
+    <div class="stage">
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div class="halo" aria-hidden="true"></div>
+      <div class="pack-shadow" aria-hidden="true"></div>
+      <button class="pouch" id="pouch" type="button" aria-label="点击撕开卡包">
+        <canvas class="pouch-canvas" id="pack3d" aria-hidden="true"></canvas>
+        <span class="pouch-crimp top" aria-hidden="true"></span>
+        <span class="pouch-crimp bottom" aria-hidden="true"></span>
+        <span class="pouch-sheen" aria-hidden="true"></span>
+        <span class="pouch-mark" aria-hidden="true">✧</span>
+        <span class="pouch-label" aria-hidden="true">符 卡</span>
+      </button>
+    </div>
+    <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b></p>
+
+    <div class="home-action">
+      <button class="btn primary tear-btn" id="drawOne" type="button">撕 开</button>
+    </div>
+
+
+
+
+
+  </section>
+
+  <!-- 图鉴 -->
+  <section id="view-binder" class="view">
+    <h2 class="view-title">图鉴</h2>
+    <div class="tabs">
+      <button class="tab is-on" id="tabAll" type="button">全部</button>
+      <button class="tab" id="tabFav" type="button">已收藏</button>
+      <button class="tab" id="tabSys" type="button">按体系</button>
+    </div>
+    <div class="volumes" id="volumeRow"></div>
+    <div class="rarity-filter" id="tierPills"></div>
+    <div class="search-row">
+      <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
+      <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
+      <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
+    </div>
+    <p class="binder-count" id="binderCount"></p>
+    <div class="grid" id="binderGrid"></div>
+    <div class="empty" id="binderEmpty" hidden>暂无卡片</div>
+    <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
+  </section>
+
+  <!-- 档案室 -->
+  <section id="view-archive" class="view">
+    <h2 class="view-title">档案室</h2>
+    <p class="sec-title">卡包</p>
+    <div class="archive-tools">
+      <div class="level-line">
+        <span class="lv-badge" id="levelNum">1</span>
+        <div class="level-bar"><i id="levelFill"></i></div>
+        <span class="level-text" id="levelText">0 / 81</span>
+        <button class="btn tiny" id="chestBtn" type="button" hidden>宝箱</button>
+      </div>
+      <div class="draw-row">
+  
+      <button class="btn" id="drawRare" type="button">稀有包<small>250 星辰</small></button>
+      <button class="btn" id="drawTen" type="button">十连<small>100 星辰</small></button>
+      </div>
+      <div class="pack-row" id="packRow"></div>
+      <div class="home-stats" id="homeStats"></div>
+      <div class="recent-wrap" id="recentWrap" hidden>
+      <p class="recent-title">最近收录</p>
+      <div class="recent" id="recentRow"></div>
+    </div>
+    </div>
+
+    <p class="sec-title">收集里程碑</p>
+    <div class="milestones" id="milestoneList"></div>
+
+    <p class="sec-title">每日委托</p>
+    <div class="quests" id="questList"></div>
+
+    <p class="sec-title">成套收录</p>
+    <div class="sets" id="setList"></div>
+    <p class="sec-title">合成配方</p>
+    <div class="recipes" id="recipeList"></div>
+  </section>
+
+  <!-- 奖杯 -->
+  <section id="view-trophy" class="view">
+    <h2 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h2>
+    <div class="trophies" id="trophyList"></div>
+  </section>
+
+  <!-- 市场 -->
+  <section id="view-market" class="view">
+    <h2 class="view-title">市场</h2>
+    <p class="muted market-note" id="shelfNote"></p>
+    <p class="sec-title">今日货架</p>
+    <div class="shelf" id="shelf"></div>
+    <p class="sec-title">轮换货架 <span class="muted" id="rotateTimer"></span></p>
+    <div class="shelf" id="rotateShelf"></div>
+
+    <p class="sec-title">卡包</p>
+    <div class="pack-shop" id="shop"></div>
+  </section>
+</main>
+
+<nav class="dock" aria-label="主导航">
+  <button class="dock-btn is-active" data-view="home" type="button">主页</button>
+  <button class="dock-btn" data-view="binder" type="button">图鉴</button>
+  <button class="dock-btn" data-view="archive" type="button">档案室</button>
+  <button class="dock-btn" data-view="trophy" type="button">奖杯</button>
+  <button class="dock-btn" data-view="market" type="button">市场</button>
+</nav>
+
+<footer class="foot">
+  <button class="link" id="openData" type="button">存档数据</button>
+  <button class="link" id="soundToggle" type="button" aria-pressed="true">音效</button>
+  <button class="link" id="openAbout" type="button">说明</button>
+  <a class="link" href="about.html">关于</a>
+  <a class="link" href="sources.html">来源</a>
+  <a class="link" href="privacy.html">隐私</a>
+  <span class="foot-note">符号取自公共领域文献与 Unicode 字形 · 卡面符印为程序自绘</span>
+</footer>
+
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" hidden>
+  <div class="result" id="resultBody"></div>
+</div>
+
+<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-label="十连结果" hidden>
+  <div class="ten">
+    <h2 id="tenTitle">十连</h2>
+    <div class="ten-grid" id="tenGrid"></div>
+    <div class="ten-actions">
+      <button class="btn" id="tenShare" type="button">存图</button>
+      <button class="btn" id="tenClose" type="button">收下</button>
+      <button class="btn primary" id="tenAgain" type="button">再来十连<small>100 星辰</small></button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dialog">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="x" id="dialogClose" type="button" aria-label="关闭">×</button></div>
+  <div class="dialog-body" id="dialogBody"></div>
+</dialog>
+
+<div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
+<button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/core/pool.js"></script>
+<script src="js/core/economy.js"></script>
+<script src="js/core/synth.js"></script>
+<script src="js/core/trophy.js"></script>
+<script src="js/core/quests.js"></script>
+<script src="js/ui/glyphs.js"></script>
+<script src="js/ui/face.js"></script>
+<script src="js/ui/pack3d.js"></script>
+<script src="js/ui/timeline.js"></script>
+<script src="js/ui/cardback.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

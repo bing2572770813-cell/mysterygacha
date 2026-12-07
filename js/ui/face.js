@@ -1,0 +1,99 @@
+/* 卡面渲染：ASCII/Unicode 字形走字体，缺字形的走程序化符印（纯 SVG，无外部图片）。 */
+(function (root) {
+  'use strict';
+
+  const SVG_START = 'svg:';
+  const isSvgGlyph = g => String(g || '').startsWith(SVG_START);
+
+  /* 稳定散列：同名输入永远得到同一张符印。 */
+  function hash(text) {
+    let h = 0x811c9dc5;
+    for (const ch of String(text).normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+    return h;
+  }
+  function rngFrom(seed) {
+    let a = seed >>> 0 || 1;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 按体系分发的符印：有家族语法的走 js/ui/glyphs.js，其余退回通用印章。 */
+  function sealSvg(card, opts = {}) {
+    const gx = root.MysticaGlyphs;
+    if (gx) {
+      const svg = gx.render(card, opts);
+      if (svg) return svg;
+    }
+    return legacySeal(String(card && card.id || card), opts);
+  }
+
+  /* 通用印章：同心圆 + 多边形 + 放射线 + 中心核。 */
+  function legacySeal(id, opts = {}) {
+    const size = opts.size || 240;
+    const rnd = rngFrom(hash(id));
+    const c = size / 2;
+    const layers = 3 + Math.floor(rnd() * 2);
+    const sides = 3 + Math.floor(rnd() * 6);
+    const rot = rnd() * Math.PI * 2;
+    const parts = [];
+    parts.push(`<circle cx="${c}" cy="${c}" r="${c - 3}" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>`);
+    for (let i = 0; i < layers; i++) {
+      const r = (c - 10) * (0.28 + 0.2 * i + rnd() * 0.05);
+      parts.push(`<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="0.8" opacity="${(0.35 + 0.15 * i).toFixed(2)}"/>`);
+    }
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const a = rot + (i / sides) * Math.PI * 2;
+      pts.push(`${(c + Math.cos(a) * (c - 12) * 0.82).toFixed(1)},${(c + Math.sin(a) * (c - 12) * 0.82).toFixed(1)}`);
+    }
+    parts.push(`<polygon points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>`);
+    const spokes = 6 + Math.floor(rnd() * 10);
+    for (let i = 0; i < spokes; i++) {
+      const a = rot + (i / spokes) * Math.PI * 2;
+      const r1 = (c - 10) * 0.84, r2 = (c - 10) * 0.92;
+      parts.push(`<line x1="${(c + Math.cos(a) * r1).toFixed(1)}" y1="${(c + Math.sin(a) * r1).toFixed(1)}" x2="${(c + Math.cos(a) * r2).toFixed(1)}" y2="${(c + Math.sin(a) * r2).toFixed(1)}" stroke="currentColor" stroke-width="0.9" opacity=".45"/>`);
+    }
+    // 中心：一个与四周呼应的几何核
+    const k = 3 + Math.floor(rnd() * 4);
+    const kern = [];
+    for (let i = 0; i < k; i++) {
+      const a = -Math.PI / 2 + (i / k) * Math.PI * 2;
+      kern.push(`${(c + Math.cos(a) * c * 0.28).toFixed(1)},${(c + Math.sin(a) * c * 0.28).toFixed(1)}`);
+    }
+    parts.push(`<polygon points="${kern.join(' ')}" fill="currentColor" opacity=".14"/>`);
+    parts.push(`<polygon points="${kern.join(' ')}" fill="none" stroke="currentColor" stroke-width="0.9" opacity=".7"/>`);
+    parts.push(`<circle cx="${c}" cy="${c}" r="${(c * 0.06).toFixed(1)}" fill="currentColor" opacity=".8"/>`);
+    return `<svg class="seal" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${parts.join('')}</svg>`;
+  }
+
+  /* 把一张卡渲染成卡面内容（不含外层框架）。 */
+  function face(card, opts = {}) {
+    if (isSvgGlyph(card.glyph)) {
+      return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
+    }
+    return `<div class="glyph glyph-text" data-glyph="${escapeAttr(card.glyph)}">${card.glyph}</div>`;
+  }
+
+  function escapeAttr(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  /* 迷你卡：图鉴 / 结果列表用 */
+  function miniCard(card, state = {}) {
+    const owned = state.owned !== false;
+    const fav = state.fav ? ' is-fav' : '';
+    const fresh = state.fresh ? ' is-fresh' : '';
+    return `<button class="mini r-${card.rarity}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${card.id}" type="button" aria-label="${escapeAttr(card.name_cn)}">
+      <span class="mini-face">${face(card, { size: 96 })}</span>
+      <span class="mini-name">${owned ? card.name_cn : '？？'}</span>
+      <span class="mini-tier">${card.rarity}</span>
+    </button>`;
+  }
+
+  root.MysticaFace = { face, sealSvg, miniCard, isSvgGlyph, hash };
+})(window);

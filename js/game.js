@@ -1,0 +1,1339 @@
+/* 符号抽卡 · 视图与状态。纯逻辑在 js/core/*，卡面渲染在 js/ui/face.js。 */
+(async function () {
+  'use strict';
+
+  const STORE = 'mystica-save-1';
+  const SAVE_VERSION = 1;
+  const Econ = window.MysticaEconomy;
+  const Synth = window.MysticaSynth;
+  const Trophy = window.MysticaTrophy;
+  const Face = window.MysticaFace;
+  const Pool = window.MysticaPool;
+
+  // 分片加载：先取索引（约 6KB），再并行取各套分片；索引缺失时退回整包
+  async function loadPoolData() {
+    document.body.dataset.loading = '1';
+    try {
+      const idxRes = await fetch('data/index.json');
+      if (!idxRes.ok) throw new Error('no-index');
+      const index = await idxRes.json();
+      const urls = Object.values(index.shards || {});
+      const parts = await Promise.all(urls.map(u => fetch(u).then(r => {
+        if (!r.ok) throw new Error('分片加载失败 ' + u);
+        return r.json();
+      })));
+      return { ...index, cards: parts.flat() };
+    } catch (e) {
+      const r = await fetch('data/cards.json');
+      if (!r.ok) throw new Error('卡池加载失败 ' + r.status);
+      return r.json();
+    } finally {
+      document.body.dataset.loading = '';
+    }
+  }
+  const data = await loadPoolData();
+  const pool = Pool.createPool(data);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const fmt = n => n.toLocaleString('zh-CN');
+
+  /* 极简音效：WebAudio 合成，不加载任何音频文件。 */
+  let audioCtx = null;
+  function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
+    if (!save.sound) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const v = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      v.gain.value = gain;
+      v.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(v); v.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+  const sfx = {
+    tear: () => { tone(220, 0.18, 'triangle', 0.05, 90); },
+    reveal: tier => {
+      const idx = pool.TIERS.indexOf(tier);
+      const base = [330, 392, 494, 587, 698][Math.max(0, idx)];
+      tone(base, 0.16, 'sine', 0.045);
+      if (idx >= 3) setTimeout(() => tone(base * 1.5, 0.22, 'sine', 0.04), 90);
+      if (idx >= 4) setTimeout(() => tone(base * 2, 0.3, 'triangle', 0.035), 200);
+    },
+    coin: () => tone(880, 0.08, 'square', 0.03),
+    buy: () => { tone(660, 0.08, 'triangle', 0.04); setTimeout(() => tone(880, 0.1, 'triangle', 0.035), 70); },
+    trophy: () => { tone(523, 0.1, 'sine', 0.05); setTimeout(() => tone(784, 0.16, 'sine', 0.045), 90); },
+    complete: () => { [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.045), i * 110)); },
+  };
+
+  // ── 存档 ──
+  function freshSave() {
+    return {
+      v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
+      cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
+      shelf: { date: '', free: false }, chestReady: 0, opened: 0, sound: true,
+      quests: { date: '', items: [] }, milestones: [],
+    };
+  }
+  // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
+  if (new URLSearchParams(location.search).has('nostore')) {
+    try {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      });
+    } catch {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return freshSave();
+      const s = JSON.parse(raw);
+      if (!s || s.v !== SAVE_VERSION) return freshSave();
+      s.pity = Object.assign(Econ.newPity(), s.pity || {});
+      s.cards = s.cards || {}; s.fav = s.fav || []; s.achieved = s.achieved || [];
+      // 卡池换版本后可能有不存在的 id：静默丢弃，避免后续按档位取值时炸掉
+      for (const id of Object.keys(s.cards)) if (!pool.cards.has(id)) delete s.cards[id];
+      s.fav = s.fav.filter(id => pool.cards.has(id));
+      s.stardust = Number.isFinite(s.stardust) ? Math.max(0, s.stardust) : 220;
+      s.exp = Number.isFinite(s.exp) ? Math.max(0, s.exp) : 0;
+      s.setsClaimed = s.setsClaimed || []; s.shelf = s.shelf || { date: '', free: false };
+      s.chestReady = s.chestReady || 0;
+      if (typeof s.sound !== 'boolean') s.sound = true;
+      s.quests = s.quests && Array.isArray(s.quests.items) ? s.quests : { date: '', items: [] };
+      s.milestones = Array.isArray(s.milestones) ? s.milestones : [];
+      return s;
+    } catch { return freshSave(); }
+  }
+  let save = load();
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch {} };
+
+  function levelState() {
+    const ls = Econ.levelFromExp(save.exp);
+    return ls;
+  }
+
+  function stats() {
+    const owned = Object.keys(save.cards);
+    const setsDone = pool.sets.filter(s => s.ids.every(id => save.cards[id])).length;
+    return {
+      pulls: save.pulls,
+      unique: owned.length,
+      ur: owned.filter(id => pool.tier(id) === 'UR').length,
+      setsDone,
+      synths: save.synths,
+      level: levelState().level,
+      favorites: save.fav.length,
+    };
+  }
+
+  // ── 反馈 ──
+  let toastTimer = 0;
+  function toast(text) {
+    const t = $('toast');
+    t.setAttribute('role', 'status');
+    t.setAttribute('aria-live', 'polite');
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  }
+
+  function gainExp(amount) {
+    if (!amount) return;
+    const before = levelState().level;
+    save.exp += amount;
+    const after = levelState().level;
+    if (after > before) {
+      const gained = [];
+      for (let lv = before + 1; lv <= after; lv++) {
+        const chest = Econ.chestFor(lv);
+        save.stardust += chest.stardust;
+        save.chestReady += 1;
+        gained.push(chest.stardust);
+      }
+      toast(`升到 ${after} 级 · 宝箱 +${gained.reduce((a, b) => a + b, 0)} 星辰`);
+    }
+  }
+
+  /* 收录一张卡：返回是否新卡与回收的星辰。 */
+  function collect(id) {
+    const tier = pool.tierIndex(id);
+    const isNew = !save.cards[id];
+    if (isNew) { save.cards[id] = 1; save.stardust += 10; return { isNew, dust: 10, tier }; }
+    save.cards[id] += 1;
+    const dust = Econ.stardustFor(tier);
+    save.stardust += dust;
+    return { isNew, dust, tier };
+  }
+
+  function checkTrophies() {
+    const got = Trophy.evaluate(stats(), save.achieved);
+    for (const t of got) {
+      save.achieved.push(t.id);
+      save.stardust += t.reward;
+    }
+    if (got.length) {
+      sfx.trophy();
+      toast(`奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
+    }
+    return got;
+  }
+
+  // ── 每日委托（纯逻辑在 js/core/quests.js） ──
+  const Quests = window.MysticaQuests;
+
+  function ensureQuests() {
+    const today = todayKey();
+    if (save.quests.date === today && save.quests.items.length) return;
+    save.quests = { date: today, items: Quests.pickDaily(today) };
+    persist();
+  }
+
+  function questTrack(type, n = 1) {
+    if (Quests.progress(save.quests.items, type, n)) persist();
+  }
+
+  function claimQuest(id) {
+    const item = save.quests.items.find(i => i.id === id);
+    const def = Quests.def(id);
+    if (!item || !def || item.claimed || !Quests.isDone(item)) return;
+    item.claimed = true;
+    save.stardust += def.reward;
+    sfx.coin();
+    persist(); renderAll();
+    toast(`委托完成：${def.name} +${def.reward} 星辰`);
+  }
+
+  // ── 抽卡 ──
+  // WebGL 糖纸：不可用时返回 { ok:false }，自动退回 CSS 卡包
+  const pack3d = (function initPack() {
+    try {
+      const cv = $('pack3d');
+      if (new URLSearchParams(location.search).has('nogl')) return { ok: false }; // 便于验证兜底
+      if (!cv || !window.MysticaPack3D) return { ok: false };
+      const p = window.MysticaPack3D.create(cv);
+      if (p.ok) {
+        $('pouch').classList.add('has-3d');
+        $('pouch').dataset.gl = 'ok';
+      }
+      return p;
+    } catch (e) { return { ok: false }; }
+  })();
+
+  const rng = Math.random;
+  // 低端机：内存与核心数偏低时跳过多段演出，只保留结果
+  const lowPower = (navigator.deviceMemory && navigator.deviceMemory < 4)
+    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+  let tearing = false;
+  let fxBurst = null;
+
+  /* 撕包：封口飞走 → 包体收缩 → 出卡。动画时长与 CSS 对齐（0.52s）。 */
+  function tearAndDraw() {
+    if (tearing || revealing) return;
+    if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
+    const stage = document.querySelector('.stage');
+    if (!stage) { drawAndShow('base', 0); return; }
+    tearing = true;
+    sfx.tear();
+    if (fxBurst) fxBurst();
+    if (pack3d.ok) {
+      // WebGL：由着色器演撕开，结束后复位卡包
+      pack3d.tear(() => {
+        tearing = false;
+        drawAndShow('base', 0);
+        setTimeout(() => pack3d.reset(), 260);
+      });
+      return;
+    }
+    stage.classList.add('is-tearing');
+    setTimeout(() => {
+      stage.classList.remove('is-tearing');
+      tearing = false;
+      drawAndShow('base', 0);
+    }, 520);
+  }
+
+  function oneDraw(kind) {
+    const floor = Econ.advancePity(save.pity);
+    const id = pool.draw(kind, Econ.levelOdds(levelState().level), floor, rng);
+    const tier = pool.tierIndex(id);
+    Econ.settlePity(save.pity, tier);
+    const res = collect(id);
+    questTrack('draw');
+    if (res.isNew) questTrack('collect');
+    if (tier === 4) questTrack('ur');
+    save.pulls += 1;
+    save.opened += 1;
+    gainExp(Econ.expFor(tier));
+    return { id, ...res };
+  }
+
+  function drawAndShow(kind, cost) {
+    if (cost > save.stardust) { toast('星辰不够'); return false; }
+    save.stardust -= cost;
+    const res = oneDraw(kind);
+    checkTrophies();
+    persist(); renderAll(); showResult(res);
+    return true;
+  }
+
+  function tenPull(cost) {
+    if (cost > save.stardust) { toast('星辰不够'); return false; }
+    save.stardust -= cost;
+    const floors = Econ.tenPullFloors();
+    const out = [];
+    for (let i = 0; i < 10; i++) {
+      const floor = Math.max(floors[i], Econ.advancePity(save.pity));
+      const id = pool.draw('base', Econ.levelOdds(levelState().level), floor, rng);
+      const tier = pool.tierIndex(id);
+      Econ.settlePity(save.pity, tier);
+      const r = collect(id);
+      save.pulls += 1; save.opened += 1;
+      gainExp(Econ.expFor(tier));
+      out.push({ id, ...r });
+    }
+    checkTrophies();
+    persist(); renderAll(); showTen(out);
+    return true;
+  }
+
+  /* 把一张卡画成 PNG：纸上排版，字形用当前字体栈，供下载或分享。 */
+  async function renderCardImage(id) {
+    const c = pool.card(id);
+    const W = 520, H = 820;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    // 底：纸 + 细格
+    x.fillStyle = '#f7f5ef'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(74,66,48,0.10)'; x.lineWidth = 1;
+    for (let i = 26; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+    for (let j = 26; j < H; j += 26) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+    // 卡纸
+    x.fillStyle = '#fffdf8';
+    x.strokeStyle = '#ece2cf'; x.lineWidth = 2;
+    const m = 28, top = 40;
+    const r = 18;
+    x.beginPath();
+    x.moveTo(m + r, top); x.arcTo(W - m, top, W - m, H - top, r);
+    x.arcTo(W - m, H - top, m, H - top, r); x.arcTo(m, H - top, m, top, r);
+    x.arcTo(m, top, W - m, top, r); x.closePath(); x.fill(); x.stroke();
+    // 顶行
+    x.fillStyle = '#7a7069'; x.font = '13px "PingFang SC","Microsoft YaHei",sans-serif';
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.fillText(`${c.tradition} · ${c.system}`, m + 24, top + 40);
+    x.textAlign = 'right'; x.fillStyle = '#a89e95';
+    x.fillText(c.rarity, W - m - 24, top + 40);
+    // 字形
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const gx = W / 2, gy = top + 250;
+    if (String(c.glyph).startsWith('svg:')) {
+      x.strokeStyle = '#c9bda6'; x.lineWidth = 1.4;
+      for (let k = 1; k <= 3; k++) { x.beginPath(); x.arc(gx, gy, 30 * k, 0, Math.PI * 2); x.stroke(); }
+      x.fillStyle = '#8a7a5c'; x.font = '28px sans-serif';
+      x.fillText(c.number !== '—' ? c.number : '✧', gx, gy);
+    } else {
+      x.fillStyle = '#241d2a';
+      x.font = '150px "Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva","Songti SC",serif';
+      x.fillText(c.glyph, gx, gy + 6);
+    }
+    // 名字与文案
+    x.fillStyle = '#241d2a'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.font = '700 34px "PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillText(c.name_cn, m + 24, top + 400);
+    x.fillStyle = '#a89e95'; x.font = '13px "PingFang SC",sans-serif';
+    x.fillText(c.name_orig, m + 24, top + 424);
+    x.fillStyle = '#4a3d55'; x.font = 'italic 17px "Songti SC",serif';
+    wrapText(x, '「' + c.flavor + '」', m + 24, top + 470, W - 2 * m - 48, 28);
+    x.fillStyle = '#574c60'; x.font = '14px "PingFang SC",sans-serif';
+    wrapText(x, c.meaning, m + 24, top + 530, W - 2 * m - 48, 24, 4);
+    // 底部来源
+    x.fillStyle = '#a89e95'; x.font = '11px "PingFang SC",sans-serif';
+    wrapText(x, '出处：' + c.source, m + 24, H - 96, W - 2 * m - 48, 18, 2);
+    x.fillStyle = '#b8ab93'; x.font = '11px "PingFang SC",sans-serif';
+    x.fillText('符号抽卡 · mystica', m + 24, H - 46);
+    return cv.toDataURL('image/png');
+  }
+
+  function wrapText(ctx, text, x0, y0, maxW, lineH, maxLines = 99) {
+    const chars = [...String(text)];
+    let line = '', lines = 0, y = y0;
+    for (const ch of chars) {
+      if (ctx.measureText(line + ch).width > maxW && line) {
+        ctx.fillText(line, x0, y); line = ch; y += lineH; lines++;
+        if (lines >= maxLines) return;
+      } else line += ch;
+    }
+    if (line) ctx.fillText(line, x0, y);
+  }
+
+  async function saveCardImage(id) {
+    const url = await renderCardImage(id);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `symbol-${id}.png`;
+    a.click();
+    toast('卡面已保存');
+  }
+
+  // ── 结果层 ──
+  function cardMarkup(id, extra = '') {
+    const c = pool.card(id);
+    const chips = [
+      ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
+      ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
+    ].filter(([, v]) => v && v !== '—');
+    const setIds = pool.set(c.set)?.ids || [];
+    const no = String(setIds.indexOf(c.id) + 1).padStart(3, '0');
+    const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
+    return `<article class="card r-${c.rarity}">
+      <span class="card-frame" aria-hidden="true"></span>
+      <span class="card-no" aria-hidden="true">${prefix}-${no}</span>
+      <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="tier-badge">${c.rarity}</span></div>
+      <div class="card-face">${Face.face(c, { size: 240 })}</div>
+      <h2 class="card-name">${c.name_cn}</h2>
+      <p class="card-orig">${c.name_orig}</p>
+      <p class="card-flavor">${c.flavor}</p>
+      <p class="card-meaning">${c.meaning}</p>
+      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}</div>
+      <p class="source">出处：${c.source} · 稀有度依据：${c.rarity_basis}</p>
+      ${extra}
+    </article>`;
+  }
+
+  /* SSR / UR 的全屏演出：光带 + 档位大字 + 画面轻震 */
+  let cutTimer = 0;
+  let revealTimer = 0;
+  let revealing = false;
+  function celebrate(tier) {
+    const idx = pool.TIERS.indexOf(tier);
+    if (idx < 3) return;
+    const c = $('cutin');
+    c.className = 'cutin' + (tier === 'UR' ? ' ur' : '');
+    $('cutinTier').textContent = tier;
+    c.hidden = false;
+    c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+    if (tier === 'UR') {
+      document.body.classList.remove('shake-ur'); void document.body.offsetWidth; document.body.classList.add('shake-ur');
+    }
+    clearTimeout(cutTimer);
+    cutTimer = setTimeout(() => { c.hidden = true; document.body.classList.remove('shake-ur'); }, 1600);
+  }
+
+  function bindResultActions(res) {
+    const again = $('resultAgain');
+    if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
+    const fav = $('resultBody').querySelector('[data-fav]');
+    if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
+    const shareBtn = $('resultBody').querySelector('[data-share]');
+    if (shareBtn) shareBtn.onclick = () => saveCardImage(shareBtn.dataset.share).catch(() => toast('存图失败'));
+  }
+
+  function showResult(res) {
+    const c = pool.card(res.id);
+    const extra = `<div class="result-actions">
+      <button class="btn" data-fav="${res.id}" type="button">${save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
+      <button class="btn" type="button" data-share="${res.id}">存图</button>
+      <button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>
+    </div>
+    <p class="muted" style="text-align:center;margin:8px 0 0">${res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰'}</p>`;
+    const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
+    $('resultBody').innerHTML = `<div class="flip" id="flipWrap">
+      <div class="flip-back r-${c.rarity}">${back}</div>
+      <div class="flip-front">${cardMarkup(res.id, extra)}</div>
+    </div>`;
+    bindResultActions(res);
+
+    const ov = $('resultOverlay');
+    ov.className = 'overlay tier-' + c.rarity;
+    const idx = pool.TIERS.indexOf(c.rarity);
+    const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
+    const big = idx >= 3 && !slow;
+    const flip = () => { const w = $('flipWrap'); if (w) w.classList.add('is-front'); };
+
+    if (big) {
+      ov.hidden = true;
+      $('skipCeremony').hidden = slow;
+      revealing = true;
+    } else {
+      ov.hidden = false;
+      revealing = false;
+    }
+
+    // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
+    const tl = window.MysticaTimeline.create();
+    if (big) {
+      tl.at(0, () => celebrate(c.rarity))
+        .at(640, () => { ov.hidden = false; })
+        .at(700, flip)
+        .at(1180, () => sfx.reveal(c.rarity))
+        .at(1700, () => { $('cutin').hidden = true; $('skipCeremony').hidden = true; });
+    } else {
+      tl.at(120, flip).at(360, () => sfx.reveal(c.rarity));
+    }
+    tl.onEnd(() => {
+      revealing = false;
+      ov.hidden = false;
+      $('skipCeremony').hidden = true;
+      const w = $('flipWrap');
+      if (w && !w.classList.contains('is-front')) w.classList.add('is-front');
+    });
+    ceremony = tl;
+    tl.run();
+    if (!big) $('skipCeremony').hidden = true;
+  }
+
+  /* 十连分享图：5×2 网格 + 站点水印，画在 canvas 上导出 PNG */
+  async function renderTenImage(list) {
+    const W = 1080, H = 760;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#f7f5ef'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(74,66,48,0.08)'; x.lineWidth = 1;
+    for (let i = 26; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+    for (let j = 26; j < H; j += 26) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+    x.fillStyle = '#241d2a';
+    x.font = '700 34px "PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillText('十连', 48, 66);
+    x.font = '15px "PingFang SC",sans-serif'; x.fillStyle = '#7a7069';
+    x.fillText(`新收录 ${list.filter(r => r.isNew).length} 张`, 130, 64);
+
+    const cols = 5, rows = 2, gap = 14;
+    const cw = (W - 48 * 2 - gap * (cols - 1)) / cols;
+    const ch = cw * 1.42;
+    const top = 100;
+    list.forEach((r, i) => {
+      const c = pool.card(r.id);
+      const cx = 48 + (i % cols) * (cw + gap);
+      const cy = top + Math.floor(i / cols) * (ch + gap);
+      // 卡片底
+      x.fillStyle = '#fffdf8';
+      x.strokeStyle = '#e7dcc6'; x.lineWidth = 2;
+      const rad = 12;
+      x.beginPath();
+      x.moveTo(cx + rad, cy); x.arcTo(cx + cw, cy, cx + cw, cy + ch, rad);
+      x.arcTo(cx + cw, cy + ch, cx, cy + ch, rad); x.arcTo(cx, cy + ch, cx, cy, rad);
+      x.arcTo(cx, cy, cx + cw, cy, rad); x.closePath(); x.fill(); x.stroke();
+      // 稀有度描边
+      const tierColor = { N: '#c9bda6', R: '#8fb0e2', SR: '#b09ae6', SSR: '#dcb45e', UR: '#d9a9ce' }[c.rarity];
+      x.strokeStyle = tierColor; x.lineWidth = 3; x.stroke();
+      // 字形
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      const gx = cx + cw / 2, gy = cy + ch * 0.42;
+      if (String(c.glyph).startsWith('svg:')) {
+        x.strokeStyle = tierColor; x.lineWidth = 1.6;
+        for (let k = 1; k <= 2; k++) { x.beginPath(); x.arc(gx, gy, 12 * k + 6, 0, Math.PI * 2); x.stroke(); }
+      } else {
+        x.fillStyle = '#241d2a';
+        x.font = `${Math.round(cw * 0.42)}px "Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva","Songti SC",serif`;
+        x.fillText(c.glyph, gx, gy);
+      }
+      // 名字与稀有度
+      x.fillStyle = '#241d2a'; x.textAlign = 'center';
+      x.font = '600 20px "PingFang SC",sans-serif';
+      const name = c.name_cn.length > 6 ? c.name_cn.slice(0, 6) + '…' : c.name_cn;
+      x.fillText(name, cx + cw / 2, cy + ch - 46);
+      x.fillStyle = tierColor; x.font = '600 13px "PingFang SC",sans-serif';
+      x.fillText(c.rarity, cx + cw / 2, cy + ch - 22);
+    });
+    x.textAlign = 'left'; x.fillStyle = '#b8ab93'; x.font = '13px "PingFang SC",sans-serif';
+    x.fillText('符号抽卡 · mystica', 48, H - 34);
+    return cv.toDataURL('image/png');
+  }
+
+  async function saveTenImage(list) {
+    const url = await renderTenImage(list);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'symbols-ten.png';
+    a.click();
+    toast('十连图已保存');
+  }
+
+  function showTen(list) {
+    $('tenTitle').textContent = `十连 · 新收录 ${list.filter(r => r.isNew).length} 张`;
+    $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
+    $('tenOverlay').hidden = false;
+    $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
+    $('tenGrid').querySelectorAll('[data-card]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.card;
+        $('tenOverlay').hidden = true;
+        showResult({ id, isNew: false, dust: 0, tier: pool.tierIndex(id) });
+      };
+    });
+  }
+
+  function toggleFav(id) {
+    const i = save.fav.indexOf(id);
+    if (i >= 0) save.fav.splice(i, 1); else { save.fav.push(id); questTrack('fav'); }
+    persist(); renderAll();
+    if (!$('resultOverlay').hidden) {
+      const btn = $('resultBody').querySelector('[data-fav]');
+      if (btn) btn.textContent = save.fav.includes(id) ? '取消收藏' : '收藏';
+    }
+    toast(save.fav.includes(id) ? '已收藏' : '已取消');
+  }
+
+  // ── 视图 ──
+  let view = 'home';
+  function go(next) {
+    view = next;
+    document.body.dataset.view = next;
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
+    document.querySelectorAll('.dock-btn').forEach(b => {
+      const on = b.dataset.view === next;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderHome() {
+    const ls = levelState();
+    $('stardust').textContent = fmt(save.stardust);
+    $('levelNum').textContent = ls.level;
+    $('uniqueCount').textContent = Object.keys(save.cards).length;
+    $('poolCount').textContent = pool.size;
+    $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
+    $('levelText').textContent = `${ls.exp} / ${ls.need}`;
+    $('chestBtn').hidden = save.chestReady <= 0;
+    $('chestBtn').onclick = () => {
+      const n = save.chestReady;
+      save.chestReady = 0;
+      save.stardust += 30 * n;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${30 * n} 星辰`);
+    };
+    // 套装包
+    // 进度概览
+    const st = stats();
+    $('homeStats').innerHTML = [
+      ['收录', st.unique + '/' + pool.size],
+      ['成套', st.setsDone + '/' + pool.sets.length],
+      ['合成', st.synths],
+      ['奖杯', save.achieved.length + '/' + Trophy.TROPHIES.length],
+    ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
+
+    // 最近收录
+    const owned = Object.keys(save.cards);
+    const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
+    $('recentWrap').hidden = recent.length === 0;
+    $('recentRow').innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: save.fav.includes(c.id) })).join('');
+    $('recentRow').querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+
+    const row = $('packRow');
+    row.innerHTML = '';
+    for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
+      const b = el('button', 'pack-chip', `${s.name} <b>60</b>`);
+      b.type = 'button';
+      b.onclick = () => drawAndShow('set:' + s.id, 60);
+      row.appendChild(b);
+    }
+  }
+
+  let bindTab = 'all';
+  let tierFilter = '';
+  let binderVolume = '';
+  let rotateTimer = 0;
+  let ceremony = null;
+
+  // 分册：21 套按地域与传统归成八册
+  const VOLUMES = [
+    { id: 'cn', name: '中国册', sets: ['set-hexagrams', 'set-taoist'] },
+    { id: 'eu', name: '欧洲册', sets: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'] },
+    { id: 'north', name: '北陆册', sets: ['set-runes', 'set-norse', 'set-ogham', 'set-celtic'] },
+    { id: 'med', name: '地中海册', sets: ['set-egypt', 'set-mesopotamia', 'set-slavic'] },
+    { id: 'asia', name: '亚洲册', sets: ['set-mantra', 'set-eastasia'] },
+    { id: 'amer', name: '新大陆册', sets: ['set-mesoamerica', 'set-polynesia', 'set-inuit'] },
+    { id: 'afr', name: '非洲册', sets: ['set-africa'] },
+    { id: 'misc', name: '散见册', sets: ['set-misc'] },
+  ];
+  let binderPage = 0;
+  const PAGE_SIZE = 60;
+
+  function renderPager(pages) {
+    const nav = $('binderPager');
+    if (pages <= 1) { nav.hidden = true; return; }
+    nav.hidden = false;
+    nav.innerHTML = `<button class="pager-btn" data-page="prev" type="button" ${binderPage === 0 ? 'disabled' : ''}>上一页</button>
+      <span class="pager-info">${binderPage + 1} / ${pages}</span>
+      <button class="pager-btn" data-page="next" type="button" ${binderPage >= pages - 1 ? 'disabled' : ''}>下一页</button>`;
+    nav.querySelectorAll('[data-page]').forEach(b => {
+      b.onclick = () => {
+        binderPage += b.dataset.page === 'next' ? 1 : -1;
+        if (binderPage < 0) binderPage = 0;
+        renderBinder();
+        window.scrollTo({ top: 120, behavior: 'smooth' });
+      };
+    });
+  }
+
+  function renderVolumes() {
+    const el3 = $('volumeRow');
+    if (!el3) return;
+    const count = id => {
+      if (!id) return [Object.keys(save.cards).length, pool.size];
+      const v = VOLUMES.find(x => x.id === id);
+      const ids = v.sets.flatMap(s => pool.set(s)?.ids || []);
+      return [ids.filter(x => save.cards[x]).length, ids.length];
+    };
+    el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
+      const [a, b] = count(id);
+      return `<button class="volume${binderVolume === id ? ' is-on' : ''}" data-vol="${id}" type="button">
+        <span class="volume-name">${name}</span><span class="volume-count">${a}/${b}</span></button>`;
+    }).join('');
+    el3.querySelectorAll('[data-vol]').forEach(b => {
+      b.onclick = () => { binderVolume = b.dataset.vol; binderPage = 0; renderBinder(); };
+    });
+  }
+
+  function renderTierPills() {
+    const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
+    $('tierPills').innerHTML = items
+      .map(([v, label]) => `<button class="rarity-pill r-${v || 'all'}${tierFilter === v ? ' is-on' : ''}" data-tier="${v}" type="button"><i></i>${label}</button>`)
+      .join('');
+    $('tierPills').querySelectorAll('[data-tier]').forEach(b => {
+      b.onclick = () => { tierFilter = b.dataset.tier; binderPage = 0; renderBinder(); };
+    });
+  }
+
+  function renderBinder() {
+    const system = $('filterSystem').value;
+    const element = $('filterElement').value;
+    const q = $('search').value.trim().toLowerCase();
+    const vol = VOLUMES.find(v => v.id === binderVolume);
+    const volSets = vol ? new Set(vol.sets) : null;
+    const list = data.cards.filter(c => {
+      if (volSets && !volSets.has(c.set)) return false;
+      if (bindTab === 'fav' && !save.fav.includes(c.id)) return false;
+      if (system && c.system !== system) return false;
+      if (element && c.element !== element) return false;
+      if (tierFilter && c.rarity !== tierFilter) return false;
+      if (q) {
+        const hay = (c.name_cn + ' ' + c.name_orig + ' ' + c.meaning + ' ' + c.system + ' ' + c.source).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (binderPage >= pages) binderPage = pages - 1;
+    const pageList = list.slice(binderPage * PAGE_SIZE, (binderPage + 1) * PAGE_SIZE);
+    renderVolumes();
+    renderTierPills();
+    $('tabAll').classList.toggle('is-on', bindTab === 'all');
+    $('tabFav').classList.toggle('is-on', bindTab === 'fav');
+    $('tabSys').classList.toggle('is-on', bindTab === 'sys');
+    $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
+    const grid = $('binderGrid');
+    const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
+    if (bindTab === 'sys') {
+      const groups = new Map();
+      for (const c of list) {
+        if (!groups.has(c.system)) groups.set(c.system, []);
+        groups.get(c.system).push(c);
+      }
+      grid.innerHTML = [...groups.entries()].map(([sys, arr]) => `
+        <h3 class="group-title">${sys}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
+        <div class="group-grid">${arr.map(cardHtml).join('')}</div>`).join('');
+    } else {
+      grid.innerHTML = pageList.map(cardHtml).join('');
+    }
+    grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+    $('binderEmpty').hidden = list.length > 0;
+    $('binderEmpty').textContent = bindTab === 'fav' ? '还没有收藏 · 点开一张卡按「收藏」' : '暂无卡片';
+    renderPager(bindTab === 'sys' ? 1 : pages);
+  }
+
+  function fillFilters() {
+    const systems = [...new Set(data.cards.map(c => c.system))];
+    const elements = [...new Set(data.cards.map(c => c.element).filter(e => e && e !== '—'))];
+    $('filterSystem').innerHTML = '<option value="">全部体系</option>' + systems.map(s => `<option>${s}</option>`).join('');
+    $('filterElement').innerHTML = '<option value="">全部元素</option>' + elements.map(s => `<option>${s}</option>`).join('');
+    renderTierPills();
+  }
+
+  function openCard(id) {
+    const c = pool.card(id);
+    const owned = !!save.cards[id];
+    const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
+    const body = cardMarkup(id, `<div class="result-actions">
+      <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
+      ${owned ? '' : '<button class="btn primary" type="button" id="cardBuy">兑换这张</button>'}
+    </div>`);
+    const relatedHtml = related.length
+      ? `<p class="muted" style="margin-top:12px">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
+    openDialog(c.name_cn, body + relatedHtml);
+    $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
+    const buy = $('cardBuy');
+    if (buy) buy.onclick = () => { buyCard(id); $('dialog').close(); };
+  }
+
+  function buyCard(id) {
+    const c = pool.card(id);
+    const price = Econ.cardPrice(pool.tierIndex(id));
+    if (save.cards[id]) { toast('已经有了这张'); return; }
+    if (save.stardust < price) { toast('星辰不够'); return; }
+    save.stardust -= price;
+    save.cards[id] = 1;
+    checkTrophies();
+    persist(); renderAll(); toast(`兑换到「${c.name_cn}」`);
+  }
+
+  function renderQuests() {
+    ensureQuests();
+    const el2 = $('questList');
+    if (!el2) return;
+    el2.innerHTML = save.quests.items.map(item => {
+      const def = Quests.def(item.id);
+      if (!def) return '';
+      const done = item.progress >= def.target;
+      const pct = Math.round((item.progress / def.target) * 100);
+      return `<div class="quest${item.claimed ? ' is-claimed' : ''}">
+        <div class="quest-head"><span class="quest-name">${def.name}</span><span class="quest-count">${item.progress}/${def.target}</span></div>
+        <div class="quest-bar"><i style="width:${pct}%"></i></div>
+        <div class="quest-foot">
+          <span class="quest-reward">+${def.reward} 星辰</span>
+          <button class="btn" type="button" data-quest="${def.id}" ${done && !item.claimed ? '' : 'disabled'}>${item.claimed ? '已领取' : '领取'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    el2.querySelectorAll('[data-quest]').forEach(b => {
+      b.onclick = () => claimQuest(b.dataset.quest);
+    });
+  }
+
+  const MILESTONES = [
+    { at: 0.25, reward: 200, name: '四分之一' },
+    { at: 0.5, reward: 400, name: '过半' },
+    { at: 0.75, reward: 800, name: '四分之三' },
+    { at: 1, reward: 2000, name: '全收集' },
+  ];
+
+  function renderMilestones() {
+    const el2 = $('milestoneList');
+    if (!el2) return;
+    const owned = Object.keys(save.cards).length;
+    const total = pool.size;
+    el2.innerHTML = MILESTONES.map(m => {
+      const need = Math.ceil(total * m.at);
+      const done = owned >= need;
+      const claimed = save.milestones.includes(m.at);
+      return `<div class="milestone${claimed ? ' is-claimed' : ''}">
+        <div class="ms-head"><span>${m.name}</span><b>${Math.round(m.at * 100)}%</b></div>
+        <div class="ms-bar"><i style="width:${Math.min(100, Math.round((owned / need) * 100))}%"></i></div>
+        <div class="ms-foot">
+          <span class="ms-count">${owned}/${need}</span>
+          <button class="btn" type="button" data-ms="${m.at}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '+' + m.reward}</button>
+        </div>
+      </div>`;
+    }).join('');
+    el2.querySelectorAll('[data-ms]').forEach(b => {
+      b.onclick = () => {
+        const at = Number(b.dataset.ms);
+        const m = MILESTONES.find(x => x.at === at);
+        if (!m || save.milestones.includes(at)) return;
+        if (Object.keys(save.cards).length < Math.ceil(pool.size * at)) return;
+        save.milestones.push(at);
+        save.stardust += m.reward;
+        sfx.coin(); persist(); renderAll();
+        toast(`里程碑：${m.name} +${m.reward} 星辰`);
+      };
+    });
+  }
+
+  function renderArchive() {
+    renderMilestones();
+    renderQuests();
+    const setList = $('setList');
+    setList.innerHTML = pool.sets.map(s => {
+      const owned = s.ids.filter(id => save.cards[id]).length;
+      const done = owned === s.ids.length;
+      const claimed = save.setsClaimed.includes(s.id);
+      const pct = Math.round((owned / s.ids.length) * 100);
+      const reward = s.reward || {};
+      return `<div class="set-row">
+        <div class="set-head"><span class="set-name">${s.name}</span><span class="set-count">${owned} / ${s.ids.length}</span></div>
+        <div class="set-bar"><i style="width:${pct}%"></i></div>
+        <div class="set-foot">
+          <span>${done ? (claimed ? '奖励已领取' : `成套奖励：${reward.stardust || 0} 星辰`) : `${pct}% · 还差 ${s.ids.length - owned} 张`}</span>
+          <button class="btn" type="button" data-claim="${s.id}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '领取'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    setList.querySelectorAll('[data-claim]').forEach(b => {
+      b.onclick = () => {
+        const s = pool.set(b.dataset.claim);
+        if (!s || save.setsClaimed.includes(s.id)) return;
+        save.setsClaimed.push(s.id);
+        save.stardust += s.reward?.stardust || 0;
+        checkTrophies(); sfx.complete(); persist(); renderAll();
+        toast(`「${s.name}」成套 · +${s.reward?.stardust || 0} 星辰`);
+      };
+    });
+
+    const recipeList = $('recipeList');
+    const inv = save.cards;
+    recipeList.innerHTML = pool.recipes.map(r => {
+      const out = pool.card(r.output);
+      const mats = r.inputs.map(id => {
+        const c = pool.card(id);
+        const have = inv[id] || 0;
+        return `<span class="mat${have ? '' : ' lack'}">${c ? c.name_cn : id}${have > 1 ? ' ×' + have : ''}</span>`;
+      }).join('<span class="arrow">+</span>');
+      const ok = Synth.check(inv, r, save.stardust).ok;
+      return `<div class="recipe">
+        <div class="recipe-head"><span class="recipe-name">${r.name}</span><span class="recipe-cost">${r.cost ? r.cost + ' 星辰' : '免费'}</span></div>
+        <div class="recipe-body">${mats}<span class="arrow">→</span><span class="mat">${out.name_cn} (${out.rarity})</span></div>
+        <div class="recipe-foot"><span class="muted">${r.desc}</span><button class="btn" type="button" data-craft="${r.id}" ${ok ? '' : 'disabled'}>合成</button></div>
+      </div>`;
+    }).join('');
+    recipeList.querySelectorAll('[data-craft]').forEach(b => {
+      b.onclick = () => craft(b.dataset.craft);
+    });
+  }
+
+  function craft(recipeId) {
+    const r = pool.recipes.find(x => x.id === recipeId);
+    const chk = Synth.check(save.cards, r, save.stardust);
+    if (!chk.ok) { toast(chk.reason); return; }
+    save.stardust -= r.cost || 0;
+    Synth.apply(save.cards, r);
+    const out = pool.card(r.output);
+    save.cards[r.output] = (save.cards[r.output] || 0) + 1;
+    save.synths += 1;
+    questTrack('synth');
+    gainExp(30);
+    checkTrophies();
+    persist(); renderAll();
+    showResult({ id: r.output, isNew: true, dust: 0, tier: pool.tierIndex(r.output) });
+    toast(`合成出「${out.name_cn}」`);
+  }
+
+  function renderTrophy() {
+    const st = stats();
+    const done = save.achieved.length;
+    $('trophyCount').textContent = `${done} / ${Trophy.TROPHIES.length}`;
+    $('trophyList').innerHTML = Trophy.TROPHIES.map(t => {
+      const has = save.achieved.includes(t.id);
+      const p = Trophy.progress(t, st);
+      return `<div class="trophy${has ? ' done' : ''}">
+        <span class="trophy-icon">${has ? '✓' : '·'}</span>
+        <span class="trophy-main"><span class="trophy-name">${t.name}</span><span class="trophy-desc">${t.desc}</span></span>
+        <span class="trophy-prog">${has ? '已获得' : p.cur + ' / ' + p.need}</span>
+        <span class="trophy-bar" aria-hidden="true"><i style="width:${has ? 100 : Math.round((p.cur / p.need) * 100)}%"></i></span>
+      </div>`;
+    }).join('');
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function shelfCards() {
+    // 每天的货架固定：用日期做种子，从 R+ 卡里取三张
+    let seed = 0;
+    for (const ch of todayKey()) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
+    const rnd = Pool.rngFrom(seed || 1);
+    const poolIds = pool.byTier.slice(1).flat();
+    const picked = [];
+    while (picked.length < 3 && picked.length < poolIds.length) {
+      const id = poolIds[Math.floor(rnd() * poolIds.length)];
+      if (!picked.includes(id)) picked.push(id);
+    }
+    return picked;
+  }
+
+  function rotateCards() {
+    const slot = Math.floor(Date.now() / (6 * 3600 * 1000));
+    const rnd = Pool.rngFrom(slot || 1);
+    const ids = pool.byTier.slice(2).flat();
+    const picked = [];
+    while (picked.length < 3 && picked.length < ids.length) {
+      const id = ids[Math.floor(rnd() * ids.length)];
+      if (!picked.includes(id)) picked.push(id);
+    }
+    return picked;
+  }
+
+  function renderRotateShelf() {
+    const el4 = $('rotateShelf');
+    if (!el4) return;
+    const ids = rotateCards();
+    el4.innerHTML = ids.map(id => {
+      const c = pool.card(id);
+      const price = Econ.cardPrice(pool.tierIndex(id));
+      const owned = !!save.cards[id];
+      return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;justify-content:space-between"><b>${c.name_cn}</b><span class="muted">${c.rarity}</span></div>
+        <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${c.system}</span></div>
+        <button class="btn" type="button" data-rot="${id}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price + ' 星辰'}</button>
+      </div>`;
+    }).join('');
+    el4.querySelectorAll('[data-rot]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.rot;
+        const price = Econ.cardPrice(pool.tierIndex(id));
+        if (save.stardust < price) { toast('星辰不够'); return; }
+        save.stardust -= price;
+        save.cards[id] = 1;
+        checkTrophies(); persist(); renderAll();
+        toast(`入手「${pool.card(id).name_cn}」`);
+      };
+    });
+    const left = 6 * 3600 * 1000 - (Date.now() % (6 * 3600 * 1000));
+    const hh = Math.floor(left / 3600000), mm = Math.floor((left % 3600000) / 60000);
+    const t = $('rotateTimer');
+    if (t) t.textContent = `· ${hh} 小时 ${mm} 分后更换`;
+    clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(renderRotateShelf, 60000);
+  }
+
+  function renderMarket() {
+    if (save.shelf.date !== todayKey()) {
+      save.shelf = { date: todayKey(), free: false };
+      persist();
+    }
+    const ids = shelfCards();
+    $('shelfNote').textContent = `每天更换 · 第一张可免费领取（${save.shelf.free ? '今日已领' : '今日未领'}）`;
+    $('shelf').innerHTML = ids.map((id, i) => {
+      const c = pool.card(id);
+      const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
+      const owned = !!save.cards[id];
+      return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;justify-content:space-between"><b>${c.name_cn}</b><span class="muted">${c.rarity}</span></div>
+        <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${c.system}</span></div>
+        <button class="btn" type="button" data-shelf="${id}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price ? `用 ${price} 星辰兑换` : '免费领取'}</button>
+      </div>`;
+    }).join('');
+    $('shelf').querySelectorAll('[data-shelf]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.shelf;
+        const i = ids.indexOf(id);
+        const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
+        if (i === 0 && save.shelf.free) { toast('今天的免费已经领过'); return; }
+        if (save.stardust < price) { toast('星辰不够'); return; }
+        save.stardust -= price;
+        save.cards[id] = 1;
+        sfx.buy();
+        if (i === 0) save.shelf.free = true;
+        checkTrophies(); persist(); renderAll();
+        toast(`入手「${pool.card(id).name_cn}」`);
+      };
+    });
+
+    renderRotateShelf();
+
+    const tiles = [
+      { key: 'ten', name: '十连', sub: '第 10 抽保 SR', cost: Econ.TEN_PULL_COST },
+      { key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: 250 },
+      ...pool.sets.filter(s => s.ids.length >= 4).map(s => ({ key: 'set:' + s.id, name: s.name, sub: `${s.ids.length} 张`, cost: 60 })),
+    ];
+    $('shop').innerHTML = tiles.map(t => `
+      <div class="pack-tile">
+        <div class="tile-mark">✧</div>
+        <p class="tile-name">${t.name}</p>
+        <p class="tile-sub">${t.sub}</p>
+        <button class="btn tile-btn" data-buy="${t.key}" type="button">${t.cost} 星辰</button>
+      </div>`).join('');
+    $('shop').querySelectorAll('[data-buy]').forEach(b => {
+      b.onclick = () => {
+        const key = b.dataset.buy;
+        if (key === 'ten') tenPull(Econ.TEN_PULL_COST);
+        else if (key === 'rare') drawAndShow('rare', 250);
+        else drawAndShow(key, 60);
+      };
+    });
+  }
+
+  function renderAll() {
+    renderHome();
+    if (view === 'binder') renderBinder();
+    if (view === 'archive') renderArchive();
+    if (view === 'trophy') renderTrophy();
+    if (view === 'market') renderMarket();
+  }
+
+  // ── 对话框 ──
+  function openDialog(title, html) {
+    $('dialogTitle').textContent = title;
+    $('dialogBody').innerHTML = html;
+    $('dialog').showModal();
+  }
+  $('dialogClose').onclick = () => $('dialog').close();
+
+  $('openData').onclick = () => {
+    openDialog('存档数据', `
+      <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
+      <textarea id="saveBox" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn" id="exportCopy" type="button">导出并复制</button>
+        <button class="btn" id="exportFile" type="button">下载文件</button>
+        <button class="btn" id="importSave" type="button">导入这份数据</button>
+        <button class="btn" id="clearSave" type="button">清除数据</button>
+      </div>`);
+    $('saveBox').value = JSON.stringify(save);
+    $('exportCopy').onclick = async () => {
+      const text = JSON.stringify(save);
+      $('saveBox').value = text;
+      try { await navigator.clipboard.writeText(text); toast('已复制'); } catch { toast('复制失败，请手动全选'); }
+    };
+    $('exportFile').onclick = () => {
+      const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `symbol-gacha-save-${stamp}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    $('importSave').onclick = () => {
+      try {
+        const next = JSON.parse($('saveBox').value);
+        if (!next || next.v !== SAVE_VERSION) throw new Error('版本不符');
+        save = Object.assign(freshSave(), next);
+        save.pity = Object.assign(Econ.newPity(), next.pity || {});
+        persist(); renderAll(); $('dialog').close(); toast('已导入');
+      } catch (e) { toast('存档无法识别'); }
+    };
+    $('clearSave').onclick = () => {
+      if ($('clearSave').dataset.armed) {
+        save = freshSave(); persist(); renderAll(); $('dialog').close(); toast('已清空');
+      } else {
+        $('clearSave').dataset.armed = '1';
+        $('clearSave').textContent = '再点一次确认';
+      }
+    };
+  };
+
+  function renderSound() {
+    const b = $('soundToggle');
+    b.textContent = save.sound ? '音效 开' : '音效 关';
+    b.setAttribute('aria-pressed', save.sound ? 'true' : 'false');
+  }
+  $('soundToggle').onclick = () => {
+    save.sound = !save.sound;
+    persist(); renderSound();
+    if (save.sound) sfx.coin();
+    toast(save.sound ? '音效已开启' : '音效已关闭');
+  };
+
+  $('openAbout').onclick = () => {
+    openDialog('说明', `
+      <p>这是一个符号收集卡牌小游戏。抽卡得到的是「符号卡」：每张卡带体系、元素、行星、金属、颜色、数字、方位、释义、出处与一句戏仿台词。</p>
+      <dl class="detail-grid">
+        <dt>卡池</dt><dd>${pool.size} 张 · ${pool.sets.length} 套 · ${pool.recipes.length} 条合成配方</dd>
+        <dt>概率</dt><dd>Lv1 时 N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级向上限逼近（N 39 / SR 20 / SSR 8 / UR 3）</dd>
+        <dt>保底</dt><dd>10 抽内保 SR+，50 抽内保 SSR+，首张 UR 前 50 抽、之后 80 抽</dd>
+        <dt>回收</dt><dd>重复卡自动拆成星辰：N 1 / R 2 / SR 5 / SSR 20 / UR 100；新卡收录 +10</dd>
+        <dt>来源</dt><dd>符号取自公共领域文献（《卢恩诗》《周易》、炼金术与赫尔墨斯主义文献、埃及与印度传统）与 Unicode 字形；卡面符印为程序自绘，未使用任何现代整理版插图</dd>
+        <dt>声明</dt><dd>个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导</dd>
+      </dl>`);
+  };
+
+  // ── 事件 ──
+  if (pack3d.ok) {
+    const stage = document.querySelector('.stage');
+    stage.addEventListener('pointermove', e => {
+      const r = stage.getBoundingClientRect();
+      pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
+    });
+    stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
+  }
+  $('pouch').onclick = () => tearAndDraw();
+  $('drawOne').onclick = () => tearAndDraw();
+  $('drawTen').onclick = () => tenPull(Econ.TEN_PULL_COST);
+  $('drawRare').onclick = () => drawAndShow('rare', 250);
+  $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
+  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
+  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
+  document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
+  ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { binderPage = 0; renderBinder(); }; });
+  $('tabAll').onclick = () => { bindTab = 'all'; binderPage = 0; renderBinder(); };
+  $('tabFav').onclick = () => { bindTab = 'fav'; binderPage = 0; renderBinder(); };
+  $('tabSys').onclick = () => { bindTab = 'sys'; binderPage = 0; renderBinder(); };
+  $('binderEmpty').hidden = true;
+  $('search').oninput = () => { binderPage = 0; renderBinder(); };
+  $('skipCeremony').onclick = e => { e.stopPropagation(); if (ceremony) ceremony.skip(); };
+  $('resultOverlay').onclick = e => {
+    if (e.target !== $('resultOverlay')) return;
+    if (revealing && ceremony) { ceremony.skip(); return; }
+    $('resultOverlay').hidden = true;
+  };
+
+  // 键盘：空格撕包
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; renderAll(); }
+      else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; renderAll(); }
+    }
+    const tag = (e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+    if (e.code === 'Space' && !typing && !$('dialog').open && $('resultOverlay').hidden && $('tenOverlay').hidden && view === 'home') {
+      e.preventDefault();
+      tearAndDraw();
+    }
+  });
+
+  // 首屏粒子背景
+  (function stars() {
+    const cv = $('fx');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    let w = 0, h = 0, dots = [];
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      w = cv.width = r.width * devicePixelRatio;
+      h = cv.height = r.height * devicePixelRatio;
+      dots = Array.from({ length: 40 }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: (Math.random() * 1.4 + 0.4) * devicePixelRatio,
+        a: Math.random(), s: 0.002 + Math.random() * 0.004,
+      }));
+    };
+    const parts = [];
+    fxBurst = () => {
+      const cx = w / 2, cy = h * 0.44;
+      for (let i = 0; i < 30; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+        const sp = (2 + Math.random() * 6) * devicePixelRatio;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * devicePixelRatio });
+      }
+    };
+    const loop = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const d of dots) {
+        d.a += d.s;
+        const o = 0.25 + Math.sin(d.a) * 0.22;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.16 * devicePixelRatio; p.vx *= 0.99; p.life -= 0.016;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(214,178,96,${(p.life * 0.9).toFixed(3)})`;
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(loop);
+    };
+    resize();
+    addEventListener('resize', resize);
+    loop();
+  })();
+
+  document.body.dataset.view = 'home';
+  renderSound();
+  ensureQuests(); // 委托必须在首抽之前就位，否则第一次抽卡不会计数
+  fillFilters();
+  renderAll();
+
+  // 自检钩子（无头浏览器用）：?smoke=phone 把布局压到 430px，&act=draw|ten|binder|archive 触发对应分流
+  window.addEventListener('error', e => { document.title = 'ERR:' + (e.message || 'unknown'); });
+  const sp = new URLSearchParams(location.search);
+  // 自检钩子只在本地生效：线上访问不会因为带了 ?act= 就白拿卡（act=quests 会真的抽卡入库）
+  const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname)
+    || location.protocol === 'file:';
+  if (localHost) {
+  if (sp.get('smoke') === 'phone') { // 仅为无头截图：让内容与固定层宽度等于截图宽度
+    document.body.style.width = (innerWidth - 62) + 'px';
+    const st = document.createElement('style');
+    st.textContent = '.overlay,.dock{width:calc(100vw - 62px)!important}.wallet-mini{right:78px!important}.toast{left:calc(50% - 31px)!important}.view{animation:none!important}';
+    document.head.appendChild(st);
+  }
+  const act = sp.get('act');
+  if (sp.get('smoke') === 'audit') {
+    const w = Number(sp.get('w') || 360);
+    document.body.style.width = w + 'px';
+    document.documentElement.style.overflowX = 'hidden';
+    setTimeout(() => {
+      const over = [...document.querySelectorAll('body *')]
+        .filter(e => e.getBoundingClientRect().right > w + 1 && getComputedStyle(e).position !== 'fixed')
+        .slice(0, 6)
+        .map(e => (e.id || e.className || e.tagName).toString().slice(0, 24) + '@' + Math.round(e.getBoundingClientRect().right));
+      document.title = 'W' + w + ' B' + Math.round(document.body.scrollWidth) + ' >> ' + (over.join(' | ') || 'clean');
+    }, 600);
+  } else if (sp.get('smoke') === 'measure') {
+    setTimeout(() => {
+      const over = [...document.querySelectorAll('body *')]
+        .filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 8)
+        .map(e => (e.id || e.className || e.tagName) + '@' + Math.round(e.getBoundingClientRect().right));
+      document.title = 'W' + innerWidth + ' S' + document.documentElement.scrollWidth + ' >> ' + over.join(' | ');
+    }, 300);
+  } else if (act) {
+    setTimeout(() => {
+      if (act === 'draw') drawAndShow('base', 0);
+      else if (act === 'tear') tearAndDraw();
+      else if (act === 'ur') {
+        showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
+      } else if (act === 'glyphs') {
+        const seen = new Set(); const picks = [];
+        for (const c of data.cards) { if (seen.has(c.system)) continue; seen.add(c.system); picks.push(c); }
+        const box = document.createElement('div');
+        box.id = 'glyphSheet';
+        box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f7f5ef;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;overflow:auto';
+        box.innerHTML = picks.map(c => `<div style="text-align:center;font-size:10px;color:#6b6058">${Face.face(c, { size: 96 })}<div>${c.system}</div></div>`).join('');
+        document.body.appendChild(box);
+      } else if (act === 'tenshare') {
+        const list = [...Array(10)].map(() => { const id = pool.draw('base', Econ.levelOdds(1), 0, rng); return { id, isNew: true, dust: 0 }; });
+        renderTenImage(list).then(u => { document.title = 'TENSHARE ' + u.length + ' chars'; }).catch(e => { document.title = 'TENSHARE-ERR ' + e.message; });
+      } else if (act === 'share') {
+        renderCardImage('alch-stone').then(u => { document.title = 'SHARE ' + u.length + ' chars'; }).catch(e => { document.title = 'SHARE-ERR ' + e.message; });
+      } else if (act === 'urshot') {
+        showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
+        const c = $('cutin'); if (c) { clearTimeout(cutTimer); c.hidden = false; c.style.animation = 'none'; c.style.opacity = 1; } // 仅用于截图定格
+      } else if (act === 'data') {
+        $('openData').click();
+        document.title = 'DATA ' + ($('saveBox') ? $('saveBox').value.length : -1) + ' chars';
+      } else if (act === 'buy') {
+        go('market');
+        setTimeout(() => {
+          const btn = $('shop').querySelector('[data-buy="set:set-runes"]');
+          if (btn) btn.click();
+          document.title = 'BUY d=' + save.stardust + ' pulled=' + save.pulls;
+        }, 150);
+      } else if (act === 'export') {
+        const raw = localStorage.getItem(STORE);
+        document.title = 'SAVE ' + (raw ? raw.length : 0) + 'B u=' + (raw ? (JSON.parse(raw).cards ? Object.keys(JSON.parse(raw).cards).length : 0) : 0);
+      } else if (act === 'flow') {
+        drawAndShow('base', 0);
+        setTimeout(() => {
+          $('resultOverlay').hidden = true;
+          tenPull(Econ.TEN_PULL_COST);
+          setTimeout(() => {
+            const s = save;
+            document.title = 'FLOW u=' + Object.keys(s.cards).length + ' d=' + s.stardust + ' lv=' + levelState().level + ' pulls=' + s.pulls;
+          }, 300);
+        }, 400);
+      }
+      else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
+      else if (act === 'binder') go('binder');
+      else if (act === 'binder-sys') { go('binder'); bindTab = 'sys'; renderBinder(); }
+      else if (act === 'archive') go('archive');
+      else if (act === 'quests') {
+        for (let i = 0; i < 5; i++) { const id = pool.draw('base', Econ.levelOdds(1), 0, rng); const t = pool.tierIndex(id); collect(id); questTrack('draw'); if (t === 4) questTrack('ur'); }
+        go('archive');
+        document.title = 'QUESTS ' + save.quests.items.map(i => i.id + ':' + i.progress).join(',');
+      }
+      else if (act === 'trophy') go('trophy');
+      else if (act === 'market') go('market');
+    }, 200);
+  }
+
+  }
+
+  window.__mystica = { pool, save: () => save, stats }; // 便于本地调试
+})().catch(err => {
+  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
+});
+

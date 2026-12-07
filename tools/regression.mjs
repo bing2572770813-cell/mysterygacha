@@ -1,0 +1,57 @@
+// 发版前回归：构建 → 单测 → 内容审计 → 组装 dist，并检查产物。
+// 用法：node tools/regression.mjs
+import { execSync } from 'node:child_process';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+const steps = [];
+let failed = 0;
+
+function run(name, cmd, check) {
+  const started = Date.now();
+  let out = '';
+  let ok = true;
+  const full = cmd.replace(/^node\b/, JSON.stringify(process.execPath));
+  try {
+    out = execSync(full, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    ok = false;
+    out = (e.stdout || '') + (e.stderr || '') + (e.message || '');
+  }
+  if (ok && check) ok = check(out);
+  if (!ok) failed++;
+  steps.push({ name, ok, ms: Date.now() - started, tail: out.trim().split('\n').slice(-2).join(' | ') });
+}
+
+run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
+run('单元测试', 'node --test test/core.test.mjs', out => /# fail 0|fail 0/.test(out));
+run('内容审计（0 error / 0 warn）', 'node tools/audit.mjs', out => /error 0 \/ warn 0/.test(out));
+run('组装 dist', 'node tools/build-site.mjs', out => /dist\/ 已生成/.test(out));
+
+// 产物检查
+const DIST = join(ROOT, 'dist');
+const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
+  'css/style.css', 'js/game.js', 'data/index.json', 'data/sets', 'fonts/sub'];
+const missing = must.filter(p => !existsSync(join(DIST, p)));
+const distOk = missing.length === 0;
+if (!distOk) failed++;
+function walk(dir) {
+  let n = 0, b = 0;
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) { const r = walk(p); n += r.n; b += r.b; } else { n++; b += st.size; }
+  }
+  return { n, b };
+}
+const size = existsSync(DIST) ? walk(DIST) : { n: 0, b: 0 };
+steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
+
+console.log('\n发版回归');
+for (const s of steps) {
+  console.log(`${s.ok ? '✔' : '✖'} ${s.name.padEnd(22, ' ')} ${String(s.ms + 'ms').padStart(7)}  ${s.tail}`);
+}
+console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
+process.exit(failed ? 1 : 0);

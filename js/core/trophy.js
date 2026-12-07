@@ -1,0 +1,40 @@
+/* 奖杯纯逻辑：条件表 + 判定。stats 由上层算好传进来。 */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MysticaTrophy = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // need(stat) 返回当前值与目标的比较结果；stat 取 stats 里同名字段
+  const TROPHIES = [
+    { id: 'first', name: '第一张', desc: '抽出你的第一张符号卡', stat: 'pulls', need: 1, reward: 30 },
+    { id: 'ten', name: '十连的人', desc: '累计抽 10 次', stat: 'pulls', need: 10, reward: 60 },
+    { id: 'hundred', name: '档案馆常客', desc: '累计抽 100 次', stat: 'pulls', need: 100, reward: 200 },
+    { id: 'collect10', name: '初具规模', desc: '图鉴收录 10 张', stat: 'unique', need: 10, reward: 60 },
+    { id: 'collect40', name: '半个柜子', desc: '图鉴收录 40 张', stat: 'unique', need: 40, reward: 160 },
+    { id: 'collect80', name: '通览者', desc: '图鉴收录 80 张', stat: 'unique', need: 80, reward: 320 },
+    { id: 'ur1', name: '至臻', desc: '抽到第一张 UR', stat: 'ur', need: 1, reward: 120 },
+    { id: 'ur3', name: '三至高', desc: '抽到 3 张 UR', stat: 'ur', need: 3, reward: 300 },
+    { id: 'set1', name: '成套', desc: '集齐任意一套', stat: 'setsDone', need: 1, reward: 200 },
+    { id: 'set3', name: '体系学者', desc: '集齐三套', stat: 'setsDone', need: 3, reward: 500 },
+    { id: 'synth1', name: '第一次转化', desc: '完成一次合成', stat: 'synths', need: 1, reward: 80 },
+    { id: 'synth5', name: '作坊主', desc: '完成五次合成', stat: 'synths', need: 5, reward: 240 },
+    { id: 'level5', name: '五级祭坛', desc: '等级到达 5', stat: 'level', need: 5, reward: 100 },
+    { id: 'level12', name: '十二级馆长', desc: '等级到达 12', stat: 'level', need: 12, reward: 300 },
+    { id: 'favorite', name: '偏爱', desc: '收藏任意一张卡', stat: 'favorites', need: 1, reward: 40 },
+  ];
+
+  /* 返回本次新达成（尚未在 achieved 里）的奖杯。 */
+  function evaluate(stats, achieved) {
+    const got = new Set(achieved);
+    return TROPHIES.filter(t => !got.has(t.id) && (stats[t.stat] || 0) >= t.need);
+  }
+
+  function progress(trophy, stats) {
+    const cur = stats[trophy.stat] || 0;
+    return { cur: Math.min(cur, trophy.need), need: trophy.need, done: cur >= trophy.need };
+  }
+
+  return { TROPHIES, evaluate, progress };
+});
