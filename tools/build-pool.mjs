@@ -337,7 +337,15 @@ function manualCite(list) {
     if (m) c.cite = { work: m.work, part: m.part, locator: m.locator, version: m.version };
   }
 }
-manualCite(cards);  // 用真实 Unicode 覆盖可考证的符印
+manualCite(cards);
+// 出处分级：entry=定位到条目，volume=只到篇/卷，book=仅书名
+function gradeCite(list) {
+  for (const c of list) {
+    if (c.cite) c.citeLevel = MANUAL_CITE[c.id]?.level || 'entry';
+    else c.citeLevel = 'book';
+  }
+}
+gradeCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {

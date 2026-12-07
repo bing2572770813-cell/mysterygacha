@@ -784,3 +784,8 @@ main:focus { outline: none; }
 .first-hint .btn { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; border-radius: 8px; }
 
 .chip-untab { background: #eef2ee; border-color: #d7e0d7; color: #56685a; }
+
+.cite-lv { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; font-size: 9.5px; letter-spacing: .06em; vertical-align: 1px; }
+.cite-lv.is-entry { background: #e8f0e6; color: #4a6b4a; }
+.cite-lv.is-volume { background: #f3eee0; color: #7a6a45; }
+.cite-lv.is-book { background: #f0eeee; color: #8a7f7f; }

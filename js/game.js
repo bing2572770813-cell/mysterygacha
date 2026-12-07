@@ -429,7 +429,7 @@
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
       <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
-      <p class="source">出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>
+      <p class="source">${({entry:'<span class="cite-lv is-entry">条目级</span>',volume:'<span class="cite-lv is-volume">卷级</span>',book:'<span class="cite-lv is-book">仅书名</span>'})[c.citeLevel] || ''}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>
       ${extra}
     </article>`;
   }

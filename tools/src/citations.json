@@ -4,30 +4,35 @@
     "work": "《诗体埃达》",
     "part": "Grímnismál（《格里姆尼尔之歌》）",
     "locator": "第 46–54 节（奥丁自述别名）",
-    "version": "Codex Regius，13 世纪抄本"
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "entry"
   },
   "norse-yggdrasil": {
     "work": "《诗体埃达》",
     "part": "Völuspá（《女占卜者的预言》）",
     "locator": "第 19 节（梣树 Yggdrasil）",
-    "version": "Codex Regius，13 世纪抄本"
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "entry"
   },
   "norse-thor": {
     "work": "《诗体埃达》",
     "part": "Þrymskviða（《特里姆之歌》）",
     "locator": "全篇（托尔失锤与夺回）",
-    "version": "Codex Regius，13 世纪抄本"
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "volume"
   },
   "norse-loki": {
     "work": "《诗体埃达》",
     "part": "Lokasenna（《洛基的争辩》）",
     "locator": "全篇",
-    "version": "Codex Regius，13 世纪抄本"
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "volume"
   },
   "norse-fenrir": {
     "work": "《散文埃达》",
     "part": "Gylfaginning（《欺骗古鲁菲》）",
     "locator": "第 34 章（芬里尔的束缚）",
-    "version": "Snorri Sturluson，13 世纪"
+    "version": "Snorri Sturluson，13 世纪",
+    "level": "entry"
   }
 }
