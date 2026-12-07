@@ -816,7 +816,18 @@
     </div>`);
     const relatedHtml = related.length
       ? `<p class="muted" style="margin-top:12px">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
-    openDialog(c.name_cn, body + basisHtml(c) + relatedHtml);
+    const unowned = !save.cards[c.id];
+    const price = Econ.cardPrice(pool.tierIndex(c.id)) * 3;
+    const buyHtml = unowned
+      ? `<div class="basis-box" style="background:#f4f0fb;border-color:#e2d8f2">
+           <p class="basis-title">定向兑换</p>
+           <p>用 <b>${price} 星辰</b> 直接收下这张卡（市场随机价的三倍）。</p>
+           <p><button class="btn" type="button" id="targetBuy">兑换</button></p>
+         </div>`
+      : '';
+    openDialog(c.name_cn, body + basisHtml(c) + buyHtml + relatedHtml);
+    const tbuy = $('targetBuy');
+    if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
     $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
     const buy = $('cardBuy');
     if (buy) buy.onclick = () => { buyCard(id); $('dialog').close(); };
@@ -1109,6 +1120,15 @@
   }
 
   // ── 对话框 ──
+  function targetedBuy(id, price) {
+    if (save.cards[id]) { toast('已经拥有了'); return; }
+    if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
+    save.stardust -= price;
+    save.cards[id] = 1;
+    checkTrophies(); sfx.buy(); persist(); renderAll();
+    toast(`收下「${pool.card(id).name_cn}」`);
+  }
+
   function basisHtml(c) {
     const n = data.notes && data.notes[c.system];
     if (!n) return '';
@@ -1409,6 +1429,7 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
+      else if (act === 'dialog') { openCard(sp.get('id') || data.cards[0].id); }
       else if (act === 'binder') { if (sp.get('sort')) binderSort = sp.get('sort'); if (sp.get('cite')) binderCite = sp.get('cite'); go('binder'); }
       else if (act === 'binder-sys') { go('binder'); bindTab = 'sys'; renderBinder(); }
       else if (act === 'archive') go('archive');
