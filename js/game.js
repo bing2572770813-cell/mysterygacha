@@ -286,7 +286,7 @@
   }
 
   /* 每日免费抽卡次数：没有上限的话星辰会无限膨胀，经济就没有意义（见 tools/sim-economy.mjs） */
-  const FREE_PER_DAY = 5;
+  const FREE_PER_DAY = Infinity;   // 单机作品：不做次数节流，节奏交给稀有度与收集目标
   function freeLeft() {
     const today = todayKey();
     if (save.free.date !== today) { save.free = { date: today, used: 0 }; }
@@ -296,8 +296,8 @@
     const btn = $('drawOne');
     if (!btn) return;
     const left = freeLeft();
-    btn.innerHTML = left > 0 ? `撕 开<small>今日剩 ${left} 次</small>` : '今日免费已用完';
-    btn.disabled = left === 0;
+    btn.innerHTML = '撕 开';
+    btn.disabled = false;
   }
 
   /* 成套包按张数定价：套越大越贵，差 1–2 张时标注保底 */
@@ -323,11 +323,7 @@
   }
 
   function drawAndShow(kind, cost) {
-    if (cost === 0) {
-      const left = freeLeft();
-      if (left <= 0) { toast('今天的免费次数用完了，明天再来，或用星辰开包'); return; }
-      save.free.used += 1;
-    }
+    // 免费抽不限次数：不做运营式节流
     if (cost > save.stardust) { toast('星辰不够'); return false; }
     save.stardust -= cost;
     if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
