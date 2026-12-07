@@ -754,8 +754,13 @@
       return true;
     })
     if (binderSort) {
-      const dir = binderSort === 'score-asc' ? 1 : -1;
-      const scored = list.map(c => ({ c, s: entryScore(c).total }));
+      const dir = binderSort === 'score-desc' ? -1 : 1;
+      const key = c => {
+        const base = entryScore(c).total;
+        if (binderSort === 'queue' && NO_TABLE.has(c.id)) return base + 999;
+        return base;
+      };
+      const scored = list.map(c => ({ c, s: key(c) }));
       scored.sort((a, b) => (a.s - b.s) * dir);
       list.splice(0, list.length, ...scored.map(x => x.c));
     }
