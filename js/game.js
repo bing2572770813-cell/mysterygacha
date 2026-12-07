@@ -380,6 +380,18 @@
   }
 
   // ── 结果层 ──
+  /* 著录完备度：只统计可核查的字段覆盖与经典序列归属，不代表「重要性」。 */
+  const CANON_SIZE = {
+    '易经六十四卦': 64, '老弗萨克': 24, '塔罗大阿卡纳': 22,
+    '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
+  };
+  const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
+  function entryScore(c) {
+    const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
+    const canon = (data.cards.filter(x => x.system === c.system).length === CANON_SIZE[c.system]) ? 1 : 0;
+    return { filled, canon, total: filled + canon };
+  }
+
   function cardMarkup(id, extra = '') {
     const c = pool.card(id);
     const chips = [
@@ -398,7 +410,7 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}</div>
+      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
       <p class="source">出处：${c.source} · 稀有度依据：${c.rarity_basis}</p>
       ${extra}
     </article>`;

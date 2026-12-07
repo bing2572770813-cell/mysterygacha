@@ -767,3 +767,8 @@ main:focus { outline: none; }
 .provenance th, .provenance td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e6dcc9; }
 .provenance th { color: #7a6f63; font-weight: 600; }
 .provenance td:nth-child(n+2), .provenance th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+
+
+/* 著录度与经典序列 */
+.chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
+.chip-canon { background: #efe6f7; border-color: #ddcdf0; color: #6a4f92; }
