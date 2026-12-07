@@ -796,3 +796,6 @@ main:focus { outline: none; }
 
 .mat.is-link { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .mat.is-link:hover { color: var(--ink); }
+
+.binder-progress { margin: 2px 0 8px; font-size: 11.5px; color: #6b6058; }
+.binder-progress b { color: #2b2450; }

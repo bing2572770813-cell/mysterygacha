@@ -785,7 +785,30 @@
     });
   }
 
+  function renderBinderStats() {
+    const el = $('binderStats');
+    if (!el) return;
+    const owned = Object.keys(save.cards).length;
+    const total = pool.size;
+    const pct = Math.floor((owned / total) * 100);
+    const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
+    const need = nextMs ? Math.ceil(total * nextMs / 100) - owned : 0;
+    // 最接近集齐的一套
+    let best = null;
+    for (const s of pool.sets) {
+      const miss = s.ids.filter(id => !save.cards[id]).length;
+      if (!best || miss < best.miss) best = { name: s.name, miss };
+    }
+    const parts = [
+      `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
+      nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
+      best ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
+    ].filter(Boolean);
+    el.innerHTML = parts.join('　·　');
+  }
+
   function renderBinder() {
+    renderBinderStats();
     const system = $('filterSystem').value;
     const element = $('filterElement').value;
     const q = $('search').value.trim().toLowerCase();
