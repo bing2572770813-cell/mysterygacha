@@ -301,7 +301,21 @@ function structuredCite(list) {
     c.source = 'Ars Goetia（《所罗门的小钥匙》第一部，17 世纪抄本）；封印按文献描述自绘';
   });
 }
-structuredCite(cards);  // 用真实 Unicode 覆盖可考证的符印
+structuredCite(cards);
+
+// 编号即定位：适用于文献本身就有固定序号的成套体系
+function numberedCite(list) {
+  const RULES = {
+    '易经六十四卦': { work: '《周易》', part: '卦辞与象传', version: '通行本', loc: c => `第 ${Number(c.number)} 卦` },
+    '老弗萨克': { work: '《卢恩诗》', part: '挪威 / 冰岛 / 古英语三版', version: '8–13 世纪抄本', loc: c => `第 ${Number(c.number)} 符文` },
+  };
+  for (const c of list) {
+    const r = RULES[c.system];
+    if (!r) continue;
+    c.cite = { work: r.work, part: r.part, version: r.version, locator: r.loc(c) };
+  }
+}
+numberedCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {
