@@ -77,7 +77,13 @@
     <div class="search-row">
       <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
-      <select id="sortBy" aria-label="排序方式">
+      <select id="filterCite" aria-label="按出处层级筛选">
+      <option value="">全部层级</option>
+      <option value="entry">条目级（可翻书核对）</option>
+      <option value="volume">卷级</option>
+      <option value="book">仅书名</option>
+    </select>
+    <select id="sortBy" aria-label="排序方式">
       <option value="">默认顺序</option>
       <option value="score-asc">著录低 → 高</option>
       <option value="score-desc">著录高 → 低</option>

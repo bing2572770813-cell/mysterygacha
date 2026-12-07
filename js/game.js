@@ -670,6 +670,7 @@
   let tierFilter = '';
   let binderVolume = '';
   let binderSort = '';
+  let binderCite = '';
   let rotateTimer = 0;
   let ceremony = null;
 
@@ -724,6 +725,8 @@
   }
 
   function renderTierPills() {
+    const fc = $('filterCite');
+    if (fc) { fc.value = binderCite; fc.onchange = () => { binderCite = fc.value; binderPage = 0; renderBinder(); }; }
     const sb = $('sortBy');
     if (sb) { sb.value = binderSort; sb.onchange = () => { binderSort = sb.value; binderPage = 0; renderBinder(); }; }
     const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
@@ -743,6 +746,7 @@
     const volSets = vol ? new Set(vol.sets) : null;
     const list = data.cards.filter(c => {
       if (volSets && !volSets.has(c.set)) return false;
+      if (binderCite && c.citeLevel !== binderCite) return false;
       if (bindTab === 'fav' && !save.fav.includes(c.id)) return false;
       if (system && c.system !== system) return false;
       if (element && c.element !== element) return false;
@@ -1405,7 +1409,7 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
-      else if (act === 'binder') { if (sp.get('sort')) binderSort = sp.get('sort'); go('binder'); }
+      else if (act === 'binder') { if (sp.get('sort')) binderSort = sp.get('sort'); if (sp.get('cite')) binderCite = sp.get('cite'); go('binder'); }
       else if (act === 'binder-sys') { go('binder'); bindTab = 'sys'; renderBinder(); }
       else if (act === 'archive') go('archive');
       else if (act === 'quests') {
