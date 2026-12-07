@@ -889,7 +889,7 @@
       ? `<div class="basis-box" style="background:#f4f0fb;border-color:#e2d8f2">
            <p class="basis-title">定向兑换</p>
            <p>用 <b>${price} 星辰</b> 直接收下这张卡（市场随机价的三倍）。</p>
-           <p><button class="btn" type="button" id="targetBuy">兑换</button></p>
+           <p><button class="btn" type="button" id="targetBuy">临下</button></p>
          </div>`
       : '';
     openDialog(c.name_cn, body + basisHtml(c) + buyHtml + relatedHtml);
@@ -1293,11 +1293,11 @@
   /* 兑换码：纯静态实现——码由卡 id 派生，收到码就在卡池里反查 */
   function redeemCode(raw) {
     const idx = window.MysticaCodes ? window.MysticaCodes.decode(raw) : null;
-    if (idx === null || !data.cards[idx]) { toast('这串码不对'); return null; }
+    if (idx === null || !data.cards[idx]) { toast('这串符样对不上'); return null; }
     const hit = data.cards[idx];
-    if (save.cards[hit.id]) { toast(`「${hit.name_cn}」你已经有了`); return hit; }
+    if (save.cards[hit.id]) { toast(`「${hit.name_cn}」你已经临过了`); return hit; }
     collect(hit.id); checkTrophies(); persist(); renderAll();
-    toast(`兑换成功：${hit.name_cn}`);
+    toast(`已临下：${hit.name_cn}`);
     return hit;
   }
 
@@ -1306,7 +1306,6 @@
       <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
       <div class="set-row"><span>动效降级</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
       <div class="set-row"><span>进度存档</span><span><button class="btn tiny" id="setExport" type="button">导出</button> <button class="btn tiny" id="setImport" type="button">导入</button></span></div>
-      <div class="set-row"><span>兑换码</span><span><input id="codeInput" class="code-input" placeholder="XXXX-XXXX" aria-label="兑换码"> <button class="btn tiny" id="codeGo" type="button">兑换</button></span></div>
       <div class="set-row"><span>清空进度</span><button class="btn tiny" id="setReset" type="button">清空</button></div>
       <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里；换设备请先导出。</p>`);
     $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
@@ -1316,8 +1315,6 @@
     };
     $('setExport').onclick = () => exportSave();
     $('setImport').onclick = () => importSave();
-    const cg = $('codeGo');
-    if (cg) cg.onclick = () => { const r = redeemCode($('codeInput').value); if (r) $('dialog').close(); };
     $('setReset').onclick = () => {
       if (!confirm('清空本机进度？导出的存档不受影响。')) return;
       localStorage.removeItem(STORE);
