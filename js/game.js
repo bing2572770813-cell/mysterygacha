@@ -396,6 +396,14 @@
     '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
   };
   const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
+  /* 这些符号在其传统里本就没有元素/行星一类的对应表，
+     低著录不是资料缺失——留白是有意的。 */
+  const NO_TABLE = new Set([
+    'ea-mudang', 'meso-longcount', 'celt-knot', 'kab-adam-kadmon', 'kab-ein-sof',
+    'poly-tapu', 'mes-qingu', 'india-hrih', 'india-hum', 'india-kalachakra',
+    'afr-veve', 'ea-abe-seimei',
+  ]);
+
   function entryScore(c) {
     const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
     const canon = (data.cards.filter(x => x.system === c.system).length === CANON_SIZE[c.system]) ? 1 : 0;
@@ -420,7 +428,7 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
+      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
       <p class="source">出处：${c.source} · 稀有度依据：${c.rarity_basis}</p>
       ${extra}
     </article>`;

@@ -782,3 +782,5 @@ main:focus { outline: none; }
 }
 .first-hint b { color: #2b2450; }
 .first-hint .btn { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; border-radius: 8px; }
+
+.chip-untab { background: #eef2ee; border-color: #d7e0d7; color: #56685a; }
