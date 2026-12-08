@@ -212,10 +212,12 @@ const freshPity = () => Econ.newPity();
 test('单抽推进保底且不修改入参', () => {
   const pity = freshPity();
   const before = JSON.stringify(pity);
-  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: Math.random, owned: {} });
+  // rng 固定落在 N 档，保证这一抽不会触发任何保底命中，计数必然各加一
+  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: seqRng(0.1), owned: {} });
   assert.equal(res.pulls.length, 1);
+  assert.equal(res.pulls[0].tierIndex, 0);
   assert.equal(JSON.stringify(pity), before, '入参 pity 被改写');
-  assert.ok(res.pity.sr >= 1 && res.pity.ssr >= 1 && res.pity.ur >= 1);
+  assert.deepEqual({ sr: res.pity.sr, ssr: res.pity.ssr, ur: res.pity.ur, urSeen: res.pity.urSeen }, { sr: 1, ssr: 1, ur: 1, urSeen: false });
 });
 
 test('第 10 抽保底 SR+ 且计数在出卡后清零', () => {
