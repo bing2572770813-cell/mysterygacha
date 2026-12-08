@@ -453,6 +453,15 @@
     return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
   }
 
+  /* 卡面图署名：CC BY / CC BY-SA 的图必须在使用处署名 */
+  function artCredit(c) {
+    const p = window.__cardArt && window.__cardArt[c.id];
+    if (!p) return '';
+    const by = p.artist ? ' · ' + p.artist : '';
+    const page = p.page ? ` · <a href="${p.page}" target="_blank" rel="noopener">来源</a>` : '';
+    return `<p class="art-credit">卡面图 · ${p.license || '见来源'}${by}${page}</p>`;
+  }
+
   /* 体系图版：卡详情里的一张公有领域原图，只标来源与许可，不做解释性编排。 */
   function plateHtml(c) {
     const p = plates[c.set];
@@ -915,7 +924,7 @@
            <p><button class="btn" type="button" id="targetBuy">临下</button></p>
          </div>`
       : '';
-    openDialog(c.name_cn, body + plateHtml(c) + basisHtml(c) + buyHtml + relatedHtml);
+    openDialog(c.name_cn, body + artCredit(c) + plateHtml(c) + basisHtml(c) + buyHtml + relatedHtml);
     const tbuy = $('targetBuy');
     if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
     $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
