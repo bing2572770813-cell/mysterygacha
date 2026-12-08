@@ -461,7 +461,7 @@
     const label = set ? set.name : c.system;
     return `<figure class="plate">
       <a class="plate-shot" href="${p.file}" target="_blank" rel="noopener">
-        <img src="${p.file}" alt="${label}体系图版" loading="lazy" decoding="async">
+        <img src="${p.file}" alt="${label}体系图版" decoding="async">
       </a>
       <figcaption>体系图版 · ${p.label || p.title}<br><span class="muted">${p.license}${p.artist ? ' · ' + p.artist : ''} · <a href="${p.page}" target="_blank" rel="noopener">Wikimedia Commons</a></span></figcaption>
     </figure>`;
@@ -473,7 +473,9 @@
       ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
     ].filter(([, v]) => v && v !== '—');
     const setIds = pool.set(c.set)?.ids || [];
-    const no = String(setIds.indexOf(c.id) + 1).padStart(3, '0');
+    // 卡号：体系内自带序号（柱号、卦序）时用它，否则退回套内位置
+    const seq = /^\d+$/.test(String(c.number)) ? String(c.number) : String(setIds.indexOf(c.id) + 1);
+    const no = seq.padStart(3, '0');
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
