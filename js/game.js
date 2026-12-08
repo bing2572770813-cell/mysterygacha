@@ -1506,7 +1506,8 @@
       else if (act === 'view') go(sp.get('v') || 'binder');
       else if (act === 'card') {
         const want = sp.get('set') || 'set-egypt';
-        const c = data.cards.find(x => x.set === want);
+        const wantId = sp.get('id');
+        const c = wantId ? data.cards.find(x => x.id === wantId) : data.cards.find(x => x.set === want);
         if (c) openCard(c.id);
         document.title = 'CARD ' + (c ? c.name_cn : 'none');
       }

@@ -97,5 +97,14 @@
     "artist": "",
     "page": "https://commons.wikimedia.org/wiki/File:Foundation_tablet_Nanaia_Louvre_AO4412.jpg",
     "label": "南纳女神奠基铭文板 · 卢浮宫 AO 4412"
+  },
+  "set-norse": {
+    "file": "img/plates/set-norse.webp",
+    "title": "SÁM 66, 73r, Valhöll.jpg",
+    "label": "《散文埃达》抄本 SÁM 66 · 瓦尔哈拉",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_73r,_Valh%C3%B6ll.jpg"
   }
 }
