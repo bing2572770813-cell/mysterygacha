@@ -277,59 +277,38 @@
     }, 520);
   }
 
-  function oneDraw(kind) {
-    const floor = Econ.advancePity(save.pity);
-    const pityId = pitySetDraw(kind);
-    const id = pityId || pool.draw(kind, Econ.levelOdds(levelState().level), floor, rng);
-    if (pityId) toast('成套保底：这张是你缺的');
-    const tier = pool.tierIndex(id);
-    Econ.settlePity(save.pity, tier);
-    const res = collect(id);
-    questTrack('draw');
-    if (res.isNew) questTrack('collect');
-    if (tier === 4) questTrack('ur');
-    if (tier >= 3) questTrack('ssr');
-    save.pulls += 1;
-    save.opened += 1;
-    gainExp(Econ.expFor(tier));
-    return { id, ...res };
+  /* ── 抽卡引擎 ── 纯逻辑在 js/core/draw.js（保底推进、按包出卡、成套保底、十连末位保底）。
+     这里只负责：结账 → 落到图鉴 → 反馈。单抽与十连共用同一条结算路径。 */
+  const Draw = window.MysticaDraw;
+
+  function applyDraw(kind, count) {
+    const res = Draw.run(pool, Econ, {
+      kind, count, level: levelState().level, pity: save.pity, rng, owned: save.cards,
+    });
+    save.pity = res.pity;
+    const out = [];
+    for (const p of res.pulls) {
+      const r = collect(p.id);
+      questTrack('draw');
+      if (r.isNew) questTrack('collect');
+      if (p.tierIndex >= 3) questTrack('ssr');
+      if (p.tierIndex === 4) questTrack('ur');
+      save.pulls += 1;
+      save.opened += 1;
+      gainExp(Econ.expFor(p.tierIndex));
+      if (p.pityHit) toast('成套保底：这张是你缺的');
+      out.push({ id: p.id, ...r });
+    }
+    return out;
   }
 
-  /* 每日免费抽卡次数：没有上限的话星辰会无限膨胀，经济就没有意义（见 tools/sim-economy.mjs） */
-  const FREE_PER_DAY = Infinity;   // 单机作品：不做次数节流，节奏交给稀有度与收集目标
-  function freeLeft() {
-    const today = todayKey();
-    if (save.free.date !== today) { save.free = { date: today, used: 0 }; }
-    return Math.max(0, FREE_PER_DAY - save.free.used);
-  }
-  function renderFree() {
-    const btn = $('drawOne');
-    if (!btn) return;
-    const left = freeLeft();
-    btn.innerHTML = '撕 开';
-    btn.disabled = false;
-  }
-
-  /* 成套包按张数定价：套越大越贵，差 1–2 张时标注保底 */
-  function setPackCost(size) {
-    if (size <= 10) return 60;
-    if (size <= 30) return 100;
-    if (size <= 60) return 150;
-    return 200;
-  }
   function setMissing(set) {
     return set.ids.filter(id => !save.cards[id]).length;
   }
 
-  /* 成套保底：某套只差 1–2 张时，该套卡包必出缺的那张 */
-  function pitySetDraw(kind) {
-    if (!String(kind).startsWith('set:')) return null;
-    const sid = String(kind).slice(4);
-    const set = pool.set(sid);
-    if (!set) return null;
-    const missing = set.ids.filter(id => !save.cards[id]);
-    if (missing.length === 0 || missing.length > 2) return null;
-    return missing[Math.floor(Math.random() * missing.length)];
+  function pityLine() {
+    const left = Draw.pityLeft(Econ, save.pity);
+    return `距 SR <b>${left.sr}</b> 抽 · 距 SSR <b>${left.ssr}</b> 抽 · 距 UR <b>${left.ur}</b> 抽`;
   }
 
   function drawAndShow(kind, cost) {
@@ -337,7 +316,7 @@
     if (cost > save.stardust) { toast('星辰不够'); return false; }
     save.stardust -= cost;
     if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
-    const res = oneDraw(kind);
+    const [res] = applyDraw(kind, 1);
     checkTrophies();
     persist(); renderAll(); showResult(res);
     return true;
@@ -346,22 +325,7 @@
   function tenPull(cost) {
     if (cost > save.stardust) { toast('星辰不够'); return false; }
     save.stardust -= cost;
-    const floors = Econ.tenPullFloors();
-    const out = [];
-    for (let i = 0; i < 10; i++) {
-      const floor = Math.max(floors[i], Econ.advancePity(save.pity));
-      const id = pool.draw('base', Econ.levelOdds(levelState().level), floor, rng);
-      const tier = pool.tierIndex(id);
-      Econ.settlePity(save.pity, tier);
-      const r = collect(id);
-      questTrack('draw');
-      if (r.isNew) questTrack('collect');
-      if (tier >= 3) questTrack('ssr');
-      if (tier === 4) questTrack('ur');
-      save.pulls += 1; save.opened += 1;
-      gainExp(Econ.expFor(tier));
-      out.push({ id, ...r });
-    }
+    const out = applyDraw('base', Econ.TEN);
     checkTrophies();
     persist(); renderAll(); showTen(out);
     return true;
@@ -732,7 +696,7 @@
     const row = $('packRow');
     row.innerHTML = '';
     for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
-      const cost = setPackCost(s.ids.length);
+      const cost = Econ.setPackCost(s.ids.length);
       const b = el('button', 'pack-chip', `${s.name} <b>${cost}</b>`);
       b.type = 'button';
       b.onclick = () => drawAndShow('set:' + s.id, cost);
@@ -1198,11 +1162,11 @@
 
     const tiles = [
       { key: 'ten', name: '十连', sub: '第 10 抽保 SR', cost: Econ.TEN_PULL_COST },
-      { key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: 250 },
+      { key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: Econ.SHOP.rare },
       ...pool.sets.filter(s => s.ids.length >= 4).map(s => {
       const miss = setMissing(s);
       const tag = miss === 0 ? '已齐' : (miss <= 2 ? `差 ${miss} 张 · 保底` : `差 ${miss} 张`);
-      return { key: 'set:' + s.id, name: s.name, sub: `${s.ids.length} 张 · ${tag}`, cost: setPackCost(s.ids.length) };
+      return { key: 'set:' + s.id, name: s.name, sub: `${s.ids.length} 张 · ${tag}`, cost: Econ.setPackCost(s.ids.length) };
     }),
     ];
     $('shop').innerHTML = tiles.map(t => `
@@ -1216,13 +1180,16 @@
       b.onclick = () => {
         const key = b.dataset.buy;
         if (key === 'ten') tenPull(Econ.TEN_PULL_COST);
-        else if (key === 'rare') drawAndShow('rare', 250);
+        else if (key === 'rare') drawAndShow('rare', Econ.SHOP.rare);
         else {
           const s = pool.set(key.slice(4));
-          drawAndShow(key, s ? setPackCost(s.ids.length) : 60);
+          drawAndShow(key, s ? Econ.setPackCost(s.ids.length) : Econ.setPackCost(1));
         }
       };
     });
+
+    const pl = $('pityLine');
+    if (pl) pl.innerHTML = pityLine();
   }
 
   function renderAll() {
@@ -1322,17 +1289,6 @@
     toast(save.sound ? '音效已开启' : '音效已关闭');
   };
 
-  /* 兑换码：纯静态实现——码由卡 id 派生，收到码就在卡池里反查 */
-  function redeemCode(raw) {
-    const idx = window.MysticaCodes ? window.MysticaCodes.decode(raw) : null;
-    if (idx === null || !data.cards[idx]) { toast('这串符样对不上'); return null; }
-    const hit = data.cards[idx];
-    if (save.cards[hit.id]) { toast(`「${hit.name_cn}」你已经临过了`); return hit; }
-    collect(hit.id); checkTrophies(); persist(); renderAll();
-    toast(`已临下：${hit.name_cn}`);
-    return hit;
-  }
-
   function openSettings() {
     openDialog('设置', `
       <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
@@ -1394,7 +1350,7 @@
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
   $('drawTen').onclick = () => tenPull(Econ.TEN_PULL_COST);
-  $('drawRare').onclick = () => drawAndShow('rare', 250);
+  $('drawRare').onclick = () => drawAndShow('rare', Econ.SHOP.rare);
   $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
   $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
   $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
@@ -1480,7 +1436,6 @@
   document.body.dataset.view = 'home';
   renderSound();
   renderHint();
-  renderFree();
   ensureQuests(); // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();
   renderAll();
@@ -1520,13 +1475,6 @@
   } else if (act) {
     setTimeout(() => {
       if (act === 'draw') drawAndShow('base', 0);
-      else if (act === 'redeem') {
-        const target = data.cards.findIndex(x => x.id === 'gua-01');
-        const code = window.MysticaCodes.make(target);
-        const before = !!save.cards['gua-01'];
-        const got = redeemCode(code);
-        document.title = `REDEEM ${code} idx=${target} before=${before} after=${!!save.cards['gua-01']} got=${got ? got.id : 'null'}`;
-      }
       else if (act === 'tear') tearAndDraw();
       else if (act === 'ten') tenPull(0);
       else if (act === 'ur') {
@@ -1554,8 +1502,10 @@
         go('market');
         setTimeout(() => {
           const btn = $('shop').querySelector('[data-buy="set:set-runes"]');
+          const set = pool.set('set-runes');
+          const before = save.stardust;
           if (btn) btn.click();
-          document.title = 'BUY d=' + save.stardust + ' pulled=' + save.pulls;
+          document.title = `BUY before=${before} after=${save.stardust} ids=${set ? set.ids.length : -1} pulled=${save.pulls}`;
         }, 150);
       } else if (act === 'export') {
         const raw = localStorage.getItem(STORE);
@@ -1572,12 +1522,6 @@
         }, 400);
       }
       else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
-      else if (act === 'freecap') {
-        const before = freeLeft();
-        let ok = 0;
-        for (let i = 0; i < 7; i++) { const b = freeLeft(); if (b > 0) { save.free.used += 1; ok++; } }
-        document.title = `FREECAP start=${before} allowed=${ok} left=${freeLeft()}`;
-      }
       else if (act === 'help') { openHelp(); }
       else if (act === 'pity') {
         const sid = 'set-metals';

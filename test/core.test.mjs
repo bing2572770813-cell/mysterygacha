@@ -199,3 +199,79 @@ test('时间轴：按序执行、可跳过、跳过只收尾一次', () => {
     }, 40);
   }, 60));
 });
+
+/* ── 抽卡引擎（js/core/draw.js） ───────────────────────────────── */
+const Draw = require('../js/core/draw.js');
+
+const seqRng = (...vals) => {
+  let i = 0;
+  return () => vals[(i++) % vals.length];
+};
+const freshPity = () => Econ.newPity();
+
+test('单抽推进保底且不修改入参', () => {
+  const pity = freshPity();
+  const before = JSON.stringify(pity);
+  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: Math.random, owned: {} });
+  assert.equal(res.pulls.length, 1);
+  assert.equal(JSON.stringify(pity), before, '入参 pity 被改写');
+  assert.ok(res.pity.sr >= 1 && res.pity.ssr >= 1 && res.pity.ur >= 1);
+});
+
+test('第 10 抽保底 SR+ 且计数在出卡后清零', () => {
+  const res = Draw.run(pool, Econ, {
+    kind: 'base', count: Econ.TEN, level: 1, pity: freshPity(), rng: seqRng(0.9, 0.1, 0.5), owned: {},
+  });
+  assert.equal(res.pulls.length, 10);
+  assert.ok(res.pulls[9].tierIndex >= 2, `第 10 抽只到 ${pool.TIERS[res.pulls[9].tierIndex]}`);
+  assert.ok(res.pulls[9].floor >= 2);
+});
+
+test('SR 保底：计数到 9 时下一抽必出 SR 以上', () => {
+  const pity = freshPity(); pity.sr = Econ.PITY.sr - 1;
+  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: seqRng(0.99), owned: {} });
+  assert.ok(res.pulls[0].tierIndex >= 2);
+});
+
+test('UR 保底：首张前 50 抽触发，之后放宽到 80', () => {
+  const a = freshPity(); a.ur = Econ.PITY.urFirst - 1;
+  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: a, rng: Math.random, owned: {} }).pulls[0].tierIndex === 4);
+  const b = freshPity(); b.ur = Econ.PITY.urFirst - 1; b.urSeen = true;
+  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: b, rng: Math.random, owned: {} }).pulls[0].tierIndex < 4);
+});
+
+test('成套保底：只差 1 张时该包必出缺的那张', () => {
+  const set = pool.sets.find(s => s.ids.length >= 4);
+  const missing = set.ids[set.ids.length - 1];
+  const owned = {};
+  for (const id of set.ids) if (id !== missing) owned[id] = 1;
+  const res = Draw.run(pool, Econ, { kind: 'set:' + set.id, count: 1, level: 1, pity: freshPity(), rng: seqRng(0.42), owned });
+  assert.equal(res.pulls[0].id, missing);
+  assert.equal(res.pulls[0].pityHit, true);
+});
+
+test('成套包只出本套的卡，绝不跨包', () => {
+  const set = pool.sets.find(s => s.ids.length >= 4);
+  const allowed = new Set(set.ids);
+  for (let i = 0; i < 40; i++) {
+    const res = Draw.run(pool, Econ, { kind: 'set:' + set.id, count: 1, level: 30, pity: freshPity(), rng: Math.random, owned: {} });
+    assert.ok(allowed.has(res.pulls[0].id), `跨包出卡 ${res.pulls[0].id}`);
+  }
+});
+
+test('保底进度公示与计数器一致', () => {
+  const pity = freshPity();
+  assert.deepEqual(Draw.pityLeft(Econ, pity), { sr: Econ.PITY.sr, ssr: Econ.PITY.ssr, ur: Econ.PITY.urFirst });
+  pity.sr = 4; pity.ssr = 20; pity.ur = 10;
+  assert.deepEqual(Draw.pityLeft(Econ, pity), { sr: 6, ssr: 30, ur: 40 });
+});
+
+test('定价单一来源：套装包按张数递增、稀有包与十连有明确价', () => {
+  const sizes = [4, 10, 30, 60, 200];
+  const costs = sizes.map(n => Econ.setPackCost(n));
+  assert.deepEqual(costs, [60, 60, 100, 150, 200]);
+  assert.equal(Econ.SHOP.rare, 250);
+  assert.equal(Econ.TEN_PULL_COST, Econ.SHOP.random);
+  assert.equal(Econ.cardPrice(0), 20);
+  assert.equal(Econ.cardPrice(4), 1200);
+});

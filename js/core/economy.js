@@ -26,8 +26,16 @@
   const TEN_PULL_COST = 100;
   const TEN = 10;
 
-  // 商店：随机十连 100、指定套装十连 150、指定卡按档位
-  const SHOP = Object.freeze({ random: 100, shelfSet: 150, card: Object.freeze([20, 50, 150, 400, 1200]) });
+  // 商店：随机十连 100、稀有包 250、成套包按张数、指定卡按档位
+  const SHOP = Object.freeze({ random: 100, rare: 250, card: Object.freeze([20, 50, 150, 400, 1200]) });
+
+  /* 成套包按张数定价：套越大越贵。定价只在这里定义，界面不得另写一套。 */
+  function setPackCost(size) {
+    if (size <= 10) return 60;
+    if (size <= 30) return 100;
+    if (size <= 60) return 150;
+    return 200;
+  }
 
   function newPity() { return { sr: 0, ssr: 0, ur: 0, urSeen: false }; }
   const urLimit = pity => (pity.urSeen ? PITY.ur : PITY.urFirst);
@@ -77,7 +85,7 @@
 
   return {
     TIER_NAMES: ['N', 'R', 'SR', 'SSR', 'UR'],
-    levelOdds, PITY, STARDUST, EXP, SHOP, TEN, TEN_PULL_COST, MAX_LEVEL,
+    levelOdds, PITY, STARDUST, EXP, SHOP, TEN, TEN_PULL_COST, MAX_LEVEL, setPackCost,
     newPity, advancePity, settlePity, urLimit,
     expToNext, levelFromExp, tenPullFloors,
     stardustFor, expFor, cardPrice, chestFor,
