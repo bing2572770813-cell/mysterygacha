@@ -28,7 +28,7 @@
 
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
-  <p class="tag">抽一张，收一张 · 每一张都标着出处</p>
+  <p class="tag">抽一张，收一张 · 每一张都有自己的形</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -50,7 +50,7 @@
     <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b></p>
 
     <div class="first-hint" id="firstHint" hidden>
-      <p>第一次来？三步就懂：<b>撕开</b>一包 → 看卡上的<b>体系与出处</b> → 收进<b>图鉴</b>。</p>
+      <p>第一次来？三步就懂：<b>撕开</b>一包 → 看卡上的<b>体系与形</b> → 收进<b>图鉴</b>。</p>
       <button class="btn tiny" id="hintClose" type="button">知道了</button>
     </div>
 
@@ -78,16 +78,8 @@
     <div class="search-row">
       <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
-      <select id="filterCite" aria-label="按出处层级筛选">
-      <option value="">全部层级</option>
-      <option value="entry">条目级（可翻书核对）</option>
-      <option value="volume">卷级</option>
-      <option value="book">仅书名</option>
-    </select>
     <select id="sortBy" aria-label="排序方式">
       <option value="">默认顺序</option>
-      <option value="score-asc">著录低 → 高</option>
-      <option value="score-desc">著录高 → 低</option>
       <option value="queue">待补资料（排除无对应表）</option>
     </select>
     <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>

@@ -68,12 +68,22 @@ const artTable = [...new Set(stats.cards.map(c => c.set))]
   })
   .join('\n');
 
+const artCredits = Object.entries(ART)
+  .map(([id, a]) => {
+    const c = stats.cards.find(x => x.id === id);
+    const name = c ? c.name_cn : id;
+    const who = (a.artist || "").replace(/[<>]/g, "");
+    return `<tr><td>${name}</td><td>${a.title}${who ? '<br><span class="meta">' + who + '</span>' : ''}</td><td><a href="${a.page}" rel="noopener">${a.license}</a></td></tr>`;
+  })
+  .join('\n');
+
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,
   '{{basisTable}}': basisTable,
   '{{plateTable}}': plateTable,
   '{{artTable}}': artTable,
+  '{{artCredits}}': artCredits,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),

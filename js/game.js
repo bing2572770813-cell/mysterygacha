@@ -412,7 +412,6 @@
     wrapText(x, c.meaning, m + 24, top + 530, W - 2 * m - 48, 24, 4);
     // 底部来源
     x.fillStyle = '#a89e95'; x.font = '11px "PingFang SC",sans-serif';
-    wrapText(x, '出处：' + c.source, m + 24, H - 96, W - 2 * m - 48, 18, 2);
     x.fillStyle = '#b8ab93'; x.font = '11px "PingFang SC",sans-serif';
     x.fillText('符号抽卡 · mystica', m + 24, H - 46);
     return cv.toDataURL('image/png');
@@ -514,7 +513,6 @@
       <a class="plate-shot" href="${p.file}" target="_blank" rel="noopener">
         <img src="${p.file}" alt="${label}体系图版" decoding="async">
       </a>
-      <figcaption>体系图版 · ${p.label || p.title}<br><span class="muted">${p.license}${p.artist ? ' · ' + p.artist : ''} · <a href="${p.page}" target="_blank" rel="noopener">Wikimedia Commons</a></span></figcaption>
     </figure>`;
   }
 
@@ -533,12 +531,8 @@
       : String(setIds.indexOf(c.id) + 1);
     const no = seq.padStart(3, '0');
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
-    const score = entryScore(c);
     const chipHtml = ([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`;
-    const citeLv = ({ entry: '<span class="cite-lv is-entry">条目级</span>', volume: '<span class="cite-lv is-volume">卷级</span>', book: '<span class="cite-lv is-book">仅书名</span>' })[c.citeLevel] || '';
-    const source = `<p class="source">${citeLv}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>`;
     const restChips = chips.slice(3).map(chipHtml).join('');
-    const moreHtml = `${source}${restChips ? `<div class="chips">${restChips}</div>` : ''}${moreExtra}`;
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
       <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="card-meta"><span class="card-no">${prefix}-${no}</span><span class="tier-badge">${c.rarity}</span></span></div>
@@ -547,9 +541,9 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}<span class="chip chip-score">著录 <b>${score.filled}/7</b></span></div>
-      ${(NO_TABLE.has(c.id) || score.canon) ? `<div class="chips chips-flags">${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${score.canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>` : ''}
-      <details class="card-more"><summary>出处与全部属性</summary>${moreHtml}</details>
+      <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}</div>
+      ${restChips ? `<details class="card-more"><summary>全部属性</summary><div class="chips">${restChips}</div></details>` : ''}
+      ${moreExtra}
       ${extra}
     </article>`;
   }
@@ -595,7 +589,7 @@
     const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
     $('resultBody').innerHTML = `<div class="flip" id="flipWrap">
       <div class="flip-back r-${c.rarity}">${back}</div>
-      <div class="flip-front">${cardMarkup(res.id, extra, artCredit(pool.card(res.id)))}</div>
+      <div class="flip-front">${cardMarkup(res.id, extra)}</div>
     </div>`;
     bindResultActions(res);
 
@@ -893,7 +887,7 @@
   let binderSig = '';
   function renderBinder() {
     renderBinderStats();
-    const sig = [bindTab, tierFilter, binderVolume, binderSort, binderCite, binderPage,
+    const sig = [bindTab, tierFilter, binderVolume, binderSort, binderPage,
       $('filterSystem').value, $('filterElement').value, $('search').value,
       save.fav.length, Object.keys(save.cards).length, dataRev].join('|');
     if (sig === binderSig && $('binderGrid') && $('binderGrid').childElementCount) return;
@@ -905,7 +899,7 @@
     const volSets = vol ? new Set(vol.sets) : null;
     const list = data.cards.filter(c => {
       if (volSets && !volSets.has(c.set)) return false;
-      if (binderCite && c.citeLevel !== binderCite) return false;
+      
       if (bindTab === 'fav' && !save.fav.includes(c.id)) return false;
       if (system && c.system !== system) return false;
       if (element && c.element !== element) return false;
@@ -968,7 +962,7 @@
     const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
     const relatedHtml = related.length
       ? `<p class="muted card-related">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
-    const moreHtml = artCredit(c) + plateHtml(c) + basisHtml(c) + relatedHtml;
+    const moreHtml = plateHtml(c) + relatedHtml;
     const body = cardMarkup(id, `<div class="result-actions">
       <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
       ${owned ? '' : '<button class="btn primary" type="button" id="cardBuy">兑换这张</button>'}
@@ -1424,8 +1418,6 @@
         <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
         <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
       </dl>
-      <p style="margin-top:12px"><b>依据</b></p>
-      <p>每张卡的出处标着「条目级 / 卷级 / 仅书名」，卡详情里能看到该体系的文献与版本。逐套说明见<a href="sources.html">数据来源</a>。</p>
       <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
   }
 
