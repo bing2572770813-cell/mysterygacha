@@ -217,7 +217,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .r-SR .glyph-svg { color: #5b3fa0; }
 .r-SSR .glyph-svg { color: #8a6216; }
 .r-UR .glyph-svg { color: #9a4585; }
-.seal { width: 100%; height: auto; max-width: 210px; opacity: .92; }
+.seal { width: 100%; height: auto; max-width: 252px; opacity: .95; }
 .seal-num { position: absolute; bottom: 2px; right: 8px; font-size: 11px; color: var(--gold); letter-spacing: .2em; }
 
 /* ── 结果层 ── */
@@ -772,6 +772,14 @@ main:focus { outline: none; }
 /* 著录度与经典序列 */
 .chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
 .result-report { text-align: center; margin: 6px 0 0; font-size: 12px; letter-spacing: .04em; color: var(--muted); }
+.plate { margin: 16px 0 0; }
+.plate-shot {
+  display: block; border-radius: 10px; overflow: hidden; background: #efe7d6;
+  border: 1px solid #d9cdb4; box-shadow: inset 0 0 0 4px #fffdf8, 0 2px 12px #2a21181a;
+}
+.plate-shot img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; background: #efe7d6; filter: sepia(.05) contrast(1.02); }
+.plate-shot:hover img { filter: none; }
+.plate figcaption { margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
 .pity-line { margin: 14px 0 0; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
 .pity-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .result-report b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -828,3 +836,43 @@ main:focus { outline: none; }
   box-shadow: 0 1px 0 rgba(178,59,46,.35), inset 0 0 0 1px rgba(178,59,46,.18);
   opacity: .92;
 }
+
+/* 弹窗在窄屏不得被卡面内容撑开：允许收缩，横向溢出裁掉 */
+dialog { max-width: calc(100vw - 16px); }
+.dialog-body { overflow-x: hidden; }
+#dialog .card { max-width: 100%; }
+#dialog .card > *, #dialog .card-face > *, #dialog .result-actions > * { min-width: 0; max-width: 100%; }
+
+/* ── 卡面：字形当主视觉，边框内收，红章落在纸面内 ── */
+.card { padding: 22px 18px 18px; }
+.card-frame { inset: 6px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 2px; }
+.card-meta { display: flex; align-items: center; gap: 8px; }
+.card-no { position: static; top: auto; right: auto; }
+.card-face {
+  padding: 22px 14px 18px;
+  box-shadow:
+    inset 0 0 0 1px #c9bda659,
+    inset 0 0 0 6px #fffdf8,
+    inset 0 0 0 7px #d9ceb999,
+    inset 0 2px 6px #fff,
+    inset 0 -3px 10px #c9bda61f;
+}
+.card-face .glyph { max-height: 236px; }
+.glyph-svg { color: #2f2738; }
+.r-R .glyph-svg { color: #33465f; }
+.r-SR .glyph-svg { color: #3d2f57; }
+.r-SSR .glyph-svg { color: #4a3a1d; }
+.r-UR .glyph-svg { color: #4a2536; }
+.card-seal { right: 14px; bottom: 14px; transform: rotate(-6deg); }
+@media (max-width: 420px) {
+  .card-face .glyph { max-height: 190px; }
+}
+
+/* 图鉴方格：字形撑满、未收录不再是雾状 */
+.mini { padding: 10px 6px 7px; }
+.mini .glyph { max-height: none; }
+.mini .glyph-text { font-size: clamp(30px, 4.4vw, 40px); }
+.mini .seal { max-width: 100%; }
+.mini.is-locked .glyph, .mini .glyph.is-locked { opacity: .55; }
+.mini .mini-name { font-size: 11px; letter-spacing: .02em; }

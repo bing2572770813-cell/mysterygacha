@@ -43,6 +43,13 @@
     return;
   }
   const pool = Pool.createPool(data);
+
+  /* 体系图版：可选资源。取不到就整段不渲染，卡池与抽卡不受影响。 */
+  let plates = {};
+  try {
+    const pr = await fetch('img/plates/plates.json');
+    if (pr.ok) plates = (await pr.json()) || {};
+  } catch { plates = {}; }
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
   const fmt = n => n.toLocaleString('zh-CN');
@@ -439,8 +446,21 @@
     return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
   }
 
-  function cardMarkup(id, extra = '') {
-    const c = pool.card(id);
+  /* 体系图版：卡详情里的一张公有领域原图，只标来源与许可，不做解释性编排。 */
+  function plateHtml(c) {
+    const p = plates[c.set];
+    if (!p) return '';
+    const set = pool.set(c.set);
+    const label = set ? set.name : c.system;
+    return `<figure class="plate">
+      <a class="plate-shot" href="${p.file}" target="_blank" rel="noopener">
+        <img src="${p.file}" alt="${label}体系图版" loading="lazy" decoding="async">
+      </a>
+      <figcaption>体系图版 · ${p.label || p.title}<br><span class="muted">${p.license}${p.artist ? ' · ' + p.artist : ''} · <a href="${p.page}" target="_blank" rel="noopener">Wikimedia Commons</a></span></figcaption>
+    </figure>`;
+  }
+
+  function cardMarkup(id, extra = '') {    const c = pool.card(id);
     const chips = [
       ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
       ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
@@ -450,8 +470,7 @@
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
-      <span class="card-no" aria-hidden="true">${prefix}-${no}</span>
-      <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="tier-badge">${c.rarity}</span></div>
+      <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="card-meta"><span class="card-no">${prefix}-${no}</span><span class="tier-badge">${c.rarity}</span></span></div>
       <div class="card-face"><span class="card-seal" aria-hidden="true">${String(c.system).slice(0, 2)}</span>${Face.face(c, { size: 240 })}</div>
       <h2 class="card-name">${c.name_cn}</h2>
       <p class="card-orig">${c.name_orig}</p>
@@ -887,7 +906,7 @@
            <p><button class="btn" type="button" id="targetBuy">临下</button></p>
          </div>`
       : '';
-    openDialog(c.name_cn, body + basisHtml(c) + buyHtml + relatedHtml);
+    openDialog(c.name_cn, body + plateHtml(c) + basisHtml(c) + buyHtml + relatedHtml);
     const tbuy = $('targetBuy');
     if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
     $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
@@ -1475,6 +1494,13 @@
   } else if (act) {
     setTimeout(() => {
       if (act === 'draw') drawAndShow('base', 0);
+      else if (act === 'view') go(sp.get('v') || 'binder');
+      else if (act === 'card') {
+        const want = sp.get('set') || 'set-egypt';
+        const c = data.cards.find(x => x.set === want);
+        if (c) openCard(c.id);
+        document.title = 'CARD ' + (c ? c.name_cn : 'none');
+      }
       else if (act === 'tear') tearAndDraw();
       else if (act === 'ten') tenPull(0);
       else if (act === 'ur') {

@@ -15,6 +15,7 @@ const items = [
   'js/game.js', 'js/core', 'js/ui',
   'fonts/sub',
   'data/index.json', 'data/sets',
+  'img/plates',
 ];
 let bytes = 0, files = 0;
 for (const item of items) {
@@ -49,10 +50,17 @@ const glyphTable = [...bySys.entries()]
   .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec))
   .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
   .join('\n');
+const platesPath = join(ROOT, 'img/plates/plates.json');
+const PLATES = existsSync(platesPath) ? JSON.parse(readFileSync(platesPath, 'utf8')) : {};
+const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
+const plateTable = Object.entries(PLATES)
+  .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`)
+  .join('\n');
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,
   '{{basisTable}}': basisTable,
+  '{{plateTable}}': plateTable,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
