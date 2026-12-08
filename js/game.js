@@ -542,8 +542,7 @@
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
       <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}</div>
-      ${restChips ? `<details class="card-more"><summary>全部属性</summary><div class="chips">${restChips}</div></details>` : ''}
-      ${moreExtra}
+      ${(restChips || moreExtra) ? `<details class="card-more"><summary>更多</summary>${restChips ? `<div class="chips">${restChips}</div>` : ''}${moreExtra}</details>` : ''}
       ${extra}
     </article>`;
   }

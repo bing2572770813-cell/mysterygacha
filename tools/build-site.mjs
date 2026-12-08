@@ -83,7 +83,6 @@ const tokens = {
   '{{basisTable}}': basisTable,
   '{{plateTable}}': plateTable,
   '{{artTable}}': artTable,
-  '{{artCredits}}': artCredits,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
