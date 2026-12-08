@@ -62,19 +62,33 @@
   const fmt = n => n.toLocaleString('zh-CN');
 
   /* 极简音效：WebAudio 合成，不加载任何音频文件。 */
-  let audioCtx = null;
+  let audioCtx = null, audioPending = false;
+  /* 音频上下文创建要几十毫秒，放到空闲时做；第一次发声若还没就绪就静默，不拖慢交互 */
+  function ensureAudio() {
+    if (audioCtx || audioPending) return audioCtx;
+    audioPending = true;
+    const make = () => {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; }
+      audioPending = false;
+    };
+    if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 });
+    else setTimeout(make, 400);
+    return audioCtx;
+  }
   function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
     if (!save.sound) return;
+    const ctx = audioCtx || ensureAudio();
+    if (!ctx) return;
     try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = audioCtx.createOscillator();
-      const v = audioCtx.createGain();
+      if (ctx.state === 'suspended') ctx.resume();
+      const o = ctx.createOscillator();
+      const v = ctx.createGain();
       o.type = type; o.frequency.value = freq;
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
       v.gain.value = gain;
-      v.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-      o.connect(v); v.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + dur);
+      v.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(v); v.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
     } catch {}
   }
   const sfx = {
@@ -135,7 +149,8 @@
     } catch { return freshSave(); }
   }
   let save = load();
-  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch {} };
+  let dataRev = 0;
+  const persist = () => { dataRev++; try { localStorage.setItem(STORE, JSON.stringify(save)); } catch {} };
 
   function levelState() {
     const ls = Econ.levelFromExp(save.exp);
@@ -439,10 +454,37 @@
     'afr-veve', 'ea-abe-seimei',
   ]);
 
+  // 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
+  const SYS_COUNT = new Map();
+  const SCORE_CACHE = new Map();
+  function systemCount(system) {
+    let n = SYS_COUNT.get(system);
+    if (n === undefined) {
+      n = 0;
+      for (const x of data.cards) if (x.system === system) n++;
+      SYS_COUNT.set(system, n);
+    }
+    return n;
+  }
   function entryScore(c) {
+    let hit = SCORE_CACHE.get(c.id);
+    if (hit) return hit;
     const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
-    const canon = (data.cards.filter(x => x.system === c.system).length === CANON_SIZE[c.system]) ? 1 : 0;
-    return { filled, canon, total: filled + canon };
+    const canon = (systemCount(c.system) === CANON_SIZE[c.system]) ? 1 : 0;
+    hit = { filled, canon, total: filled + canon };
+    SCORE_CACHE.set(c.id, hit);
+    return hit;
+  }
+
+  // 搜索用的拼接串也只建一次
+  const HAY = new Map();
+  function hayOf(c) {
+    let h = HAY.get(c.id);
+    if (h === undefined) {
+      h = (c.name_cn + ' ' + c.name_orig + ' ' + c.meaning + ' ' + c.system + ' ' + c.source).toLowerCase();
+      HAY.set(c.id, h);
+    }
+    return h;
   }
 
   /* 一次撕开遇到这张卡的概率：本档概率 ÷ 本档张数（基础包）。随等级浮动。 */
@@ -836,8 +878,14 @@
     el.innerHTML = parts.join('　·　');
   }
 
+  let binderSig = '';
   function renderBinder() {
     renderBinderStats();
+    const sig = [bindTab, tierFilter, binderVolume, binderSort, binderCite, binderPage,
+      $('filterSystem').value, $('filterElement').value, $('search').value,
+      save.fav.length, Object.keys(save.cards).length, dataRev].join('|');
+    if (sig === binderSig && $('binderGrid') && $('binderGrid').childElementCount) return;
+    binderSig = sig;
     const system = $('filterSystem').value;
     const element = $('filterElement').value;
     const q = $('search').value.trim().toLowerCase();
@@ -850,10 +898,7 @@
       if (system && c.system !== system) return false;
       if (element && c.element !== element) return false;
       if (tierFilter && c.rarity !== tierFilter) return false;
-      if (q) {
-        const hay = (c.name_cn + ' ' + c.name_orig + ' ' + c.meaning + ' ' + c.system + ' ' + c.source).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !hayOf(c).includes(q)) return false;
       return true;
     })
     if (binderSort) {
@@ -1512,6 +1557,43 @@
   } else if (act) {
     setTimeout(() => {
       if (act === 'draw') drawAndShow('base', 0);
+      else if (act === 'perf') {
+        const out = {};
+        const nav = performance.getEntriesByType('navigation')[0] || {};
+        out.dcl = Math.round(nav.domContentLoadedEventEnd || 0);
+        out.load = Math.round(nav.loadEventEnd || 0);
+        bindTab = 'all'; tierFilter = ''; binderVolume = ''; binderSort = ''; binderCite = ''; binderPage = 0;
+        const t0 = performance.now();
+        renderBinder();
+        out.binder = Math.round(performance.now() - t0);
+        const t1 = performance.now();
+        for (let i = 0; i < 3; i++) renderBinder();
+        out.binder3 = Math.round(performance.now() - t1);
+        const t2 = performance.now();
+        for (let i = 0; i < 20; i++) openCard(data.cards[i].id);
+        out.card20 = Math.round(performance.now() - t2);
+        $('dialog').close();
+        const t3 = performance.now();
+        showResult({ id: data.cards[0].id, isNew: true, dust: 0, tier: 1 });
+        out.result = Math.round(performance.now() - t3);
+        const t4 = performance.now();
+        binderSort = 'score-desc'; renderBinder();
+        out.sortBinder = Math.round(performance.now() - t4);
+        binderSort = '';
+        const t5 = performance.now();
+        tenPull(0); $('tenOverlay').hidden = true;
+        out.ten = Math.round(performance.now() - t5);
+        { const a = performance.now(); applyDraw('base', 10); out.tenApply = Math.round(performance.now() - a); }
+        { const a = performance.now(); persist(); out.persist1 = Math.round(performance.now() - a); }
+        { const a = performance.now(); renderHome(); out.home1 = Math.round(performance.now() - a); }
+        { const a = performance.now(); renderBinder(); out.binder1 = Math.round(performance.now() - a); }
+        { const a = performance.now(); const list = data.cards.slice(0, 10).map(c => Face.miniCard(c, { owned: true })); $('tenGrid').innerHTML = list.join(''); out.grid10 = Math.round(performance.now() - a); }
+        const t6 = performance.now();
+        for (let i = 0; i < 5; i++) { go('binder'); go('home'); }
+        out.viewSwitch5 = Math.round(performance.now() - t6);
+        document.title = 'PERF ' + JSON.stringify(out);
+        try { fetch('/perf', { method: 'POST', body: JSON.stringify(out) }); } catch {}
+      }
       else if (act === 'view') go(sp.get('v') || 'binder');
       else if (act === 'card') {
         const want = sp.get('set') || 'set-egypt';

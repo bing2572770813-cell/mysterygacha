@@ -73,7 +73,16 @@
 
   /* 把一张卡渲染成卡面内容（不含外层框架）。
      有真实图版的卡直接用图；没有才回落到字符或程序符印。 */
+  const FACE_CACHE = new Map();
   function face(card, opts = {}) {
+    const key = card.id + '|' + (opts.size || 0);
+    const hit = FACE_CACHE.get(key);
+    if (hit) return hit;
+    const html = faceUncached(card, opts);
+    FACE_CACHE.set(key, html);
+    return html;
+  }
+  function faceUncached(card, opts = {}) {
     const art = root.__cardArt && root.__cardArt[card.id];
     if (art) {
       return `<div class="glyph glyph-img"><img src="${escapeAttr(art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
