@@ -1951,5 +1951,75 @@
     "license": "CC0",
     "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Who_R_you%3F&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Who R you? (page does not exist)\">Who R you?</a>",
     "page": "https://commons.wikimedia.org/wiki/File:Taijitu_(CCW).svg"
+  },
+  "kab-keter": {
+    "file": "img/cards/kab-keter.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-chokhmah": {
+    "file": "img/cards/kab-chokhmah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-binah": {
+    "file": "img/cards/kab-binah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-chesed": {
+    "file": "img/cards/kab-chesed.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-gevurah": {
+    "file": "img/cards/kab-gevurah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-tiferet": {
+    "file": "img/cards/kab-tiferet.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-netzach": {
+    "file": "img/cards/kab-netzach.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-hod": {
+    "file": "img/cards/kab-hod.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-yesod": {
+    "file": "img/cards/kab-yesod.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "kab-malkuth": {
+    "file": "img/cards/kab-malkuth.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
   }
 }
