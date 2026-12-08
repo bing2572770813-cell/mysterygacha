@@ -83,7 +83,7 @@
     return {
       v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
       cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-      shelf: { date: '', free: false }, chestReady: 0, opened: 0, sound: true,
+      shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
       quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
     };
   }
@@ -112,6 +112,7 @@
       s.exp = Number.isFinite(s.exp) ? Math.max(0, s.exp) : 0;
       s.setsClaimed = s.setsClaimed || []; s.shelf = s.shelf || { date: '', free: false };
       s.chestReady = s.chestReady || 0;
+      s.chestValue = Number.isFinite(s.chestValue) ? s.chestValue : 0;
       if (typeof s.sound !== 'boolean') s.sound = true;
       s.quests = s.quests && Array.isArray(s.quests.items) ? s.quests : { date: '', items: [] };
       s.milestones = Array.isArray(s.milestones) ? s.milestones : [];
@@ -158,14 +159,13 @@
     save.exp += amount;
     const after = levelState().level;
     if (after > before) {
-      const gained = [];
+      let value = 0;
       for (let lv = before + 1; lv <= after; lv++) {
-        const chest = Econ.chestFor(lv);
-        save.stardust += chest.stardust;
+        value += Econ.chestFor(lv).stardust;
         save.chestReady += 1;
-        gained.push(chest.stardust);
       }
-      toast(`升到 ${after} 级 · 宝箱 +${gained.reduce((a, b) => a + b, 0)} 星辰`);
+      save.chestValue += value;   // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
+      toast(`升到 ${after} 级 · 宝箱 ×${after - before}（+${value} 星辰）`);
     }
   }
 
@@ -178,6 +178,16 @@
     const dust = Econ.stardustFor(tier);
     save.stardust += dust;
     return { isNew, dust, tier };
+  }
+
+  /* 一切「获得一张卡」的统一出口：收录、收录委托、奖杯、存档一次到位。
+     抽卡另有经验与保底结算，用 collect 后再自行收尾。 */
+  function grantCard(id) {
+    const res = collect(id);
+    if (res.isNew) questTrack('collect');
+    checkTrophies();
+    persist(); renderAll();
+    return res;
   }
 
   function checkTrophies() {
@@ -344,6 +354,10 @@
       const tier = pool.tierIndex(id);
       Econ.settlePity(save.pity, tier);
       const r = collect(id);
+      questTrack('draw');
+      if (r.isNew) questTrack('collect');
+      if (tier >= 3) questTrack('ssr');
+      if (tier === 4) questTrack('ur');
       save.pulls += 1; save.opened += 1;
       gainExp(Econ.expFor(tier));
       out.push({ id, ...r });
@@ -453,6 +467,34 @@
     return { filled, canon, total: filled + canon };
   }
 
+  /* 全册名次：评分 = 著录字段 ×2 + 出处层级 ×3（条目级 3 / 卷级 2 / 仅书名 1）。
+     同分时稀有度高者在前，再按 id 定序，保证每张卡的名次唯一。
+     刻意不用「看起来重要」这类无法核查的打分。 */
+  const CITE_W = { entry: 3, volume: 2, book: 1 };
+  const RARITY_W = { UR: 5, SSR: 4, SR: 3, R: 2, N: 1 };
+  let rankTable = null;
+  function ranks() {
+    if (rankTable) return rankTable;
+    const rows = data.cards.map(c => {
+      const s = entryScore(c);
+      return { id: c.id, score: s.filled * 2 + (CITE_W[c.citeLevel] || 1) * 3, rw: RARITY_W[c.rarity] || 0 };
+    });
+    rows.sort((a, b) => (b.score - a.score) || (b.rw - a.rw) || (a.id < b.id ? -1 : 1));
+    const map = new Map();
+    rows.forEach((x, i) => map.set(x.id, { rank: i + 1, score: x.score }));
+    rankTable = { map, total: rows.length };
+    return rankTable;
+  }
+  function rankOf(id) { return ranks().map.get(id) || { rank: ranks().total, score: 0 }; }
+
+  /* 一次撕开遇到这张卡的概率：本档概率 ÷ 本档张数（基础包）。随等级浮动。 */
+  function oddsOf(c) {
+    const t = pool.TIERS.indexOf(c.rarity);
+    const p = Econ.levelOdds(levelState().level)[t] / 100;
+    const n = (pool.byTier[t] || []).length || 1;
+    return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
+  }
+
   function cardMarkup(id, extra = '') {
     const c = pool.card(id);
     const chips = [
@@ -462,6 +504,7 @@
     const setIds = pool.set(c.set)?.ids || [];
     const no = String(setIds.indexOf(c.id) + 1).padStart(3, '0');
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
+    const rk = rankOf(c.id);
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
       <span class="card-no" aria-hidden="true">${prefix}-${no}</span>
@@ -471,7 +514,7 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
+      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span><span class="chip chip-rank">全册 <b>第 ${rk.rank}</b>/${ranks().total}</span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
       <p class="source">${({entry:'<span class="cite-lv is-entry">条目级</span>',volume:'<span class="cite-lv is-volume">卷级</span>',book:'<span class="cite-lv is-book">仅书名</span>'})[c.citeLevel] || ''}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>
       ${extra}
     </article>`;
@@ -507,12 +550,15 @@
 
   function showResult(res) {
     const c = pool.card(res.id);
+    const rk = rankOf(res.id);
+    const od = oddsOf(c);
+    const report = `<p class="result-report">全册第 <b>${rk.rank}</b> / ${ranks().total}　·　评分 <b>${rk.score}</b>　·　一次撕开遇到它 <b>1/${od.oneIn}</b></p>`;
     const extra = `<div class="result-actions">
       <button class="btn" data-fav="${res.id}" type="button">${save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
       <button class="btn" type="button" data-share="${res.id}">存图</button>
       <button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>
     </div>
-    <p class="muted" style="text-align:center;margin:8px 0 0">${res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰'}</p>`;
+    <p class="muted" style="text-align:center;margin:8px 0 0">${res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰'}</p>${report}`;
     const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
     $('resultBody').innerHTML = `<div class="flip" id="flipWrap">
       <div class="flip-back r-${c.rarity}">${back}</div>
@@ -628,7 +674,14 @@
   }
 
   function showTen(list) {
-    $('tenTitle').textContent = `十连 · 新收录 ${list.filter(r => r.isNew).length} 张`;
+    const news = list.filter(r => r.isNew).length;
+    const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
+    const best = list.reduce((b, r) => { const k = rankOf(r.id); return (!b || k.rank < b.rank) ? k : b; }, null);
+    $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;
+    const sum = $('tenSummary');
+    if (sum && best) {
+      sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> · 回尘 <b>${dust}</b> 星辰 · 本轮最高 <b>全册第 ${best.rank}</b>`;
+    }
     $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
     $('tenOverlay').hidden = false;
     $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
@@ -677,10 +730,10 @@
     $('levelText').textContent = `${ls.exp} / ${ls.need}`;
     $('chestBtn').hidden = save.chestReady <= 0;
     $('chestBtn').onclick = () => {
-      const n = save.chestReady;
-      save.chestReady = 0;
-      save.stardust += 30 * n;
-      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${30 * n} 星辰`);
+      const n = save.chestReady, v = save.chestValue;
+      save.chestReady = 0; save.chestValue = 0;
+      save.stardust += v;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
     };
     // 套装包
     // 进度概览
@@ -702,9 +755,10 @@
     const row = $('packRow');
     row.innerHTML = '';
     for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
-      const b = el('button', 'pack-chip', `${s.name} <b>60</b>`);
+      const cost = setPackCost(s.ids.length);
+      const b = el('button', 'pack-chip', `${s.name} <b>${cost}</b>`);
       b.type = 'button';
-      b.onclick = () => drawAndShow('set:' + s.id, setPackCost(s.ids.length));
+      b.onclick = () => drawAndShow('set:' + s.id, cost);
       row.appendChild(b);
     }
   }
@@ -787,6 +841,11 @@
     const owned = Object.keys(save.cards).length;
     const total = pool.size;
     const pct = Math.floor((owned / total) * 100);
+    let bestRank = null;
+    for (const id of Object.keys(save.cards)) {
+      const r = rankOf(id).rank;
+      if (bestRank === null || r < bestRank) bestRank = r;
+    }
     const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
     const need = nextMs ? Math.ceil(total * nextMs / 100) - owned : 0;
     // 最接近集齐的一套
@@ -798,6 +857,7 @@
     }
     const parts = [
       `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
+      bestRank ? `最佳收录 <b>第 ${bestRank}</b> 名` : '',
       nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
       best && best.miss <= 5 ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
     ].filter(Boolean);
@@ -1119,8 +1179,7 @@
         const price = Econ.cardPrice(pool.tierIndex(id));
         if (save.stardust < price) { toast('星辰不够'); return; }
         save.stardust -= price;
-        save.cards[id] = 1;
-        checkTrophies(); persist(); renderAll();
+        grantCard(id);
         toast(`入手「${pool.card(id).name_cn}」`);
       };
     });
@@ -1157,10 +1216,9 @@
         if (i === 0 && save.shelf.free) { toast('今天的免费已经领过'); return; }
         if (save.stardust < price) { toast('星辰不够'); return; }
         save.stardust -= price;
-        save.cards[id] = 1;
-        sfx.buy();
         if (i === 0) save.shelf.free = true;
-        checkTrophies(); persist(); renderAll();
+        grantCard(id);
+        sfx.buy();
         toast(`入手「${pool.card(id).name_cn}」`);
       };
     });
@@ -1188,7 +1246,10 @@
         const key = b.dataset.buy;
         if (key === 'ten') tenPull(Econ.TEN_PULL_COST);
         else if (key === 'rare') drawAndShow('rare', 250);
-        else drawAndShow(key, 60);
+        else {
+          const s = pool.set(key.slice(4));
+          drawAndShow(key, s ? setPackCost(s.ids.length) : 60);
+        }
       };
     });
   }
@@ -1206,8 +1267,8 @@
     if (save.cards[id]) { toast('已经拥有了'); return; }
     if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
     save.stardust -= price;
-    save.cards[id] = 1;
-    checkTrophies(); sfx.buy(); questTrack('exchange'); persist(); renderAll();
+    sfx.buy(); questTrack('exchange');
+    grantCard(id);
     toast(`收下「${pool.card(id).name_cn}」`);
   }
 
@@ -1496,6 +1557,11 @@
         document.title = `REDEEM ${code} idx=${target} before=${before} after=${!!save.cards['gua-01']} got=${got ? got.id : 'null'}`;
       }
       else if (act === 'tear') tearAndDraw();
+      else if (act === 'ten') tenPull(0);
+      else if (act === 'rank') {
+        const top = [...pool.cards.keys()].map(id => ({ id, ...rankOf(id) })).sort((a, b) => a.rank - b.rank).slice(0, 3);
+        document.title = 'RANK ' + top.map(x => `${x.rank}:${pool.card(x.id).name_cn}(${x.score})`).join(' ');
+      }
       else if (act === 'ur') {
         showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
       } else if (act === 'glyphs') {
