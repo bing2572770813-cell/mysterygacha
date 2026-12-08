@@ -56,11 +56,24 @@ const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const plateTable = Object.entries(PLATES)
   .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`)
   .join('\n');
+const ART = existsSync(join(ROOT, 'img/cards/manifest.json')) ? JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8')) : {};
+const artCount = new Map();
+for (const c of stats.cards) if (ART[c.id]) artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
+const setNameOf = id => (stats.sets.find(s => s.id === id) || {}).name || id;
+const artTable = [...new Set(stats.cards.map(c => c.set))]
+  .map(id => {
+    const total = stats.cards.filter(c => c.set === id).length;
+    const art = artCount.get(id) || 0;
+    return `<tr><td>${setNameOf(id)}</td><td>${art} / ${total}</td><td>${art === 0 ? '无逐卡原图' : art === total ? '全部使用原图' : '部分使用原图'}</td></tr>`;
+  })
+  .join('\n');
+
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,
   '{{basisTable}}': basisTable,
   '{{plateTable}}': plateTable,
+  '{{artTable}}': artTable,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
