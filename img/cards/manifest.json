@@ -2147,5 +2147,12 @@
     "license": "Public domain",
     "artist": "Pamela Colman Smith",
     "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_14_Temperance.png"
+  },
+  "meso-ahpuch": {
+    "file": "img/cards/meso-ahpuch.webp",
+    "title": "AhPuch.jpg",
+    "license": "Public domain",
+    "artist": "Infrogmation (uploader), 依原始抄本重绘",
+    "page": "https://commons.wikimedia.org/wiki/File:AhPuch.jpg"
   }
 }
