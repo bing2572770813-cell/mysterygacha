@@ -50,6 +50,13 @@
     const pr = await fetch('img/plates/plates.json');
     if (pr.ok) plates = (await pr.json()) || {};
   } catch { plates = {}; }
+
+  /* 卡面真图：有的卡用原版图，没有的回落字形。 */
+  window.__cardArt = {};
+  try {
+    const ar = await fetch('img/cards/manifest.json');
+    if (ar.ok) window.__cardArt = (await ar.json()) || {};
+  } catch { window.__cardArt = {}; }
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
   const fmt = n => n.toLocaleString('zh-CN');

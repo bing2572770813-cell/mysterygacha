@@ -71,8 +71,13 @@
     return `<svg class="seal" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${parts.join('')}</svg>`;
   }
 
-  /* 把一张卡渲染成卡面内容（不含外层框架）。 */
+  /* 把一张卡渲染成卡面内容（不含外层框架）。
+     有真实图版的卡直接用图；没有才回落到字符或程序符印。 */
   function face(card, opts = {}) {
+    const art = root.__cardArt && root.__cardArt[card.id];
+    if (art) {
+      return `<div class="glyph glyph-img"><img src="${escapeAttr(art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
+    }
     if (isSvgGlyph(card.glyph)) {
       return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-tag">重构</span><span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
     }

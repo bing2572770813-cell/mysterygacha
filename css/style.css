@@ -771,6 +771,16 @@ main:focus { outline: none; }
 
 /* 著录度与经典序列 */
 .chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
+/* 卡面真图：原版图版的尺寸由高度决定，不裁切 */
+.glyph-img { display: grid; place-items: center; aspect-ratio: auto; height: auto; width: 100%; }
+.glyph-img img {
+  display: block; max-height: 272px; max-width: 100%; width: auto; height: auto;
+  border-radius: 6px; background: #fffdf8;
+  box-shadow: 0 8px 20px -12px #2a211899, 0 0 0 1px #cdbfa466;
+}
+.mini .glyph-img { aspect-ratio: auto; } .mini .glyph-img img { max-height: 104px; border-radius: 4px; box-shadow: 0 3px 8px -6px #2a211880, 0 0 0 1px #cdbfa455; }
+.tier-UR .glyph-img img, .card.r-UR .glyph-img img { box-shadow: 0 8px 22px -12px #6b3a5a99, 0 0 0 1px #d9a9ce88; }
+
 .result-report { text-align: center; margin: 6px 0 0; font-size: 12px; letter-spacing: .04em; color: var(--muted); }
 .plate { margin: 16px 0 0; }
 .plate-shot {
@@ -876,3 +886,11 @@ dialog { max-width: calc(100vw - 16px); }
 .mini .seal { max-width: 100%; }
 .mini.is-locked .glyph, .mini .glyph.is-locked { opacity: .55; }
 .mini .mini-name { font-size: 11px; letter-spacing: .02em; }
+
+/* 有真图的卡：图自己定高度，不受方形字框限制 */
+.card-face .glyph-img { max-height: none; aspect-ratio: auto; }
+.card-face .glyph-img img { max-height: 316px; }
+@media (max-width: 420px) {
+  .card-face .glyph-img img { max-height: 232px; }
+}
+.mini .glyph-img { max-height: none; aspect-ratio: auto; }

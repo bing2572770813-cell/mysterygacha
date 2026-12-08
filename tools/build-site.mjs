@@ -15,7 +15,7 @@ const items = [
   'js/game.js', 'js/core', 'js/ui',
   'fonts/sub',
   'data/index.json', 'data/sets',
-  'img/plates',
+  'img/plates', 'img/cards',
 ];
 let bytes = 0, files = 0;
 for (const item of items) {
