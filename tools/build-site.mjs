@@ -24,6 +24,18 @@ for (const item of items) {
   const dest = join(DIST, item);
   cpSync(src, dest, { recursive: true });
 }
+// 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
+const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis'];
+const setsDir = join(DIST, 'data/sets');
+if (existsSync(setsDir)) {
+  for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json'))) {
+    const p = join(setsDir, f);
+    const arr = JSON.parse(readFileSync(p, 'utf8'));
+    const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
+    writeFileSync(p, JSON.stringify(slim));
+  }
+}
+
 // 托管配置放到站点根：/dist/_headers
 const headersSrc = join(ROOT, 'deploy/_headers');
 if (existsSync(headersSrc)) cpSync(headersSrc, join(DIST, '_headers'));

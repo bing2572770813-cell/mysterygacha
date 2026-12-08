@@ -494,15 +494,6 @@
     return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
   }
 
-  /* 卡面图署名：CC BY / CC BY-SA 的图必须在使用处署名 */
-  function artCredit(c) {
-    const p = window.__cardArt && window.__cardArt[c.id];
-    if (!p) return '';
-    const by = p.artist ? ' · ' + p.artist : '';
-    const page = p.page ? ` · <a href="${p.page}" target="_blank" rel="noopener">来源</a>` : '';
-    return `<p class="art-credit">卡面图 · ${p.license || '见来源'}${by}${page}</p>`;
-  }
-
   /* 体系图版：卡详情里的一张公有领域原图，只标来源与许可，不做解释性编排。 */
   function plateHtml(c) {
     const p = plates[c.set];
@@ -1296,13 +1287,6 @@
     sfx.buy(); questTrack('exchange');
     grantCard(id);
     toast(`收下「${pool.card(id).name_cn}」`);
-  }
-
-  function basisHtml(c) {
-    const n = data.notes && data.notes[c.system];
-    if (!n) return '';
-    const lv = { entry: '条目级', volume: '卷级', book: '仅书名' }[n.level] || n.level;
-    return `<div class="basis-box"><p class="basis-title">本体系依据 · ${lv}</p><p><b>${n.work}</b></p><p class="muted">${n.version} · ${n.note}</p></div>`;
   }
 
   function openDialog(title, html) {
