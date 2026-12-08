@@ -771,7 +771,6 @@ main:focus { outline: none; }
 
 /* 著录度与经典序列 */
 .chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
-.chip-rank { background: #eef1f6; border-color: #d8dfea; color: #4d5c72; }
 .result-report { text-align: center; margin: 6px 0 0; font-size: 12px; letter-spacing: .04em; color: var(--muted); }
 .result-report b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ten-summary { margin: -8px 0 14px; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }

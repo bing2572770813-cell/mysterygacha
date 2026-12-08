@@ -467,26 +467,6 @@
     return { filled, canon, total: filled + canon };
   }
 
-  /* 全册名次：评分 = 著录字段 ×2 + 出处层级 ×3（条目级 3 / 卷级 2 / 仅书名 1）。
-     同分时稀有度高者在前，再按 id 定序，保证每张卡的名次唯一。
-     刻意不用「看起来重要」这类无法核查的打分。 */
-  const CITE_W = { entry: 3, volume: 2, book: 1 };
-  const RARITY_W = { UR: 5, SSR: 4, SR: 3, R: 2, N: 1 };
-  let rankTable = null;
-  function ranks() {
-    if (rankTable) return rankTable;
-    const rows = data.cards.map(c => {
-      const s = entryScore(c);
-      return { id: c.id, score: s.filled * 2 + (CITE_W[c.citeLevel] || 1) * 3, rw: RARITY_W[c.rarity] || 0 };
-    });
-    rows.sort((a, b) => (b.score - a.score) || (b.rw - a.rw) || (a.id < b.id ? -1 : 1));
-    const map = new Map();
-    rows.forEach((x, i) => map.set(x.id, { rank: i + 1, score: x.score }));
-    rankTable = { map, total: rows.length };
-    return rankTable;
-  }
-  function rankOf(id) { return ranks().map.get(id) || { rank: ranks().total, score: 0 }; }
-
   /* 一次撕开遇到这张卡的概率：本档概率 ÷ 本档张数（基础包）。随等级浮动。 */
   function oddsOf(c) {
     const t = pool.TIERS.indexOf(c.rarity);
@@ -504,7 +484,6 @@
     const setIds = pool.set(c.set)?.ids || [];
     const no = String(setIds.indexOf(c.id) + 1).padStart(3, '0');
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
-    const rk = rankOf(c.id);
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
       <span class="card-no" aria-hidden="true">${prefix}-${no}</span>
@@ -514,7 +493,7 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span><span class="chip chip-rank">全册 <b>第 ${rk.rank}</b>/${ranks().total}</span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
+      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
       <p class="source">${({entry:'<span class="cite-lv is-entry">条目级</span>',volume:'<span class="cite-lv is-volume">卷级</span>',book:'<span class="cite-lv is-book">仅书名</span>'})[c.citeLevel] || ''}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>
       ${extra}
     </article>`;
@@ -550,9 +529,8 @@
 
   function showResult(res) {
     const c = pool.card(res.id);
-    const rk = rankOf(res.id);
     const od = oddsOf(c);
-    const report = `<p class="result-report">全册第 <b>${rk.rank}</b> / ${ranks().total}　·　评分 <b>${rk.score}</b>　·　一次撕开遇到它 <b>1/${od.oneIn}</b></p>`;
+    const report = `<p class="result-report">一次撕开遇到它 <b>1/${od.oneIn}</b></p>`;
     const extra = `<div class="result-actions">
       <button class="btn" data-fav="${res.id}" type="button">${save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
       <button class="btn" type="button" data-share="${res.id}">存图</button>
@@ -676,11 +654,10 @@
   function showTen(list) {
     const news = list.filter(r => r.isNew).length;
     const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
-    const best = list.reduce((b, r) => { const k = rankOf(r.id); return (!b || k.rank < b.rank) ? k : b; }, null);
     $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;
     const sum = $('tenSummary');
-    if (sum && best) {
-      sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> · 回尘 <b>${dust}</b> 星辰 · 本轮最高 <b>全册第 ${best.rank}</b>`;
+    if (sum) {
+      sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> · 回尘 <b>${dust}</b> 星辰`;
     }
     $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
     $('tenOverlay').hidden = false;
@@ -841,11 +818,6 @@
     const owned = Object.keys(save.cards).length;
     const total = pool.size;
     const pct = Math.floor((owned / total) * 100);
-    let bestRank = null;
-    for (const id of Object.keys(save.cards)) {
-      const r = rankOf(id).rank;
-      if (bestRank === null || r < bestRank) bestRank = r;
-    }
     const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
     const need = nextMs ? Math.ceil(total * nextMs / 100) - owned : 0;
     // 最接近集齐的一套
@@ -857,7 +829,6 @@
     }
     const parts = [
       `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
-      bestRank ? `最佳收录 <b>第 ${bestRank}</b> 名` : '',
       nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
       best && best.miss <= 5 ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
     ].filter(Boolean);
@@ -1558,10 +1529,6 @@
       }
       else if (act === 'tear') tearAndDraw();
       else if (act === 'ten') tenPull(0);
-      else if (act === 'rank') {
-        const top = [...pool.cards.keys()].map(id => ({ id, ...rankOf(id) })).sort((a, b) => a.rank - b.rank).slice(0, 3);
-        document.title = 'RANK ' + top.map(x => `${x.rank}:${pool.card(x.id).name_cn}(${x.score})`).join(' ');
-      }
       else if (act === 'ur') {
         showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
       } else if (act === 'glyphs') {
