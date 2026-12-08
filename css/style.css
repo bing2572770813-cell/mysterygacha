@@ -897,3 +897,31 @@ dialog { max-width: calc(100vw - 16px); }
 
 .art-credit { margin: 10px 0 0; text-align: center; font-size: 11px; line-height: 1.6; color: var(--muted); }
 .art-credit a { color: var(--gold); }
+
+/* ── 卡详情：留白与渐进披露 ── */
+.card { padding: 26px 22px 20px; }
+.card-name { margin: 16px 0 0; }
+.card-orig { margin-top: 7px; }
+.card-flavor { margin-top: 20px; line-height: 1.8; }
+.card-meaning { margin-top: 16px; line-height: 1.9; }
+.card .chips { margin-top: 20px; row-gap: 9px; }
+.chips-flags { margin-top: 10px; }
+.card-more { margin-top: 22px; border-top: 1px solid #c9bda63d; padding-top: 15px; }
+.card-more > summary {
+  cursor: pointer; font-size: 11.5px; letter-spacing: .08em; color: var(--gold);
+  list-style: none; outline: none;
+}
+.card-more > summary::-webkit-details-marker { display: none; }
+.card-more > summary::after { content: " ＋"; }
+.card-more[open] > summary::after { content: " －"; }
+.card-more[open] { padding-bottom: 6px; }
+.card-more .source { margin-top: 14px; }
+.card-more .plate, .card-more .basis-box, .card-more .art-credit { margin-top: 18px; }
+.card-related { margin-top: 16px; }
+.dialog-body { padding: 18px 20px 22px; }
+.dialog-body .basis-box:first-child { margin: 0 0 16px; }
+@media (max-width: 460px) {
+  .card { padding: 20px 16px 16px; }
+  .card-flavor { margin-top: 16px; }
+  .card-meaning { margin-top: 13px; }
+}

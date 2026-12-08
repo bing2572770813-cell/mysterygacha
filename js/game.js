@@ -518,16 +518,27 @@
     </figure>`;
   }
 
-  function cardMarkup(id, extra = '') {    const c = pool.card(id);
+  function cardMarkup(id, extra = '', moreExtra = '') {
+    const c = pool.card(id);
     const chips = [
       ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
       ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
     ].filter(([, v]) => v && v !== '—');
     const setIds = pool.set(c.set)?.ids || [];
-    // 卡号：体系内自带序号（柱号、卦序）时用它，否则退回套内位置
-    const seq = /^\d+$/.test(String(c.number)) ? String(c.number) : String(setIds.indexOf(c.id) + 1);
+    // 卡号：只有「本身就有序列」的体系用体系序号（柱号、卦序、卢恩序），
+    // 其余体系的 number 是象征数字（如五行之数），直接拿来当卡号会撞号
+    const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
+    const seq = (SEQ_SETS.has(c.set) && /^\d+$/.test(String(c.number)))
+      ? String(c.number)
+      : String(setIds.indexOf(c.id) + 1);
     const no = seq.padStart(3, '0');
     const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase();
+    const score = entryScore(c);
+    const chipHtml = ([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`;
+    const citeLv = ({ entry: '<span class="cite-lv is-entry">条目级</span>', volume: '<span class="cite-lv is-volume">卷级</span>', book: '<span class="cite-lv is-book">仅书名</span>' })[c.citeLevel] || '';
+    const source = `<p class="source">${citeLv}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>`;
+    const restChips = chips.slice(3).map(chipHtml).join('');
+    const moreHtml = `${source}${restChips ? `<div class="chips">${restChips}</div>` : ''}${moreExtra}`;
     return `<article class="card r-${c.rarity}">
       <span class="card-frame" aria-hidden="true"></span>
       <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="card-meta"><span class="card-no">${prefix}-${no}</span><span class="tier-badge">${c.rarity}</span></span></div>
@@ -536,8 +547,9 @@
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>
       <p class="card-meaning">${c.meaning}</p>
-      <div class="chips">${chips.map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join('')}<span class="chip chip-score">著录 <b>${entryScore(c).filled}/7</b></span>${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${entryScore(c).canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>
-      <p class="source">${({entry:'<span class="cite-lv is-entry">条目级</span>',volume:'<span class="cite-lv is-volume">卷级</span>',book:'<span class="cite-lv is-book">仅书名</span>'})[c.citeLevel] || ''}出处：${c.cite ? `${c.cite.work} · ${c.cite.part} · ${c.cite.locator} · ${c.cite.version}` : c.source} · 稀有度依据：${c.rarity_basis}</p>
+      <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}<span class="chip chip-score">著录 <b>${score.filled}/7</b></span></div>
+      ${(NO_TABLE.has(c.id) || score.canon) ? `<div class="chips chips-flags">${NO_TABLE.has(c.id) ? '<span class="chip chip-untab">本传统无对应表</span>' : ''}${score.canon ? '<span class="chip chip-canon">经典序列</span>' : ''}</div>` : ''}
+      <details class="card-more"><summary>出处与全部属性</summary>${moreHtml}</details>
       ${extra}
     </article>`;
   }
@@ -583,7 +595,7 @@
     const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
     $('resultBody').innerHTML = `<div class="flip" id="flipWrap">
       <div class="flip-back r-${c.rarity}">${back}</div>
-      <div class="flip-front">${cardMarkup(res.id, extra)}</div>
+      <div class="flip-front">${cardMarkup(res.id, extra, artCredit(pool.card(res.id)))}</div>
     </div>`;
     bindResultActions(res);
 
@@ -954,12 +966,13 @@
     const c = pool.card(id);
     const owned = !!save.cards[id];
     const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
+    const relatedHtml = related.length
+      ? `<p class="muted card-related">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
+    const moreHtml = artCredit(c) + plateHtml(c) + basisHtml(c) + relatedHtml;
     const body = cardMarkup(id, `<div class="result-actions">
       <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
       ${owned ? '' : '<button class="btn primary" type="button" id="cardBuy">兑换这张</button>'}
-    </div>`);
-    const relatedHtml = related.length
-      ? `<p class="muted" style="margin-top:12px">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
+    </div>`, moreHtml);
     const unowned = !save.cards[c.id];
     const price = Econ.cardPrice(pool.tierIndex(c.id)) * 3;
     const buyHtml = unowned
@@ -969,7 +982,7 @@
            <p><button class="btn" type="button" id="targetBuy">临下</button></p>
          </div>`
       : '';
-    openDialog(c.name_cn, body + artCredit(c) + plateHtml(c) + basisHtml(c) + buyHtml + relatedHtml);
+    openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml);
     const tbuy = $('targetBuy');
     if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
     $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
