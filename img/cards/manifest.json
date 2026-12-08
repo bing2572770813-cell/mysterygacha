@@ -1,507 +1,17 @@
 {
-  "tao-ludongbin": {
-    "file": "img/cards/tao-ludongbin.webp",
-    "title": "Gu Jianlong Immortal Lü Dongbin (detail).jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://www.wikidata.org/wiki/Q20902153\" class=\"extiw\" title=\"d:Q20902153\"><span title=\"Qing dynasty person CBDB = 86256\">Gu Jianlong</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Gu_Jianlong_Immortal_L%C3%BC_Dongbin_(detail).jpg"
-  },
-  "andromalius": {
-    "file": "img/cards/andromalius.webp",
-    "title": "72-Andromalius seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:72-Andromalius_seal.png"
-  },
-  "zepar": {
-    "file": "img/cards/zepar.webp",
-    "title": "16-Zepar seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:16-Zepar_seal.png"
-  },
-  "tarot-cups-09": {
-    "file": "img/cards/tarot-cups-09.webp",
-    "title": "RWS Tarot 1910 - Cups 09.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_09.png"
-  },
-  "ipos": {
-    "file": "img/cards/ipos.webp",
-    "title": "22-Ipos seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:22-Ipos_seal.png"
-  },
-  "eligor": {
-    "file": "img/cards/eligor.webp",
-    "title": "15-Eligos seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:15-Eligos_seal.png"
-  },
-  "tarot-10": {
-    "file": "img/cards/tarot-10.webp",
-    "title": "RWS Tarot 1910 - 10 Wheel of Fortune.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_10_Wheel_of_Fortune.png"
-  },
-  "meso-huitzilopochtli": {
-    "file": "img/cards/meso-huitzilopochtli.webp",
-    "title": "Huitzilopochtli, the Principal Aztec God WDL6725.png",
-    "license": "Public domain",
-    "artist": "Tovar, Juan de, circa 1546-circa 1626",
-    "page": "https://commons.wikimedia.org/wiki/File:Huitzilopochtli,_the_Principal_Aztec_God_WDL6725.png"
-  },
-  "meso-cib": {
-    "file": "img/cards/meso-cib.webp",
-    "title": "DaySign Cib.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cib.svg"
-  },
-  "tarot-wands-14": {
-    "file": "img/cards/tarot-wands-14.webp",
-    "title": "RWS Tarot 1910 - Wands 14 (King).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_14_(King).png"
-  },
-  "norse-ratatoskr": {
-    "file": "img/cards/norse-ratatoskr.webp",
-    "title": "AM 738 4to Ratatoskr.png",
-    "license": "Public domain",
-    "artist": "User <a href=\"https://en.wikipedia.org/wiki/User:Haukurth\" class=\"extiw\" title=\"en:User:Haukurth\">Haukurth</a> on <a class=\"external text\" data-mw-original-href=\"http://en.wikipedia.org\" href=\"https://en.wikipedia.org\">en.wikipedia</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to_Ratatoskr.png"
-  },
-  "foras": {
-    "file": "img/cards/foras.webp",
-    "title": "31-Foras seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:31-Foras_seal.png"
-  },
-  "sabnock": {
-    "file": "img/cards/sabnock.webp",
-    "title": "43-Sabnock seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:43-Sabnock_seal.png"
-  },
-  "afr-eshu": {
-    "file": "img/cards/afr-eshu.webp",
-    "title": "Brooklyn Museum 22.113 Dance Wand for Eshu Ogo Elegba (2).jpg",
-    "license": "CC BY 3.0",
-    "artist": "Unknown authorUnknown author",
-    "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Museum_22.113_Dance_Wand_for_Eshu_Ogo_Elegba_(2).jpg"
-  },
-  "meso-kan": {
-    "file": "img/cards/meso-kan.webp",
-    "title": "DaySign Kan.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Kan.svg"
-  },
-  "ea-kappa": {
-    "file": "img/cards/ea-kappa.webp",
-    "title": "A Farce on Fishing a Kappa, by Ogawa Unsen, 1937 - Hakone Museum of Art - Hakone, Kanagawa, Japan - DSC08100.jpg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Daderot\" title=\"User:Daderot\">Daderot</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:A_Farce_on_Fishing_a_Kappa,_by_Ogawa_Unsen,_1937_-_Hakone_Museum_of_Art_-_Hakone,_Kanagawa,_Japan_-_DSC08100.jpg"
-  },
-  "tarot-cups-04": {
-    "file": "img/cards/tarot-cups-04.webp",
-    "title": "RWS Tarot 1910 - Cups 04.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_04.png"
-  },
-  "tao-zhongkui": {
-    "file": "img/cards/tao-zhongkui.webp",
-    "title": "Gong Kai-Zhong Kui Traveling.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"fn value\">\nGong Kai <br> 龔開 <br> (1222–1307)</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:Gong_Kai-Zhong_Kui_Traveling.jpg"
-  },
-  "bifrons": {
-    "file": "img/cards/bifrons.webp",
-    "title": "46-Bifrons seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:46-Bifrons_seal.png"
-  },
-  "tao-guandi": {
-    "file": "img/cards/tao-guandi.webp",
-    "title": "Shang Xi, Guan Yu Captures General Pang De.JPG",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Shang_Xi\" class=\"extiw\" title=\"w:en:Shang Xi\"><span title=\"Chinese painter (1430-1440)\">Shang Xi</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Shang_Xi,_Guan_Yu_Captures_General_Pang_De.JPG"
-  },
-  "goetia-phenex": {
-    "file": "img/cards/goetia-phenex.webp",
-    "title": "37-Phenex seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:37-Phenex_seal.png"
-  },
-  "meso-akbal": {
-    "file": "img/cards/meso-akbal.webp",
-    "title": "DaySign Akbal.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Akbal.svg"
-  },
-  "orobas": {
-    "file": "img/cards/orobas.webp",
-    "title": "55-Orobas seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:55-Orobas_seal.png"
-  },
-  "celt-medb": {
-    "file": "img/cards/celt-medb.webp",
-    "title": "Queen Medb (Seóirse Ua Fágáin, 1904).jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://www.wikidata.org/wiki/Q135213675\" class=\"extiw\" title=\"d:Q135213675\"><span title=\"Irish illustrator\">Seóirse Ua Fágáin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Queen_Medb_(Se%C3%B3irse_Ua_F%C3%A1g%C3%A1in,_1904).jpg"
-  },
-  "ea-shichifukujin": {
-    "file": "img/cards/ea-shichifukujin.webp",
-    "title": "Seven Lucky Gods (Shichi fukujin) in Treasure Ship by Utagawa Toyokuni I c1806.png",
-    "license": "Public domain",
-    "artist": "Utagawa Toyokuni I (1769-1825)",
-    "page": "https://commons.wikimedia.org/wiki/File:Seven_Lucky_Gods_(Shichi_fukujin)_in_Treasure_Ship_by_Utagawa_Toyokuni_I_c1806.png"
-  },
-  "uvall": {
-    "file": "img/cards/uvall.webp",
-    "title": "47-Vual seal01.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:47-Vual_seal01.png"
-  },
-  "poly-canoe": {
-    "file": "img/cards/poly-canoe.webp",
-    "title": "Polynesian outrigger canoe at sea, Oc,G.T.1516, Mana Expedition to East Polynesia, British Museum.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Polynesian_outrigger_canoe_at_sea,_Oc,G.T.1516,_Mana_Expedition_to_East_Polynesia,_British_Museum.jpg"
-  },
-  "tarot-13": {
-    "file": "img/cards/tarot-13.webp",
-    "title": "RWS Tarot 1910 - 13 Death.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_13_Death.png"
-  },
-  "india-agni": {
-    "file": "img/cards/india-agni.webp",
-    "title": "9th century Agni god sculpture LACMA collection.jpg",
-    "license": "CC0",
-    "artist": "<div class=\"fn value\">\nLACMA permission reads, \"The Los Angeles County Museum of Public Art has released some 20,000 PD images of their collection\"</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:9th_century_Agni_god_sculpture_LACMA_collection.jpg"
-  },
-  "norse-heimdall": {
-    "file": "img/cards/norse-heimdall.webp",
-    "title": "AM 738 4to, 36v, BW Heimdallr.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36v,_BW_Heimdallr.jpeg"
-  },
-  "folk-pentagram": {
-    "file": "img/cards/folk-pentagram.webp",
-    "title": "Left-handed interlaced pentagram.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:3rdman~commonswiki\" title=\"User:3rdman~commonswiki\">User:3rdman~commonswiki</a>, see Source.",
-    "page": "https://commons.wikimedia.org/wiki/File:Left-handed_interlaced_pentagram.svg"
-  },
-  "india-garuda": {
-    "file": "img/cards/india-garuda.webp",
-    "title": "Face of Garuda, V&A London.jpg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:14GTR\" title=\"User:14GTR\">14GTR</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Face_of_Garuda,_V%26A_London.jpg"
-  },
-  "meso-chicchan": {
-    "file": "img/cards/meso-chicchan.webp",
-    "title": "DaySign Chiccan.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Chiccan.svg"
-  },
-  "ea-susanoo": {
-    "file": "img/cards/ea-susanoo.webp",
-    "title": "Dragon Susanoo no mikoto and the water dragon.jpg",
-    "license": "Public domain",
-    "artist": "Utagawa Kuniyoshi (歌川 国芳)",
-    "page": "https://commons.wikimedia.org/wiki/File:Dragon_Susanoo_no_mikoto_and_the_water_dragon.jpg"
-  },
-  "meso-cauac": {
-    "file": "img/cards/meso-cauac.webp",
-    "title": "DaySign Cauac.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cauac.svg"
-  },
-  "ronove": {
-    "file": "img/cards/ronove.webp",
-    "title": "27-Ronove seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:27-Ronove_seal.png"
-  },
-  "sitri": {
-    "file": "img/cards/sitri.webp",
-    "title": "12-Sitri seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:12-Sitri_seal.png"
-  },
-  "tarot-04": {
-    "file": "img/cards/tarot-04.webp",
-    "title": "RWS Tarot 1910 - 04 The Emperor.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_04_The_Emperor.png"
-  },
-  "tarot-cups-01": {
-    "file": "img/cards/tarot-cups-01.webp",
-    "title": "RWS Tarot 1910 - Cups 01 (Ace).png",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_01_(Ace).png"
-  },
-  "tarot-02": {
-    "file": "img/cards/tarot-02.webp",
-    "title": "RWS Tarot 1910 - 02 The High Priestess.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_02_The_High_Priestess.png"
-  },
-  "tarot-09": {
-    "file": "img/cards/tarot-09.webp",
-    "title": "RWS Tarot 1910 - 09 The Hermit.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_09_The_Hermit.png"
-  },
-  "celt-morrigan": {
-    "file": "img/cards/celt-morrigan.webp",
-    "title": "Morrigan.jpg",
-    "license": "Public domain",
-    "artist": "<p>Artist \tJoseph Christian Leyendecker (1874 - 1951). Cropped and colours adjusted by CorbieVreccan 2 July 2016.\nOriginal at <a class=\"external free\" href=\"https://commons.wikimedia.org/wiki/File:Cuinbattle.jpg\">https://commons.wikimedia.org/wiki/File:Cuinbattle.jpg</a>\nDate \t1911\nInscriptions \tSignature bottom left: JCLeyendecker.\nSource/Photographer \t1. T. W. Rolleston, Myths and Legends of the Celtic Race\n2. Unknown\n</p>\n3. conceptart.org",
-    "page": "https://commons.wikimedia.org/wiki/File:Morrigan.jpg"
-  },
-  "ea-ebisu": {
-    "file": "img/cards/ea-ebisu.webp",
-    "title": "Lucky Gods Fishing Boat Arrival Ebisu Daikokuten and Rising Sun.png",
-    "license": "Public domain",
-    "artist": "Author unknown / publisher: Kichibei Honya. 作者不明／出版者：本屋吉兵衛",
-    "page": "https://commons.wikimedia.org/wiki/File:Lucky_Gods_Fishing_Boat_Arrival_Ebisu_Daikokuten_and_Rising_Sun.png"
-  },
-  "mes-cylinder-seal": {
-    "file": "img/cards/mes-cylinder-seal.webp",
-    "title": "Cuneiform tablet- administrative account of barley distribution with cylinder seal impression of a male figure, hunting dogs, and boars MET 011.alt.jpg",
-    "license": "CC0",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Cuneiform_tablet-_administrative_account_of_barley_distribution_with_cylinder_seal_impression_of_a_male_figure,_hunting_dogs,_and_boars_MET_011.alt.jpg"
-  },
-  "belial": {
-    "file": "img/cards/belial.webp",
-    "title": "68-Belial seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:68-Belial_seal.png"
-  },
-  "tarot-swords-07": {
-    "file": "img/cards/tarot-swords-07.webp",
-    "title": "RWS Tarot 1910 - Swords 07.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_07.png"
-  },
-  "alloces": {
-    "file": "img/cards/alloces.webp",
-    "title": "52-Alloces seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:52-Alloces_seal.png"
-  },
-  "tarot-18": {
-    "file": "img/cards/tarot-18.webp",
-    "title": "RWS Tarot 1910 - 18 The Moon.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_18_The_Moon.png"
-  },
-  "india-saraswati": {
-    "file": "img/cards/india-saraswati.webp",
-    "title": "Saraswati.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Raja_Ravi_Varma\" class=\"extiw\" title=\"w:en:Raja Ravi Varma\"><span title=\"Indian painter from Kerala (1848–1906)\">Raja Ravi Varma</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Saraswati.jpg"
-  },
-  "goetia-focalor": {
-    "file": "img/cards/goetia-focalor.webp",
-    "title": "41-Focalor seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:41-Focalor_seal.png"
-  },
-  "aim": {
-    "file": "img/cards/aim.webp",
-    "title": "23-Aim seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:23-Aim_seal.png"
-  },
-  "haagenti": {
-    "file": "img/cards/haagenti.webp",
-    "title": "48-Haagenti seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:48-Haagenti_seal.png"
-  },
-  "furfur": {
-    "file": "img/cards/furfur.webp",
-    "title": "34-Furfur seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:34-Furfur_seal.png"
-  },
-  "tarot-19": {
-    "file": "img/cards/tarot-19.webp",
-    "title": "RWS Tarot 1910 - 19 The Sun.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_19_The_Sun.png"
-  },
-  "amdusias": {
-    "file": "img/cards/amdusias.webp",
-    "title": "67-Amdusias seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:67-Amdusias_seal.png"
-  },
-  "ea-torii": {
-    "file": "img/cards/ea-torii.webp",
-    "title": "20181110 Fushimi Inari Torii 12.jpg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Balon_Greyjoy\" title=\"User:Balon Greyjoy\">Balon Greyjoy</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:20181110_Fushimi_Inari_Torii_12.jpg"
-  },
-  "mes-tiamat": {
-    "file": "img/cards/mes-tiamat.webp",
-    "title": "Tiamat.png",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Tiamat.png"
-  },
-  "gaap": {
-    "file": "img/cards/gaap.webp",
-    "title": "33-Gaap seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:33-Gaap_seal.png"
-  },
-  "meso-quetzalcoatl": {
-    "file": "img/cards/meso-quetzalcoatl.webp",
-    "title": "Quetzalcoatl 1.jpg",
-    "license": "Public domain",
-    "artist": "author unknown",
-    "page": "https://commons.wikimedia.org/wiki/File:Quetzalcoatl_1.jpg"
-  },
-  "tarot-pentacles-08": {
-    "file": "img/cards/tarot-pentacles-08.webp",
-    "title": "RWS Tarot 1910 - Pentacles 08.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_08.png"
-  },
-  "tarot-20": {
-    "file": "img/cards/tarot-20.webp",
-    "title": "RWS Tarot 1910 - 20 Judgement.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_20_Judgement.png"
-  },
-  "goetia-bathin": {
-    "file": "img/cards/goetia-bathin.webp",
-    "title": "18-Bathin seal01.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:18-Bathin_seal01.png"
-  },
-  "ea-abe-seimei": {
-    "file": "img/cards/ea-abe-seimei.webp",
-    "title": "Abe Seimei.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Abe_Seimei.jpg"
-  },
-  "tarot-swords-01": {
-    "file": "img/cards/tarot-swords-01.webp",
-    "title": "RWS Tarot 1910 - Swords 01 (Ace).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_01_(Ace).png"
-  },
-  "dantalion": {
-    "file": "img/cards/dantalion.webp",
-    "title": "71-Dantalion seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:71-Dantalion_seal.png"
-  },
-  "vapula": {
-    "file": "img/cards/vapula.webp",
-    "title": "60-Vapula seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:60-Vapula_seal.png"
-  },
-  "tarot-cups-06": {
-    "file": "img/cards/tarot-cups-06.webp",
-    "title": "RWS Tarot 1910 - Cups 06.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_06.png"
-  },
-  "valefor": {
-    "file": "img/cards/valefor.webp",
-    "title": "06-Valefor seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:06-Valefor_seal.png"
-  },
-  "meso-ik": {
-    "file": "img/cards/meso-ik.webp",
-    "title": "DaySign Ik.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ik.svg"
-  },
-  "tarot-15": {
-    "file": "img/cards/tarot-15.webp",
-    "title": "RWS Tarot 1910 - 15 The Devil.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_15_The_Devil.png"
-  },
-  "tarot-05": {
-    "file": "img/cards/tarot-05.webp",
-    "title": "RWS Tarot 1910 - 05 The Hierophant.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_05_The_Hierophant.png"
-  },
-  "tarot-wands-12": {
-    "file": "img/cards/tarot-wands-12.webp",
-    "title": "RWS Tarot 1910 - Wands 12 (Knight).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_12_(Knight).png"
+  "tao-lingbao": {
+    "file": "img/cards/tao-lingbao.webp",
+    "title": "The Three Purities, one of three - Lingbao Tianzun.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\nUnknow (Ming Dynasty)</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Three_Purities,_one_of_three_-_Lingbao_Tianzun.jpg"
+  },
+  "tao-menshen": {
+    "file": "img/cards/tao-menshen.webp",
+    "title": "Door-god - Civil - Project Gutenberg eText 15250.jpg",
+    "license": "Public domain",
+    "artist": "User <a href=\"https://en.wikipedia.org/wiki/User:Tagishsimon\" class=\"extiw\" title=\"en:User:Tagishsimon\">Tagishsimon</a> on <a class=\"external text\" data-mw-original-href=\"http://en.wikipedia.org\" href=\"https://en.wikipedia.org\">en.wikipedia</a>.",
+    "page": "https://commons.wikimedia.org/wiki/File:Door-god_-_Civil_-_Project_Gutenberg_eText_15250.jpg"
   },
   "meso-tlaloc": {
     "file": "img/cards/meso-tlaloc.webp",
@@ -510,208 +20,26 @@
     "artist": "",
     "page": "https://commons.wikimedia.org/wiki/File:Central_Mexico,_Aztec,_13th-16th_century_-_Tlaloc_-_1966.361_-_Cleveland_Museum_of_Art.tif"
   },
-  "zagan": {
-    "file": "img/cards/zagan.webp",
-    "title": "61-Zagan seal.png",
+  "andrealphus": {
+    "file": "img/cards/andrealphus.webp",
+    "title": "65-Andrealphus seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:61-Zagan_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:65-Andrealphus_seal.png"
   },
-  "tarot-cups-12": {
-    "file": "img/cards/tarot-cups-12.webp",
-    "title": "RWS Tarot 1910 - Cups 12 (Knight).png",
+  "india-indra": {
+    "file": "img/cards/india-indra.webp",
+    "title": "Tiruchchirappalli painting Indra (cropped).jpg",
     "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_12_(Knight).png"
+    "artist": "unknown from Tiruchchirappalli (made)",
+    "page": "https://commons.wikimedia.org/wiki/File:Tiruchchirappalli_painting_Indra_(cropped).jpg"
   },
-  "meso-etznab": {
-    "file": "img/cards/meso-etznab.webp",
-    "title": "DaySign Etznab.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Etznab.svg"
-  },
-  "india-yama": {
-    "file": "img/cards/india-yama.webp",
-    "title": "Court of Yama, God of Death. Coloured transfer lithograph.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Court_of_Yama,_God_of_Death._Coloured_transfer_lithograph.jpg"
-  },
-  "berith": {
-    "file": "img/cards/berith.webp",
-    "title": "28-Berith seal.png",
+  "ose": {
+    "file": "img/cards/ose.webp",
+    "title": "57-Ose seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:28-Berith_seal.png"
-  },
-  "india-durga": {
-    "file": "img/cards/india-durga.webp",
-    "title": "332 Durga-alone.png",
-    "license": "Public domain",
-    "artist": "<a href=\"https://en.wikipedia.org/wiki/en:User:Mukerjee\" class=\"extiw\" title=\"w:en:User:Mukerjee\">Mukerjee</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:332_Durga-alone.png"
-  },
-  "tarot-swords-10": {
-    "file": "img/cards/tarot-swords-10.webp",
-    "title": "RWS Tarot 1910 - Swords 10.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_10.png"
-  },
-  "india-mandala": {
-    "file": "img/cards/india-mandala.webp",
-    "title": "Mandala-Thangka des Shadakshari 17-18Jh.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Mandala-Thangka_des_Shadakshari_17-18Jh.jpg"
-  },
-  "shax": {
-    "file": "img/cards/shax.webp",
-    "title": "44-Shax seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:44-Shax_seal.png"
-  },
-  "tarot-pentacles-11": {
-    "file": "img/cards/tarot-pentacles-11.webp",
-    "title": "RWS Tarot 1910 - Pentacles 11 (Page).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_11_(Page).png"
-  },
-  "crocell": {
-    "file": "img/cards/crocell.webp",
-    "title": "49-Crocell seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:49-Crocell_seal.png"
-  },
-  "tao-lingbao": {
-    "file": "img/cards/tao-lingbao.webp",
-    "title": "The Three Purities, one of three - Lingbao Tianzun.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"fn value\">\nUnknow (Ming Dynasty)</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:The_Three_Purities,_one_of_three_-_Lingbao_Tianzun.jpg"
-  },
-  "ea-gohei": {
-    "file": "img/cards/ea-gohei.webp",
-    "title": "Gohei-Ito-1.jpg",
-    "license": "Public domain",
-    "artist": "東海新聞社",
-    "page": "https://commons.wikimedia.org/wiki/File:Gohei-Ito-1.jpg"
-  },
-  "tarot-pentacles-05": {
-    "file": "img/cards/tarot-pentacles-05.webp",
-    "title": "RWS Tarot 1910 - Pentacles 05.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_05.png"
-  },
-  "tarot-wands-07": {
-    "file": "img/cards/tarot-wands-07.webp",
-    "title": "RWS Tarot 1910 - Wands 07.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_07.png"
-  },
-  "meso-tezcatlipoca": {
-    "file": "img/cards/meso-tezcatlipoca.webp",
-    "title": "066-Tezcatlipoca-Lord of the Night Winds.jpg",
-    "license": "Public domain",
-    "artist": "Lewis Spence",
-    "page": "https://commons.wikimedia.org/wiki/File:066-Tezcatlipoca-Lord_of_the_Night_Winds.jpg"
-  },
-  "goetia-halphas": {
-    "file": "img/cards/goetia-halphas.webp",
-    "title": "38-Halphus seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:38-Halphus_seal.png"
-  },
-  "ea-daikokuten": {
-    "file": "img/cards/ea-daikokuten.webp",
-    "title": "Daikokuten - color.jpg",
-    "license": "Public domain",
-    "artist": "native artist",
-    "page": "https://commons.wikimedia.org/wiki/File:Daikokuten_-_color.jpg"
-  },
-  "india-chakra": {
-    "file": "img/cards/india-chakra.webp",
-    "title": "Attendants of Vishnu (with Sudarshana Chakra) (6124500291).jpg",
-    "license": "Public domain",
-    "artist": "thesandiegomuseumofartcollection",
-    "page": "https://commons.wikimedia.org/wiki/File:Attendants_of_Vishnu_(with_Sudarshana_Chakra)_(6124500291).jpg"
-  },
-  "poly-tiki": {
-    "file": "img/cards/poly-tiki.webp",
-    "title": "Maori carved figure wearing a piupiu and tiki, standing against a wall with weapons, implements and cloaks. ATLIB 273585.png",
-    "license": "Public domain",
-    "artist": "Godber, Albert Percy, 1875-1949",
-    "page": "https://commons.wikimedia.org/wiki/File:Maori_carved_figure_wearing_a_piupiu_and_tiki,_standing_against_a_wall_with_weapons,_implements_and_cloaks._ATLIB_273585.png"
-  },
-  "tarot-pentacles-04": {
-    "file": "img/cards/tarot-pentacles-04.webp",
-    "title": "RWS Tarot 1910 - Pentacles 04.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_04.png"
-  },
-  "norse-loki": {
-    "file": "img/cards/norse-loki.webp",
-    "title": "AM 738 4to, 41r, BW Loki.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_41r,_BW_Loki.jpeg"
-  },
-  "tarot-pentacles-09": {
-    "file": "img/cards/tarot-pentacles-09.webp",
-    "title": "RWS Tarot 1910 - Pentacles 09.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_09.png"
-  },
-  "tarot-16": {
-    "file": "img/cards/tarot-16.webp",
-    "title": "RWS Tarot 1910 - 16 The Tower.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_16_The_Tower.png"
-  },
-  "goetia-seere": {
-    "file": "img/cards/goetia-seere.webp",
-    "title": "70-Seere seal01.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:70-Seere_seal01.png"
-  },
-  "tarot-06": {
-    "file": "img/cards/tarot-06.webp",
-    "title": "RWS Tarot 1910 - 06 The Lovers.png",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_06_The_Lovers.png"
-  },
-  "botis": {
-    "file": "img/cards/botis.webp",
-    "title": "17-Botis seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:17-Botis_seal.png"
-  },
-  "norse-valhalla": {
-    "file": "img/cards/norse-valhalla.webp",
-    "title": "AM 738 4to, 42v, BW Valhöll.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_42v,_BW_Valh%C3%B6ll.jpeg"
-  },
-  "tao-yuanshi": {
-    "file": "img/cards/tao-yuanshi.webp",
-    "title": "Daoist painting of yuanshi tianzun ming dynasty.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Daoist_painting_of_yuanshi_tianzun_ming_dynasty.jpg"
+    "page": "https://commons.wikimedia.org/wiki/File:57-Ose_seal.png"
   },
   "india-varuna": {
     "file": "img/cards/india-varuna.webp",
@@ -720,201 +48,33 @@
     "artist": "Anonymous",
     "page": "https://commons.wikimedia.org/wiki/File:Varuna,_cover_illustration.jpg"
   },
-  "tarot-07": {
-    "file": "img/cards/tarot-07.webp",
-    "title": "RWS Tarot 1910 - 07 The Chariot.png",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_07_The_Chariot.png"
-  },
-  "tarot-swords-06": {
-    "file": "img/cards/tarot-swords-06.webp",
-    "title": "RWS Tarot 1910 - Swords 06.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_06.png"
-  },
-  "tarot-wands-11": {
-    "file": "img/cards/tarot-wands-11.webp",
-    "title": "RWS Tarot 1910 - Wands 11 (Page).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_11_(Page).png"
-  },
-  "gremory": {
-    "file": "img/cards/gremory.webp",
-    "title": "56-Gremory seal.png",
+  "murmur": {
+    "file": "img/cards/murmur.webp",
+    "title": "54-Murmur seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:56-Gremory_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:54-Murmur_seal.png"
   },
-  "tarot-swords-04": {
-    "file": "img/cards/tarot-swords-04.webp",
-    "title": "RWS Tarot 1910 - Swords 04.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_04.png"
-  },
-  "norse-thor": {
-    "file": "img/cards/norse-thor.webp",
-    "title": "AM 738 4to, 36r, BW Thor.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36r,_BW_Thor.jpeg"
-  },
-  "marchosias": {
-    "file": "img/cards/marchosias.webp",
-    "title": "35-Marchosias seal.png",
+  "marax": {
+    "file": "img/cards/marax.webp",
+    "title": "21-Marax seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:35-Marchosias_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:21-Marax_seal.png"
   },
-  "meso-muluc": {
-    "file": "img/cards/meso-muluc.webp",
-    "title": "DaySign Muluc.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Muluc.svg"
-  },
-  "slav-sirin": {
-    "file": "img/cards/slav-sirin.webp",
-    "title": "Bilibin sirin bi.JPG",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Bilibin_sirin_bi.JPG"
-  },
-  "tao-hexiangu": {
-    "file": "img/cards/tao-hexiangu.webp",
-    "title": "He Xiangu.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:He_Xiangu.jpg"
-  },
-  "india-om": {
-    "file": "img/cards/india-om.webp",
-    "title": "Om symbol.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"https://en.wikipedia.org/wiki/The_Unicode_Consortium\" class=\"extiw\" title=\"w:The Unicode Consortium\">The Unicode Consortium</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Om_symbol.svg"
-  },
-  "tarot-pentacles-07": {
-    "file": "img/cards/tarot-pentacles-07.webp",
-    "title": "RWS Tarot 1910 - Pentacles 07.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_07.png"
-  },
-  "goetia-paimon": {
-    "file": "img/cards/goetia-paimon.webp",
-    "title": "09-Paimon seal01.png",
+  "purson": {
+    "file": "img/cards/purson.webp",
+    "title": "20-Purson seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:09-Paimon_seal01.png"
+    "page": "https://commons.wikimedia.org/wiki/File:20-Purson_seal.png"
   },
-  "norse-bragi": {
-    "file": "img/cards/norse-bragi.webp",
-    "title": "AM 738 4to, 41r, BW Bragi.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_41r,_BW_Bragi.jpeg"
-  },
-  "tarot-cups-07": {
-    "file": "img/cards/tarot-cups-07.webp",
-    "title": "RWS Tarot 1910 - Cups 07.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_07.png"
-  },
-  "goetia-vepar": {
-    "file": "img/cards/goetia-vepar.webp",
-    "title": "42-Vepar seal01.png",
+  "gusion": {
+    "file": "img/cards/gusion.webp",
+    "title": "11-Gusion seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:42-Vepar_seal01.png"
-  },
-  "tarot-wands-10": {
-    "file": "img/cards/tarot-wands-10.webp",
-    "title": "RWS Tarot 1910 - Wands 10.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_10.png"
-  },
-  "vine": {
-    "file": "img/cards/vine.webp",
-    "title": "45-Vine seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:45-Vine_seal.png"
-  },
-  "tarot-08": {
-    "file": "img/cards/tarot-08.webp",
-    "title": "RWS Tarot 1910 - 08 Strength.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_08_Strength.png"
-  },
-  "mes-shamash": {
-    "file": "img/cards/mes-shamash.webp",
-    "title": "Tablet of Shamash, Replica (10465915264).jpg",
-    "license": "CC0",
-    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/101561334@N08\">Gary Todd</a> from Xinzheng, China",
-    "page": "https://commons.wikimedia.org/wiki/File:Tablet_of_Shamash,_Replica_(10465915264).jpg"
-  },
-  "goetia-agares": {
-    "file": "img/cards/goetia-agares.webp",
-    "title": "02-Agares seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:02-Agares_seal.png"
-  },
-  "marbas": {
-    "file": "img/cards/marbas.webp",
-    "title": "05-Marbas seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:05-Marbas_seal.png"
-  },
-  "beleth": {
-    "file": "img/cards/beleth.webp",
-    "title": "13-Beleth seal01.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:13-Beleth_seal01.png"
-  },
-  "poly-moai": {
-    "file": "img/cards/poly-moai.webp",
-    "title": "A moai lying on the ground, face upwards; on the moai statue road(?), with a White man wearing a hat and a moustache, sitting in front of it, for scale; Oc,G.T.1762, Mana Expedition to Easter Island, British Museum.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:A_moai_lying_on_the_ground,_face_upwards;_on_the_moai_statue_road(%3F),_with_a_White_man_wearing_a_hat_and_a_moustache,_sitting_in_front_of_it,_for_scale;_Oc,G.T.1762,_Mana_Expedition_to_Easter_Island,_British_Museum.jpg"
-  },
-  "slav-firebird": {
-    "file": "img/cards/slav-firebird.webp",
-    "title": "Tsarevitch Ivan, the Fire Bird and the Gray Wolf (Bilibin) - cover.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Tsarevitch_Ivan,_the_Fire_Bird_and_the_Gray_Wolf_(Bilibin)_-_cover.jpg"
-  },
-  "afr-ogun": {
-    "file": "img/cards/afr-ogun.webp",
-    "title": "Carybè, rilievi degli orixas, 1968, ogun 01.JPG",
-    "license": "CC BY 3.0",
-    "artist": "Sailko",
-    "page": "https://commons.wikimedia.org/wiki/File:Caryb%C3%A8,_rilievi_degli_orixas,_1968,_ogun_01.JPG"
-  },
-  "meso-tonatiuh": {
-    "file": "img/cards/meso-tonatiuh.webp",
-    "title": "Tonatiuh.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Tonatiuh.jpg"
-  },
-  "goetia-amon": {
-    "file": "img/cards/goetia-amon.webp",
-    "title": "07-Amon seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:07-Amon_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:11-Gusion_seal.png"
   },
   "mes-enkidu": {
     "file": "img/cards/mes-enkidu.webp",
@@ -923,33 +83,173 @@
     "artist": "<div class=\"fn value\">\n<span lang=\"en\">Anonymous</span> (<a href=\"https://en.wikipedia.org/wiki/en:Near_East\" class=\"extiw\" title=\"w:en:Near East\"><span title=\"geographical term that roughly encompasses Western Asia, and in some definitions parts of the Balkans\">Near East</span></a>)<span style=\"display:none\">Unknown author</span></div>",
     "page": "https://commons.wikimedia.org/wiki/File:Near_Eastern_-_Cylinder_Seal_with_Enkidu_Vanquishing_the_Bull_of_Heaven_-_Walters_42786_-_Side_B.jpg"
   },
-  "tarot-cups-11": {
-    "file": "img/cards/tarot-cups-11.webp",
-    "title": "RWS Tarot 1910 - Cups 11 (Page).png",
+  "tarot-pentacles-06": {
+    "file": "img/cards/tarot-pentacles-06.webp",
+    "title": "RWS Tarot 1910 - Pentacles 06.png",
     "license": "Public domain",
     "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_11_(Page).png"
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_06.png"
   },
-  "meso-chaac": {
-    "file": "img/cards/meso-chaac.webp",
-    "title": "Le dieu Chaac, image 12 du codex de Dresde.jpg",
-    "license": "CC0",
-    "artist": "Un scribe maya précolombien non identifié avant 1500.",
-    "page": "https://commons.wikimedia.org/wiki/File:Le_dieu_Chaac,_image_12_du_codex_de_Dresde.jpg"
+  "ea-izanami": {
+    "file": "img/cards/ea-izanami.webp",
+    "title": "Izanagi and Izanami giving birth to Japan c1870 after Kawanabe Kyosai.jpg",
+    "license": "Public domain",
+    "artist": "Unknown, after a work by Kawanabe Kyosai",
+    "page": "https://commons.wikimedia.org/wiki/File:Izanagi_and_Izanami_giving_birth_to_Japan_c1870_after_Kawanabe_Kyosai.jpg"
   },
-  "norse-fenrir": {
-    "file": "img/cards/norse-fenrir.webp",
-    "title": "AM 738 4to, 43v, BW Fenrir.jpeg",
+  "norse-loki": {
+    "file": "img/cards/norse-loki.webp",
+    "title": "AM 738 4to, 41r, BW Loki.jpeg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_43v,_BW_Fenrir.jpeg"
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_41r,_BW_Loki.jpeg"
   },
-  "tarot-swords-09": {
-    "file": "img/cards/tarot-swords-09.webp",
-    "title": "RWS Tarot 1910 - Swords 09.png",
+  "india-agni": {
+    "file": "img/cards/india-agni.webp",
+    "title": "9th century Agni god sculpture LACMA collection.jpg",
+    "license": "CC0",
+    "artist": "<div class=\"fn value\">\nLACMA permission reads, \"The Los Angeles County Museum of Public Art has released some 20,000 PD images of their collection\"</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:9th_century_Agni_god_sculpture_LACMA_collection.jpg"
+  },
+  "slav-domovoi": {
+    "file": "img/cards/slav-domovoi.webp",
+    "title": "Domovoi Bilibin.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Domovoi_Bilibin.jpg"
+  },
+  "tarot-swords-10": {
+    "file": "img/cards/tarot-swords-10.webp",
+    "title": "RWS Tarot 1910 - Swords 10.png",
     "license": "Public domain",
     "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_09.png"
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_10.png"
+  },
+  "tarot-08": {
+    "file": "img/cards/tarot-08.webp",
+    "title": "RWS Tarot 1910 - 08 Strength.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_08_Strength.png"
+  },
+  "tarot-swords-08": {
+    "file": "img/cards/tarot-swords-08.webp",
+    "title": "RWS Tarot 1910 - Swords 08.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_08.png"
+  },
+  "kab-hod": {
+    "file": "img/cards/kab-hod.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "norse-ullr": {
+    "file": "img/cards/norse-ullr.webp",
+    "title": "AM 738 4to, 39v, BW Ullr.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_39v,_BW_Ullr.jpeg"
+  },
+  "mes-cuneiform": {
+    "file": "img/cards/mes-cuneiform.webp",
+    "title": "Archaic cuneiform tablet E.A. Hoffman.jpg",
+    "license": "Public domain",
+    "artist": "Barton, George A. (12 November 1859 – 28 June 1942)",
+    "page": "https://commons.wikimedia.org/wiki/File:Archaic_cuneiform_tablet_E.A._Hoffman.jpg"
+  },
+  "ea-susanoo": {
+    "file": "img/cards/ea-susanoo.webp",
+    "title": "Dragon Susanoo no mikoto and the water dragon.jpg",
+    "license": "Public domain",
+    "artist": "Utagawa Kuniyoshi (歌川 国芳)",
+    "page": "https://commons.wikimedia.org/wiki/File:Dragon_Susanoo_no_mikoto_and_the_water_dragon.jpg"
+  },
+  "tarot-cups-12": {
+    "file": "img/cards/tarot-cups-12.webp",
+    "title": "RWS Tarot 1910 - Cups 12 (Knight).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_12_(Knight).png"
+  },
+  "india-om": {
+    "file": "img/cards/india-om.webp",
+    "title": "Om symbol.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"https://en.wikipedia.org/wiki/The_Unicode_Consortium\" class=\"extiw\" title=\"w:The Unicode Consortium\">The Unicode Consortium</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Om_symbol.svg"
+  },
+  "kab-yesod": {
+    "file": "img/cards/kab-yesod.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "tarot-wands-07": {
+    "file": "img/cards/tarot-wands-07.webp",
+    "title": "RWS Tarot 1910 - Wands 07.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_07.png"
+  },
+  "tao-zhongkui": {
+    "file": "img/cards/tao-zhongkui.webp",
+    "title": "Gong Kai-Zhong Kui Traveling.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\nGong Kai <br> 龔開 <br> (1222–1307)</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:Gong_Kai-Zhong_Kui_Traveling.jpg"
+  },
+  "tarot-13": {
+    "file": "img/cards/tarot-13.webp",
+    "title": "RWS Tarot 1910 - 13 Death.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_13_Death.png"
+  },
+  "vapula": {
+    "file": "img/cards/vapula.webp",
+    "title": "60-Vapula seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:60-Vapula_seal.png"
+  },
+  "misc-taiji": {
+    "file": "img/cards/misc-taiji.webp",
+    "title": "Taijitu (CCW).svg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Who_R_you%3F&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Who R you? (page does not exist)\">Who R you?</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Taijitu_(CCW).svg"
+  },
+  "slav-sirin": {
+    "file": "img/cards/slav-sirin.webp",
+    "title": "Bilibin sirin bi.JPG",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Bilibin_sirin_bi.JPG"
+  },
+  "tarot-cups-02": {
+    "file": "img/cards/tarot-cups-02.webp",
+    "title": "RWS Tarot 1910 - Cups 02.png",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_02.png"
+  },
+  "kab-netzach": {
+    "file": "img/cards/kab-netzach.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "sallos": {
+    "file": "img/cards/sallos.webp",
+    "title": "19-Sallos seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:19-Sallos_seal.png"
   },
   "meso-ahau": {
     "file": "img/cards/meso-ahau.webp",
@@ -958,40 +258,75 @@
     "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
     "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ahau.svg"
   },
-  "norse-freyr": {
-    "file": "img/cards/norse-freyr.webp",
-    "title": "AM 738 4to, 37v, BW Freyr.jpeg",
+  "norse-fenrir": {
+    "file": "img/cards/norse-fenrir.webp",
+    "title": "AM 738 4to, 43v, BW Fenrir.jpeg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_37v,_BW_Freyr.jpeg"
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_43v,_BW_Fenrir.jpeg"
   },
-  "tarot-pentacles-02": {
-    "file": "img/cards/tarot-pentacles-02.webp",
-    "title": "RWS Tarot 1910 - Pentacles 02.png",
+  "tarot-pentacles-14": {
+    "file": "img/cards/tarot-pentacles-14.webp",
+    "title": "RWS Tarot 1910 - Pentacles 14 (King).png",
     "license": "Public domain",
     "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_02.png"
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_14_(King).png"
   },
-  "slav-rusalka": {
-    "file": "img/cards/slav-rusalka.webp",
-    "title": "Rusalka Bilibin.jpg",
+  "tarot-01": {
+    "file": "img/cards/tarot-01.webp",
+    "title": "RWS Tarot 1910 - 01 The Magician.png",
     "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Rusalka_Bilibin.jpg"
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_01_The_Magician.png"
   },
-  "goetia-samigina": {
-    "file": "img/cards/goetia-samigina.webp",
-    "title": "04-Samigina seal.png",
+  "goetia-seere": {
+    "file": "img/cards/goetia-seere.webp",
+    "title": "70-Seere seal01.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:04-Samigina_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:70-Seere_seal01.png"
   },
-  "tarot-wands-02": {
-    "file": "img/cards/tarot-wands-02.webp",
-    "title": "RWS Tarot 1910 - Wands 02.png",
+  "sabnock": {
+    "file": "img/cards/sabnock.webp",
+    "title": "43-Sabnock seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:43-Sabnock_seal.png"
+  },
+  "tarot-pentacles-05": {
+    "file": "img/cards/tarot-pentacles-05.webp",
+    "title": "RWS Tarot 1910 - Pentacles 05.png",
     "license": "Public domain",
     "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_02.png"
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_05.png"
+  },
+  "tarot-00": {
+    "file": "img/cards/tarot-00.webp",
+    "title": "RWS Tarot 1910 - 00 The Fool.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_00_The_Fool.png"
+  },
+  "caim": {
+    "file": "img/cards/caim.webp",
+    "title": "53-Camio seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:53-Camio_seal.png"
+  },
+  "meso-quetzalcoatl": {
+    "file": "img/cards/meso-quetzalcoatl.webp",
+    "title": "Quetzalcoatl 1.jpg",
+    "license": "Public domain",
+    "artist": "author unknown",
+    "page": "https://commons.wikimedia.org/wiki/File:Quetzalcoatl_1.jpg"
+  },
+  "tarot-07": {
+    "file": "img/cards/tarot-07.webp",
+    "title": "RWS Tarot 1910 - 07 The Chariot.png",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_07_The_Chariot.png"
   },
   "goetia-bael": {
     "file": "img/cards/goetia-bael.webp",
@@ -1000,19 +335,243 @@
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
     "page": "https://commons.wikimedia.org/wiki/File:01-Bael_seal.png"
   },
-  "norse-tyr": {
-    "file": "img/cards/norse-tyr.webp",
-    "title": "AM 738 4to, 39r, BW Týr.jpeg",
+  "india-yama": {
+    "file": "img/cards/india-yama.webp",
+    "title": "Court of Yama, God of Death. Coloured transfer lithograph.jpg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_39r,_BW_T%C3%BDr.jpeg"
+    "page": "https://commons.wikimedia.org/wiki/File:Court_of_Yama,_God_of_Death._Coloured_transfer_lithograph.jpg"
   },
-  "norse-baldr": {
-    "file": "img/cards/norse-baldr.webp",
-    "title": "AM 738 4to, 36v, BW Baldr.jpeg",
+  "tao-leigong": {
+    "file": "img/cards/tao-leigong.webp",
+    "title": "The god of Thunder.jpg",
+    "license": "Public domain",
+    "artist": "Donald A. Mackenzie",
+    "page": "https://commons.wikimedia.org/wiki/File:The_god_of_Thunder.jpg"
+  },
+  "goetia-barbatos": {
+    "file": "img/cards/goetia-barbatos.webp",
+    "title": "08-Barbatos seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:08-Barbatos_seal.png"
+  },
+  "valac": {
+    "file": "img/cards/valac.webp",
+    "title": "62-Valac seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:62-Valac_seal.png"
+  },
+  "tarot-19": {
+    "file": "img/cards/tarot-19.webp",
+    "title": "RWS Tarot 1910 - 19 The Sun.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_19_The_Sun.png"
+  },
+  "tarot-11": {
+    "file": "img/cards/tarot-11.webp",
+    "title": "RWS Tarot 1910 - 11 Justice.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_11_Justice.png"
+  },
+  "tarot-21": {
+    "file": "img/cards/tarot-21.webp",
+    "title": "RWS Tarot 1910 - 21 The World.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_21_The_World.png"
+  },
+  "tarot-wands-11": {
+    "file": "img/cards/tarot-wands-11.webp",
+    "title": "RWS Tarot 1910 - Wands 11 (Page).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_11_(Page).png"
+  },
+  "afr-shango": {
+    "file": "img/cards/afr-shango.webp",
+    "title": "Dance Wand for Shango Devotee LACMA AC1993.218.1.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Dance_Wand_for_Shango_Devotee_LACMA_AC1993.218.1.jpg"
+  },
+  "slav-alkonost": {
+    "file": "img/cards/slav-alkonost.webp",
+    "title": "Bilibin Alkonost.JPG",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Bilibin_Alkonost.JPG"
+  },
+  "mes-shamash": {
+    "file": "img/cards/mes-shamash.webp",
+    "title": "Tablet of Shamash, Replica (10465915264).jpg",
+    "license": "CC0",
+    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/101561334@N08\">Gary Todd</a> from Xinzheng, China",
+    "page": "https://commons.wikimedia.org/wiki/File:Tablet_of_Shamash,_Replica_(10465915264).jpg"
+  },
+  "tarot-swords-14": {
+    "file": "img/cards/tarot-swords-14.webp",
+    "title": "RWS Tarot 1910 - Swords 14 (King).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_14_(King).png"
+  },
+  "kab-gevurah": {
+    "file": "img/cards/kab-gevurah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "norse-odin": {
+    "file": "img/cards/norse-odin.webp",
+    "title": "AM 738 4to, 34v, BW Odin.jpeg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36v,_BW_Baldr.jpeg"
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_34v,_BW_Odin.jpeg"
+  },
+  "tarot-swords-12": {
+    "file": "img/cards/tarot-swords-12.webp",
+    "title": "RWS Tarot 1910 - Swords 12 (Knight).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_12_(Knight).png"
+  },
+  "tarot-cups-06": {
+    "file": "img/cards/tarot-cups-06.webp",
+    "title": "RWS Tarot 1910 - Cups 06.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_06.png"
+  },
+  "tarot-wands-14": {
+    "file": "img/cards/tarot-wands-14.webp",
+    "title": "RWS Tarot 1910 - Wands 14 (King).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_14_(King).png"
+  },
+  "norse-bragi": {
+    "file": "img/cards/norse-bragi.webp",
+    "title": "AM 738 4to, 41r, BW Bragi.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_41r,_BW_Bragi.jpeg"
+  },
+  "goetia-vassago": {
+    "file": "img/cards/goetia-vassago.webp",
+    "title": "03-Vassago seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:03-Vassago_seal.png"
+  },
+  "furfur": {
+    "file": "img/cards/furfur.webp",
+    "title": "34-Furfur seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:34-Furfur_seal.png"
+  },
+  "tao-hexiangu": {
+    "file": "img/cards/tao-hexiangu.webp",
+    "title": "He Xiangu.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:He_Xiangu.jpg"
+  },
+  "goetia-bathin": {
+    "file": "img/cards/goetia-bathin.webp",
+    "title": "18-Bathin seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:18-Bathin_seal01.png"
+  },
+  "india-chakra": {
+    "file": "img/cards/india-chakra.webp",
+    "title": "Attendants of Vishnu (with Sudarshana Chakra) (6124500291).jpg",
+    "license": "Public domain",
+    "artist": "thesandiegomuseumofartcollection",
+    "page": "https://commons.wikimedia.org/wiki/File:Attendants_of_Vishnu_(with_Sudarshana_Chakra)_(6124500291).jpg"
+  },
+  "tarot-pentacles-09": {
+    "file": "img/cards/tarot-pentacles-09.webp",
+    "title": "RWS Tarot 1910 - Pentacles 09.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_09.png"
+  },
+  "meso-akbal": {
+    "file": "img/cards/meso-akbal.webp",
+    "title": "DaySign Akbal.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Akbal.svg"
+  },
+  "berith": {
+    "file": "img/cards/berith.webp",
+    "title": "28-Berith seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:28-Berith_seal.png"
+  },
+  "poly-moai": {
+    "file": "img/cards/poly-moai.webp",
+    "title": "A moai lying on the ground, face upwards; on the moai statue road(?), with a White man wearing a hat and a moustache, sitting in front of it, for scale; Oc,G.T.1762, Mana Expedition to Easter Island, British Museum.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:A_moai_lying_on_the_ground,_face_upwards;_on_the_moai_statue_road(%3F),_with_a_White_man_wearing_a_hat_and_a_moustache,_sitting_in_front_of_it,_for_scale;_Oc,G.T.1762,_Mana_Expedition_to_Easter_Island,_British_Museum.jpg"
+  },
+  "slav-mokosh": {
+    "file": "img/cards/slav-mokosh.webp",
+    "title": "Mokosh-1 (SCHLEUSING).jpg",
+    "license": "Public domain",
+    "artist": "SCHLEUSING G. A",
+    "page": "https://commons.wikimedia.org/wiki/File:Mokosh-1_(SCHLEUSING).jpg"
+  },
+  "ea-amaterasu": {
+    "file": "img/cards/ea-amaterasu.webp",
+    "title": "'Amaterasu' by Hoen (Taira) Yoshiteru.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\nHōen (Taira) Yoshiteru</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:%27Amaterasu%27_by_Hoen_(Taira)_Yoshiteru.jpg"
+  },
+  "norse-jormungandr": {
+    "file": "img/cards/norse-jormungandr.webp",
+    "title": "AM 738 4to, 43r, BW Jörmungandr.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_43r,_BW_J%C3%B6rmungandr.jpeg"
+  },
+  "ea-daikokuten": {
+    "file": "img/cards/ea-daikokuten.webp",
+    "title": "Daikokuten - color.jpg",
+    "license": "Public domain",
+    "artist": "native artist",
+    "page": "https://commons.wikimedia.org/wiki/File:Daikokuten_-_color.jpg"
+  },
+  "tarot-cups-04": {
+    "file": "img/cards/tarot-cups-04.webp",
+    "title": "RWS Tarot 1910 - Cups 04.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_04.png"
+  },
+  "india-mandala": {
+    "file": "img/cards/india-mandala.webp",
+    "title": "Mandala-Thangka des Shadakshari 17-18Jh.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Mandala-Thangka_des_Shadakshari_17-18Jh.jpg"
+  },
+  "tao-hanxiangzi": {
+    "file": "img/cards/tao-hanxiangzi.webp",
+    "title": "Kano Sansetsu - Li Tieguai (left), Han Xiangzi (right) (center right of the set Daoist Immortals) - 63.37.3 - Minneapolis Institute of Art.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Li_Tieguai_(left),_Han_Xiangzi_(right)_(center_right_of_the_set_Daoist_Immortals)_-_63.37.3_-_Minneapolis_Institute_of_Art.jpg"
   },
   "tarot-pentacles-13": {
     "file": "img/cards/tarot-pentacles-13.webp",
@@ -1028,125 +587,6 @@
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
     "page": "https://commons.wikimedia.org/wiki/File:29-Astaroth_seal.png"
   },
-  "goetia-forneus": {
-    "file": "img/cards/goetia-forneus.webp",
-    "title": "30-Forneus seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:30-Forneus_seal.png"
-  },
-  "murmur": {
-    "file": "img/cards/murmur.webp",
-    "title": "54-Murmur seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:54-Murmur_seal.png"
-  },
-  "tarot-wands-06": {
-    "file": "img/cards/tarot-wands-06.webp",
-    "title": "RWS Tarot 1910 - Wands 06.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_06.png"
-  },
-  "poly-whale-tooth": {
-    "file": "img/cards/poly-whale-tooth.webp",
-    "title": "Lei Niho Palaoa (Neck Ornament), 19th century, Carved sperm whale tooth, braided human hair, olona cordage.jpg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Hiart&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Hiart (page does not exist)\">Hiart</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Lei_Niho_Palaoa_(Neck_Ornament),_19th_century,_Carved_sperm_whale_tooth,_braided_human_hair,_olona_cordage.jpg"
-  },
-  "tarot-swords-11": {
-    "file": "img/cards/tarot-swords-11.webp",
-    "title": "RWS Tarot 1910 - Swords 11 (Page).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_11_(Page).png"
-  },
-  "tarot-swords-03": {
-    "file": "img/cards/tarot-swords-03.webp",
-    "title": "RWS Tarot 1910 - Swords 03.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_03.png"
-  },
-  "marax": {
-    "file": "img/cards/marax.webp",
-    "title": "21-Marax seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:21-Marax_seal.png"
-  },
-  "meso-caban": {
-    "file": "img/cards/meso-caban.webp",
-    "title": "DaySign Caban.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Caban.svg"
-  },
-  "tarot-wands-04": {
-    "file": "img/cards/tarot-wands-04.webp",
-    "title": "RWS Tarot 1910 - Wands 04.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_04.png"
-  },
-  "goetia-barbatos": {
-    "file": "img/cards/goetia-barbatos.webp",
-    "title": "08-Barbatos seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:08-Barbatos_seal.png"
-  },
-  "ose": {
-    "file": "img/cards/ose.webp",
-    "title": "57-Ose seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:57-Ose_seal.png"
-  },
-  "amy": {
-    "file": "img/cards/amy.webp",
-    "title": "58-Amy seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:58-Amy_seal.png"
-  },
-  "goetia-glasya": {
-    "file": "img/cards/goetia-glasya.webp",
-    "title": "25-Glasya-Labolas seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:25-Glasya-Labolas_seal.png"
-  },
-  "afr-shango": {
-    "file": "img/cards/afr-shango.webp",
-    "title": "Dance Wand for Shango Devotee LACMA AC1993.218.1.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Dance_Wand_for_Shango_Devotee_LACMA_AC1993.218.1.jpg"
-  },
-  "india-indra": {
-    "file": "img/cards/india-indra.webp",
-    "title": "Tiruchchirappalli painting Indra (cropped).jpg",
-    "license": "Public domain",
-    "artist": "unknown from Tiruchchirappalli (made)",
-    "page": "https://commons.wikimedia.org/wiki/File:Tiruchchirappalli_painting_Indra_(cropped).jpg"
-  },
-  "meso-lamat": {
-    "file": "img/cards/meso-lamat.webp",
-    "title": "DaySign Lamat.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Lamat.svg"
-  },
-  "india-tara": {
-    "file": "img/cards/india-tara.webp",
-    "title": "Black tara.jpg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Prof_Ranga_Sai\" title=\"User:Prof Ranga Sai\">Prof Ranga Sai</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Black_tara.jpg"
-  },
   "tarot-cups-10": {
     "file": "img/cards/tarot-cups-10.webp",
     "title": "RWS Tarot 1910 - Cups 10.png",
@@ -1154,187 +594,33 @@
     "artist": "Pamela Colman Smith",
     "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_10.png"
   },
-  "inuit-drum": {
-    "file": "img/cards/inuit-drum.webp",
-    "title": "Ajaguttaq singing a drum-song.jpg",
+  "tarot-04": {
+    "file": "img/cards/tarot-04.webp",
+    "title": "RWS Tarot 1910 - 04 The Emperor.png",
     "license": "Public domain",
-    "artist": "Jens Kreutzmann (1828-99)",
-    "page": "https://commons.wikimedia.org/wiki/File:Ajaguttaq_singing_a_drum-song.jpg"
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_04_The_Emperor.png"
   },
-  "bune": {
-    "file": "img/cards/bune.webp",
-    "title": "26-Bune seal01.png",
+  "tarot-cups-14": {
+    "file": "img/cards/tarot-cups-14.webp",
+    "title": "RWS Tarot 1910 - Cups 14 (King).png",
     "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:26-Bune_seal01.png"
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_14_(King).png"
   },
-  "alch-distillatio": {
-    "file": "img/cards/alch-distillatio.webp",
-    "title": "'Distillatio', scene in an alchemist laboratory Wellcome M0018149.jpg",
-    "license": "CC BY 4.0",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:%27Distillatio%27,_scene_in_an_alchemist_laboratory_Wellcome_M0018149.jpg"
+  "tarot-pentacles-02": {
+    "file": "img/cards/tarot-pentacles-02.webp",
+    "title": "RWS Tarot 1910 - Pentacles 02.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_02.png"
   },
-  "norse-njord": {
-    "file": "img/cards/norse-njord.webp",
-    "title": "AM 738 4to, 36r, BW Njörðr.jpeg",
+  "norse-heimdall": {
+    "file": "img/cards/norse-heimdall.webp",
+    "title": "AM 738 4to, 36v, BW Heimdallr.jpeg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36r,_BW_Nj%C3%B6r%C3%B0r.jpeg"
-  },
-  "valac": {
-    "file": "img/cards/valac.webp",
-    "title": "62-Valac seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:62-Valac_seal.png"
-  },
-  "tao-zaojun": {
-    "file": "img/cards/tao-zaojun.webp",
-    "title": "Zao Jun - The Kitchen God - - Project Gutenberg eText 15250.jpg",
-    "license": "Public domain",
-    "artist": "<a href=\"https://en.wikipedia.org/wiki/E._T._C._Werner\" class=\"extiw\" title=\"w:E. T. C. Werner\">Edward Theodore Chalmers Werner</a> (1864–1954)",
-    "page": "https://commons.wikimedia.org/wiki/File:Zao_Jun_-_The_Kitchen_God_-_-_Project_Gutenberg_eText_15250.jpg"
-  },
-  "tarot-21": {
-    "file": "img/cards/tarot-21.webp",
-    "title": "RWS Tarot 1910 - 21 The World.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_21_The_World.png"
-  },
-  "tao-lancaihe": {
-    "file": "img/cards/tao-lancaihe.webp",
-    "title": "Kano Sansetsu - Cao Guojiu (left) and Lan Caihe (right) (left of the set Daoist Immortals) - 63.37.1 - Minneapolis Institute of Art.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Cao_Guojiu_(left)_and_Lan_Caihe_(right)_(left_of_the_set_Daoist_Immortals)_-_63.37.1_-_Minneapolis_Institute_of_Art.jpg"
-  },
-  "tarot-pentacles-10": {
-    "file": "img/cards/tarot-pentacles-10.webp",
-    "title": "RWS Tarot 1910 - Pentacles 10.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_10.png"
-  },
-  "mes-cuneiform": {
-    "file": "img/cards/mes-cuneiform.webp",
-    "title": "Archaic cuneiform tablet E.A. Hoffman.jpg",
-    "license": "Public domain",
-    "artist": "Barton, George A. (12 November 1859 – 28 June 1942)",
-    "page": "https://commons.wikimedia.org/wiki/File:Archaic_cuneiform_tablet_E.A._Hoffman.jpg"
-  },
-  "andras": {
-    "file": "img/cards/andras.webp",
-    "title": "63-Andras seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:63-Andras_seal.png"
-  },
-  "tao-menshen": {
-    "file": "img/cards/tao-menshen.webp",
-    "title": "Door-god - Civil - Project Gutenberg eText 15250.jpg",
-    "license": "Public domain",
-    "artist": "User <a href=\"https://en.wikipedia.org/wiki/User:Tagishsimon\" class=\"extiw\" title=\"en:User:Tagishsimon\">Tagishsimon</a> on <a class=\"external text\" data-mw-original-href=\"http://en.wikipedia.org\" href=\"https://en.wikipedia.org\">en.wikipedia</a>.",
-    "page": "https://commons.wikimedia.org/wiki/File:Door-god_-_Civil_-_Project_Gutenberg_eText_15250.jpg"
-  },
-  "tao-hanxiangzi": {
-    "file": "img/cards/tao-hanxiangzi.webp",
-    "title": "Kano Sansetsu - Li Tieguai (left), Han Xiangzi (right) (center right of the set Daoist Immortals) - 63.37.3 - Minneapolis Institute of Art.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Li_Tieguai_(left),_Han_Xiangzi_(right)_(center_right_of_the_set_Daoist_Immortals)_-_63.37.3_-_Minneapolis_Institute_of_Art.jpg"
-  },
-  "buer": {
-    "file": "img/cards/buer.webp",
-    "title": "10-Buer seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:10-Buer_seal.png"
-  },
-  "ea-oni": {
-    "file": "img/cards/ea-oni.webp",
-    "title": "Demon (Oni) Chanting the Name of the Buddha by Shibata Zeshin, Honolulu Museum of Art.jpg",
-    "license": "Public domain",
-    "artist": "Shibata Zeshin",
-    "page": "https://commons.wikimedia.org/wiki/File:Demon_(Oni)_Chanting_the_Name_of_the_Buddha_by_Shibata_Zeshin,_Honolulu_Museum_of_Art.jpg"
-  },
-  "haures": {
-    "file": "img/cards/haures.webp",
-    "title": "64-Haures seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:64-Haures_seal.png"
-  },
-  "mes-inanna": {
-    "file": "img/cards/mes-inanna.webp",
-    "title": "Ancient Akkadian Cylindrical Seal Depicting Inanna and Ninshubur.jpg",
-    "license": "Public domain",
-    "artist": "ancient Akkadian seal engraver",
-    "page": "https://commons.wikimedia.org/wiki/File:Ancient_Akkadian_Cylindrical_Seal_Depicting_Inanna_and_Ninshubur.jpg"
-  },
-  "decarabia": {
-    "file": "img/cards/decarabia.webp",
-    "title": "69 Decarabia.png",
-    "license": "CC BY-SA 4.0",
-    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Witchcurse&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Witchcurse (page does not exist)\">Witchcurse</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:69_Decarabia.png"
-  },
-  "norse-ullr": {
-    "file": "img/cards/norse-ullr.webp",
-    "title": "AM 738 4to, 39v, BW Ullr.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_39v,_BW_Ullr.jpeg"
-  },
-  "goetia-malphas": {
-    "file": "img/cards/goetia-malphas.webp",
-    "title": "39-Malphas.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:39-Malphas.png"
-  },
-  "tarot-swords-12": {
-    "file": "img/cards/tarot-swords-12.webp",
-    "title": "RWS Tarot 1910 - Swords 12 (Knight).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_12_(Knight).png"
-  },
-  "ea-fukurokuju": {
-    "file": "img/cards/ea-fukurokuju.webp",
-    "title": "Daikoku to fukurokuju no sumō LCCN2009615261.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Utagawa_Toyokuni_II\" class=\"extiw\" title=\"w:en:Utagawa Toyokuni II\"><span title=\"Japanese woodblock printer (1777-1835)\">Utagawa Toyokuni II</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Daikoku_to_fukurokuju_no_sum%C5%8D_LCCN2009615261.jpg"
-  },
-  "tarot-swords-02": {
-    "file": "img/cards/tarot-swords-02.webp",
-    "title": "RWS Tarot 1910 - Swords 02.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_02.png"
-  },
-  "meso-men": {
-    "file": "img/cards/meso-men.webp",
-    "title": "DaySign Men.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Men.svg"
-  },
-  "tarot-cups-02": {
-    "file": "img/cards/tarot-cups-02.webp",
-    "title": "RWS Tarot 1910 - Cups 02.png",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_02.png"
-  },
-  "poly-tapa": {
-    "file": "img/cards/poly-tapa.webp",
-    "title": "Tapa cloth, Samoa, collected 1896-1900 - Pacific collection - Peabody Museum, Harvard University - DSC05757.JPG",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Daderot\" title=\"User:Daderot\">Daderot</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Tapa_cloth,_Samoa,_collected_1896-1900_-_Pacific_collection_-_Peabody_Museum,_Harvard_University_-_DSC05757.JPG"
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36v,_BW_Heimdallr.jpeg"
   },
   "slav-zmey": {
     "file": "img/cards/slav-zmey.webp",
@@ -1343,12 +629,1307 @@
     "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
     "page": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_-_illustration-for-the-epic-dobrynya-nikitich-and-zmey-gorynych-19411.jpg"
   },
+  "kab-chesed": {
+    "file": "img/cards/kab-chesed.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "afr-ogun": {
+    "file": "img/cards/afr-ogun.webp",
+    "title": "Carybè, rilievi degli orixas, 1968, ogun 01.JPG",
+    "license": "CC BY 3.0",
+    "artist": "Sailko",
+    "page": "https://commons.wikimedia.org/wiki/File:Caryb%C3%A8,_rilievi_degli_orixas,_1968,_ogun_01.JPG"
+  },
+  "ea-gohei": {
+    "file": "img/cards/ea-gohei.webp",
+    "title": "Gohei-Ito-1.jpg",
+    "license": "Public domain",
+    "artist": "東海新聞社",
+    "page": "https://commons.wikimedia.org/wiki/File:Gohei-Ito-1.jpg"
+  },
+  "meso-cib": {
+    "file": "img/cards/meso-cib.webp",
+    "title": "DaySign Cib.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cib.svg"
+  },
+  "celt-cuchulainn": {
+    "file": "img/cards/celt-cuchulainn.webp",
+    "title": "Cuchulainn's death, illustration by Stephen Reid 1904.jpg",
+    "license": "Public domain",
+    "artist": "Stephen Reid",
+    "page": "https://commons.wikimedia.org/wiki/File:Cuchulainn%27s_death,_illustration_by_Stephen_Reid_1904.jpg"
+  },
+  "meso-chuen": {
+    "file": "img/cards/meso-chuen.webp",
+    "title": "DaySign Chuen.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Chuen.svg"
+  },
+  "orias": {
+    "file": "img/cards/orias.webp",
+    "title": "59-Orias seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:59-Orias_seal.png"
+  },
+  "bifrons": {
+    "file": "img/cards/bifrons.webp",
+    "title": "46-Bifrons seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:46-Bifrons_seal.png"
+  },
+  "meso-itzamna": {
+    "file": "img/cards/meso-itzamna.webp",
+    "title": "God D Itzamna.jpg",
+    "license": "Public domain",
+    "artist": "unknown Maya artist",
+    "page": "https://commons.wikimedia.org/wiki/File:God_D_Itzamna.jpg"
+  },
+  "tarot-swords-03": {
+    "file": "img/cards/tarot-swords-03.webp",
+    "title": "RWS Tarot 1910 - Swords 03.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_03.png"
+  },
+  "celt-medb": {
+    "file": "img/cards/celt-medb.webp",
+    "title": "Queen Medb (Seóirse Ua Fágáin, 1904).jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://www.wikidata.org/wiki/Q135213675\" class=\"extiw\" title=\"d:Q135213675\"><span title=\"Irish illustrator\">Seóirse Ua Fágáin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Queen_Medb_(Se%C3%B3irse_Ua_F%C3%A1g%C3%A1in,_1904).jpg"
+  },
+  "norse-yggdrasil": {
+    "file": "img/cards/norse-yggdrasil.webp",
+    "title": "AM 738 4to, 44r, BW Yggdrasill.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_44r,_BW_Yggdrasill.jpeg"
+  },
+  "slav-rusalka": {
+    "file": "img/cards/slav-rusalka.webp",
+    "title": "Rusalka Bilibin.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Rusalka_Bilibin.jpg"
+  },
+  "tarot-wands-13": {
+    "file": "img/cards/tarot-wands-13.webp",
+    "title": "RWS Tarot 1910 - Wands 13 (Queen).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_13_(Queen).png"
+  },
+  "tarot-cups-01": {
+    "file": "img/cards/tarot-cups-01.webp",
+    "title": "RWS Tarot 1910 - Cups 01 (Ace).png",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_01_(Ace).png"
+  },
+  "marbas": {
+    "file": "img/cards/marbas.webp",
+    "title": "05-Marbas seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:05-Marbas_seal.png"
+  },
+  "norse-valhalla": {
+    "file": "img/cards/norse-valhalla.webp",
+    "title": "AM 738 4to, 42v, BW Valhöll.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_42v,_BW_Valh%C3%B6ll.jpeg"
+  },
+  "tao-yuanshi": {
+    "file": "img/cards/tao-yuanshi.webp",
+    "title": "Daoist painting of yuanshi tianzun ming dynasty.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Daoist_painting_of_yuanshi_tianzun_ming_dynasty.jpg"
+  },
+  "alloces": {
+    "file": "img/cards/alloces.webp",
+    "title": "52-Alloces seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:52-Alloces_seal.png"
+  },
+  "norse-ratatoskr": {
+    "file": "img/cards/norse-ratatoskr.webp",
+    "title": "AM 738 4to Ratatoskr.png",
+    "license": "Public domain",
+    "artist": "User <a href=\"https://en.wikipedia.org/wiki/User:Haukurth\" class=\"extiw\" title=\"en:User:Haukurth\">Haukurth</a> on <a class=\"external text\" data-mw-original-href=\"http://en.wikipedia.org\" href=\"https://en.wikipedia.org\">en.wikipedia</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to_Ratatoskr.png"
+  },
+  "goetia-paimon": {
+    "file": "img/cards/goetia-paimon.webp",
+    "title": "09-Paimon seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:09-Paimon_seal01.png"
+  },
+  "buer": {
+    "file": "img/cards/buer.webp",
+    "title": "10-Buer seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:10-Buer_seal.png"
+  },
+  "tao-caoguojiu": {
+    "file": "img/cards/tao-caoguojiu.webp",
+    "title": "Kano Sansetsu - Cao Guojiu (left) and Lan Caihe (right) (left of the set Daoist Immortals) - 63.37.1 - Minneapolis Institute of Art.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Cao_Guojiu_(left)_and_Lan_Caihe_(right)_(left_of_the_set_Daoist_Immortals)_-_63.37.1_-_Minneapolis_Institute_of_Art.jpg"
+  },
   "ea-hachiman": {
     "file": "img/cards/ea-hachiman.webp",
     "title": "Sōgyō Hachiman.jpg",
     "license": "Public domain",
     "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
     "page": "https://commons.wikimedia.org/wiki/File:S%C5%8Dgy%C5%8D_Hachiman.jpg"
+  },
+  "tarot-swords-07": {
+    "file": "img/cards/tarot-swords-07.webp",
+    "title": "RWS Tarot 1910 - Swords 07.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_07.png"
+  },
+  "crocell": {
+    "file": "img/cards/crocell.webp",
+    "title": "49-Crocell seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:49-Crocell_seal.png"
+  },
+  "goetia-phenex": {
+    "file": "img/cards/goetia-phenex.webp",
+    "title": "37-Phenex seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:37-Phenex_seal.png"
+  },
+  "india-durga": {
+    "file": "img/cards/india-durga.webp",
+    "title": "332 Durga-alone.png",
+    "license": "Public domain",
+    "artist": "<a href=\"https://en.wikipedia.org/wiki/en:User:Mukerjee\" class=\"extiw\" title=\"w:en:User:Mukerjee\">Mukerjee</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:332_Durga-alone.png"
+  },
+  "kab-tiferet": {
+    "file": "img/cards/kab-tiferet.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "raum": {
+    "file": "img/cards/raum.webp",
+    "title": "40-Raum seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:40-Raum_seal.png"
+  },
+  "tao-guandi": {
+    "file": "img/cards/tao-guandi.webp",
+    "title": "Shang Xi, Guan Yu Captures General Pang De.JPG",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Shang_Xi\" class=\"extiw\" title=\"w:en:Shang Xi\"><span title=\"Chinese painter (1430-1440)\">Shang Xi</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Shang_Xi,_Guan_Yu_Captures_General_Pang_De.JPG"
+  },
+  "ea-oni": {
+    "file": "img/cards/ea-oni.webp",
+    "title": "Demon (Oni) Chanting the Name of the Buddha by Shibata Zeshin, Honolulu Museum of Art.jpg",
+    "license": "Public domain",
+    "artist": "Shibata Zeshin",
+    "page": "https://commons.wikimedia.org/wiki/File:Demon_(Oni)_Chanting_the_Name_of_the_Buddha_by_Shibata_Zeshin,_Honolulu_Museum_of_Art.jpg"
+  },
+  "tao-lancaihe": {
+    "file": "img/cards/tao-lancaihe.webp",
+    "title": "Kano Sansetsu - Cao Guojiu (left) and Lan Caihe (right) (left of the set Daoist Immortals) - 63.37.1 - Minneapolis Institute of Art.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Cao_Guojiu_(left)_and_Lan_Caihe_(right)_(left_of_the_set_Daoist_Immortals)_-_63.37.1_-_Minneapolis_Institute_of_Art.jpg"
+  },
+  "india-saraswati": {
+    "file": "img/cards/india-saraswati.webp",
+    "title": "Saraswati.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Raja_Ravi_Varma\" class=\"extiw\" title=\"w:en:Raja Ravi Varma\"><span title=\"Indian painter from Kerala (1848–1906)\">Raja Ravi Varma</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Saraswati.jpg"
+  },
+  "tao-ludongbin": {
+    "file": "img/cards/tao-ludongbin.webp",
+    "title": "Gu Jianlong Immortal Lü Dongbin (detail).jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://www.wikidata.org/wiki/Q20902153\" class=\"extiw\" title=\"d:Q20902153\"><span title=\"Qing dynasty person CBDB = 86256\">Gu Jianlong</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Gu_Jianlong_Immortal_L%C3%BC_Dongbin_(detail).jpg"
+  },
+  "norse-baldr": {
+    "file": "img/cards/norse-baldr.webp",
+    "title": "AM 738 4to, 36v, BW Baldr.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36v,_BW_Baldr.jpeg"
+  },
+  "tarot-swords-05": {
+    "file": "img/cards/tarot-swords-05.webp",
+    "title": "RWS Tarot 1910 - Swords 05.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_05.png"
+  },
+  "ea-torii": {
+    "file": "img/cards/ea-torii.webp",
+    "title": "20181110 Fushimi Inari Torii 12.jpg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Balon_Greyjoy\" title=\"User:Balon Greyjoy\">Balon Greyjoy</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:20181110_Fushimi_Inari_Torii_12.jpg"
+  },
+  "tarot-pentacles-11": {
+    "file": "img/cards/tarot-pentacles-11.webp",
+    "title": "RWS Tarot 1910 - Pentacles 11 (Page).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_11_(Page).png"
+  },
+  "tarot-06": {
+    "file": "img/cards/tarot-06.webp",
+    "title": "RWS Tarot 1910 - 06 The Lovers.png",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_06_The_Lovers.png"
+  },
+  "inuit-kayak": {
+    "file": "img/cards/inuit-kayak.webp",
+    "title": "Edward Augustus Inglefield photograph of Inuit man with kayak 1854.jpg",
+    "license": "Public domain",
+    "artist": "Edward Augustus Inglefield",
+    "page": "https://commons.wikimedia.org/wiki/File:Edward_Augustus_Inglefield_photograph_of_Inuit_man_with_kayak_1854.jpg"
+  },
+  "meso-chicchan": {
+    "file": "img/cards/meso-chicchan.webp",
+    "title": "DaySign Chiccan.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Chiccan.svg"
+  },
+  "alch-distillatio": {
+    "file": "img/cards/alch-distillatio.webp",
+    "title": "'Distillatio', scene in an alchemist laboratory Wellcome M0018149.jpg",
+    "license": "CC BY 4.0",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:%27Distillatio%27,_scene_in_an_alchemist_laboratory_Wellcome_M0018149.jpg"
+  },
+  "tarot-wands-09": {
+    "file": "img/cards/tarot-wands-09.webp",
+    "title": "RWS Tarot 1910 - Wands 09.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_09.png"
+  },
+  "meso-ik": {
+    "file": "img/cards/meso-ik.webp",
+    "title": "DaySign Ik.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ik.svg"
+  },
+  "kab-malkuth": {
+    "file": "img/cards/kab-malkuth.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "norse-sleipnir": {
+    "file": "img/cards/norse-sleipnir.webp",
+    "title": "SÁM 66, 80v, Odin on Sleipnir.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"plainlinks\">Jakob Sigurðsson<sup><a rel=\"nofollow\" class=\"external autonumber\" href=\"http://sagnanet.is/yaz/ShowRecord_I.php?ID_E=S%C1M%2066\">[2]</a></sup></div>",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_80v,_Odin_on_Sleipnir.jpg"
+  },
+  "goetia-malphas": {
+    "file": "img/cards/goetia-malphas.webp",
+    "title": "39-Malphas.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:39-Malphas.png"
+  },
+  "poly-tiki": {
+    "file": "img/cards/poly-tiki.webp",
+    "title": "Maori carved figure wearing a piupiu and tiki, standing against a wall with weapons, implements and cloaks. ATLIB 273585.png",
+    "license": "Public domain",
+    "artist": "Godber, Albert Percy, 1875-1949",
+    "page": "https://commons.wikimedia.org/wiki/File:Maori_carved_figure_wearing_a_piupiu_and_tiki,_standing_against_a_wall_with_weapons,_implements_and_cloaks._ATLIB_273585.png"
+  },
+  "afr-ifa": {
+    "file": "img/cards/afr-ifa.webp",
+    "title": "Divination Board for Ifa Priest LACMA AC1993.218.3.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Divination_Board_for_Ifa_Priest_LACMA_AC1993.218.3.jpg"
+  },
+  "tarot-10": {
+    "file": "img/cards/tarot-10.webp",
+    "title": "RWS Tarot 1910 - 10 Wheel of Fortune.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_10_Wheel_of_Fortune.png"
+  },
+  "ea-fukurokuju": {
+    "file": "img/cards/ea-fukurokuju.webp",
+    "title": "Daikoku to fukurokuju no sumō LCCN2009615261.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Utagawa_Toyokuni_II\" class=\"extiw\" title=\"w:en:Utagawa Toyokuni II\"><span title=\"Japanese woodblock printer (1777-1835)\">Utagawa Toyokuni II</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Daikoku_to_fukurokuju_no_sum%C5%8D_LCCN2009615261.jpg"
+  },
+  "naberius": {
+    "file": "img/cards/naberius.webp",
+    "title": "24-Naberius seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:24-Naberius_seal.png"
+  },
+  "ea-shichifukujin": {
+    "file": "img/cards/ea-shichifukujin.webp",
+    "title": "Seven Lucky Gods (Shichi fukujin) in Treasure Ship by Utagawa Toyokuni I c1806.png",
+    "license": "Public domain",
+    "artist": "Utagawa Toyokuni I (1769-1825)",
+    "page": "https://commons.wikimedia.org/wiki/File:Seven_Lucky_Gods_(Shichi_fukujin)_in_Treasure_Ship_by_Utagawa_Toyokuni_I_c1806.png"
+  },
+  "tarot-wands-05": {
+    "file": "img/cards/tarot-wands-05.webp",
+    "title": "RWS Tarot 1910 - Wands 05.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_05.png"
+  },
+  "kab-binah": {
+    "file": "img/cards/kab-binah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "haagenti": {
+    "file": "img/cards/haagenti.webp",
+    "title": "48-Haagenti seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:48-Haagenti_seal.png"
+  },
+  "tarot-02": {
+    "file": "img/cards/tarot-02.webp",
+    "title": "RWS Tarot 1910 - 02 The High Priestess.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_02_The_High_Priestess.png"
+  },
+  "folk-pentagram": {
+    "file": "img/cards/folk-pentagram.webp",
+    "title": "Left-handed interlaced pentagram.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:3rdman~commonswiki\" title=\"User:3rdman~commonswiki\">User:3rdman~commonswiki</a>, see Source.",
+    "page": "https://commons.wikimedia.org/wiki/File:Left-handed_interlaced_pentagram.svg"
+  },
+  "tarot-cups-09": {
+    "file": "img/cards/tarot-cups-09.webp",
+    "title": "RWS Tarot 1910 - Cups 09.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_09.png"
+  },
+  "tarot-cups-13": {
+    "file": "img/cards/tarot-cups-13.webp",
+    "title": "RWS Tarot 1910 - Cups 13 (Queen).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_13_(Queen).png"
+  },
+  "tarot-wands-02": {
+    "file": "img/cards/tarot-wands-02.webp",
+    "title": "RWS Tarot 1910 - Wands 02.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_02.png"
+  },
+  "orobas": {
+    "file": "img/cards/orobas.webp",
+    "title": "55-Orobas seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:55-Orobas_seal.png"
+  },
+  "tarot-pentacles-01": {
+    "file": "img/cards/tarot-pentacles-01.webp",
+    "title": "RWS Tarot 1910 - Pentacles 01 (Ace).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_01_(Ace).png"
+  },
+  "meso-ben": {
+    "file": "img/cards/meso-ben.webp",
+    "title": "DaySign Ben.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ben.svg"
+  },
+  "tao-hanzhongli": {
+    "file": "img/cards/tao-hanzhongli.webp",
+    "title": "Zhongli Quan (Chongni Kwon) with Liu Hai (Yu Hae), Two Chinese Daoist Immortals LACMA M.2000.15.34.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\n<table cellpadding=\"0\" cellspacing=\"0\"><tbody><tr><td><a href=\"https://www.wikidata.org/wiki/Q4233718\" class=\"extiw\" title=\"d:Q4233718\"><span title='unknown creator of a work (do not use as value of P50; use \"unknown value\" instead)'>anonymous</span></a></td><td valign=\"top\"> <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20880263#P170\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></td></tr></tbody></table></div>",
+    "page": "https://commons.wikimedia.org/wiki/File:Zhongli_Quan_(Chongni_Kwon)_with_Liu_Hai_(Yu_Hae),_Two_Chinese_Daoist_Immortals_LACMA_M.2000.15.34.jpg"
+  },
+  "norse-audumbla": {
+    "file": "img/cards/norse-audumbla.webp",
+    "title": "SÁM 66, 74r, Auðumbla and Búri.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"plainlinks\">Jakob Sigurðsson<sup><a rel=\"nofollow\" class=\"external autonumber\" href=\"http://sagnanet.is/yaz/ShowRecord_I.php?ID_E=S%C1M%2066\">[2]</a></sup></div>",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_74r,_Au%C3%B0umbla_and_B%C3%BAri.jpg"
+  },
+  "marchosias": {
+    "file": "img/cards/marchosias.webp",
+    "title": "35-Marchosias seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:35-Marchosias_seal.png"
+  },
+  "uvall": {
+    "file": "img/cards/uvall.webp",
+    "title": "47-Vual seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:47-Vual_seal01.png"
+  },
+  "india-kali": {
+    "file": "img/cards/india-kali.webp",
+    "title": "Calcutta Art Studio - Goddess Kali - 1883.jpg",
+    "license": "Public domain",
+    "artist": "Calcutta Art Studio",
+    "page": "https://commons.wikimedia.org/wiki/File:Calcutta_Art_Studio_-_Goddess_Kali_-_1883.jpg"
+  },
+  "goetia-vepar": {
+    "file": "img/cards/goetia-vepar.webp",
+    "title": "42-Vepar seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:42-Vepar_seal01.png"
+  },
+  "meso-cauac": {
+    "file": "img/cards/meso-cauac.webp",
+    "title": "DaySign Cauac.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cauac.svg"
+  },
+  "tarot-cups-11": {
+    "file": "img/cards/tarot-cups-11.webp",
+    "title": "RWS Tarot 1910 - Cups 11 (Page).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_11_(Page).png"
+  },
+  "meso-chaac": {
+    "file": "img/cards/meso-chaac.webp",
+    "title": "Le dieu Chaac, image 12 du codex de Dresde.jpg",
+    "license": "CC0",
+    "artist": "Un scribe maya précolombien non identifié avant 1500.",
+    "page": "https://commons.wikimedia.org/wiki/File:Le_dieu_Chaac,_image_12_du_codex_de_Dresde.jpg"
+  },
+  "tarot-cups-08": {
+    "file": "img/cards/tarot-cups-08.webp",
+    "title": "RWS Tarot 1910 - Cups 08.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_08.png"
+  },
+  "tarot-swords-13": {
+    "file": "img/cards/tarot-swords-13.webp",
+    "title": "RWS Tarot 1910 - Swords 13 (Queen).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_13_(Queen).png"
+  },
+  "poly-whale-tooth": {
+    "file": "img/cards/poly-whale-tooth.webp",
+    "title": "Lei Niho Palaoa (Neck Ornament), 19th century, Carved sperm whale tooth, braided human hair, olona cordage.jpg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Hiart&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Hiart (page does not exist)\">Hiart</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Lei_Niho_Palaoa_(Neck_Ornament),_19th_century,_Carved_sperm_whale_tooth,_braided_human_hair,_olona_cordage.jpg"
+  },
+  "tarot-pentacles-07": {
+    "file": "img/cards/tarot-pentacles-07.webp",
+    "title": "RWS Tarot 1910 - Pentacles 07.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_07.png"
+  },
+  "meso-imix": {
+    "file": "img/cards/meso-imix.webp",
+    "title": "DaySign Imix.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Imix.svg"
+  },
+  "meso-ix": {
+    "file": "img/cards/meso-ix.webp",
+    "title": "DaySign Ix.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ix.svg"
+  },
+  "sitri": {
+    "file": "img/cards/sitri.webp",
+    "title": "12-Sitri seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:12-Sitri_seal.png"
+  },
+  "tarot-pentacles-08": {
+    "file": "img/cards/tarot-pentacles-08.webp",
+    "title": "RWS Tarot 1910 - Pentacles 08.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_08.png"
+  },
+  "meso-tezcatlipoca": {
+    "file": "img/cards/meso-tezcatlipoca.webp",
+    "title": "066-Tezcatlipoca-Lord of the Night Winds.jpg",
+    "license": "Public domain",
+    "artist": "Lewis Spence",
+    "page": "https://commons.wikimedia.org/wiki/File:066-Tezcatlipoca-Lord_of_the_Night_Winds.jpg"
+  },
+  "aim": {
+    "file": "img/cards/aim.webp",
+    "title": "23-Aim seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:23-Aim_seal.png"
+  },
+  "goetia-amon": {
+    "file": "img/cards/goetia-amon.webp",
+    "title": "07-Amon seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:07-Amon_seal.png"
+  },
+  "cimejes": {
+    "file": "img/cards/cimejes.webp",
+    "title": "66-Cimeies seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:66-Cimeies_seal.png"
+  },
+  "eligor": {
+    "file": "img/cards/eligor.webp",
+    "title": "15-Eligos seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:15-Eligos_seal.png"
+  },
+  "zagan": {
+    "file": "img/cards/zagan.webp",
+    "title": "61-Zagan seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:61-Zagan_seal.png"
+  },
+  "tarot-wands-01": {
+    "file": "img/cards/tarot-wands-01.webp",
+    "title": "RWS Tarot 1910 - Wands 01 (Ace).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_01_(Ace).png"
+  },
+  "tarot-cups-07": {
+    "file": "img/cards/tarot-cups-07.webp",
+    "title": "RWS Tarot 1910 - Cups 07.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_07.png"
+  },
+  "india-lakshmi": {
+    "file": "img/cards/india-lakshmi.webp",
+    "title": "Lakshmi Painting.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Lakshmi_Painting.jpg"
+  },
+  "norse-thor": {
+    "file": "img/cards/norse-thor.webp",
+    "title": "AM 738 4to, 36r, BW Thor.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36r,_BW_Thor.jpeg"
+  },
+  "meso-cimi": {
+    "file": "img/cards/meso-cimi.webp",
+    "title": "DaySign Cimi.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cimi.svg"
+  },
+  "tarot-cups-05": {
+    "file": "img/cards/tarot-cups-05.webp",
+    "title": "RWS Tarot 1910 - Cups 05.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_05.png"
+  },
+  "slav-firebird": {
+    "file": "img/cards/slav-firebird.webp",
+    "title": "Tsarevitch Ivan, the Fire Bird and the Gray Wolf (Bilibin) - cover.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Tsarevitch_Ivan,_the_Fire_Bird_and_the_Gray_Wolf_(Bilibin)_-_cover.jpg"
+  },
+  "mes-marduk": {
+    "file": "img/cards/mes-marduk.webp",
+    "title": "Cuneiform tablet- hymn to Marduk MET DP360674.jpg",
+    "license": "CC0",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Cuneiform_tablet-_hymn_to_Marduk_MET_DP360674.jpg"
+  },
+  "tarot-17": {
+    "file": "img/cards/tarot-17.webp",
+    "title": "RWS Tarot 1910 - 17 The Star.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_17_The_Star.png"
+  },
+  "shax": {
+    "file": "img/cards/shax.webp",
+    "title": "44-Shax seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:44-Shax_seal.png"
+  },
+  "india-garuda": {
+    "file": "img/cards/india-garuda.webp",
+    "title": "Face of Garuda, V&A London.jpg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:14GTR\" title=\"User:14GTR\">14GTR</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Face_of_Garuda,_V%26A_London.jpg"
+  },
+  "tarot-swords-11": {
+    "file": "img/cards/tarot-swords-11.webp",
+    "title": "RWS Tarot 1910 - Swords 11 (Page).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_11_(Page).png"
+  },
+  "india-shiva": {
+    "file": "img/cards/india-shiva.webp",
+    "title": "Shiva Painting.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Shiva_Painting.jpg"
+  },
+  "tarot-wands-08": {
+    "file": "img/cards/tarot-wands-08.webp",
+    "title": "RWS Tarot 1910 - Wands 08.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_08.png"
+  },
+  "bune": {
+    "file": "img/cards/bune.webp",
+    "title": "26-Bune seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:26-Bune_seal01.png"
+  },
+  "tarot-pentacles-12": {
+    "file": "img/cards/tarot-pentacles-12.webp",
+    "title": "RWS Tarot 1910 - Pentacles 12 (Knight).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_12_(Knight).png"
+  },
+  "tarot-14": {
+    "file": "img/cards/tarot-14.webp",
+    "title": "RWS Tarot 1910 - 14 Temperance.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_14_Temperance.png"
+  },
+  "dantalion": {
+    "file": "img/cards/dantalion.webp",
+    "title": "71-Dantalion seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:71-Dantalion_seal.png"
+  },
+  "tarot-swords-06": {
+    "file": "img/cards/tarot-swords-06.webp",
+    "title": "RWS Tarot 1910 - Swords 06.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_06.png"
+  },
+  "belial": {
+    "file": "img/cards/belial.webp",
+    "title": "68-Belial seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:68-Belial_seal.png"
+  },
+  "norse-njord": {
+    "file": "img/cards/norse-njord.webp",
+    "title": "AM 738 4to, 36r, BW Njörðr.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_36r,_BW_Nj%C3%B6r%C3%B0r.jpeg"
+  },
+  "tarot-03": {
+    "file": "img/cards/tarot-03.webp",
+    "title": "RWS Tarot 1910 - 03 The Empress.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_03_The_Empress.png"
+  },
+  "tarot-swords-02": {
+    "file": "img/cards/tarot-swords-02.webp",
+    "title": "RWS Tarot 1910 - Swords 02.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_02.png"
+  },
+  "tarot-wands-10": {
+    "file": "img/cards/tarot-wands-10.webp",
+    "title": "RWS Tarot 1910 - Wands 10.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_10.png"
+  },
+  "slav-leshy": {
+    "file": "img/cards/slav-leshy.webp",
+    "title": "Girl and Leshy (Yakunchikova).jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Maria_Yakunchikova\" class=\"extiw\" title=\"w:en:Maria Yakunchikova\"><span title=\"Russian painter, graphic artist, and embroiderer (1870-1902)\">Maria Yakunchikova</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Girl_and_Leshy_(Yakunchikova).jpg"
+  },
+  "andras": {
+    "file": "img/cards/andras.webp",
+    "title": "63-Andras seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:63-Andras_seal.png"
+  },
+  "inuit-drum": {
+    "file": "img/cards/inuit-drum.webp",
+    "title": "Ajaguttaq singing a drum-song.jpg",
+    "license": "Public domain",
+    "artist": "Jens Kreutzmann (1828-99)",
+    "page": "https://commons.wikimedia.org/wiki/File:Ajaguttaq_singing_a_drum-song.jpg"
+  },
+  "mes-cylinder-seal": {
+    "file": "img/cards/mes-cylinder-seal.webp",
+    "title": "Cuneiform tablet- administrative account of barley distribution with cylinder seal impression of a male figure, hunting dogs, and boars MET 011.alt.jpg",
+    "license": "CC0",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Cuneiform_tablet-_administrative_account_of_barley_distribution_with_cylinder_seal_impression_of_a_male_figure,_hunting_dogs,_and_boars_MET_011.alt.jpg"
+  },
+  "celt-triskele": {
+    "file": "img/cards/celt-triskele.webp",
+    "title": "Triskele-Symbol1.svg",
+    "license": "Public domain",
+    "artist": "Based on work by <a href=\"//commons.wikimedia.org/wiki/User:AnonMoos\" title=\"User:AnonMoos\">User:AnonMoos</a>; The original uploader was <a href=\"https://en.wikipedia.org/wiki/User:Dariusofthedark\" class=\"extiw\" title=\"wikipedia:User:Dariusofthedark\">Dariusofthedark</a> at <a href=\"https://en.wikipedia.org/wiki/\" class=\"extiw\" title=\"wikipedia:\">English Wikipedia</a>.",
+    "page": "https://commons.wikimedia.org/wiki/File:Triskele-Symbol1.svg"
+  },
+  "alch-ouroboros": {
+    "file": "img/cards/alch-ouroboros.webp",
+    "title": "Ouroboros.jpg",
+    "license": "Public domain",
+    "artist": "Theodoros Pelecanos",
+    "page": "https://commons.wikimedia.org/wiki/File:Ouroboros.jpg"
+  },
+  "meso-tonatiuh": {
+    "file": "img/cards/meso-tonatiuh.webp",
+    "title": "Tonatiuh.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Tonatiuh.jpg"
+  },
+  "asmoday": {
+    "file": "img/cards/asmoday.webp",
+    "title": "32-Asmoday seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:32-Asmoday_seal.png"
+  },
+  "india-mahakala": {
+    "file": "img/cards/india-mahakala.webp",
+    "title": "Mahakala, thangka from Tibet, Honolulu Museum of Art accession 10900.1.JPG",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Hiart&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Hiart (page does not exist)\">Hiart</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Mahakala,_thangka_from_Tibet,_Honolulu_Museum_of_Art_accession_10900.1.JPG"
+  },
+  "meso-tzompantli": {
+    "file": "img/cards/meso-tzompantli.webp",
+    "title": "Tzompantli Duran.jpeg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Tzompantli_Duran.jpeg"
+  },
+  "mes-tablet": {
+    "file": "img/cards/mes-tablet.webp",
+    "title": "Clay Cuneiform Tablet from Archaic Period of Sumer, 2900-2340 BC (28255142056).jpg",
+    "license": "CC0",
+    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/101561334@N08\">Gary Todd</a> from Xinzheng, China",
+    "page": "https://commons.wikimedia.org/wiki/File:Clay_Cuneiform_Tablet_from_Archaic_Period_of_Sumer,_2900-2340_BC_(28255142056).jpg"
+  },
+  "meso-muluc": {
+    "file": "img/cards/meso-muluc.webp",
+    "title": "DaySign Muluc.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Muluc.svg"
+  },
+  "gaap": {
+    "file": "img/cards/gaap.webp",
+    "title": "33-Gaap seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:33-Gaap_seal.png"
+  },
+  "amy": {
+    "file": "img/cards/amy.webp",
+    "title": "58-Amy seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:58-Amy_seal.png"
+  },
+  "botis": {
+    "file": "img/cards/botis.webp",
+    "title": "17-Botis seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:17-Botis_seal.png"
+  },
+  "tarot-pentacles-10": {
+    "file": "img/cards/tarot-pentacles-10.webp",
+    "title": "RWS Tarot 1910 - Pentacles 10.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_10.png"
+  },
+  "mes-inanna": {
+    "file": "img/cards/mes-inanna.webp",
+    "title": "Ancient Akkadian Cylindrical Seal Depicting Inanna and Ninshubur.jpg",
+    "license": "Public domain",
+    "artist": "ancient Akkadian seal engraver",
+    "page": "https://commons.wikimedia.org/wiki/File:Ancient_Akkadian_Cylindrical_Seal_Depicting_Inanna_and_Ninshubur.jpg"
+  },
+  "tarot-cups-03": {
+    "file": "img/cards/tarot-cups-03.webp",
+    "title": "RWS Tarot 1910 - Cups 03.png",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_03.png"
+  },
+  "tarot-wands-06": {
+    "file": "img/cards/tarot-wands-06.webp",
+    "title": "RWS Tarot 1910 - Wands 06.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_06.png"
+  },
+  "decarabia": {
+    "file": "img/cards/decarabia.webp",
+    "title": "69 Decarabia.png",
+    "license": "CC BY-SA 4.0",
+    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Witchcurse&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Witchcurse (page does not exist)\">Witchcurse</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:69_Decarabia.png"
+  },
+  "celt-morrigan": {
+    "file": "img/cards/celt-morrigan.webp",
+    "title": "Morrigan.jpg",
+    "license": "Public domain",
+    "artist": "<p>Artist \tJoseph Christian Leyendecker (1874 - 1951). Cropped and colours adjusted by CorbieVreccan 2 July 2016.\nOriginal at <a class=\"external free\" href=\"https://commons.wikimedia.org/wiki/File:Cuinbattle.jpg\">https://commons.wikimedia.org/wiki/File:Cuinbattle.jpg</a>\nDate \t1911\nInscriptions \tSignature bottom left: JCLeyendecker.\nSource/Photographer \t1. T. W. Rolleston, Myths and Legends of the Celtic Race\n2. Unknown\n</p>\n3. conceptart.org",
+    "page": "https://commons.wikimedia.org/wiki/File:Morrigan.jpg"
+  },
+  "tarot-pentacles-04": {
+    "file": "img/cards/tarot-pentacles-04.webp",
+    "title": "RWS Tarot 1910 - Pentacles 04.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_04.png"
+  },
+  "tarot-wands-03": {
+    "file": "img/cards/tarot-wands-03.webp",
+    "title": "RWS Tarot 1910 - Wands 03.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_03.png"
+  },
+  "meso-lamat": {
+    "file": "img/cards/meso-lamat.webp",
+    "title": "DaySign Lamat.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Lamat.svg"
+  },
+  "tarot-12": {
+    "file": "img/cards/tarot-12.webp",
+    "title": "RWS Tarot 1910 - 12 The Hanged Man.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_12_The_Hanged_Man.png"
+  },
+  "ronove": {
+    "file": "img/cards/ronove.webp",
+    "title": "27-Ronove seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:27-Ronove_seal.png"
+  },
+  "ea-abe-seimei": {
+    "file": "img/cards/ea-abe-seimei.webp",
+    "title": "Abe Seimei.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Abe_Seimei.jpg"
+  },
+  "tarot-09": {
+    "file": "img/cards/tarot-09.webp",
+    "title": "RWS Tarot 1910 - 09 The Hermit.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_09_The_Hermit.png"
+  },
+  "norse-tyr": {
+    "file": "img/cards/norse-tyr.webp",
+    "title": "AM 738 4to, 39r, BW Týr.jpeg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_39r,_BW_T%C3%BDr.jpeg"
+  },
+  "meso-oc": {
+    "file": "img/cards/meso-oc.webp",
+    "title": "DaySign Oc.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Oc.svg"
+  },
+  "poly-canoe": {
+    "file": "img/cards/poly-canoe.webp",
+    "title": "Polynesian outrigger canoe at sea, Oc,G.T.1516, Mana Expedition to East Polynesia, British Museum.jpg",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Polynesian_outrigger_canoe_at_sea,_Oc,G.T.1516,_Mana_Expedition_to_East_Polynesia,_British_Museum.jpg"
+  },
+  "slav-baba-yaga": {
+    "file": "img/cards/slav-baba-yaga.webp",
+    "title": "Bilibin. Baba Yaga.jpg",
+    "license": "Public domain",
+    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
+    "page": "https://commons.wikimedia.org/wiki/File:Bilibin._Baba_Yaga.jpg"
+  },
+  "goetia-stolas": {
+    "file": "img/cards/goetia-stolas.webp",
+    "title": "36-Stolas seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:36-Stolas_seal.png"
+  },
+  "tarot-swords-04": {
+    "file": "img/cards/tarot-swords-04.webp",
+    "title": "RWS Tarot 1910 - Swords 04.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_04.png"
+  },
+  "haures": {
+    "file": "img/cards/haures.webp",
+    "title": "64-Haures seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:64-Haures_seal.png"
+  },
+  "meso-eb": {
+    "file": "img/cards/meso-eb.webp",
+    "title": "DaySign Eb.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Eb.svg"
+  },
+  "tao-tieguali": {
+    "file": "img/cards/tao-tieguali.webp",
+    "title": "The Immortal Li Tieguai Crossing the River on a Sword.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\nFormerly attributed to Shi Ke (active mid- to late 10th century)</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Immortal_Li_Tieguai_Crossing_the_River_on_a_Sword.jpg"
+  },
+  "kab-keter": {
+    "file": "img/cards/kab-keter.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "tarot-20": {
+    "file": "img/cards/tarot-20.webp",
+    "title": "RWS Tarot 1910 - 20 Judgement.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_20_Judgement.png"
+  },
+  "ea-ebisu": {
+    "file": "img/cards/ea-ebisu.webp",
+    "title": "Lucky Gods Fishing Boat Arrival Ebisu Daikokuten and Rising Sun.png",
+    "license": "Public domain",
+    "artist": "Author unknown / publisher: Kichibei Honya. 作者不明／出版者：本屋吉兵衛",
+    "page": "https://commons.wikimedia.org/wiki/File:Lucky_Gods_Fishing_Boat_Arrival_Ebisu_Daikokuten_and_Rising_Sun.png"
+  },
+  "mes-tiamat": {
+    "file": "img/cards/mes-tiamat.webp",
+    "title": "Tiamat.png",
+    "license": "Public domain",
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:Tiamat.png"
+  },
+  "goetia-focalor": {
+    "file": "img/cards/goetia-focalor.webp",
+    "title": "41-Focalor seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:41-Focalor_seal.png"
+  },
+  "tao-xuannv": {
+    "file": "img/cards/tao-xuannv.webp",
+    "title": "Seal of Jiutian Xuannü.jpg",
+    "license": "Public domain",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Seal_of_Jiutian_Xuann%C3%BC.jpg"
+  },
+  "tarot-swords-01": {
+    "file": "img/cards/tarot-swords-01.webp",
+    "title": "RWS Tarot 1910 - Swords 01 (Ace).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_01_(Ace).png"
+  },
+  "beleth": {
+    "file": "img/cards/beleth.webp",
+    "title": "13-Beleth seal01.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:13-Beleth_seal01.png"
+  },
+  "tarot-18": {
+    "file": "img/cards/tarot-18.webp",
+    "title": "RWS Tarot 1910 - 18 The Moon.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_18_The_Moon.png"
+  },
+  "india-tara": {
+    "file": "img/cards/india-tara.webp",
+    "title": "Black tara.jpg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Prof_Ranga_Sai\" title=\"User:Prof Ranga Sai\">Prof Ranga Sai</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Black_tara.jpg"
+  },
+  "tao-daode": {
+    "file": "img/cards/tao-daode.webp",
+    "title": "The Three Purities, one of three - Daode Tianzun.jpg",
+    "license": "Public domain",
+    "artist": "<div class=\"fn value\">\nUnknow (Ming Dynasty)</div>",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Three_Purities,_one_of_three_-_Daode_Tianzun.jpg"
+  },
+  "goetia-forneus": {
+    "file": "img/cards/goetia-forneus.webp",
+    "title": "30-Forneus seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:30-Forneus_seal.png"
+  },
+  "ea-kagura": {
+    "file": "img/cards/ea-kagura.webp",
+    "title": "Kagura-suzu 001.jpg",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Ocdp\" title=\"User:Ocdp\">Ocdp</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Kagura-suzu_001.jpg"
+  },
+  "tarot-15": {
+    "file": "img/cards/tarot-15.webp",
+    "title": "RWS Tarot 1910 - 15 The Devil.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_15_The_Devil.png"
+  },
+  "tarot-swords-09": {
+    "file": "img/cards/tarot-swords-09.webp",
+    "title": "RWS Tarot 1910 - Swords 09.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_09.png"
+  },
+  "goetia-glasya": {
+    "file": "img/cards/goetia-glasya.webp",
+    "title": "25-Glasya-Labolas seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:25-Glasya-Labolas_seal.png"
+  },
+  "balam": {
+    "file": "img/cards/balam.webp",
+    "title": "51-Balam seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:51-Balam_seal.png"
+  },
+  "tarot-05": {
+    "file": "img/cards/tarot-05.webp",
+    "title": "RWS Tarot 1910 - 05 The Hierophant.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_05_The_Hierophant.png"
+  },
+  "foras": {
+    "file": "img/cards/foras.webp",
+    "title": "31-Foras seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:31-Foras_seal.png"
+  },
+  "poly-tapa": {
+    "file": "img/cards/poly-tapa.webp",
+    "title": "Tapa cloth, Samoa, collected 1896-1900 - Pacific collection - Peabody Museum, Harvard University - DSC05757.JPG",
+    "license": "CC0",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Daderot\" title=\"User:Daderot\">Daderot</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:Tapa_cloth,_Samoa,_collected_1896-1900_-_Pacific_collection_-_Peabody_Museum,_Harvard_University_-_DSC05757.JPG"
+  },
+  "tarot-wands-04": {
+    "file": "img/cards/tarot-wands-04.webp",
+    "title": "RWS Tarot 1910 - Wands 04.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_04.png"
+  },
+  "goetia-halphas": {
+    "file": "img/cards/goetia-halphas.webp",
+    "title": "38-Halphus seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:38-Halphus_seal.png"
+  },
+  "valefor": {
+    "file": "img/cards/valefor.webp",
+    "title": "06-Valefor seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:06-Valefor_seal.png"
+  },
+  "afr-nanaburuku": {
+    "file": "img/cards/afr-nanaburuku.webp",
+    "title": "Nana Buruku.jpg",
+    "license": "CC BY-SA 2.5",
+    "artist": "Printed by Davi Nascimento",
+    "page": "https://commons.wikimedia.org/wiki/File:Nana_Buruku.jpg"
+  },
+  "tarot-16": {
+    "file": "img/cards/tarot-16.webp",
+    "title": "RWS Tarot 1910 - 16 The Tower.png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_16_The_Tower.png"
+  },
+  "kab-chokhmah": {
+    "file": "img/cards/kab-chokhmah.webp",
+    "title": "Kircher Tree of Life.png（该质点局部）",
+    "license": "Public domain",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+  },
+  "meso-etznab": {
+    "file": "img/cards/meso-etznab.webp",
+    "title": "DaySign Etznab.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Etznab.svg"
+  },
+  "tao-zaojun": {
+    "file": "img/cards/tao-zaojun.webp",
+    "title": "Zao Jun - The Kitchen God - - Project Gutenberg eText 15250.jpg",
+    "license": "Public domain",
+    "artist": "<a href=\"https://en.wikipedia.org/wiki/E._T._C._Werner\" class=\"extiw\" title=\"w:E. T. C. Werner\">Edward Theodore Chalmers Werner</a> (1864–1954)",
+    "page": "https://commons.wikimedia.org/wiki/File:Zao_Jun_-_The_Kitchen_God_-_-_Project_Gutenberg_eText_15250.jpg"
+  },
+  "furcas": {
+    "file": "img/cards/furcas.webp",
+    "title": "50-Furcas seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:50-Furcas_seal.png"
+  },
+  "tarot-wands-12": {
+    "file": "img/cards/tarot-wands-12.webp",
+    "title": "RWS Tarot 1910 - Wands 12 (Knight).png",
+    "license": "Public domain",
+    "artist": "Pamela Colman Smith",
+    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_12_(Knight).png"
+  },
+  "goetia-agares": {
+    "file": "img/cards/goetia-agares.webp",
+    "title": "02-Agares seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:02-Agares_seal.png"
+  },
+  "zepar": {
+    "file": "img/cards/zepar.webp",
+    "title": "16-Zepar seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:16-Zepar_seal.png"
+  },
+  "meso-caban": {
+    "file": "img/cards/meso-caban.webp",
+    "title": "DaySign Caban.svg",
+    "license": "Public domain",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Caban.svg"
+  },
+  "afr-eshu": {
+    "file": "img/cards/afr-eshu.webp",
+    "title": "Brooklyn Museum 22.113 Dance Wand for Eshu Ogo Elegba (2).jpg",
+    "license": "CC BY 3.0",
+    "artist": "Unknown authorUnknown author",
+    "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Museum_22.113_Dance_Wand_for_Eshu_Ogo_Elegba_(2).jpg"
+  },
+  "slav-koschei": {
+    "file": "img/cards/slav-koschei.webp",
+    "title": "Koschei by Sergey Malyutin.jpg",
+    "license": "Public domain",
+    "artist": "Sergey_Malyutin",
+    "page": "https://commons.wikimedia.org/wiki/File:Koschei_by_Sergey_Malyutin.jpg"
+  },
+  "andromalius": {
+    "file": "img/cards/andromalius.webp",
+    "title": "72-Andromalius seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:72-Andromalius_seal.png"
+  },
+  "amdusias": {
+    "file": "img/cards/amdusias.webp",
+    "title": "67-Amdusias seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:67-Amdusias_seal.png"
   },
   "tarot-pentacles-03": {
     "file": "img/cards/tarot-pentacles-03.webp",
@@ -1364,369 +1945,19 @@
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
     "page": "https://commons.wikimedia.org/wiki/File:14-Leraie_seal.png"
   },
-  "mes-marduk": {
-    "file": "img/cards/mes-marduk.webp",
-    "title": "Cuneiform tablet- hymn to Marduk MET DP360674.jpg",
-    "license": "CC0",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Cuneiform_tablet-_hymn_to_Marduk_MET_DP360674.jpg"
-  },
-  "tarot-wands-01": {
-    "file": "img/cards/tarot-wands-01.webp",
-    "title": "RWS Tarot 1910 - Wands 01 (Ace).png",
+  "meso-huitzilopochtli": {
+    "file": "img/cards/meso-huitzilopochtli.webp",
+    "title": "Huitzilopochtli, the Principal Aztec God WDL6725.png",
     "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_01_(Ace).png"
+    "artist": "Tovar, Juan de, circa 1546-circa 1626",
+    "page": "https://commons.wikimedia.org/wiki/File:Huitzilopochtli,_the_Principal_Aztec_God_WDL6725.png"
   },
-  "raum": {
-    "file": "img/cards/raum.webp",
-    "title": "40-Raum seal.png",
+  "ea-kappa": {
+    "file": "img/cards/ea-kappa.webp",
+    "title": "A Farce on Fishing a Kappa, by Ogawa Unsen, 1937 - Hakone Museum of Art - Hakone, Kanagawa, Japan - DSC08100.jpg",
     "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:40-Raum_seal.png"
-  },
-  "slav-leshy": {
-    "file": "img/cards/slav-leshy.webp",
-    "title": "Girl and Leshy (Yakunchikova).jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Maria_Yakunchikova\" class=\"extiw\" title=\"w:en:Maria Yakunchikova\"><span title=\"Russian painter, graphic artist, and embroiderer (1870-1902)\">Maria Yakunchikova</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Girl_and_Leshy_(Yakunchikova).jpg"
-  },
-  "norse-audumbla": {
-    "file": "img/cards/norse-audumbla.webp",
-    "title": "SÁM 66, 74r, Auðumbla and Búri.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"plainlinks\">Jakob Sigurðsson<sup><a rel=\"nofollow\" class=\"external autonumber\" href=\"http://sagnanet.is/yaz/ShowRecord_I.php?ID_E=S%C1M%2066\">[2]</a></sup></div>",
-    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_74r,_Au%C3%B0umbla_and_B%C3%BAri.jpg"
-  },
-  "norse-sleipnir": {
-    "file": "img/cards/norse-sleipnir.webp",
-    "title": "SÁM 66, 80v, Odin on Sleipnir.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"plainlinks\">Jakob Sigurðsson<sup><a rel=\"nofollow\" class=\"external autonumber\" href=\"http://sagnanet.is/yaz/ShowRecord_I.php?ID_E=S%C1M%2066\">[2]</a></sup></div>",
-    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_80v,_Odin_on_Sleipnir.jpg"
-  },
-  "tarot-00": {
-    "file": "img/cards/tarot-00.webp",
-    "title": "RWS Tarot 1910 - 00 The Fool.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_00_The_Fool.png"
-  },
-  "inuit-kayak": {
-    "file": "img/cards/inuit-kayak.webp",
-    "title": "Edward Augustus Inglefield photograph of Inuit man with kayak 1854.jpg",
-    "license": "Public domain",
-    "artist": "Edward Augustus Inglefield",
-    "page": "https://commons.wikimedia.org/wiki/File:Edward_Augustus_Inglefield_photograph_of_Inuit_man_with_kayak_1854.jpg"
-  },
-  "norse-jormungandr": {
-    "file": "img/cards/norse-jormungandr.webp",
-    "title": "AM 738 4to, 43r, BW Jörmungandr.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_43r,_BW_J%C3%B6rmungandr.jpeg"
-  },
-  "tarot-17": {
-    "file": "img/cards/tarot-17.webp",
-    "title": "RWS Tarot 1910 - 17 The Star.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_17_The_Star.png"
-  },
-  "tarot-wands-13": {
-    "file": "img/cards/tarot-wands-13.webp",
-    "title": "RWS Tarot 1910 - Wands 13 (Queen).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_13_(Queen).png"
-  },
-  "tarot-cups-13": {
-    "file": "img/cards/tarot-cups-13.webp",
-    "title": "RWS Tarot 1910 - Cups 13 (Queen).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_13_(Queen).png"
-  },
-  "norse-odin": {
-    "file": "img/cards/norse-odin.webp",
-    "title": "AM 738 4to, 34v, BW Odin.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_34v,_BW_Odin.jpeg"
-  },
-  "tarot-swords-13": {
-    "file": "img/cards/tarot-swords-13.webp",
-    "title": "RWS Tarot 1910 - Swords 13 (Queen).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_13_(Queen).png"
-  },
-  "andrealphus": {
-    "file": "img/cards/andrealphus.webp",
-    "title": "65-Andrealphus seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:65-Andrealphus_seal.png"
-  },
-  "tarot-12": {
-    "file": "img/cards/tarot-12.webp",
-    "title": "RWS Tarot 1910 - 12 The Hanged Man.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_12_The_Hanged_Man.png"
-  },
-  "meso-ix": {
-    "file": "img/cards/meso-ix.webp",
-    "title": "DaySign Ix.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ix.svg"
-  },
-  "tao-hanzhongli": {
-    "file": "img/cards/tao-hanzhongli.webp",
-    "title": "Zhongli Quan (Chongni Kwon) with Liu Hai (Yu Hae), Two Chinese Daoist Immortals LACMA M.2000.15.34.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"fn value\">\n<table cellpadding=\"0\" cellspacing=\"0\"><tbody><tr><td><a href=\"https://www.wikidata.org/wiki/Q4233718\" class=\"extiw\" title=\"d:Q4233718\"><span title='unknown creator of a work (do not use as value of P50; use \"unknown value\" instead)'>anonymous</span></a></td><td valign=\"top\"> <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20880263#P170\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></td></tr></tbody></table></div>",
-    "page": "https://commons.wikimedia.org/wiki/File:Zhongli_Quan_(Chongni_Kwon)_with_Liu_Hai_(Yu_Hae),_Two_Chinese_Daoist_Immortals_LACMA_M.2000.15.34.jpg"
-  },
-  "meso-cimi": {
-    "file": "img/cards/meso-cimi.webp",
-    "title": "DaySign Cimi.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cimi.svg"
-  },
-  "tao-daode": {
-    "file": "img/cards/tao-daode.webp",
-    "title": "The Three Purities, one of three - Daode Tianzun.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"fn value\">\nUnknow (Ming Dynasty)</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:The_Three_Purities,_one_of_three_-_Daode_Tianzun.jpg"
-  },
-  "tarot-swords-14": {
-    "file": "img/cards/tarot-swords-14.webp",
-    "title": "RWS Tarot 1910 - Swords 14 (King).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_14_(King).png"
-  },
-  "meso-itzamna": {
-    "file": "img/cards/meso-itzamna.webp",
-    "title": "God D Itzamna.jpg",
-    "license": "Public domain",
-    "artist": "unknown Maya artist",
-    "page": "https://commons.wikimedia.org/wiki/File:God_D_Itzamna.jpg"
-  },
-  "meso-ben": {
-    "file": "img/cards/meso-ben.webp",
-    "title": "DaySign Ben.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Ben.svg"
-  },
-  "tarot-cups-08": {
-    "file": "img/cards/tarot-cups-08.webp",
-    "title": "RWS Tarot 1910 - Cups 08.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_08.png"
-  },
-  "tao-caoguojiu": {
-    "file": "img/cards/tao-caoguojiu.webp",
-    "title": "Kano Sansetsu - Cao Guojiu (left) and Lan Caihe (right) (left of the set Daoist Immortals) - 63.37.1 - Minneapolis Institute of Art.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Kan%C5%8D_Sansetsu\" class=\"extiw\" title=\"w:en:Kanō Sansetsu\"><span title=\"Japanese painter (1589-1651)\">Kanō Sansetsu</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Kano_Sansetsu_-_Cao_Guojiu_(left)_and_Lan_Caihe_(right)_(left_of_the_set_Daoist_Immortals)_-_63.37.1_-_Minneapolis_Institute_of_Art.jpg"
-  },
-  "goetia-stolas": {
-    "file": "img/cards/goetia-stolas.webp",
-    "title": "36-Stolas seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:36-Stolas_seal.png"
-  },
-  "afr-ifa": {
-    "file": "img/cards/afr-ifa.webp",
-    "title": "Divination Board for Ifa Priest LACMA AC1993.218.3.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Divination_Board_for_Ifa_Priest_LACMA_AC1993.218.3.jpg"
-  },
-  "furcas": {
-    "file": "img/cards/furcas.webp",
-    "title": "50-Furcas seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:50-Furcas_seal.png"
-  },
-  "tarot-swords-08": {
-    "file": "img/cards/tarot-swords-08.webp",
-    "title": "RWS Tarot 1910 - Swords 08.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_08.png"
-  },
-  "tao-leigong": {
-    "file": "img/cards/tao-leigong.webp",
-    "title": "The god of Thunder.jpg",
-    "license": "Public domain",
-    "artist": "Donald A. Mackenzie",
-    "page": "https://commons.wikimedia.org/wiki/File:The_god_of_Thunder.jpg"
-  },
-  "meso-oc": {
-    "file": "img/cards/meso-oc.webp",
-    "title": "DaySign Oc.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Oc.svg"
-  },
-  "goetia-vassago": {
-    "file": "img/cards/goetia-vassago.webp",
-    "title": "03-Vassago seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:03-Vassago_seal.png"
-  },
-  "tarot-wands-08": {
-    "file": "img/cards/tarot-wands-08.webp",
-    "title": "RWS Tarot 1910 - Wands 08.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_08.png"
-  },
-  "tarot-cups-14": {
-    "file": "img/cards/tarot-cups-14.webp",
-    "title": "RWS Tarot 1910 - Cups 14 (King).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_14_(King).png"
-  },
-  "norse-yggdrasil": {
-    "file": "img/cards/norse-yggdrasil.webp",
-    "title": "AM 738 4to, 44r, BW Yggdrasill.jpeg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_44r,_BW_Yggdrasill.jpeg"
-  },
-  "india-lakshmi": {
-    "file": "img/cards/india-lakshmi.webp",
-    "title": "Lakshmi Painting.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Lakshmi_Painting.jpg"
-  },
-  "tarot-wands-05": {
-    "file": "img/cards/tarot-wands-05.webp",
-    "title": "RWS Tarot 1910 - Wands 05.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_05.png"
-  },
-  "naberius": {
-    "file": "img/cards/naberius.webp",
-    "title": "24-Naberius seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:24-Naberius_seal.png"
-  },
-  "meso-chuen": {
-    "file": "img/cards/meso-chuen.webp",
-    "title": "DaySign Chuen.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Chuen.svg"
-  },
-  "ea-izanami": {
-    "file": "img/cards/ea-izanami.webp",
-    "title": "Izanagi and Izanami giving birth to Japan c1870 after Kawanabe Kyosai.jpg",
-    "license": "Public domain",
-    "artist": "Unknown, after a work by Kawanabe Kyosai",
-    "page": "https://commons.wikimedia.org/wiki/File:Izanagi_and_Izanami_giving_birth_to_Japan_c1870_after_Kawanabe_Kyosai.jpg"
-  },
-  "slav-baba-yaga": {
-    "file": "img/cards/slav-baba-yaga.webp",
-    "title": "Bilibin. Baba Yaga.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Bilibin._Baba_Yaga.jpg"
-  },
-  "alch-ouroboros": {
-    "file": "img/cards/alch-ouroboros.webp",
-    "title": "Ouroboros.jpg",
-    "license": "Public domain",
-    "artist": "Theodoros Pelecanos",
-    "page": "https://commons.wikimedia.org/wiki/File:Ouroboros.jpg"
-  },
-  "tarot-14": {
-    "file": "img/cards/tarot-14.webp",
-    "title": "RWS Tarot 1910 - 14 Temperance.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_14_Temperance.png"
-  },
-  "sallos": {
-    "file": "img/cards/sallos.webp",
-    "title": "19-Sallos seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:19-Sallos_seal.png"
-  },
-  "tarot-pentacles-14": {
-    "file": "img/cards/tarot-pentacles-14.webp",
-    "title": "RWS Tarot 1910 - Pentacles 14 (King).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_14_(King).png"
-  },
-  "tarot-03": {
-    "file": "img/cards/tarot-03.webp",
-    "title": "RWS Tarot 1910 - 03 The Empress.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_03_The_Empress.png"
-  },
-  "tao-xuannv": {
-    "file": "img/cards/tao-xuannv.webp",
-    "title": "Seal of Jiutian Xuannü.jpg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Seal_of_Jiutian_Xuann%C3%BC.jpg"
-  },
-  "slav-mokosh": {
-    "file": "img/cards/slav-mokosh.webp",
-    "title": "Mokosh-1 (SCHLEUSING).jpg",
-    "license": "Public domain",
-    "artist": "SCHLEUSING G. A",
-    "page": "https://commons.wikimedia.org/wiki/File:Mokosh-1_(SCHLEUSING).jpg"
-  },
-  "tarot-11": {
-    "file": "img/cards/tarot-11.webp",
-    "title": "RWS Tarot 1910 - 11 Justice.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_11_Justice.png"
-  },
-  "tarot-swords-05": {
-    "file": "img/cards/tarot-swords-05.webp",
-    "title": "RWS Tarot 1910 - Swords 05.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Swords_05.png"
-  },
-  "tarot-cups-03": {
-    "file": "img/cards/tarot-cups-03.webp",
-    "title": "RWS Tarot 1910 - Cups 03.png",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pamela_Colman_Smith\" class=\"extiw\" title=\"w:en:Pamela Colman Smith\"><span title=\"British occultist, artist and illustrator (1878–1951)\">Pamela Colman Smith</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_03.png"
-  },
-  "caim": {
-    "file": "img/cards/caim.webp",
-    "title": "53-Camio seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:53-Camio_seal.png"
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Daderot\" title=\"User:Daderot\">Daderot</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:A_Farce_on_Fishing_a_Kappa,_by_Ogawa_Unsen,_1937_-_Hakone_Museum_of_Art_-_Hakone,_Kanagawa,_Japan_-_DSC08100.jpg"
   },
   "alch-salamander": {
     "file": "img/cards/alch-salamander.webp",
@@ -1735,82 +1966,47 @@
     "artist": "M. M. Pattison Muir",
     "page": "https://commons.wikimedia.org/wiki/File:Salamander_from_The_Story_of_Alchemy_and_the_Beginnings_of_Chemistry.jpg"
   },
-  "slav-domovoi": {
-    "file": "img/cards/slav-domovoi.webp",
-    "title": "Domovoi Bilibin.jpg",
-    "license": "Public domain",
-    "artist": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Ivan_Bilibin\" class=\"extiw\" title=\"w:en:Ivan Bilibin\"><span title=\"celebrated Russian illustrator (1876-1942)\">Ivan Bilibin</span></a></bdi>",
-    "page": "https://commons.wikimedia.org/wiki/File:Domovoi_Bilibin.jpg"
-  },
-  "tarot-pentacles-01": {
-    "file": "img/cards/tarot-pentacles-01.webp",
-    "title": "RWS Tarot 1910 - Pentacles 01 (Ace).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_01_(Ace).png"
-  },
-  "celt-cuchulainn": {
-    "file": "img/cards/celt-cuchulainn.webp",
-    "title": "Cuchulainn's death, illustration by Stephen Reid 1904.jpg",
-    "license": "Public domain",
-    "artist": "Stephen Reid",
-    "page": "https://commons.wikimedia.org/wiki/File:Cuchulainn%27s_death,_illustration_by_Stephen_Reid_1904.jpg"
-  },
-  "gusion": {
-    "file": "img/cards/gusion.webp",
-    "title": "11-Gusion seal.png",
+  "ipos": {
+    "file": "img/cards/ipos.webp",
+    "title": "22-Ipos seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:11-Gusion_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:22-Ipos_seal.png"
   },
-  "meso-tzompantli": {
-    "file": "img/cards/meso-tzompantli.webp",
-    "title": "Tzompantli Duran.jpeg",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Tzompantli_Duran.jpeg"
-  },
-  "ea-kagura": {
-    "file": "img/cards/ea-kagura.webp",
-    "title": "Kagura-suzu 001.jpg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Ocdp\" title=\"User:Ocdp\">Ocdp</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Kagura-suzu_001.jpg"
-  },
-  "asmoday": {
-    "file": "img/cards/asmoday.webp",
-    "title": "32-Asmoday seal.png",
+  "vine": {
+    "file": "img/cards/vine.webp",
+    "title": "45-Vine seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:32-Asmoday_seal.png"
+    "page": "https://commons.wikimedia.org/wiki/File:45-Vine_seal.png"
   },
-  "tao-tieguali": {
-    "file": "img/cards/tao-tieguali.webp",
-    "title": "The Immortal Li Tieguai Crossing the River on a Sword.jpg",
+  "afr-oshun": {
+    "file": "img/cards/afr-oshun.webp",
+    "title": "Abebé - Objeto ritual de Oxum MN 01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dornicke",
+    "page": "https://commons.wikimedia.org/wiki/File:Abeb%C3%A9_-_Objeto_ritual_de_Oxum_MN_01.jpg"
+  },
+  "norse-freyr": {
+    "file": "img/cards/norse-freyr.webp",
+    "title": "AM 738 4to, 37v, BW Freyr.jpeg",
     "license": "Public domain",
-    "artist": "<div class=\"fn value\">\nFormerly attributed to Shi Ke (active mid- to late 10th century)</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:The_Immortal_Li_Tieguai_Crossing_the_River_on_a_Sword.jpg"
+    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
+    "page": "https://commons.wikimedia.org/wiki/File:AM_738_4to,_37v,_BW_Freyr.jpeg"
   },
-  "celt-triskele": {
-    "file": "img/cards/celt-triskele.webp",
-    "title": "Triskele-Symbol1.svg",
-    "license": "Public domain",
-    "artist": "Based on work by <a href=\"//commons.wikimedia.org/wiki/User:AnonMoos\" title=\"User:AnonMoos\">User:AnonMoos</a>; The original uploader was <a href=\"https://en.wikipedia.org/wiki/User:Dariusofthedark\" class=\"extiw\" title=\"wikipedia:User:Dariusofthedark\">Dariusofthedark</a> at <a href=\"https://en.wikipedia.org/wiki/\" class=\"extiw\" title=\"wikipedia:\">English Wikipedia</a>.",
-    "page": "https://commons.wikimedia.org/wiki/File:Triskele-Symbol1.svg"
-  },
-  "ea-amaterasu": {
-    "file": "img/cards/ea-amaterasu.webp",
-    "title": "'Amaterasu' by Hoen (Taira) Yoshiteru.jpg",
-    "license": "Public domain",
-    "artist": "<div class=\"fn value\">\nHōen (Taira) Yoshiteru</div>",
-    "page": "https://commons.wikimedia.org/wiki/File:%27Amaterasu%27_by_Hoen_(Taira)_Yoshiteru.jpg"
-  },
-  "meso-eb": {
-    "file": "img/cards/meso-eb.webp",
-    "title": "DaySign Eb.svg",
+  "meso-men": {
+    "file": "img/cards/meso-men.webp",
+    "title": "DaySign Men.svg",
     "license": "Public domain",
     "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Eb.svg"
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Men.svg"
+  },
+  "goetia-samigina": {
+    "file": "img/cards/goetia-samigina.webp",
+    "title": "04-Samigina seal.png",
+    "license": "Public domain",
+    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
+    "page": "https://commons.wikimedia.org/wiki/File:04-Samigina_seal.png"
   },
   "meso-manik": {
     "file": "img/cards/meso-manik.webp",
@@ -1819,19 +2015,12 @@
     "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
     "page": "https://commons.wikimedia.org/wiki/File:DaySign_Manik.svg"
   },
-  "tarot-wands-09": {
-    "file": "img/cards/tarot-wands-09.webp",
-    "title": "RWS Tarot 1910 - Wands 09.png",
+  "meso-kan": {
+    "file": "img/cards/meso-kan.webp",
+    "title": "DaySign Kan.svg",
     "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_09.png"
-  },
-  "mes-tablet": {
-    "file": "img/cards/mes-tablet.webp",
-    "title": "Clay Cuneiform Tablet from Archaic Period of Sumer, 2900-2340 BC (28255142056).jpg",
-    "license": "CC0",
-    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/101561334@N08\">Gary Todd</a> from Xinzheng, China",
-    "page": "https://commons.wikimedia.org/wiki/File:Clay_Cuneiform_Tablet_from_Archaic_Period_of_Sumer,_2900-2340_BC_(28255142056).jpg"
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
+    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Kan.svg"
   },
   "alch-mercury": {
     "file": "img/cards/alch-mercury.webp",
@@ -1840,186 +2029,11 @@
     "artist": "Ibbs, Edith A.",
     "page": "https://commons.wikimedia.org/wiki/File:Alchemy_-_Mercury_and_sulfur_personified_-_Wellcome_Collection.jpg"
   },
-  "india-shiva": {
-    "file": "img/cards/india-shiva.webp",
-    "title": "Shiva Painting.jpg",
-    "license": "Public domain",
-    "artist": "Unknown author<span style=\"display: none;\">Unknown author</span>",
-    "page": "https://commons.wikimedia.org/wiki/File:Shiva_Painting.jpg"
-  },
-  "orias": {
-    "file": "img/cards/orias.webp",
-    "title": "59-Orias seal.png",
+  "gremory": {
+    "file": "img/cards/gremory.webp",
+    "title": "56-Gremory seal.png",
     "license": "Public domain",
     "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:59-Orias_seal.png"
-  },
-  "slav-koschei": {
-    "file": "img/cards/slav-koschei.webp",
-    "title": "Koschei by Sergey Malyutin.jpg",
-    "license": "Public domain",
-    "artist": "Sergey_Malyutin",
-    "page": "https://commons.wikimedia.org/wiki/File:Koschei_by_Sergey_Malyutin.jpg"
-  },
-  "slav-alkonost": {
-    "file": "img/cards/slav-alkonost.webp",
-    "title": "Bilibin Alkonost.JPG",
-    "license": "Public domain",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Bilibin_Alkonost.JPG"
-  },
-  "cimejes": {
-    "file": "img/cards/cimejes.webp",
-    "title": "66-Cimeies seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:66-Cimeies_seal.png"
-  },
-  "meso-imix": {
-    "file": "img/cards/meso-imix.webp",
-    "title": "DaySign Imix.svg",
-    "license": "Public domain",
-    "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:DaySign_Imix.svg"
-  },
-  "balam": {
-    "file": "img/cards/balam.webp",
-    "title": "51-Balam seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:51-Balam_seal.png"
-  },
-  "tarot-pentacles-12": {
-    "file": "img/cards/tarot-pentacles-12.webp",
-    "title": "RWS Tarot 1910 - Pentacles 12 (Knight).png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_12_(Knight).png"
-  },
-  "tarot-pentacles-06": {
-    "file": "img/cards/tarot-pentacles-06.webp",
-    "title": "RWS Tarot 1910 - Pentacles 06.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Pentacles_06.png"
-  },
-  "tarot-wands-03": {
-    "file": "img/cards/tarot-wands-03.webp",
-    "title": "RWS Tarot 1910 - Wands 03.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Wands_03.png"
-  },
-  "purson": {
-    "file": "img/cards/purson.webp",
-    "title": "20-Purson seal.png",
-    "license": "Public domain",
-    "artist": "S.L. MacGregor Mathers and Aleister Crowley",
-    "page": "https://commons.wikimedia.org/wiki/File:20-Purson_seal.png"
-  },
-  "tarot-cups-05": {
-    "file": "img/cards/tarot-cups-05.webp",
-    "title": "RWS Tarot 1910 - Cups 05.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_Cups_05.png"
-  },
-  "india-kali": {
-    "file": "img/cards/india-kali.webp",
-    "title": "Calcutta Art Studio - Goddess Kali - 1883.jpg",
-    "license": "Public domain",
-    "artist": "Calcutta Art Studio",
-    "page": "https://commons.wikimedia.org/wiki/File:Calcutta_Art_Studio_-_Goddess_Kali_-_1883.jpg"
-  },
-  "tarot-01": {
-    "file": "img/cards/tarot-01.webp",
-    "title": "RWS Tarot 1910 - 01 The Magician.png",
-    "license": "Public domain",
-    "artist": "Pamela Colman Smith",
-    "page": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_01_The_Magician.png"
-  },
-  "india-mahakala": {
-    "file": "img/cards/india-mahakala.webp",
-    "title": "Mahakala, thangka from Tibet, Honolulu Museum of Art accession 10900.1.JPG",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Hiart&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Hiart (page does not exist)\">Hiart</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Mahakala,_thangka_from_Tibet,_Honolulu_Museum_of_Art_accession_10900.1.JPG"
-  },
-  "misc-taiji": {
-    "file": "img/cards/misc-taiji.webp",
-    "title": "Taijitu (CCW).svg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Who_R_you%3F&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Who R you? (page does not exist)\">Who R you?</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Taijitu_(CCW).svg"
-  },
-  "kab-keter": {
-    "file": "img/cards/kab-keter.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-chokhmah": {
-    "file": "img/cards/kab-chokhmah.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-binah": {
-    "file": "img/cards/kab-binah.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-chesed": {
-    "file": "img/cards/kab-chesed.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-gevurah": {
-    "file": "img/cards/kab-gevurah.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-tiferet": {
-    "file": "img/cards/kab-tiferet.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-netzach": {
-    "file": "img/cards/kab-netzach.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-hod": {
-    "file": "img/cards/kab-hod.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-yesod": {
-    "file": "img/cards/kab-yesod.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
-  },
-  "kab-malkuth": {
-    "file": "img/cards/kab-malkuth.webp",
-    "title": "Kircher Tree of Life.png（该质点局部）",
-    "license": "Public domain",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png"
+    "page": "https://commons.wikimedia.org/wiki/File:56-Gremory_seal.png"
   }
 }
