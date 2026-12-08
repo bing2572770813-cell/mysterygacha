@@ -466,7 +466,7 @@
       <span class="card-frame" aria-hidden="true"></span>
       <span class="card-no" aria-hidden="true">${prefix}-${no}</span>
       <div class="card-top"><span>${c.tradition} · ${c.system}</span><span class="tier-badge">${c.rarity}</span></div>
-      <div class="card-face">${Face.face(c, { size: 240 })}</div>
+      <div class="card-face"><span class="card-seal" aria-hidden="true">${String(c.system).slice(0, 2)}</span>${Face.face(c, { size: 240 })}</div>
       <h2 class="card-name">${c.name_cn}</h2>
       <p class="card-orig">${c.name_orig}</p>
       <p class="card-flavor">${c.flavor}</p>

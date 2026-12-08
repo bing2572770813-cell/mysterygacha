@@ -802,3 +802,23 @@ main:focus { outline: none; }
 
 .code-input { width: 120px; padding: 5px 8px; border-radius: 8px; border: 1px solid #e2d8c5; background: #fffdf8; font: 12px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .code-show { font-family: ui-monospace, monospace; letter-spacing: .1em; }
+
+/* 符版：纸纹 + 朱印，让卡面像一张贴了印的符纸 */
+.card-face { position: relative; isolation: isolate; background:
+    radial-gradient(120% 90% at 50% 0%, #fffdf9 0%, #f7f1e4 60%, #f1e9d9 100%);
+  border-radius: 14px; overflow: hidden; }
+.card-face::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120,100,70,.04) 0 1px, transparent 1px 4px);
+}
+.card-seal {
+  position: absolute; right: 18px; bottom: 18px; z-index: 3;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 1.5px solid #b23b2e; border-radius: 6px; color: #b23b2e;
+  font: 700 11px/1 "Songti SC","Noto Serif SC",serif; letter-spacing: .04em;
+  background: rgba(255,255,255,.35); transform: rotate(-4deg);
+  box-shadow: 0 1px 0 rgba(178,59,46,.35), inset 0 0 0 1px rgba(178,59,46,.18);
+  opacity: .92;
+}
