@@ -8,77 +8,23 @@
     "page": "https://commons.wikimedia.org/wiki/File:The_seal_of_the_demon_Bael,.jpg",
     "label": "《所罗门的小钥匙》· 巴尔之印"
   },
-  "set-egypt": {
-    "file": "img/plates/set-egypt.webp",
-    "title": "Book of the Dead of Ani, sheet 6, Detail right.jpg",
+  "set-slavic": {
+    "file": "img/plates/set-slavic.webp",
+    "title": "Ivan Bilibin - illustration-for-the-epic-volga-19041.jpg",
+    "label": "比利宾《伏尔加》插图",
     "license": "Public domain",
     "licenseUrl": "",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:Book_of_the_Dead_of_Ani,_sheet_6,_Detail_right.jpg",
-    "label": "《死者之书》阿尼纸草 · 称量心脏"
+    "artist": "Ivan Bilibin",
+    "page": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_-_illustration-for-the-epic-volga-19041.jpg"
   },
-  "set-runes": {
-    "file": "img/plates/set-runes.webp",
-    "title": "CodexRunicus.jpeg",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "artist": "Template:Asztalos Gyula",
-    "page": "https://commons.wikimedia.org/wiki/File:CodexRunicus.jpeg",
-    "label": "《符文法典》（Codex Runicus）· 斯堪尼亚法"
-  },
-  "set-taoist": {
-    "file": "img/plates/set-taoist.webp",
-    "title": "Chart of Daoist Talismans, 1553, woodblock print, Honolulu Museum of Art.jpg",
-    "license": "CC0",
-    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "artist": "Hiart",
-    "page": "https://commons.wikimedia.org/wiki/File:Chart_of_Daoist_Talismans,_1553,_woodblock_print,_Honolulu_Museum_of_Art.jpg",
-    "label": "道符总图 · 1553 年木刻"
-  },
-  "set-norse": {
-    "file": "img/plates/set-norse.webp",
-    "title": "SÁM 66, 73r, Valhöll.jpg",
-    "label": "《散文埃达》抄本 SÁM 66 · 瓦尔哈拉",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "artist": "",
-    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_73r,_Valh%C3%B6ll.jpg"
-  },
-  "set-inuit": {
-    "file": "img/plates/set-inuit.webp",
-    "title": "1883 Schnitzarbeit Alaska- und Labrador Eskimos 1.2 anagoria.JPG",
-    "label": "因纽特雕刻 · 1883 年阿留申与拉布拉多藏品",
-    "license": "CC BY 3.0",
-    "licenseUrl": "",
-    "artist": "Anagoria",
-    "page": "https://commons.wikimedia.org/wiki/File:1883_Schnitzarbeit_Alaska-_und_Labrador_Eskimos_1.2_anagoria.JPG"
-  },
-  "set-eastasia": {
-    "file": "img/plates/set-eastasia.webp",
-    "title": "Brooklyn Museum - Gatten (Buddhist Hanging Scroll Painting).jpg",
-    "label": "日本神佛画卷",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "artist": "Unknown authorUnknown author",
-    "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Museum_-_Gatten_(Buddhist_Hanging_Scroll_Painting).jpg"
-  },
-  "set-polynesia": {
-    "file": "img/plates/set-polynesia.webp",
-    "title": "00 1962 Māori carving (New Zealand).jpg",
-    "label": "毛利木雕 · 提基与祖柱",
+  "set-tarot": {
+    "file": "img/plates/set-tarot.webp",
+    "title": "I LE BATELEUR Nicolas Conver Tarot 1760.jpg",
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "",
-    "artist": "W. Bulach",
-    "page": "https://commons.wikimedia.org/wiki/File:00_1962_M%C4%81ori_carving_(New_Zealand).jpg"
-  },
-  "set-celtic": {
-    "file": "img/plates/set-celtic.webp",
-    "title": "Meister des Book of Kells 001.jpg",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "artist": "Meister des Book of Kells",
-    "page": "https://commons.wikimedia.org/wiki/File:Meister_des_Book_of_Kells_001.jpg",
-    "label": "《凯尔经》地毯页"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Tarot World Project",
+    "page": "https://commons.wikimedia.org/wiki/File:I_LE_BATELEUR_Nicolas_Conver_Tarot_1760.jpg",
+    "label": "马赛塔罗 · 孔韦尔版（1760）· 魔术师"
   },
   "set-mesoamerica": {
     "file": "img/plates/set-mesoamerica.webp",
@@ -89,6 +35,24 @@
     "page": "https://commons.wikimedia.org/wiki/File:Dresden_Codex_f8461796.png",
     "label": "《德累斯顿抄本》内页"
   },
+  "set-kabbalah": {
+    "file": "img/plates/set-kabbalah.webp",
+    "title": "Kircher Tree of Life.png",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Athanasius Kircher",
+    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png",
+    "label": "基尔歇 · 生命之树图"
+  },
+  "set-taoist": {
+    "file": "img/plates/set-taoist.webp",
+    "title": "Chart of Daoist Talismans, 1553, woodblock print, Honolulu Museum of Art.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "artist": "Hiart",
+    "page": "https://commons.wikimedia.org/wiki/File:Chart_of_Daoist_Talismans,_1553,_woodblock_print,_Honolulu_Museum_of_Art.jpg",
+    "label": "道符总图 · 1553 年木刻"
+  },
   "set-alchemy": {
     "file": "img/plates/set-alchemy.webp",
     "title": "Michael Maier Atalanta Fugiens Emblem 02.jpeg",
@@ -97,15 +61,6 @@
     "artist": "Michael Maier",
     "page": "https://commons.wikimedia.org/wiki/File:Michael_Maier_Atalanta_Fugiens_Emblem_02.jpeg",
     "label": "Michael Maier《Atalanta Fugiens》图版 2"
-  },
-  "set-slavic": {
-    "file": "img/plates/set-slavic.webp",
-    "title": "Ivan Bilibin - illustration-for-the-epic-volga-19041.jpg",
-    "label": "比利宾《伏尔加》插图",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "artist": "Ivan Bilibin",
-    "page": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_-_illustration-for-the-epic-volga-19041.jpg"
   },
   "set-ogham": {
     "file": "img/plates/set-ogham.webp",
@@ -125,22 +80,94 @@
     "page": "https://commons.wikimedia.org/wiki/File:Foundation_tablet_Nanaia_Louvre_AO4412.jpg",
     "label": "南纳女神奠基铭文板 · 卢浮宫 AO 4412"
   },
-  "set-kabbalah": {
-    "file": "img/plates/set-kabbalah.webp",
-    "title": "Kircher Tree of Life.png",
+  "set-norse": {
+    "file": "img/plates/set-norse.webp",
+    "title": "SÁM 66, 73r, Valhöll.jpg",
+    "label": "《散文埃达》抄本 SÁM 66 · 瓦尔哈拉",
     "license": "Public domain",
     "licenseUrl": "",
-    "artist": "Athanasius Kircher",
-    "page": "https://commons.wikimedia.org/wiki/File:Kircher_Tree_of_Life.png",
-    "label": "基尔歇 · 生命之树图"
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C3%81M_66,_73r,_Valh%C3%B6ll.jpg"
   },
-  "set-tarot": {
-    "file": "img/plates/set-tarot.webp",
-    "title": "I LE BATELEUR Nicolas Conver Tarot 1760.jpg",
+  "set-metals": {
+    "file": "img/plates/set-metals.webp",
+    "title": "The Elements (Alchemical and rosicrucian compendium, c. 1760).png",
+    "label": "《炼金与玫瑰十字汇编》四元素图（约 1760）",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Anonymous/various contributors and illustrators",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Elements_(Alchemical_and_rosicrucian_compendium,_c._1760).png"
+  },
+  "set-hexagrams": {
+    "file": "img/plates/set-hexagrams.webp",
+    "title": "Diagram of I Ching hexagrams owned by Gottfried Wilhelm Leibniz, 1701.jpg",
+    "label": "莱布尼茨藏六十四卦图（1701）",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Unknown authorUnknown author",
+    "page": "https://commons.wikimedia.org/wiki/File:Diagram_of_I_Ching_hexagrams_owned_by_Gottfried_Wilhelm_Leibniz,_1701.jpg"
+  },
+  "set-egypt": {
+    "file": "img/plates/set-egypt.webp",
+    "title": "Book of the Dead of Ani, sheet 6, Detail right.jpg",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Book_of_the_Dead_of_Ani,_sheet_6,_Detail_right.jpg",
+    "label": "《死者之书》阿尼纸草 · 称量心脏"
+  },
+  "set-eastasia": {
+    "file": "img/plates/set-eastasia.webp",
+    "title": "Brooklyn Museum - Gatten (Buddhist Hanging Scroll Painting).jpg",
+    "label": "日本神佛画卷",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Unknown authorUnknown author",
+    "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Museum_-_Gatten_(Buddhist_Hanging_Scroll_Painting).jpg"
+  },
+  "set-inuit": {
+    "file": "img/plates/set-inuit.webp",
+    "title": "1883 Schnitzarbeit Alaska- und Labrador Eskimos 1.2 anagoria.JPG",
+    "label": "因纽特雕刻 · 1883 年阿留申与拉布拉多藏品",
+    "license": "CC BY 3.0",
+    "licenseUrl": "",
+    "artist": "Anagoria",
+    "page": "https://commons.wikimedia.org/wiki/File:1883_Schnitzarbeit_Alaska-_und_Labrador_Eskimos_1.2_anagoria.JPG"
+  },
+  "set-africa": {
+    "file": "img/plates/set-africa.webp",
+    "title": "Divinité Ogou à Abomey.jpg",
+    "label": "阿波美王宫浮雕 · 奥古神",
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "artist": "Tarot World Project",
-    "page": "https://commons.wikimedia.org/wiki/File:I_LE_BATELEUR_Nicolas_Conver_Tarot_1760.jpg",
-    "label": "马赛塔罗 · 孔韦尔版（1760）· 魔术师"
+    "licenseUrl": "",
+    "artist": "Chado07",
+    "page": "https://commons.wikimedia.org/wiki/File:Divinit%C3%A9_Ogou_%C3%A0_Abomey.jpg"
+  },
+  "set-polynesia": {
+    "file": "img/plates/set-polynesia.webp",
+    "title": "00 1962 Māori carving (New Zealand).jpg",
+    "label": "毛利木雕 · 提基与祖柱",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "",
+    "artist": "W. Bulach",
+    "page": "https://commons.wikimedia.org/wiki/File:00_1962_M%C4%81ori_carving_(New_Zealand).jpg"
+  },
+  "set-runes": {
+    "file": "img/plates/set-runes.webp",
+    "title": "CodexRunicus.jpeg",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Template:Asztalos Gyula",
+    "page": "https://commons.wikimedia.org/wiki/File:CodexRunicus.jpeg",
+    "label": "《符文法典》（Codex Runicus）· 斯堪尼亚法"
+  },
+  "set-celtic": {
+    "file": "img/plates/set-celtic.webp",
+    "title": "Meister des Book of Kells 001.jpg",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "artist": "Meister des Book of Kells",
+    "page": "https://commons.wikimedia.org/wiki/File:Meister_des_Book_of_Kells_001.jpg",
+    "label": "《凯尔经》地毯页"
   }
 }
