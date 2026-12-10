@@ -1,5 +1,5 @@
 // 抓卡面用图：目前只覆盖塔罗（Rider–Waite 1910 全 78 张，公有领域）。
-// 输出 img/cards/<card-id>.png 与 img/cards/manifest.json；webp 由 tools/art-webp.py 转换。
+// 输出 img/cards/<card-id>.png 与 img/cards/manifest.json；webp 由 tools/art-to-webp.py 转换。
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,3 +113,4 @@ await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log(`完成 ${Object.keys(manifest).length} 张，失败 ${failed.length}`);
 for (const f of failed.slice(0, 10)) console.log('  ✗ ' + f);
+

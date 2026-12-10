@@ -2,6 +2,7 @@
 """把五支 OFL 字体裁剪成「卡池实际用到的码位」，产物放 fonts/sub/。
 
 用法：python tools/subset-fonts.py
+转换：python tools/fonts-to-woff2.py（把产物转成 woff2，运行时只加载 woff2）
 依赖：fonttools（pip install fonttools）
 
 只保留：
@@ -71,3 +72,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

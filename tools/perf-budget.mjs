@@ -19,6 +19,7 @@ const BUDGET = {
   warmMs: Math.round(600 * SLACK),      // Service Worker 接管后的刷新
   coldReq: Math.round(40 * SLACK),      // 冷启动请求数
   cls: 0.05,                            // 布局抖动（good 的门槛是 0.1，这里收紧）
+  inpMs: Math.round(200 * SLACK),       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
 };
 
 const exe = [
@@ -110,6 +111,61 @@ async function warm() {
   return { ms, runs, controlled };
 }
 
+/* 交互延迟：按 Event Timing 取每次交互（同一 interactionId）的最长耗时，取其最大值。
+   网络不限速，这里量的是 CPU 与渲染成本。 */
+async function interactions() {
+  const context = await browser.newContext({ viewport: { width: 430, height: 900 } });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__ev = [];
+    new PerformanceObserver(list => {
+      for (const e of list.getEntries()) if (e.interactionId) window.__ev.push({ id: e.interactionId, d: e.duration });
+    }).observe({ type: 'event', buffered: true, durationThreshold: 8 });
+  });
+  await page.goto(base + '/index.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__mystica, null, { timeout: 30000 });
+  await page.waitForTimeout(400);
+
+  const worstOf = async fn => {
+    const before = await page.evaluate(() => window.__ev.length);
+    await fn();
+    await page.waitForTimeout(500);
+    const ev = await page.evaluate(n => window.__ev.slice(n), before);
+    const byId = new Map();
+    for (const e of ev) byId.set(e.id, Math.max(byId.get(e.id) || 0, Math.round(e.d)));
+    return Math.max(0, ...byId.values());
+  };
+
+  const draw = await worstOf(async () => {
+    await page.click('#pouch');
+    await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1800);
+  await page.keyboard.press('Escape');
+
+  const binder = await worstOf(() => page.click('.dock-btn[data-view="binder"]'));
+  // 等图鉴首屏图片就位，免得把「图片还在下载」算成交互处理耗时
+  await page.waitForFunction(() => {
+    const imgs = [...document.querySelectorAll('#binderGrid img')];
+    return imgs.length > 0 && imgs.every(i => i.complete);
+  }, null, { timeout: 5000 }).catch(() => {});
+  const card = await worstOf(async () => {
+    await page.locator('#binderGrid [data-card]').first().click();
+    await page.waitForSelector('#dialog[open]', { timeout: 5000 });
+  });
+  await page.evaluate(() => document.getElementById('dialog').close());
+  const ten = await worstOf(async () => {
+    await page.click('.dock-btn[data-view="archive"]');
+    await page.click('#drawTen');
+    await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
+  });
+
+  const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));
+  await context.close();
+  return { draw, binder, card, ten, max: Math.max(draw, binder, card, ten), heap };
+}
+
 const results = [];
 const check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}  — ${detail}`); };
 
@@ -118,6 +174,10 @@ try {
   check('冷启动（限速）', c.ms <= BUDGET.coldMs, `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`);
   check('冷启动请求数', c.req <= BUDGET.coldReq, `${c.req} / 预算 ${BUDGET.coldReq}`);
   check('布局抖动 CLS', c.cls <= BUDGET.cls, `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`);
+
+  const i = await interactions();
+  check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));

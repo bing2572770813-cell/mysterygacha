@@ -71,8 +71,9 @@ export function plateHtml(c) {
   const label = set ? set.name : c.system;
   return `<figure class="plate">
     <a class="plate-shot" href="${p.file}" target="_blank" rel="noopener">
-      <img src="${p.file}" alt="${label}体系图版" decoding="async">
+      <img src="${p.file}" alt="${label}体系图版" loading="lazy" decoding="async">
     </a>
   </figure>`;
 }
+
 
