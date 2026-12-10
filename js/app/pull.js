@@ -121,7 +121,7 @@ export function tenPull(cost) {
 /* SSR / UR 的全屏演出：光带 + 档位大字 + 画面轻震 */
 let cutTimer = 0;
 let revealTimer = 0;
-export function celebrate(tier) {
+function celebrate(tier) {
   const idx = pool.TIERS.indexOf(tier);
   if (idx < 3) return;
   const c = $('cutin');
@@ -136,7 +136,7 @@ export function celebrate(tier) {
   cutTimer = setTimeout(() => { c.hidden = true; document.body.classList.remove('shake-ur'); }, 1600);
 }
 
-export function bindResultActions(res) {
+function bindResultActions(res) {
   const again = $('resultAgain');
   if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
   const fav = $('resultBody').querySelector('[data-fav]');
@@ -201,7 +201,7 @@ export function showResult(res) {
   if (!big) $('skipCeremony').hidden = true;
 }
 
-export function showTen(list) {
+function showTen(list) {
   const news = list.filter(r => r.isNew).length;
   const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
   $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;

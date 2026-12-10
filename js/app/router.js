@@ -28,5 +28,4 @@ export function renderAll() {
 }
 
 ctx.renderAll = renderAll;
-export const currentView = () => ctx.view;
 

@@ -12,7 +12,7 @@ const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
-export function renderQuests() {
+function renderQuests() {
   ensureQuests();
   const el2 = $('questList');
   if (!el2) return;
@@ -42,7 +42,7 @@ const MILESTONES = [
   { at: 1, reward: 2000, name: '全收集' },
 ];
 
-export function renderMilestones() {
+function renderMilestones() {
   const el2 = $('milestoneList');
   if (!el2) return;
   const owned = Object.keys(save.cards).length;
@@ -136,7 +136,7 @@ export function renderArchive() {
   });
 }
 
-export function craft(recipeId) {
+function craft(recipeId) {
   const r = pool.recipes.find(x => x.id === recipeId);
   const chk = Synth.check(save.cards, r, save.stardust);
   if (!chk.ok) { toast(chk.reason); return; }

@@ -5,7 +5,7 @@ const pool = ctx.pool;
 
 let audioCtx = null, audioPending = false;
 /* 音频上下文创建要几十毫秒，放到空闲时做；第一次发声若还没就绪就静默，不拖慢交互 */
-export function ensureAudio() {
+function ensureAudio() {
   if (audioCtx || audioPending) return audioCtx;
   audioPending = true;
   const make = () => {
@@ -16,7 +16,7 @@ export function ensureAudio() {
   else setTimeout(make, 400);
   return audioCtx;
 }
-export function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
+function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
   if (!ctx.save.sound) return;
   const ac = audioCtx || ensureAudio();
   if (!ac) return;

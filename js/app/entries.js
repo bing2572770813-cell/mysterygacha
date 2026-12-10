@@ -25,7 +25,7 @@ const NO_TABLE = new Set([
 // 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
 const SYS_COUNT = new Map();
 const SCORE_CACHE = new Map();
-export function systemCount(system) {
+function systemCount(system) {
   let n = SYS_COUNT.get(system);
   if (n === undefined) {
     n = 0;

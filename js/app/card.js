@@ -81,7 +81,7 @@ export function openCard(id) {
   if (buy) buy.onclick = () => { buyCard(id); $('dialog').close(); };
 }
 
-export function buyCard(id) {
+function buyCard(id) {
   const c = pool.card(id);
   const price = Econ.cardPrice(pool.tierIndex(id));
   if (save.cards[id]) { toast('已经有了这张'); return; }
@@ -93,7 +93,7 @@ export function buyCard(id) {
 }
 
 // ── 对话框 ──
-export function targetedBuy(id, price) {
+function targetedBuy(id, price) {
   if (save.cards[id]) { toast('已经拥有了'); return; }
   if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
   save.stardust -= price;

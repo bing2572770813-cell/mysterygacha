@@ -116,6 +116,6 @@ export function openSaveData() {
 }
 
 /* 设置里的「导出／导入」直接走存档对话框。 */
-export function exportSave() { openSaveData(); }
-export function importSave() { openSaveData(); }
+function exportSave() { openSaveData(); }
+function importSave() { openSaveData(); }
 

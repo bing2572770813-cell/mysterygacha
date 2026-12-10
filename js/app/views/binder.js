@@ -24,7 +24,7 @@ const VOLUMES = [
   { id: 'misc', name: '散见册', sets: ['set-misc'] },
 ];
 
-export function renderPager(pages) {
+function renderPager(pages) {
   const nav = $('binderPager');
   if (pages <= 1) { nav.hidden = true; return; }
   nav.hidden = false;
@@ -41,7 +41,7 @@ export function renderPager(pages) {
   });
 }
 
-export function renderVolumes() {
+function renderVolumes() {
   const el3 = $('volumeRow');
   if (!el3) return;
   const count = id => {
@@ -60,7 +60,7 @@ export function renderVolumes() {
   });
 }
 
-export function renderTierPills() {
+function renderTierPills() {
   const sb = $('sortBy');
   if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
@@ -72,7 +72,7 @@ export function renderTierPills() {
   });
 }
 
-export function renderBinderStats() {
+function renderBinderStats() {
   const el = $('binderStats');
   if (!el) return;
   const owned = Object.keys(save.cards).length;

@@ -26,7 +26,7 @@ if (new URLSearchParams(location.search).has('nostore')) {
   } catch {}
 }
 
-export function load() {
+function load() {
   try {
     const raw = localStorage.getItem(STORE);
     if (!raw) return freshSave();

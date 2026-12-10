@@ -13,7 +13,7 @@ const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 let rotateTimer = 0;
 
-export function shelfCards() {
+function shelfCards() {
   // 每天的货架固定：用日期做种子，从 R+ 卡里取三张
   let seed = 0;
   for (const ch of todayKey()) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
@@ -27,7 +27,7 @@ export function shelfCards() {
   return picked;
 }
 
-export function rotateCards() {
+function rotateCards() {
   const slot = Math.floor(Date.now() / (6 * 3600 * 1000));
   const rnd = Pool.rngFrom(slot || 1);
   const ids = pool.byTier.slice(2).flat();
@@ -39,7 +39,7 @@ export function rotateCards() {
   return picked;
 }
 
-export function renderRotateShelf() {
+function renderRotateShelf() {
   const el4 = $('rotateShelf');
   if (!el4) return;
   const ids = rotateCards();

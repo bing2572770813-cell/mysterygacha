@@ -4,7 +4,7 @@ import { toast } from './dom.js';
 
 const pool = ctx.pool;
 
-export async function renderCardImage(id) {
+async function renderCardImage(id) {
   const c = pool.card(id);
   const W = 520, H = 820;
   const cv = document.createElement('canvas');
@@ -60,7 +60,7 @@ export async function renderCardImage(id) {
   return cv.toDataURL('image/png');
 }
 
-export function wrapText(ctx, text, x0, y0, maxW, lineH, maxLines = 99) {
+function wrapText(ctx, text, x0, y0, maxW, lineH, maxLines = 99) {
   const chars = [...String(text)];
   let line = '', lines = 0, y = y0;
   for (const ch of chars) {
@@ -81,7 +81,7 @@ export async function saveCardImage(id) {
   toast('卡面已保存');
 }
 
-export async function renderTenImage(list) {
+async function renderTenImage(list) {
   const W = 1080, H = 760;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
