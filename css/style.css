@@ -159,14 +159,6 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
   background: radial-gradient(ellipse at center, #4a3d7059 0%, transparent 70%);
   filter: blur(7px);
 }
-.ten-badge {
-  position: absolute; right: 22%; bottom: 62px;
-  padding: 5px 12px; border-radius: 999px; border: 0;
-  background: #2b2450; color: #efe6ff; font-size: 12px; letter-spacing: .06em;
-  box-shadow: 0 10px 20px -12px #2b2450cc;
-  transform: rotate(-3deg);
-}
-.ten-badge:hover { background: #3a3068; }
 .stage-note { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--faint); }
 .stage-note b { color: var(--ink-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -475,7 +467,6 @@ dialog::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
   .hero { padding-top: 36px; }
   .stage { height: 356px; }
   .pouch { width: 190px; height: 258px; }
-  .ten-badge { right: 14%; bottom: 52px; }
   .dock-btn { padding: 7px 10px; font-size: 11px; }
   .ten-grid { grid-template-columns: repeat(4, 1fr); }
 }
@@ -628,7 +619,6 @@ body.shake-ur { animation: shake-ur .5s ease-out; }
 .pouch.has-3d .pouch-canvas { display: block; }
 .pouch.has-3d:hover { transform: none; box-shadow: none; }
 .pouch.has-3d .pouch-label { z-index: 2; }
-.pouch-3d-shadow { display: none; }
 
 
 /* ── 每日委托 ── */
@@ -759,18 +749,9 @@ main:focus { outline: none; }
 
 /* 字形溯源标记 */
 .glyph-svg { position: relative; }
-.seal-tag {
-  position: absolute; left: 8px; bottom: 6px; font-size: 9px; letter-spacing: .12em;
-  color: #b6a688; opacity: .85;
-}
-.provenance { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 12.5px; }
-.provenance th, .provenance td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e6dcc9; }
-.provenance th { color: #7a6f63; font-weight: 600; }
-.provenance td:nth-child(n+2), .provenance th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
 
 
 /* 著录度与经典序列 */
-.chip-score { background: #f3ecdc; border-color: #e6d8bd; color: #7a6a4e; }
 /* 卡面真图：原版图版的尺寸由高度决定，不裁切 */
 .glyph-img { display: grid; place-items: center; aspect-ratio: auto; height: auto; width: 100%; }
 .glyph-img img {
@@ -795,7 +776,6 @@ main:focus { outline: none; }
 .result-report b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ten-summary { margin: -8px 0 14px; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
 .ten-summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.chip-canon { background: #efe6f7; border-color: #ddcdf0; color: #6a4f92; }
 
 
 /* 首次进入提示 */
@@ -807,12 +787,7 @@ main:focus { outline: none; }
 .first-hint b { color: #2b2450; }
 .first-hint .btn { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; border-radius: 8px; }
 
-.chip-untab { background: #eef2ee; border-color: #d7e0d7; color: #56685a; }
 
-.cite-lv { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; font-size: 9.5px; letter-spacing: .06em; vertical-align: 1px; }
-.cite-lv.is-entry { background: #e8f0e6; color: #4a6b4a; }
-.cite-lv.is-volume { background: #f3eee0; color: #7a6a45; }
-.cite-lv.is-book { background: #f0eeee; color: #8a7f7f; }
 
 .basis-box { margin-top: 14px; padding: 11px 13px; border-radius: 12px; background: #f7f2e6; border: 1px solid #ebe0c9; font-size: 12px; }
 .basis-box p { margin: 2px 0; }
@@ -824,8 +799,6 @@ main:focus { outline: none; }
 .binder-progress { margin: 2px 0 8px; font-size: 11.5px; color: #6b6058; }
 .binder-progress b { color: #2b2450; }
 
-.code-input { width: 120px; padding: 5px 8px; border-radius: 8px; border: 1px solid #e2d8c5; background: #fffdf8; font: 12px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
-.code-show { font-family: ui-monospace, monospace; letter-spacing: .1em; }
 
 /* 符版：纸纹 + 朱印，让卡面像一张贴了印的符纸 */
 .card-face { position: relative; isolation: isolate; background:
@@ -895,8 +868,6 @@ dialog { max-width: calc(100vw - 16px); }
 }
 .mini .glyph-img { max-height: none; aspect-ratio: auto; }
 
-.art-credit { margin: 10px 0 0; text-align: center; font-size: 11px; line-height: 1.6; color: var(--muted); }
-.art-credit a { color: var(--gold); }
 
 /* ── 卡详情：留白与渐进披露 ── */
 .card { padding: 26px 22px 20px; }
@@ -905,7 +876,6 @@ dialog { max-width: calc(100vw - 16px); }
 .card-flavor { margin-top: 20px; line-height: 1.8; }
 .card-meaning { margin-top: 16px; line-height: 1.9; }
 .card .chips { margin-top: 20px; row-gap: 9px; }
-.chips-flags { margin-top: 10px; }
 .card-more { margin-top: 22px; border-top: 1px solid #c9bda63d; padding-top: 15px; }
 .card-more > summary {
   cursor: pointer; font-size: 11.5px; letter-spacing: .08em; color: var(--gold);
@@ -916,7 +886,7 @@ dialog { max-width: calc(100vw - 16px); }
 .card-more[open] > summary::after { content: " －"; }
 .card-more[open] { padding-bottom: 6px; }
 .card-more .source { margin-top: 14px; }
-.card-more .plate, .card-more .basis-box, .card-more .art-credit { margin-top: 18px; }
+.card-more .plate, .card-more .basis-box { margin-top: 18px; }
 .card-related { margin-top: 16px; }
 .dialog-body { padding: 18px 20px 22px; }
 .dialog-body .basis-box:first-child { margin: 0 0 16px; }
@@ -945,4 +915,5 @@ dialog { max-width: calc(100vw - 16px); }
 /* 图版在卡详情里收小，避免抢卡面的视觉重量 */
 .card-more .plate { margin-top: 18px; }
 .card-more .plate-shot img { max-height: 260px; object-fit: contain; }
+
 
