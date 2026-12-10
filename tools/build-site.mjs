@@ -186,8 +186,8 @@ const tokens = {
   '{{systems}}': uniq('system'),
   '{{traditions}}': uniq('tradition'),
   '{{recipes}}': stats.recipes.length,
-  '{{poolIndex}}': inlineIndex,
-  '{{modulePreload}}': modulePreload,
+  '<!--{{poolIndex}}-->': inlineIndex,
+  '<!--{{modulePreload}}-->': modulePreload,
 };
 for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   const p = join(DIST, f);
@@ -209,6 +209,7 @@ function walk(dir) {
 }
 walk(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
+
 
 
 

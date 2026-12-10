@@ -25,6 +25,7 @@ npm run dev     # 构建 + http://127.0.0.1:8899
 npm test        # 23 条单元测试
 npm run lint    # 模块接线自检（import 的名字必须有对应 export）
 npm run size    # 首屏体积，按 gzip 算预算
+npm run perf    # 启动时间预算：限速冷启动 + Service Worker 二次加载
 npm run check   # 构建 → 接线 → 单测 → 审计 → 体积 → 组 dist
 npm run ui      # 真浏览器走一遍五个视图（22 项）
 npm run offline # Service Worker：刷新走缓存、断网也能开

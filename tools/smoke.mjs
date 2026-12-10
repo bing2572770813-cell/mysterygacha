@@ -70,6 +70,11 @@ async function main() {
   const home = await get('/');
   check('首页 200 且含标题', home.status === 200 && home.text.includes('符号抽卡'), `${home.text.length}B`);
 
+  /* 首屏加速靠两处注入，注错了不报错、只是悄悄变慢，所以在这里盯一眼 */
+  const preloads = (home.text.match(/<link rel="modulepreload"/g) || []).length;
+  const inlineIdx = home.text.includes('<script id="poolIndex"');
+  check('预载与内联索引已注入', preloads >= 15 && inlineIdx, `${preloads} 个预载${inlineIdx ? '' : '，没有内联索引'}`);
+
   const idx = await get('/data/index.json');
   let index = null;
   try { index = JSON.parse(idx.text); } catch {}

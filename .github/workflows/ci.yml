@@ -18,3 +18,30 @@ jobs:
         run: npm run check
       - name: 部署形态冒烟
         run: npm run smoke -- --python python3
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 组装 dist
+        run: npm run build
+      - name: 装 chromium
+        run: npx --yes playwright@1.49.0 install --with-deps chromium
+      - run: npm install --no-save playwright-core@1.49.0
+      - name: 界面与离线
+        env:
+          MYSTICA_PY: python3
+        run: |
+          export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          node tools/check-ui.mjs
+          node tools/check-offline.mjs
+      - name: 性能预算（CI 放宽 1.6 倍）
+        env:
+          MYSTICA_PY: python3
+          MYSTICA_PERF_SLACK: 1.6
+        run: |
+          export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          node tools/perf-budget.mjs
