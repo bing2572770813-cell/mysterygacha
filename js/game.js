@@ -27,7 +27,22 @@ async function loadPoolData() {
       if (!r.ok) throw new Error('分片加载失败 ' + u);
       return r.json();
     })));
-    return { ...index, cards: parts.flat() };
+    /* 发布态是列式（键只写一次），这里还原成逐张的对象数组 */
+    const cards = parts.flatMap(part => {
+      if (!Array.isArray(part)) {
+        const { keys, col } = part;
+        const n = col[keys[0]].length;
+        const out = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const o = {};
+          for (const k of keys) if (col[k][i] !== null) o[k] = col[k][i];
+          out[i] = o;
+        }
+        return out;
+      }
+      return part;
+    });
+    return { ...index, cards };
   } catch (e) {
     const r = await fetch('data/cards.json');
     if (!r.ok) throw new Error('卡池加载失败 ' + r.status);

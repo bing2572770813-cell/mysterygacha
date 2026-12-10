@@ -59,7 +59,12 @@ if (existsSync(setsDir)) {
     const p = join(DIST, rel);
     if (existsSync(p)) cards.push(...JSON.parse(readFileSync(p, 'utf8')));
   }
-  writeFileSync(join(DIST, 'data/pool.json'), JSON.stringify(cards));
+  /* 列式存放：800 张卡字段名重复八百遍太贵，键只写一次，值按字段排成数组。
+     体积减半，JSON.parse 的输入也小一半；运行时由 game.js 还原成对象数组。 */
+  const keys = [...new Set(cards.flatMap(c => Object.keys(c)))];
+  const col = {};
+  for (const k of keys) col[k] = cards.map(c => (c[k] === undefined ? null : c[k]));
+  writeFileSync(join(DIST, 'data/pool.json'), JSON.stringify({ v: 1, keys, col }));
   index.shards = {};
   index.poolFile = 'data/pool.json';
   writeFileSync(idxPath, JSON.stringify(index));

@@ -89,6 +89,17 @@ async function main() {
   }
   check('卡池文件全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
 
+  /* 发布态卡池是列式的，这里按同样规则数一遍张数，防止格式漂移 */
+  if (poolFile.length) {
+    const raw = await get('/' + poolFile[0]);
+    let n = -1;
+    try {
+      const d = JSON.parse(raw.text);
+      n = Array.isArray(d) ? d.length : (d.col ? d.col[d.keys[0]].length : -1);
+    } catch { n = -1; }
+    check('卡池数据可解析且有 800 张', n === 800, `${n} 张`);
+  }
+
   // python 的 http.server 不认自定义 404：这里只验状态码与 404.html 本身可访问；
   // Cloudflare Pages / GitHub Pages 会用 404.html 渲染缺失路径。
   const notFound = await get('/no-such-page');
