@@ -22,7 +22,7 @@
 
 ```bash
 npm run dev     # 构建 + http://127.0.0.1:8899
-npm test        # 23 条单元测试
+npm test        # 36 条单元测试（纯逻辑 + 状态层）
 npm run lint    # 模块接线自检（import 的名字必须有对应 export）
 npm run size    # 首屏体积，按 gzip 算预算
 npm run perf    # 启动时间预算：限速冷启动 + Service Worker 二次加载
@@ -53,3 +53,4 @@ test/ docs/ 测试与设计记录
 ## 许可
 
 代码 MIT（见 `LICENSE`）；图像与文本素材授权另计，来源记录在 `img/cards/manifest.json` 与 `docs/卡面图源记录.md`。
+

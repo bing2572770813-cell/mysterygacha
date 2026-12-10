@@ -56,6 +56,10 @@ async function loadArt() {
 }
 
 (async () => {
+  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发，
+     别让两个小 JSON 串行等两轮往返。 */
+  const assets = Promise.all([loadPlates(), loadArt()]);
+
   let data;
   try {
     data = await loadPoolData();
@@ -72,8 +76,9 @@ async function loadArt() {
   ctx.pool = window.MysticaPool.createPool(data);
   ctx.data = data;
   mark('pool');
-  ctx.plates = await loadPlates();
-  window.__cardArt = await loadArt();
+  const [plates, art] = await assets;
+  ctx.plates = plates;
+  window.__cardArt = art;
   mark('assets');
 
   /* 存档要在卡池之后读（旧存档里可能有不存在的卡），

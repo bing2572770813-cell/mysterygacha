@@ -45,7 +45,7 @@ const walkJs = d => (exists(d) ? fs.readdirSync(d, { withFileTypes: true }).flat
 const jsFiles = ['js/game.js', ...walkJs('js/core'), ...walkJs('js/ui'), ...walkJs('js/app')].filter(exists);
 const jsLines = jsFiles.reduce((n, f) => n + read(f).split('\n').length, 0);
 const biggest = jsFiles.map(f => [f, read(f).split('\n').length]).sort((a, b) => b[1] - a[1])[0];
-const testCount = (read('test/core.test.mjs').match(/^test\(/gm) || []).length;
+const testCount = ['test/core.test.mjs', 'test/app.test.mjs'].filter(exists).reduce((n, f) => n + (read(f).match(/^test\(/gm) || []).length, 0);
 
 /* 5. 产物：只看首屏必须加载的东西（图片是懒加载，不算进首屏成本） */
 const firstLoad = ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']
@@ -99,4 +99,5 @@ console.log(`=== 总分 ${score} / 100 ===`);
 if (artMissingFile.length || orphanFiles.length) {
   console.log('待清理：', [...artMissingFile.slice(0, 5), ...orphanFiles.slice(0, 5)].join(' '));
 }
+
 

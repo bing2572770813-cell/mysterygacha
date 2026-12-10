@@ -15,7 +15,7 @@ const PORT = 8893;
 /* CI 机器抖动大，允许用倍数放宽（默认 1.0） */
 const SLACK = Number(process.env.MYSTICA_PERF_SLACK || 1);
 const BUDGET = {
-  coldMs: Math.round(2600 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
+  coldMs: Math.round(2200 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
   warmMs: Math.round(600 * SLACK),      // Service Worker 接管后的刷新
   coldReq: Math.round(40 * SLACK),      // 冷启动请求数
 };
@@ -116,3 +116,4 @@ try {
 const failed = results.filter(x => !x).length;
 console.log(failed ? `\n${failed} 项超预算` : `\n全部在预算内（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
+
