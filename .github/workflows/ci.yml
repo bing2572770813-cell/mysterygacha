@@ -28,6 +28,11 @@ jobs:
           node-version: 20
       - name: 组装 dist
         run: npm run build
+      - name: 缓存 chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-1.49.0
       - name: 装 chromium
         run: npx --yes playwright@1.49.0 install --with-deps chromium
       - run: npm install --no-save playwright-core@1.49.0

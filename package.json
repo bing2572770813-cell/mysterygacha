@@ -5,7 +5,7 @@
   "description": "符号抽卡：神秘学符号抽卡收集，纯静态零后端",
   "scripts": {
     "build": "node tools/build-pool.mjs && node tools/build-site.mjs",
-    "test": "node --test \"test/**/*.test.mjs\"",
+    "test": "node --test test/core.test.mjs test/app.test.mjs",
     "audit": "node tools/audit.mjs",
     "report": "node tools/report.mjs",
     "lint": "node tools/lint-imports.mjs",
@@ -20,5 +20,6 @@
   },
   "license": "MIT"
 }
+
 
 
