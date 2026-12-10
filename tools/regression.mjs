@@ -26,9 +26,11 @@ function run(name, cmd, check) {
 }
 
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
+run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('接线完整'));
 run('单元测试', 'node --test test/core.test.mjs', out => /# fail 0|fail 0/.test(out));
 run('内容审计（0 error / 0 warn）', 'node tools/audit.mjs', out => /error 0 \/ warn 0/.test(out));
 run('组装 dist', 'node tools/build-site.mjs', out => /dist\/ 已生成/.test(out));
+run('首屏体积（gzip 预算内）', 'node tools/size-audit.mjs', out => out.includes('在预算内'));
 
 // 产物检查
 const DIST = join(ROOT, 'dist');

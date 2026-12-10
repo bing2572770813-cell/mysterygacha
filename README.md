@@ -23,10 +23,14 @@
 ```bash
 npm run dev     # 构建 + http://127.0.0.1:8899
 npm test        # 23 条单元测试
-npm run check   # 构建 → 单测 → 内容审计 → 组 dist
+npm run lint    # 模块接线自检（import 的名字必须有对应 export）
+npm run size    # 首屏体积，按 gzip 算预算
+npm run check   # 构建 → 接线 → 单测 → 审计 → 体积 → 组 dist
 npm run ui      # 真浏览器走一遍五个视图（22 项）
 npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
+
+首屏 657 KB 原始 / 196 KB gzip：卡池分片 86 KB、脚本 51 KB、字体 37 KB（woff2）、样式 12 KB。字体只带实际用到的符号子集，Egyptian、Runic、Hebrew、Devanagari、Symbols 各一份。
 
 页面用 `fetch` 读卡池，需经静态服务器打开，双击 `index.html` 会被 CORS 拦。
 

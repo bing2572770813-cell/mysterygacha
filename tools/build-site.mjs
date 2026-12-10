@@ -38,7 +38,7 @@ for (const item of items) {
   copyTree(src, join(DIST, item));
 }
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
-const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis'];
+const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint'];
 const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
   for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json'))) {
@@ -134,3 +134,4 @@ function walk(dir) {
 }
 walk(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
+

@@ -100,7 +100,7 @@ async function main() {
   const headers = await get('/_headers');
   check('_headers 随 dist 分发', headers.status === 200 && headers.text.includes('Content-Security-Policy'));
 
-  const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.ttf');
+  const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
   check('子集字体可下载', font.status === 200, `${font.buf.length}B`);
 
   // 产物清单
@@ -120,3 +120,4 @@ async function main() {
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
+

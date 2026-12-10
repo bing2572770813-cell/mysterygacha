@@ -8,6 +8,8 @@
     "test": "node --test test/core.test.mjs",
     "audit": "node tools/audit.mjs",
     "report": "node tools/report.mjs",
+    "lint": "node tools/lint-imports.mjs",
+    "size": "node tools/size-audit.mjs",
     "smoke": "node tools/smoke.mjs",
     "check": "node tools/regression.mjs",
     "ui": "node tools/check-ui.mjs",
