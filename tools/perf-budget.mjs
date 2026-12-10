@@ -18,6 +18,7 @@ const BUDGET = {
   coldMs: Math.round(2200 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
   warmMs: Math.round(600 * SLACK),      // Service Worker 接管后的刷新
   coldReq: Math.round(40 * SLACK),      // 冷启动请求数
+  cls: 0.05,                            // 布局抖动（good 的门槛是 0.1，这里收紧）
 };
 
 const exe = [
@@ -53,6 +54,13 @@ async function cold() {
   const runs = [];
   for (let i = 0; i < 3; i++) {
     const context = await browser.newContext({ viewport: { width: 430, height: 900 } });
+    // 记布局抖动：启动时把内容撑开会让下面的东西整体位移
+    await context.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver(list => {
+        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
@@ -63,13 +71,18 @@ async function cold() {
     await page.goto(base + '/index.html', { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__mystica, null, { timeout: 60000 });
     const ms = Date.now() - t0;
-    const count = await page.evaluate(() => performance.getEntriesByType('resource').length);
-    runs.push({ ms, count });
+    await page.waitForTimeout(400);
+    const { count, cls } = await page.evaluate(() => ({
+      count: performance.getEntriesByType('resource').length,
+      cls: window.__cls || 0,
+    }));
+    runs.push({ ms, count, cls });
     await context.close();
   }
   const avg = Math.round(runs.reduce((a, r) => a + r.ms, 0) / runs.length);
   const req = Math.round(runs.reduce((a, r) => a + r.count, 0) / runs.length);
-  return { ms: avg, req, runs };
+  const cls = Math.max(...runs.map(r => r.cls));
+  return { ms: avg, req, cls, runs };
 }
 
 async function warm() {
@@ -104,6 +117,7 @@ try {
   const c = await cold();
   check('冷启动（限速）', c.ms <= BUDGET.coldMs, `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`);
   check('冷启动请求数', c.req <= BUDGET.coldReq, `${c.req} / 预算 ${BUDGET.coldReq}`);
+  check('布局抖动 CLS', c.cls <= BUDGET.cls, `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`);
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));
