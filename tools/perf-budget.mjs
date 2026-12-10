@@ -19,6 +19,7 @@ const BUDGET = {
   warmMs: Math.round(600 * SLACK),      // Service Worker 接管后的刷新
   coldReq: Math.round(40 * SLACK),      // 冷启动请求数
   cls: 0.05,                            // 布局抖动（good 的门槛是 0.1，这里收紧）
+  lcpMs: Math.round(2500 * SLACK),      // 最大内容渲染（good 的门槛 2.5s）
   inpMs: Math.round(200 * SLACK),       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
 };
 
@@ -55,12 +56,16 @@ async function cold() {
   const runs = [];
   for (let i = 0; i < 3; i++) {
     const context = await browser.newContext({ viewport: { width: 430, height: 900 } });
-    // 记布局抖动：启动时把内容撑开会让下面的东西整体位移
+    // 记布局抖动与最大内容渲染：启动时把内容撑开会让下面的东西整体位移
     await context.addInitScript(() => {
       window.__cls = 0;
       new PerformanceObserver(list => {
         for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
       }).observe({ type: 'layout-shift', buffered: true });
+      window.__lcp = 0;
+      new PerformanceObserver(list => {
+        for (const e of list.getEntries()) window.__lcp = Math.round(e.startTime);
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
     });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
@@ -73,17 +78,19 @@ async function cold() {
     await page.waitForFunction(() => window.__mystica, null, { timeout: 60000 });
     const ms = Date.now() - t0;
     await page.waitForTimeout(400);
-    const { count, cls } = await page.evaluate(() => ({
+    const { count, cls, lcp } = await page.evaluate(() => ({
       count: performance.getEntriesByType('resource').length,
       cls: window.__cls || 0,
+      lcp: window.__lcp || 0,
     }));
-    runs.push({ ms, count, cls });
+    runs.push({ ms, count, cls, lcp });
     await context.close();
   }
   const avg = Math.round(runs.reduce((a, r) => a + r.ms, 0) / runs.length);
   const req = Math.round(runs.reduce((a, r) => a + r.count, 0) / runs.length);
   const cls = Math.max(...runs.map(r => r.cls));
-  return { ms: avg, req, cls, runs };
+  const lcp = Math.max(...runs.map(r => r.lcp));
+  return { ms: avg, req, cls, lcp, runs };
 }
 
 async function warm() {
@@ -174,6 +181,7 @@ try {
   check('冷启动（限速）', c.ms <= BUDGET.coldMs, `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`);
   check('冷启动请求数', c.req <= BUDGET.coldReq, `${c.req} / 预算 ${BUDGET.coldReq}`);
   check('布局抖动 CLS', c.cls <= BUDGET.cls, `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`);
+  check('最大内容渲染 LCP', c.lcp <= BUDGET.lcpMs, `${c.lcp}ms / 预算 ${BUDGET.lcpMs}ms`);
 
   const i = await interactions();
   check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
@@ -190,4 +198,5 @@ try {
 const failed = results.filter(x => !x).length;
 console.log(failed ? `\n${failed} 项超预算` : `\n全部在预算内（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
+
 

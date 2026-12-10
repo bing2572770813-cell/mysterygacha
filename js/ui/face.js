@@ -88,7 +88,10 @@
       /* 格子里的卡面只有 96px 宽，用 180px 缩略图就够；详情页才取 480px 原图。
          一页图鉴 60 张，原图 3MB 左右，缩略图不到 0.5MB。 */
       const small = (opts.size || 0) <= 128 && art.thumb;
-      return `<div class="glyph glyph-img"><img src="${escapeAttr(small ? art.thumb : art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
+      /* 慢网时图片要等，先把这张卡的符号垫在底下：图到了盖住它，没到也不至于一片空白 */
+      const under = !isSvgGlyph(card.glyph) && String(card.glyph).length === 1
+        ? `<span class="glyph-under" aria-hidden="true">${escapeAttr(card.glyph)}</span>` : '';
+      return `<div class="glyph glyph-img">${under}<img src="${escapeAttr(small ? art.thumb : art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
     }
     if (isSvgGlyph(card.glyph)) {
       return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
