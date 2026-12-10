@@ -48,6 +48,23 @@ if (existsSync(setsDir)) {
     const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
     writeFileSync(p, JSON.stringify(slim));
   }
+
+  /* 发布形态把 21 个分片合成一个 pool.json：启动时本来就要全量，
+     分片只会多出 20 次往返。构建目录里仍保留分片，方便按套查看。 */
+  const idxPath = join(DIST, 'data/index.json');
+  const index = JSON.parse(readFileSync(idxPath, 'utf8'));
+  const files = Object.values(index.shards || {});
+  const cards = [];
+  for (const rel of files) {
+    const p = join(DIST, rel);
+    if (existsSync(p)) cards.push(...JSON.parse(readFileSync(p, 'utf8')));
+  }
+  writeFileSync(join(DIST, 'data/pool.json'), JSON.stringify(cards));
+  index.shards = {};
+  index.poolFile = 'data/pool.json';
+  writeFileSync(idxPath, JSON.stringify(index));
+  for (const f of readdirSync(setsDir)) rmSync(join(setsDir, f), { force: true });
+  rmSync(setsDir, { recursive: true, force: true });
 }
 
 /* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
@@ -129,6 +146,35 @@ const artCredits = Object.entries(ART)
   })
   .join('\n');
 
+/* 运行时要用的索引比构建用的索引小：notes / arts 只给来源页用。
+   顺手把它内联进首页——省一次往返，卡池分片可以立刻开始下。 */
+const indexPath = join(DIST, 'data/index.json');
+let inlineIndex = '';
+if (existsSync(indexPath)) {
+  const full = JSON.parse(readFileSync(indexPath, 'utf8'));
+  const { notes, arts, ...slim } = full;
+  const json = JSON.stringify(slim);
+  writeFileSync(indexPath, json);
+  inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
+}
+
+/* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
+   这里把清单摊平，首屏一次并发取完。 */
+const moduleFiles = [];
+(function collectJs(dir, prefix) {
+  if (!existsSync(dir)) return;
+  for (const n of readdirSync(dir).sort()) {
+    const p = join(dir, n);
+    const st = statSync(p);
+    if (st.isDirectory()) collectJs(p, prefix + n + '/');
+    else if (n.endsWith('.js')) moduleFiles.push(prefix + n);
+  }
+})(join(DIST, 'js'), 'js/');
+const modulePreload = moduleFiles
+  .filter(f => f.startsWith('js/app/'))   // core/ui 是普通脚本，预载会重复下载
+  .map(f => `<link rel="modulepreload" href="${f}">`)
+  .join('\n');
+
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,
@@ -140,6 +186,8 @@ const tokens = {
   '{{systems}}': uniq('system'),
   '{{traditions}}': uniq('tradition'),
   '{{recipes}}': stats.recipes.length,
+  '{{poolIndex}}': inlineIndex,
+  '{{modulePreload}}': modulePreload,
 };
 for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   const p = join(DIST, f);

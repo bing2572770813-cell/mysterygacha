@@ -38,8 +38,8 @@ const walk = (dir, group) => {
   }
 };
 
-for (const f of ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json']) {
-  add(join(DIST, f), '页面与入口');
+for (const f of ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']) {
+  add(join(DIST, f), f.startsWith('data/') ? '卡池数据' : '页面与入口');
 }
 walk(join(DIST, 'js/core'), '脚本');
 walk(join(DIST, 'js/ui'), '脚本');
@@ -85,3 +85,5 @@ if (over > 0) {
   process.exit(1);
 }
 console.log('\n在预算内');
+
+

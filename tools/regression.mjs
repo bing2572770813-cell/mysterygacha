@@ -35,7 +35,7 @@ run('首屏体积（gzip 预算内）', 'node tools/size-audit.mjs', out => out.
 // 产物检查
 const DIST = join(ROOT, 'dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
-  'css/style.css', 'js/game.js', 'data/index.json', 'data/sets', 'fonts/sub'];
+  'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
@@ -57,3 +57,4 @@ for (const s of steps) {
 }
 console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
 process.exit(failed ? 1 : 0);
+

@@ -6,16 +6,23 @@ import { fillFilters } from './views/binder.js';
 import { renderSound, renderHint } from './views/settings.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
 
+const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
+
 export function boot() {
   document.body.dataset.view = 'home';
   bindEvents();
+  mark('b-bind');
   renderSound();
   renderHint();
   ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();
+  mark('b-filters');
   renderAll();
+  mark('b-render');
   startStars();
+  mark('b-stars');
   bootDevHooks();
+  mark('b-hooks');
 
   // 便于本地调试
   window.__mystica = { pool: ctx.pool, save: () => ctx.save };

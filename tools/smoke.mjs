@@ -74,14 +74,15 @@ async function main() {
   let index = null;
   try { index = JSON.parse(idx.text); } catch {}
   const shards = index ? Object.values(index.shards || {}) : [];
-  check('索引可解析', !!index && shards.length === 21, `${shards.length} 个分片`);
+  const poolFile = index && index.poolFile ? [index.poolFile] : [];
+  check('索引可解析', !!index && (shards.length === 21 || poolFile.length === 1), poolFile.length ? '单文件卡池' : `${shards.length} 个分片`);
 
   let bad = [];
-  for (const u of shards) {
+  for (const u of [...shards, ...poolFile]) {
     const r = await httpGet(`${base}/${u}`);
     if (r.status !== 200) bad.push(u);
   }
-  check('分片全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
+  check('卡池文件全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
 
   // python 的 http.server 不认自定义 404：这里只验状态码与 404.html 本身可访问；
   // Cloudflare Pages / GitHub Pages 会用 404.html 渲染缺失路径。

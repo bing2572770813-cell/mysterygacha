@@ -158,6 +158,15 @@ export function bootDevHooks() {
         const nav = performance.getEntriesByType('navigation')[0] || {};
         out.dcl = Math.round(nav.domContentLoadedEventEnd || 0);
         out.load = Math.round(nav.loadEventEnd || 0);
+        out.ttfb = Math.round(nav.responseStart || 0);
+        /* 启动分段：game.js 与 boot 打的 mark 相邻相减 */
+        const marks = performance.getEntriesByType('mark')
+          .filter(m => m.name.startsWith('mystica:'))
+          .map(m => [m.name.slice(8), Math.round(m.startTime)]);
+        const phase = {};
+        let prev = 0;
+        for (const [k, v] of marks) { phase[k] = v - prev; prev = v; }
+        out.phase = phase;
         bstate.tab = 'all'; bstate.tier = ''; bstate.volume = ''; bstate.sort = ''; bstate.page = 0;
         const t0 = performance.now();
         renderBinder();
