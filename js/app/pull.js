@@ -105,7 +105,7 @@ export function drawAndShow(kind, cost) {
   if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
   const [res] = applyDraw(kind, 1);
   checkTrophies();
-  persist(); renderAll(); showResult(res);
+  persist(); showResult(res);   // 结果层盖住整屏，视图等关掉再重画
   return true;
 }
 
@@ -114,7 +114,7 @@ export function tenPull(cost) {
   save.stardust -= cost;
   const out = applyDraw('base', Econ.TEN);
   checkTrophies();
-  persist(); renderAll(); showTen(out);
+  persist(); showTen(out);       // 同上
   return true;
 }
 
@@ -222,4 +222,5 @@ function showTen(list) {
 }
 
 export const setBurst = fn => { fxBurst = fn; };
+
 

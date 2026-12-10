@@ -85,7 +85,10 @@
   function faceUncached(card, opts = {}) {
     const art = root.__cardArt && root.__cardArt[card.id];
     if (art) {
-      return `<div class="glyph glyph-img"><img src="${escapeAttr(art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
+      /* 格子里的卡面只有 96px 宽，用 180px 缩略图就够；详情页才取 480px 原图。
+         一页图鉴 60 张，原图 3MB 左右，缩略图不到 0.5MB。 */
+      const small = (opts.size || 0) <= 128 && art.thumb;
+      return `<div class="glyph glyph-img"><img src="${escapeAttr(small ? art.thumb : art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
     }
     if (isSvgGlyph(card.glyph)) {
       return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;

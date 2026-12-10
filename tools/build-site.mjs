@@ -16,7 +16,7 @@ const items = [
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub',
   'data/index.json', 'data/sets',
-  'img/plates', 'img/cards',
+  'img/plates', 'img/cards', 'img/thumbs',
 ];
 let bytes = 0, files = 0;
 
@@ -209,6 +209,7 @@ function walk(dir) {
 }
 walk(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
+
 
 
 

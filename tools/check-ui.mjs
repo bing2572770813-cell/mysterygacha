@@ -106,9 +106,14 @@ try {
   await page.click('#tabAll');
 
   await page.fill('#search', '塔罗');
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(300);
   const filtered = await page.textContent('#binderCount');
   check('搜索能收窄结果', Number((filtered.match(/显示 (\d+)/) || [0, 999])[1]) < 800, filtered);
+
+  /* 塔罗这一套有真图，正好验证图鉴取的是缩略图而不是 480px 原图 */
+  const imgSrcs = await page.evaluate(() => [...document.querySelectorAll('#binderGrid img')].map(i => i.getAttribute('src')));
+  const thumbs = imgSrcs.filter(s => s && s.includes('/thumbs/')).length;
+  check('图鉴卡面用缩略图', thumbs > 0 && thumbs === imgSrcs.length, `${thumbs}/${imgSrcs.length}`);
   await page.fill('#search', '');
 
   // 详情对话框
