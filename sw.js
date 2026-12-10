@@ -33,8 +33,11 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        const c = await caches.open(CACHE);
-        c.put(req, res.clone());
+        // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
+        if (res && res.ok) {
+          const c = await caches.open(CACHE);
+          c.put(req, res.clone());
+        }
         return res;
       } catch {
         return (await caches.match(req)) || (await caches.match('index.html')) || Response.error();
