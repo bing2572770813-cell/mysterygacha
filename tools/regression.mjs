@@ -29,6 +29,7 @@ run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => o
 run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('接线完整'));
 run('单元测试', 'node --test "test/**/*.test.mjs"', out => /fail 0/.test(out));
 run('内容审计（0 error / 0 warn）', 'node tools/audit.mjs', out => /error 0 \/ warn 0/.test(out));
+run('图像资产体检', 'node tools/asset-audit.mjs', out => out.includes('资产齐全'));
 run('组装 dist', 'node tools/build-site.mjs', out => /dist\/ 已生成/.test(out));
 run('首屏体积（gzip 预算内）', 'node tools/size-audit.mjs', out => out.includes('在预算内'));
 
@@ -57,5 +58,6 @@ for (const s of steps) {
 }
 console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
 process.exit(failed ? 1 : 0);
+
 
 

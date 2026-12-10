@@ -1716,8 +1716,7 @@
     "title": "AhPuch.jpg",
     "license": "Public domain",
     "artist": "Infrogmation (uploader), 依原始抄本重绘",
-    "page": "https://commons.wikimedia.org/wiki/File:AhPuch.jpg",
-    "thumb": "img/thumbs/meso-ahpuch.webp"
+    "page": "https://commons.wikimedia.org/wiki/File:AhPuch.jpg"
   },
   "kab-tiferet": {
     "file": "img/cards/kab-tiferet.webp",
@@ -2390,14 +2389,6 @@
     "artist": "Unknown, after a work by Kawanabe Kyosai",
     "page": "https://commons.wikimedia.org/wiki/File:Izanagi_and_Izanami_giving_birth_to_Japan_c1870_after_Kawanabe_Kyosai.jpg",
     "thumb": "img/thumbs/ea-izanami.webp"
-  },
-  "misc-taiji": {
-    "file": "img/cards/misc-taiji.webp",
-    "title": "Taijitu (CCW).svg",
-    "license": "CC0",
-    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Who_R_you%3F&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Who R you? (page does not exist)\">Who R you?</a>",
-    "page": "https://commons.wikimedia.org/wiki/File:Taijitu_(CCW).svg",
-    "thumb": "img/thumbs/misc-taiji.webp"
   },
   "tarot-swords-01": {
     "file": "img/cards/tarot-swords-01.webp",

@@ -37,11 +37,29 @@ for cid, entry in manifest.items():
     dst = os.path.join(THUMBS, cid + ".webp")
     with Image.open(src) as im:
         im = im.convert("RGB")
+        # 原图本身就窄的（有的只有一百多像素），不要放大，也不要再存一份同尺寸的
+        if im.size[0] <= width:
+            if os.path.exists(dst):
+                os.remove(dst)
+            entry.pop("thumb", None)
+            before += os.path.getsize(src)
+            after += os.path.getsize(src)
+            n += 1
+            continue
         h = max(1, round(im.size[1] * width / im.size[0]))
         im = im.resize((width, h), Image.LANCZOS)
         im.save(dst, "WEBP", quality=quality, method=6)
-    before += os.path.getsize(src)
-    after += os.path.getsize(dst)
+    src_size, dst_size = os.path.getsize(src), os.path.getsize(dst)
+    if dst_size >= src_size:
+        # 压不出更小的：不留缩略图，运行时直接用原图
+        os.remove(dst)
+        entry.pop("thumb", None)
+        before += src_size
+        after += src_size
+        n += 1
+        continue
+    before += src_size
+    after += dst_size
     entry["thumb"] = f"img/thumbs/{cid}.webp"
     n += 1
 
