@@ -13,6 +13,7 @@
     "smoke": "node tools/smoke.mjs",
     "check": "node tools/regression.mjs",
     "ui": "node tools/check-ui.mjs",
+    "offline": "node tools/check-offline.mjs",
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && cd dist && python -m http.server 8899",
     "deploy": "node tools/build-site.mjs && git add -A && git commit -m deploy || true && git push origin main && gh workflow run deploy"
   },

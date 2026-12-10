@@ -103,6 +103,10 @@ async function main() {
   const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
   check('子集字体可下载', font.status === 200, `${font.buf.length}B`);
 
+  const sw = await get('/sw.js');
+  const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
+  check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
+
   // 产物清单
   const files = [];
   (function walk(d) {

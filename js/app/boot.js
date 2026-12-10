@@ -19,4 +19,14 @@ export function boot() {
 
   // 便于本地调试
   window.__mystica = { pool: ctx.pool, save: () => ctx.save };
+
+  /* 二次访问与离线：线上（https）自动接管；本地默认不注册，免得改代码看到旧缓存，
+     需要验证时手动加 ?sw=1。 */
+  if ('serviceWorker' in navigator) {
+    const q = new URLSearchParams(location.search);
+    const wanted = location.protocol === 'https:' || q.has('sw');
+    if (wanted && !q.has('nosw')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
 }

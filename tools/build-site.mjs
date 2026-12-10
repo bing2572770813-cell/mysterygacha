@@ -1,6 +1,7 @@
 // 组装可部署目录 dist/：只带运行时需要的文件。
 import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
@@ -10,7 +11,7 @@ if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
 const items = [
-  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt',
+  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'sw.js',
   'css/style.css', 'css/page.css',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub',
@@ -46,6 +47,32 @@ if (existsSync(setsDir)) {
     const arr = JSON.parse(readFileSync(p, 'utf8'));
     const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
     writeFileSync(p, JSON.stringify(slim));
+  }
+}
+
+/* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
+   任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
+{
+  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt']);
+  const texts = [];
+  (function collect(dir) {
+    for (const n of readdirSync(dir).sort()) {
+      const p = join(dir, n);
+      const st = statSync(p);
+      if (st.isDirectory()) collect(p);
+      else if (TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase())) texts.push(p);
+    }
+  })(DIST);
+  const hash = createHash('sha1');
+  for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
+  const version = hash.digest('hex').slice(0, 8);
+
+  const swPath = join(DIST, 'sw.js');
+  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
+  else {
+    const sw = readFileSync(swPath, 'utf8');
+    if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
+    writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
   }
 }
 
@@ -134,4 +161,6 @@ function walk(dir) {
 }
 walk(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
+
+
 
