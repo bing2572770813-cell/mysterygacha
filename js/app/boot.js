@@ -1,0 +1,22 @@
+/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
+import { ctx } from './ctx.js';
+import { ensureQuests } from './store.js';
+import { renderAll } from './router.js';
+import { fillFilters } from './views/binder.js';
+import { renderSound, renderHint } from './views/settings.js';
+import { bindEvents, startStars, bootDevHooks } from './wire.js';
+
+export function boot() {
+  document.body.dataset.view = 'home';
+  bindEvents();
+  renderSound();
+  renderHint();
+  ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
+  fillFilters();
+  renderAll();
+  startStars();
+  bootDevHooks();
+
+  // 便于本地调试
+  window.__mystica = { pool: ctx.pool, save: () => ctx.save };
+}

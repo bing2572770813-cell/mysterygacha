@@ -38,22 +38,28 @@ const badSet = cards.filter(c => !setIds.has(c.set)).length;
 const dupName = cards.length - new Set(cards.map(c => c.set + '|' + c.name_cn)).size;
 
 /* 4. 代码 */
-const jsFiles = ['js/game.js', 'js/ui/face.js', 'js/core/draw.js', 'js/core/economy.js', 'js/core/pool.js'];
-const jsLines = jsFiles.filter(exists).reduce((n, f) => n + read(f).split('\n').length, 0);
-const biggest = jsFiles.filter(exists).map(f => [f, read(f).split('\n').length]).sort((a, b) => b[1] - a[1])[0];
+const walkJs = d => (exists(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
+  const p = path.join(d, e.name);
+  return e.isDirectory() ? walkJs(p) : (e.name.endsWith('.js') ? [p] : []);
+}) : []);
+const jsFiles = ['js/game.js', ...walkJs('js/core'), ...walkJs('js/ui'), ...walkJs('js/app')].filter(exists);
+const jsLines = jsFiles.reduce((n, f) => n + read(f).split('\n').length, 0);
+const biggest = jsFiles.map(f => [f, read(f).split('\n').length]).sort((a, b) => b[1] - a[1])[0];
 const testCount = (read('test/core.test.mjs').match(/^test\(/gm) || []).length;
 
 /* 5. 产物：只看首屏必须加载的东西（图片是懒加载，不算进首屏成本） */
 const firstLoad = ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json']
   .filter(p => exists(path.join('dist', p)))
   .map(p => fs.statSync(path.join('dist', p)).size);
-for (const d of ['js/core', 'js/ui', 'fonts/sub', 'data/sets']) {
-  const dir = path.join('dist', d);
-  if (!exists(dir)) continue;
-  for (const n of fs.readdirSync(dir)) {
-    const p = path.join(dir, n);
-    if (fs.statSync(p).isFile()) firstLoad.push(fs.statSync(p).size);
-  }
+for (const d of ['js/core', 'js/ui', 'js/app', 'fonts/sub', 'data/sets']) {
+  const walkDist = dir => {
+    if (!exists(dir)) return;
+    for (const n of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, n.name);
+      if (n.isDirectory()) walkDist(p); else firstLoad.push(fs.statSync(p).size);
+    }
+  };
+  walkDist(path.join('dist', d));
 }
 const firstBytes = firstLoad.reduce((a, b) => a + b, 0);
 let distFiles = 0, distBytes = 0;

@@ -24,6 +24,7 @@
 npm run dev     # 构建 + http://127.0.0.1:8899
 npm test        # 23 条单元测试
 npm run check   # 构建 → 单测 → 内容审计 → 组 dist
+npm run ui      # 真浏览器走一遍五个视图（22 项）
 npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
 
@@ -32,8 +33,9 @@ npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
 js/core/   抽卡、经济、卡池、委托、奖杯、合成（纯逻辑，可在 node 里测）
 js/ui/     卡面、字形、卡背、卡包、时间轴
-js/game.js 状态与视图
-tools/src/ 卡池源数据；tools/ 构建、审计、回归、冒烟、性能测量
+js/app/    存档结算、卡面标记、抽卡演出、路由与五个视图、接线与启动
+js/game.js 入口：取数据 → 建卡池 → 建存档 → 启动
+tools/src/ 卡池源数据；tools/ 构建、审计、回归、冒烟、界面自检、质量体检
 img/       卡面图与体系图版
 test/ docs/ 测试与设计记录
 ```

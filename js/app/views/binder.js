@@ -1,0 +1,168 @@
+/* 图鉴：分册、档位、筛选、搜索、翻页。 */
+import { ctx } from './../ctx.js';
+import { $ } from './../dom.js';
+import { entryScore, hayOf } from './../entries.js';
+import { openCard } from './../card.js';
+
+const Face = window.MysticaFace;
+const pool = ctx.pool;
+const data = ctx.data;
+const save = ctx.save;
+
+/* 筛选项集中在一个对象里，外部（自检钩子）改它再重画。 */
+export const bstate = { tab: 'all', tier: '', volume: '', sort: '', page: 0, sig: '' };
+const PAGE_SIZE = 60;
+
+const VOLUMES = [
+  { id: 'cn', name: '中国册', sets: ['set-hexagrams', 'set-taoist'] },
+  { id: 'eu', name: '欧洲册', sets: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'] },
+  { id: 'north', name: '北陆册', sets: ['set-runes', 'set-norse', 'set-ogham', 'set-celtic'] },
+  { id: 'med', name: '地中海册', sets: ['set-egypt', 'set-mesopotamia', 'set-slavic'] },
+  { id: 'asia', name: '亚洲册', sets: ['set-mantra', 'set-eastasia'] },
+  { id: 'amer', name: '新大陆册', sets: ['set-mesoamerica', 'set-polynesia', 'set-inuit'] },
+  { id: 'afr', name: '非洲册', sets: ['set-africa'] },
+  { id: 'misc', name: '散见册', sets: ['set-misc'] },
+];
+
+export function renderPager(pages) {
+  const nav = $('binderPager');
+  if (pages <= 1) { nav.hidden = true; return; }
+  nav.hidden = false;
+  nav.innerHTML = `<button class="pager-btn" data-page="prev" type="button" ${bstate.page === 0 ? 'disabled' : ''}>上一页</button>
+    <span class="pager-info">${bstate.page + 1} / ${pages}</span>
+    <button class="pager-btn" data-page="next" type="button" ${bstate.page >= pages - 1 ? 'disabled' : ''}>下一页</button>`;
+  nav.querySelectorAll('[data-page]').forEach(b => {
+    b.onclick = () => {
+      bstate.page += b.dataset.page === 'next' ? 1 : -1;
+      if (bstate.page < 0) bstate.page = 0;
+      renderBinder();
+      window.scrollTo({ top: 120, behavior: 'smooth' });
+    };
+  });
+}
+
+export function renderVolumes() {
+  const el3 = $('volumeRow');
+  if (!el3) return;
+  const count = id => {
+    if (!id) return [Object.keys(save.cards).length, pool.size];
+    const v = VOLUMES.find(x => x.id === id);
+    const ids = v.sets.flatMap(s => pool.set(s)?.ids || []);
+    return [ids.filter(x => save.cards[x]).length, ids.length];
+  };
+  el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
+    const [a, b] = count(id);
+    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${id}" type="button">
+      <span class="volume-name">${name}</span><span class="volume-count">${a}/${b}</span></button>`;
+  }).join('');
+  el3.querySelectorAll('[data-vol]').forEach(b => {
+    b.onclick = () => { bstate.volume = b.dataset.vol; bstate.page = 0; renderBinder(); };
+  });
+}
+
+export function renderTierPills() {
+  const sb = $('sortBy');
+  if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
+  const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
+  $('tierPills').innerHTML = items
+    .map(([v, label]) => `<button class="rarity-pill r-${v || 'all'}${bstate.tier === v ? ' is-on' : ''}" data-tier="${v}" type="button"><i></i>${label}</button>`)
+    .join('');
+  $('tierPills').querySelectorAll('[data-tier]').forEach(b => {
+    b.onclick = () => { bstate.tier = b.dataset.tier; bstate.page = 0; renderBinder(); };
+  });
+}
+
+export function renderBinderStats() {
+  const el = $('binderStats');
+  if (!el) return;
+  const owned = Object.keys(save.cards).length;
+  const total = pool.size;
+  const pct = Math.floor((owned / total) * 100);
+  const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
+  const need = nextMs ? Math.ceil(total * nextMs / 100) - owned : 0;
+  // 最接近集齐的一套
+  let best = null;
+  for (const s of pool.sets) {
+    if (s.ids.length < 4) continue;  // 少于 4 张的不算成套，不进推荐（避免「差 2 张」这种劣质建议）
+    const miss = s.ids.filter(id => !save.cards[id]).length;
+    if (!best || miss < best.miss) best = { name: s.name, miss };
+  }
+  const parts = [
+    `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
+    nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
+    best && best.miss <= 5 ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
+  ].filter(Boolean);
+  el.innerHTML = parts.join('　·　');
+}
+
+export function renderBinder() {
+  renderBinderStats();
+  const sig = [bstate.tab, bstate.tier, bstate.volume, bstate.sort, bstate.page,
+    $('filterSystem').value, $('filterElement').value, $('search').value,
+    save.fav.length, Object.keys(save.cards).length, ctx.rev].join('|');
+  if (sig === bstate.sig && $('binderGrid') && $('binderGrid').childElementCount) return;
+  bstate.sig = sig;
+  const system = $('filterSystem').value;
+  const element = $('filterElement').value;
+  const q = $('search').value.trim().toLowerCase();
+  const vol = VOLUMES.find(v => v.id === bstate.volume);
+  const volSets = vol ? new Set(vol.sets) : null;
+  const list = data.cards.filter(c => {
+    if (volSets && !volSets.has(c.set)) return false;
+    
+    if (bstate.tab === 'fav' && !save.fav.includes(c.id)) return false;
+    if (system && c.system !== system) return false;
+    if (element && c.element !== element) return false;
+    if (bstate.tier && c.rarity !== bstate.tier) return false;
+    if (q && !hayOf(c).includes(q)) return false;
+    return true;
+  })
+  if (bstate.sort) {
+    const dir = bstate.sort === 'score-desc' ? -1 : 1;
+    const key = c => {
+      const base = entryScore(c).total;
+      if (bstate.sort === 'queue' && NO_TABLE.has(c.id)) return base + 999;
+      return base;
+    };
+    const scored = list.map(c => ({ c, s: key(c) }));
+    scored.sort((a, b) => (a.s - b.s) * dir);
+    list.splice(0, list.length, ...scored.map(x => x.c));
+  }
+;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (bstate.page >= pages) bstate.page = pages - 1;
+  const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
+  renderVolumes();
+  renderTierPills();
+  $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
+  $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
+  $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
+  $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
+  const grid = $('binderGrid');
+  const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
+  if (bstate.tab === 'sys') {
+    const groups = new Map();
+    for (const c of list) {
+      if (!groups.has(c.system)) groups.set(c.system, []);
+      groups.get(c.system).push(c);
+    }
+    grid.innerHTML = [...groups.entries()].map(([sys, arr]) => `
+      <h3 class="group-title">${sys}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
+      <div class="group-grid">${arr.map(cardHtml).join('')}</div>`).join('');
+  } else {
+    grid.innerHTML = pageList.map(cardHtml).join('');
+  }
+  grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+  $('binderEmpty').hidden = list.length > 0;
+  $('binderEmpty').textContent = bstate.tab === 'fav' ? '还没有收藏 · 点开一张卡按「收藏」' : '暂无卡片';
+  renderPager(bstate.tab === 'sys' ? 1 : pages);
+}
+
+export function fillFilters() {
+  const systems = [...new Set(data.cards.map(c => c.system))];
+  const elements = [...new Set(data.cards.map(c => c.element).filter(e => e && e !== '—'))];
+  $('filterSystem').innerHTML = '<option value="">全部体系</option>' + systems.map(s => `<option>${s}</option>`).join('');
+  $('filterElement').innerHTML = '<option value="">全部元素</option>' + elements.map(s => `<option>${s}</option>`).join('');
+  renderTierPills();
+}
+

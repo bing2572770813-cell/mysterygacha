@@ -1,5 +1,5 @@
 // 组装可部署目录 dist/：只带运行时需要的文件。
-import { cpSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,17 +12,30 @@ mkdirSync(DIST, { recursive: true });
 const items = [
   'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt',
   'css/style.css', 'css/page.css',
-  'js/game.js', 'js/core', 'js/ui',
+  'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub',
   'data/index.json', 'data/sets',
   'img/plates', 'img/cards',
 ];
 let bytes = 0, files = 0;
+
+/* 自己递归复制：这台机器上 node 的 fs.cpSync 复制目录会直接崩进程（0xC0000409），
+   单文件 copyFileSync 正常，所以按文件走。 */
+function copyTree(src, dest) {
+  const st = statSync(src);
+  if (st.isDirectory()) {
+    mkdirSync(dest, { recursive: true });
+    for (const n of readdirSync(src)) copyTree(join(src, n), join(dest, n));
+  } else {
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(src, dest);
+  }
+}
+
 for (const item of items) {
   const src = join(ROOT, item);
   if (!existsSync(src)) { console.warn('缺文件：', item); continue; }
-  const dest = join(DIST, item);
-  cpSync(src, dest, { recursive: true });
+  copyTree(src, join(DIST, item));
 }
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
 const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis'];
@@ -38,7 +51,7 @@ if (existsSync(setsDir)) {
 
 // 托管配置放到站点根：/dist/_headers
 const headersSrc = join(ROOT, 'deploy/_headers');
-if (existsSync(headersSrc)) cpSync(headersSrc, join(DIST, '_headers'));
+if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
 
 // 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
 const stats = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));

@@ -111,7 +111,7 @@ async function main() {
       if (statSync(p).isDirectory()) walk(p); else files.push(p);
     }
   })(DIST);
-  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 400, `${files.length} 个文件`);
+  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 700, `${files.length} 个文件`);
 
   if (proc) proc.kill();
   const failed = checks.filter(c => !c.ok).length;

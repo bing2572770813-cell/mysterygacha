@@ -18,3 +18,6 @@ Thumbs.db
 # 编辑器
 .vscode/
 .idea/
+
+# 抓图与转换的中间产物
+_tmp/
