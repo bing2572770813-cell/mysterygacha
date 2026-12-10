@@ -22,15 +22,18 @@
 
 ```bash
 npm run dev     # 构建 + http://127.0.0.1:8899
+npm run verify  # 一把梭：回归 + 冒烟 + 界面 + 离线 + 性能预算（约 36 秒）
 npm test        # 36 条单元测试（纯逻辑 + 状态层）
 npm run lint    # 模块接线自检（import 的名字必须有对应 export）
 npm run size    # 首屏体积，按 gzip 算预算
-npm run perf    # 启动时间预算：限速冷启动 + Service Worker 二次加载
-npm run check   # 构建 → 接线 → 单测 → 审计 → 体积 → 组 dist
-npm run ui      # 真浏览器走一遍五个视图（22 项）
+npm run perf    # 启动/交互预算：冷启动、CLS、LCP、交互延迟、二次加载
+npm run check   # 构建 → 接线 → 单测 → 审计 → 资产 → 体积 → 组 dist
+npm run ui      # 真浏览器走一遍五个视图（23 项）
 npm run offline # Service Worker：刷新走缓存、断网也能开
 npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
+
+当前基线（限速 150ms / 1.25MBps）：首屏 524 KB 原始、177 KB gzip；冷启动 1.7s、33 个请求；CLS 0；LCP 0.9s；最慢交互 144ms；二次加载 40ms。数字都写在 `tools/perf-budget.mjs` 与 `tools/size-audit.mjs` 的预算里，超了会直接退非零。
 
 首屏 657 KB 原始 / 196 KB gzip：卡池分片 86 KB、脚本 51 KB、字体 37 KB（woff2）、样式 12 KB。字体只带实际用到的符号子集，Egyptian、Runic、Hebrew、Devanagari、Symbols 各一份。
 
