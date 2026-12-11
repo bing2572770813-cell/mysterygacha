@@ -19,7 +19,7 @@ const hasBrowser = !!(process.env.MYSTICA_CHROME
 const steps = [
   ['回归（构建/接线/单测/审计/资产/体积/dist）', ['tools/regression.mjs'], true],
   ['冒烟（部署形态）', ['tools/smoke.mjs', '--python', PY, ...(URL_ ? ['--url', URL_] : [])], true],
-  ['界面（五个视图 23 项）', ['tools/check-ui.mjs', ...(URL_ ? ['--url', URL_] : [])], hasBrowser],
+  ['界面（视图与错误态）', ['tools/check-ui.mjs', ...(URL_ ? ['--url', URL_] : [])], hasBrowser],
   ['离线（Service Worker）', ['tools/check-offline.mjs'], hasBrowser],
   ['性能预算（启动/CLS/LCP/交互）', ['tools/perf-budget.mjs'], hasBrowser],
 ];
@@ -49,3 +49,4 @@ for (const r of results) {
 const failed = results.filter(r => !r.ok).length;
 console.log(`\n共 ${results.length} 组，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s — ${failed ? failed + ' 组失败' : '全部通过'}`);
 process.exit(failed ? 1 : 0);
+

@@ -28,7 +28,7 @@ npm run lint    # 模块接线自检（import 的名字必须有对应 export）
 npm run size    # 首屏体积，按 gzip 算预算
 npm run perf    # 启动/交互预算：冷启动、CLS、LCP、交互延迟、二次加载
 npm run check   # 构建 → 接线 → 单测 → 审计 → 资产 → 体积 → 组 dist
-npm run ui      # 真浏览器走一遍五个视图（23 项）
+npm run ui      # 真浏览器走一遍五个视图与错误态（25 项）
 npm run offline # Service Worker：刷新走缓存、断网也能开
 npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
@@ -56,4 +56,5 @@ test/ docs/ 测试与设计记录
 ## 许可
 
 代码 MIT（见 `LICENSE`）；图像与文本素材授权另计，来源记录在 `img/cards/manifest.json` 与 `docs/卡面图源记录.md`。
+
 

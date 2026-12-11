@@ -166,6 +166,41 @@ try {
   await page.evaluate(() => document.getElementById('dialog').close());
 
   check('运行期没有报错', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+  /* 失败路径也得测：卡池拉不到时要给出明确提示，而不是白屏。
+     用独立上下文，避免已装好的 SW 从缓存里把它救回来。 */
+  {
+    const c2 = await browser.newContext({ viewport: { width: 430, height: 900 } });
+    const p2 = await c2.newPage();
+    await c2.route('**/data/pool.json', r => r.abort());
+    await c2.route('**/data/index.json', r => r.abort());
+    await c2.route('**/data/cards.json', r => r.abort());   // 兜底用的整包也别让它救回来
+    await p2.goto(base + '/index.html', { waitUntil: 'load' });
+    await p2.waitForFunction(() => document.title === '卡池加载失败', null, { timeout: 15000 }).catch(() => {});
+    const fail = await p2.evaluate(() => ({
+      title: document.title,
+      shown: !document.getElementById('loadFail')?.hidden,
+      retry: !!document.getElementById('loadRetry'),
+    }));
+    check('卡池拉不到时给出错误提示', fail.title === '卡池加载失败' && fail.shown && fail.retry, JSON.stringify(fail));
+    await c2.close();
+  }
+
+  /* 卡面清单缺失时应当安静退回字形，不影响抽卡 */
+  {
+    const c3 = await browser.newContext({ viewport: { width: 430, height: 900 } });
+    const p3 = await c3.newPage();
+    await c3.route('**/img/cards/manifest.json', r => r.abort());
+    await p3.goto(base + '/index.html', { waitUntil: 'load' });
+    await p3.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+    const ok = await p3.evaluate(() => ({
+      booted: !!window.__mystica,
+      pool: document.getElementById('poolCount').textContent,
+      glyphCards: document.querySelectorAll('#view-home .glyph').length >= 0,
+    }));
+    check('卡面清单缺失时仍能启动', ok.booted && ok.pool === '800', JSON.stringify(ok));
+    await c3.close();
+  }
 } catch (e) {
   check('流程跑通', false, e.message);
 } finally {
@@ -176,3 +211,4 @@ try {
 const failed = results.filter(r => !r.ok).length;
 console.log(failed ? `\n${failed} 项失败` : `\n全部通过（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
+
