@@ -2,6 +2,11 @@
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { readFileSync as readSrc } from 'node:fs';
+
+/* 自检跟着发布开关走：功能关着就断言它确实隐藏，开着再跑它自己的用例 */
+const FLAGS = readSrc('js/app/features.js', 'utf8');
+const ON = k => new RegExp(k + '\\s*:\\s*true').test(FLAGS);
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = 8898;
@@ -49,8 +54,8 @@ try {
   check('各视图都有一行导语', selfExplain.ledes >= 4, `${selfExplain.ledes} 行`);
   check('稀有度有顺序说明', /N\s*<\s*R\s*<\s*SR\s*<\s*SSR\s*<\s*UR/.test(selfExplain.tierNote), selfExplain.tierNote);
 
-  const packs = await page.locator('#packRow .pack-chip').count();
-  check('首页成套卡包已渲染', packs >= 15, `${packs} 个`);
+  const packsInWorkshop = await page.locator('#view-archive .pack-chip').count();
+  check('工坊不再卖卡包（统一到市场）', packsInWorkshop === 0, `${packsInWorkshop} 个`);
 
   // 单抽
   await page.click('#drawOne');
@@ -66,9 +71,9 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(120);
 
-  // 十连（按钮在工坊的卡包区）
-  await page.click('.dock-btn[data-view="archive"]');
-  await page.click('#drawTen');
+  // 十连（市场里的卡包格）
+  await page.click('.dock-btn[data-view="market"]');
+  await page.click('[data-buy="ten"]');
   await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
   const tenCards = await page.locator('#tenGrid [data-card]').count();
   check('十连出 10 张', tenCards === 10, `${tenCards} 张`);
@@ -120,10 +125,16 @@ try {
   await page.click('.dock-btn[data-view="archive"]');
   const setRows = await page.locator('#setList .set-row').count();
   check('工坊 21 个体系', setRows === 21, `${setRows} 个`);
-  const recipes = await page.locator('#recipeList .recipe').count();
-  check('配方列表已渲染', recipes === 30, `${recipes} 条`);
+  const synthHidden = await page.evaluate(() => document.getElementById('synthBlock')?.hidden === true);
+  if (ON('synth')) {
+    const recipes = await page.locator('#recipeList .recipe').count();
+    check('配方列表已渲染', recipes === 30, `${recipes} 条`);
+  } else {
+    check('合成关着时整块隐藏', synthHidden === true, synthHidden ? 'hidden' : '仍然可见');
+  }
 
   /* 合成会吃掉图鉴里唯一的一张：必须先确认，而不是考完才发现少了一张 */
+  if (ON('synth')) {
   await page.evaluate(() => {
     const k = 'mystica-save-1';
     const s = JSON.parse(localStorage.getItem(k) || '{}');
@@ -140,22 +151,41 @@ try {
   await page.waitForTimeout(300);
   const matsLeft = await page.evaluate(() => window.__mystica.save().cards['alch-sulfur'] || 0);
   check('合成前确认会吃掉唯一材料', /消失/.test(confirmMsg) && matsLeft === 1, confirmMsg || '没弹确认');
+  }
   const quests = await page.locator('#questList .quest').count();
   check('每日委托 3 条', quests >= 1, `${quests} 条`);
+  /* 关掉的功能不能留下做不了的委托 */
+  const questNames = await page.locator('#questList .quest-name').allTextContents();
+  check(ON('synth') ? '委托里可以有合成' : '委托里没有合成类', ON('synth') || !questNames.some(n => n.includes('合成')), questNames.join(' / '));
 
   // 奖杯
   await page.click('.dock-btn[data-view="trophy"]');
   const trophyCount = await page.textContent('#trophyCount');
   check('奖杯计数已填', /\d+ \/ \d+/.test(trophyCount), trophyCount);
+  const trophyRows = await page.locator('#trophyList .trophy').count();
+  const trophyNames = await page.locator('#trophyList .trophy-name').allTextContents();
+  check(ON('synth') ? '奖杯含合成类' : '奖杯里没有合成类',
+    ON('synth') ? trophyNames.some(n => n.includes('转化') || n.includes('作坊')) : !trophyNames.some(n => n.includes('转化') || n.includes('作坊')),
+    `${trophyRows} 个`);
 
   // 集市
   await page.click('.dock-btn[data-view="market"]');
   const shelf = await page.locator('#shelf .shop-row').count();
   check('每日货架 3 张', shelf === 3, `${shelf} 张`);
   const tiles = await page.locator('#shop .pack-tile').count();
-  check('卡包售卖格已渲染', tiles >= 18, `${tiles} 个`);
+  const rareTiles = await page.locator('#shop .pack-tile', { hasText: '稀有包' }).count();
+  check('卡包售卖格已渲染', tiles >= (ON('rarePack') ? 18 : 18), `${tiles} 个`);
+  check(ON('rarePack') ? '稀有包有售卖格' : '稀有包关着时不出现', ON('rarePack') ? rareTiles === 1 : rareTiles === 0, `${rareTiles} 个`);
   const rotate = await page.locator('#rotateShelf .shop-row').count();
-  check('轮换货架 3 张', rotate === 3, `${rotate} 张`);
+  if (ON('rotateShelf')) check('轮换货架 3 张', rotate === 3, `${rotate} 张`);
+  else {
+    const hidden = await page.evaluate(() => document.getElementById('rotateBlock')?.hidden === true);
+    check('轮换货架关着时隐藏', hidden && rotate === 0, `hidden=${hidden} 行数=${rotate}`);
+  }
+  const rareBtnExists = await page.evaluate(() => !!document.getElementById('drawRare'));
+  check('工坊没有稀有包按钮（购买统一到市场）', rareBtnExists === false, String(rareBtnExists));
+  const sortQueue = await page.evaluate(() => !document.getElementById('sortQueue').hidden);
+  check(ON('craftSort') ? '有资料完整度排序' : '不显示内部排序', ON('craftSort') ? sortQueue : !sortQueue, String(sortQueue));
 
   // 设置与说明
   await page.click('#openAbout');

@@ -24,7 +24,9 @@
   const def = id => POOL.find(q => q.id === id);
 
   /* 用日期做种子，稳定挑三个；保证至少一个是抽卡类。 */
-  function pickDaily(dateKey, rng) {
+  function pickDaily(dateKey, rng, exclude) {
+    const skip = new Set(exclude || []);
+    const usable = POOL.filter(q => !skip.has(q.id));
     let seed = 0;
     for (const ch of String(dateKey)) seed = (Math.imul(seed ^ ch.charCodeAt(0), 131) + 7) >>> 0;
     const random = rng || (() => {
@@ -37,9 +39,9 @@
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     })();
-    const draws = POOL.filter(q => q.type === 'draw');
+    const draws = usable.filter(q => q.type === 'draw');
     const picked = [draws[Math.floor(random() * draws.length)]];
-    const rest = POOL.filter(q => q.id !== picked[0].id && !q.heavy);
+    const rest = usable.filter(q => q.id !== picked[0].id && !q.heavy);
     while (picked.length < 3 && rest.length) {
       picked.push(rest.splice(Math.floor(random() * rest.length), 1)[0]);
     }

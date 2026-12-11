@@ -2,15 +2,18 @@
 import { ctx } from './../ctx.js';
 import { $ } from './../dom.js';
 import { stats } from './../store.js';
+import { OFF_TROPHIES } from './../features.js';
 
 const Trophy = window.MysticaTrophy;
+const OFF = new Set(OFF_TROPHIES);
+const SHOWN = Trophy.TROPHIES.filter(t => !OFF.has(t.id));
 const save = ctx.save;
 
 export function renderTrophy() {
   const st = stats();
   const done = save.achieved.length;
-  $('trophyCount').textContent = `${done} / ${Trophy.TROPHIES.length}`;
-  $('trophyList').innerHTML = Trophy.TROPHIES.map(t => {
+  $('trophyCount').textContent = `${save.achieved.filter(id => SHOWN.some(t => t.id === id)).length} / ${SHOWN.length}`;
+  $('trophyList').innerHTML = SHOWN.map(t => {
     const has = save.achieved.includes(t.id);
     const p = Trophy.progress(t, st);
     return `<div class="trophy${has ? ' done' : ''}">

@@ -106,6 +106,8 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .view-title .count { font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: .1em; }
 /* 自明性：每个视图先说清这一页是干什么的 */
 .view-lede { margin: -2px 0 12px; font-size: 12px; line-height: 1.7; color: var(--faint); }
+.link-inline { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link-inline:hover { color: var(--ink); }
 .tier-note { margin: -2px 0 10px; font-size: 11px; letter-spacing: .02em; color: var(--faint); }
 .view-note { margin: 2px 0 10px; font-size: 11.5px; line-height: 1.7; color: var(--faint); }
 .lede { margin: 8px auto 0; max-width: 30em; text-align: center; font-size: 13px; line-height: 1.75; color: var(--ink-soft); }
@@ -193,7 +195,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .pack-chip b { color: var(--gold); margin-left: 3px; }
 
 /* ── 概览 / 最近 ── */
-.home-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin: 16px 0 0; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.home-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1px; margin: 16px 0 0; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .stat { padding: 10px 4px 9px; text-align: center; background: #fdfbf6; }
 .stat span { display: block; font-size: 10px; letter-spacing: .14em; color: var(--faint); }
 .stat b { display: block; font-size: 14px; margin-top: 2px; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,7 @@
 /* 存档与结算：星辰、经验、收录、委托、奖杯都在这里落地。
    视图只读这里写好的状态，不直接改 save 字段。 */
 import { ctx, STORE, SAVE_VERSION } from './ctx.js';
+import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
 import { toast } from './dom.js';
 import { sfx } from './sfx.js';
 
@@ -109,7 +110,7 @@ export function grantCard(id) {
 }
 
 export function checkTrophies() {
-  const got = Trophy.evaluate(stats(), ctx.save.achieved);
+  const got = Trophy.evaluate(stats(), ctx.save.achieved, OFF_TROPHIES);
   for (const t of got) {
     ctx.save.achieved.push(t.id);
     ctx.save.stardust += t.reward;
@@ -127,7 +128,7 @@ const Quests = window.MysticaQuests;
 export function ensureQuests() {
   const today = todayKey();
   if (ctx.save.quests.date === today && ctx.save.quests.items.length) return;
-  ctx.save.quests = { date: today, items: Quests.pickDaily(today) };
+  ctx.save.quests = { date: today, items: Quests.pickDaily(today, undefined, OFF_QUESTS) };
   persist();
 }
 

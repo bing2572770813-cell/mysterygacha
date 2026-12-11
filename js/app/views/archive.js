@@ -5,6 +5,7 @@ import { sfx } from './../sfx.js';
 import { persist, ensureQuests, claimQuest, questTrack, gainExp, checkTrophies } from './../store.js';
 import { openCard } from './../card.js';
 import { showResult } from './../pull.js';
+import { FEATURES, OFF_QUESTS } from './../features.js';
 
 const Synth = window.MysticaSynth;
 const Quests = window.MysticaQuests;
@@ -12,13 +13,15 @@ const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
+const OFF_Q = new Set(OFF_QUESTS);
+
 function renderQuests() {
   ensureQuests();
   const el2 = $('questList');
   if (!el2) return;
   el2.innerHTML = save.quests.items.map(item => {
     const def = Quests.def(item.id);
-    if (!def) return '';
+    if (!def || OFF_Q.has(def.id)) return '';
     const done = item.progress >= def.target;
     const pct = Math.round((item.progress / def.target) * 100);
     return `<div class="quest${item.claimed ? ' is-claimed' : ''}">
@@ -104,6 +107,9 @@ export function renderArchive() {
     };
   });
 
+  const synthBlock = $('synthBlock');
+  if (synthBlock) synthBlock.hidden = !FEATURES.synth;
+  if (!FEATURES.synth) return;
   const recipeList = $('recipeList');
   const inv = save.cards;
   const craftable = pool.recipes.filter(r => Synth.check(inv, r, save.stardust).ok).length;

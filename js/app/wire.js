@@ -33,8 +33,7 @@ export function bindEvents() {
   }
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
-  $('drawTen').onclick = () => tenPull(Econ.TEN_PULL_COST);
-  $('drawRare').onclick = () => drawAndShow('rare', Econ.SHOP.rare);
+  const dt = $('drawTen'); if (dt) dt.onclick = () => tenPull(Econ.TEN_PULL_COST);
   $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
   $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
   $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };

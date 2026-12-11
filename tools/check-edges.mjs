@@ -77,8 +77,8 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
 /* 4. 十连开着时按 Esc 关闭，且不重复计数 */
 {
   await page.evaluate(() => { document.getElementById('resultOverlay').hidden = true; });
-  await page.click('.dock-btn[data-view="archive"]');
-  await page.click('#drawTen');
+  await page.click('.dock-btn[data-view="market"]');
+  await page.click('[data-buy="ten"]');
   await page.waitForSelector('#tenOverlay:not([hidden])');
   const before = await page.evaluate(() => window.__mystica.save().pulls);
   await page.keyboard.press('Escape');

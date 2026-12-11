@@ -84,7 +84,7 @@
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
     <select id="sortBy" aria-label="排序方式">
       <option value="">默认顺序</option>
-      <option value="queue">按资料完整度</option>
+      <option value="queue" id="sortQueue" hidden>按资料完整度</option>
     </select>
     <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
     </div>
@@ -97,8 +97,8 @@
   <!-- 工坊 -->
   <section id="view-archive" class="view">
     <h2 class="view-title">工坊</h2>
-    <p class="view-lede">抽卡、升级、里程碑、每日委托、成套奖励与合成，都在这一页。</p>
-    <p class="sec-title">卡包</p>
+    <p class="view-lede">等级、里程碑、每日委托与成套奖励都在这一页；抽卡在主页，买卡包在市场。</p>
+    <p class="sec-title">进度</p>
     <div class="archive-tools">
       <div class="level-line">
         <span class="lv-badge" id="levelNum">1</span>
@@ -106,13 +106,6 @@
         <span class="level-text" id="levelText">0 / 81</span>
         <button class="btn tiny" id="chestBtn" type="button" hidden>宝箱</button>
       </div>
-      <div class="draw-row">
-  
-      <button class="btn" id="drawRare" type="button">稀有包<small>250 星辰</small></button>
-      <button class="btn" id="drawTen" type="button">十连<small>100 星辰</small></button>
-      </div>
-      <p class="view-note">十连：十张，末张必为 SR 以上 · 稀有包：一张 R 以上 · 成套卡包只出该套的卡。</p>
-      <div class="pack-row" id="packRow"></div>
       <div class="home-stats" id="homeStats"></div>
       <div class="recent-wrap" id="recentWrap" hidden>
       <p class="recent-title">最近收录</p>
@@ -128,9 +121,11 @@
 
     <p class="sec-title">成套收录</p>
     <div class="sets" id="setList"></div>
+    <div id="synthBlock" hidden>
     <p class="sec-title">合成配方</p>
     <p class="muted" id="craftNote"></p>
     <div class="recipes" id="recipeList"></div>
+    </div>
   </section>
 
   <!-- 奖杯 -->
@@ -143,12 +138,14 @@
   <!-- 市场 -->
   <section id="view-market" class="view">
     <h2 class="view-title">市场</h2>
-    <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换，轮换货架六小时一次。</p>
+    <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换。</p>
     <p class="muted market-note" id="shelfNote"></p>
     <p class="sec-title">今日货架</p>
     <div class="shelf" id="shelf"></div>
+    <div id="rotateBlock" hidden>
     <p class="sec-title">轮换货架 <span class="muted" id="rotateTimer"></span></p>
     <div class="shelf" id="rotateShelf"></div>
+    </div>
 
     <p class="sec-title">卡包</p>
     <div class="pack-shop" id="shop"></div>

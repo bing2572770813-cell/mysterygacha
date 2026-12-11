@@ -1,9 +1,9 @@
 /* 首页：资源条、宝箱、进度概览、最近收录、成套卡包。 */
 import { ctx } from './../ctx.js';
-import { $, el, fmt, toast } from './../dom.js';
+import { FEATURES, OFF_TROPHIES } from './../features.js';
+import { $, fmt, toast } from './../dom.js';
 import { persist, levelState, stats } from './../store.js';
 import { openCard } from './../card.js';
-import { drawAndShow } from './../pull.js';
 
 const Econ = window.MysticaEconomy;
 const Trophy = window.MysticaTrophy;
@@ -33,8 +33,8 @@ export function renderHome() {
   $('homeStats').innerHTML = [
     ['收录', st.unique + '/' + pool.size],
     ['成套', st.setsDone + '/' + pool.sets.length],
-    ['合成', st.synths],
-    ['奖杯', save.achieved.length + '/' + Trophy.TROPHIES.length],
+    ...(FEATURES.synth ? [['合成', st.synths]] : []),
+    ['奖杯', save.achieved.length + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
   ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
 
   // 最近收录
@@ -44,14 +44,5 @@ export function renderHome() {
   $('recentRow').innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: save.fav.includes(c.id) })).join('');
   $('recentRow').querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
 
-  const row = $('packRow');
-  row.innerHTML = '';
-  for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
-    const cost = Econ.setPackCost(s.ids.length);
-    const b = el('button', 'pack-chip', `${s.name} <b>${cost}</b> 星辰`);
-    b.type = 'button';
-    b.onclick = () => drawAndShow('set:' + s.id, cost);
-    row.appendChild(b);
-  }
 }
 

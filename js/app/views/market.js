@@ -4,6 +4,7 @@ import { $, toast } from './../dom.js';
 import { persist, grantCard, todayKey } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { FEATURES } from './../features.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -103,11 +104,13 @@ export function renderMarket() {
     };
   });
 
-  renderRotateShelf();
+  const rotateBlock = $('rotateBlock');
+  if (rotateBlock) rotateBlock.hidden = !FEATURES.rotateShelf;
+  if (FEATURES.rotateShelf) renderRotateShelf();
 
   const tiles = [
     { key: 'ten', name: '十连', sub: '第 10 抽保 SR', cost: Econ.TEN_PULL_COST },
-    { key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: Econ.SHOP.rare },
+    ...(FEATURES.rarePack ? [{ key: 'rare', name: '稀有包', sub: '只出 R 及以上', cost: Econ.SHOP.rare }] : []),
     ...pool.sets.filter(s => s.ids.length >= 4).map(s => {
     const miss = setMissing(s);
     const tag = miss === 0 ? '已齐' : (miss <= 2 ? `差 ${miss} 张 · 保底` : `差 ${miss} 张`);

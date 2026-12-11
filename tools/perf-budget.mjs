@@ -142,8 +142,8 @@ async function interactions() {
   });
   await page.evaluate(() => document.getElementById('dialog').close());
   const ten = await worstOf(async () => {
-    await page.click('.dock-btn[data-view="archive"]');
-    await page.click('#drawTen');
+    await page.click('.dock-btn[data-view="market"]');
+    await page.click('[data-buy="ten"]');
     await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
   });
 

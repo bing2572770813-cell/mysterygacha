@@ -1,8 +1,9 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
-import { ctx, STORE, SAVE_VERSION } from './../ctx.js';
+import { ctx, SAVE_VERSION } from './../ctx.js';
 import { $, toast, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, resetSave, freshSave } from './../store.js';
+import { FEATURES } from './../features.js';
 
 const Econ = window.MysticaEconomy;
 const save = ctx.save;
@@ -32,20 +33,11 @@ export function openSettings() {
   openDialog('设置', `
     <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
     <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
-    <div class="set-row"><span>进度存档</span><span><button class="btn tiny" id="setExport" type="button">导出</button> <button class="btn tiny" id="setImport" type="button">导入</button></span></div>
-    <div class="set-row"><span>清空进度</span><button class="btn tiny" id="setReset" type="button">清空</button></div>
-    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里；换设备请先导出。</p>`);
+    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
   $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     $('setMotion').textContent = on ? '开' : '关';
-  };
-  $('setExport').onclick = () => exportSave();
-  $('setImport').onclick = () => importSave();
-  $('setReset').onclick = () => {
-    if (!confirm('清空本机进度？导出的存档不受影响。')) return;
-    localStorage.removeItem(STORE);
-    location.reload();
   };
 }
 
@@ -54,11 +46,11 @@ export function openHelp() {
   openDialog('说明', `
     <p><b>怎么玩</b></p>
     <dl class="detail-grid">
-      <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 稀有包 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
+      <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
       <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
       <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
       <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
-      <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励，合成 30 条配方含二级链条</dd>
+      <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
     </dl>
     <p style="margin-top:12px"><b>数值</b></p>
     <dl class="detail-grid">
@@ -115,7 +107,4 @@ export function openSaveData() {
     };
 }
 
-/* 设置里的「导出／导入」直接走存档对话框。 */
-function exportSave() { openSaveData(); }
-function importSave() { openSaveData(); }
 

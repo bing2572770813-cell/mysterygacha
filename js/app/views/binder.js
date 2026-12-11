@@ -3,6 +3,7 @@ import { ctx } from './../ctx.js';
 import { $ } from './../dom.js';
 import { entryScore, hayOf } from './../entries.js';
 import { openCard } from './../card.js';
+import { FEATURES } from './../features.js';
 
 const Face = window.MysticaFace;
 const pool = ctx.pool;
@@ -64,6 +65,8 @@ function renderVolumes() {
 
 function renderTierPills() {
   const sb = $('sortBy');
+  const sq = $('sortQueue');
+  if (sq) sq.hidden = !FEATURES.craftSort;
   if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
   $('tierPills').innerHTML = items

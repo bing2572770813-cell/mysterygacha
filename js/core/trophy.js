@@ -26,9 +26,10 @@
   ];
 
   /* 返回本次新达成（尚未在 achieved 里）的奖杯。 */
-  function evaluate(stats, achieved) {
+  function evaluate(stats, achieved, exclude) {
     const got = new Set(achieved);
-    return TROPHIES.filter(t => !got.has(t.id) && (stats[t.stat] || 0) >= t.need);
+    const skip = new Set(exclude || []);
+    return TROPHIES.filter(t => !got.has(t.id) && !skip.has(t.id) && (stats[t.stat] || 0) >= t.need);
   }
 
   function progress(trophy, stats) {

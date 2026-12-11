@@ -57,7 +57,7 @@ export function openCard(id) {
   const c = pool.card(id);
   const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
   const relatedHtml = related.length
-    ? `<p class="muted card-related">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
+    ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${r.id}">${r.name_cn}</button>`).join('、')}</p>` : '';
   const moreHtml = plateHtml(c) + relatedHtml;
   const body = cardMarkup(id, `<div class="result-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
@@ -77,6 +77,9 @@ export function openCard(id) {
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
+  document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
+    b.onclick = () => openCard(b.dataset.rel);
+  });
 }
 
 // ── 对话框 ──
