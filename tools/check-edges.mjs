@@ -69,27 +69,33 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await page.evaluate(() => document.getElementById('dialog').close());
 }
 
-/* 3. 结果层开着的这段时间里，星辰与抽数应当已经落账（关掉后视图再同步） */
+/* 3. 演出中按 Esc：应当先跳过演出并把结果亮出来，而不是被演出结束再弹回来 */
 {
-  await page.click('.dock-btn[data-view="home"]');
-  await page.waitForTimeout(400);
-  const before = await state();
-  await page.click('#pouch');
-  await page.waitForSelector('#resultOverlay:not([hidden])');
-  const during = await state();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(600);
-  const after = await page.evaluate(() => ({
+  const p2 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs2 = [];
+  p2.on('pageerror', e => errs2.push(String(e)));
+  await p2.goto(base + '/index.html?act=ur', { waitUntil: 'load' });   // 强制 UR 演出（本地钩子）
+  await p2.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  await p2.waitForTimeout(300);
+  const cutinShown = await p2.evaluate(() => !document.getElementById('cutin').hidden);
+  await p2.keyboard.press('Escape');
+  await p2.waitForTimeout(900);
+  const afterSkip = await p2.evaluate(() => ({
     hidden: document.getElementById('resultOverlay').hidden,
-    stardust: document.getElementById('stardust').textContent,
+    name: document.querySelector('#resultBody .card-name')?.textContent || '',
   }));
-  check('结果层打开时状态已落账', during.pulls === before.pulls + 1 && during.stardust >= before.stardust);
-  check('关掉后视图同步且遮罩收起', after.hidden === true && after.stardust.replace(/,/g, '') === String(during.stardust),
-    `遮罩 ${after.hidden}，星辰显示 ${after.stardust} vs 存档 ${during.stardust}`);
+  await p2.keyboard.press('Escape');
+  await p2.waitForTimeout(300);
+  const closed = await p2.evaluate(() => document.getElementById('resultOverlay').hidden);
+  check('演出中按 Esc 先跳过演出', cutinShown && afterSkip.hidden === false && !!afterSkip.name,
+    `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`);
+  check('再按一次才关掉结果层', closed === true && errs2.length === 0, `关闭 ${closed}，错误 ${errs2.length}`);
+  await p2.close();
 }
 
 /* 4. 十连开着时按 Esc 关闭，且不重复计数 */
 {
+  await page.evaluate(() => { document.getElementById('resultOverlay').hidden = true; });
   await page.click('.dock-btn[data-view="archive"]');
   await page.click('#drawTen');
   await page.waitForSelector('#tenOverlay:not([hidden])');

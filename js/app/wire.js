@@ -55,6 +55,8 @@ export function bindEvents() {
   // 键盘：空格撕包
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
+      if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
       if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; renderAll(); }
       else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; renderAll(); }
     }
