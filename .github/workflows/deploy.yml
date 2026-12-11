@@ -27,7 +27,7 @@ jobs:
       - name: 构建卡池
         run: node tools/build-pool.mjs
       - name: 单元测试
-        run: node --test test/core.test.mjs
+        run: npm test
       - name: 内容审计（0 error / 0 warn 才算过）
         run: node tools/audit.mjs
       - name: 组装 dist（含 _headers 与 robots.txt）

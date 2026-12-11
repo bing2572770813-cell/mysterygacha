@@ -1,12 +1,11 @@
 // 性能预算：限速冷启动 + Service Worker 二次加载，超预算就退非零。
 // 和 size-audit 互补：那个管字节，这个管时间，防止后续改动把启动悄悄拖慢。
-// 需要 playwright-core + 本机 chromium；缺浏览器就跳过。
+// 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/perf-budget.mjs
 import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { request as httpRequest } from 'node:http';
+import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
@@ -23,33 +22,12 @@ const BUDGET = {
   inpMs: Math.round(200 * SLACK) /* Core Web Vital 的 good 线；实测 120-220ms 之间波动 */,       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
 };
 
-const exe = [
-  process.env.MYSTICA_CHROME,
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'),
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1243/chrome-win64/chrome.exe'),
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].filter(Boolean).find(p => existsSync(p));
-if (!exe) { console.log('没有可用的浏览器，跳过性能预算'); process.exit(0); }
+const exe = needBrowser('性能预算');
 if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
+const { chromium } = await loadChromium('性能预算');
 
-let chromium;
-try { ({ chromium } = await import('playwright-core')); }
-catch { console.log('没有 playwright-core，跳过性能预算'); process.exit(0); }
-
-const base = `http://127.0.0.1:${PORT}`;
-const waitHttp = () => new Promise((resolve, reject) => {
-  let n = 0;
-  const tick = () => {
-    const req = httpRequest(base + '/index.html', { timeout: 2000 }, res => { res.resume(); resolve(true); });
-    req.on('error', () => (++n > 40 ? reject(new Error('server timeout')) : setTimeout(tick, 120)));
-    req.end();
-  };
-  tick();
-});
-/* 用带 gzip 的本地服务器，和线上传输一致；python 的 http.server 不压缩，量出来会比真实差一倍 */
-const server = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), '--port', String(PORT)], { stdio: 'ignore' });
-await waitHttp();
+/* 与线上一致的传输形态（gzip）：预算数字才有意义 */
+const { base, stop } = await startServer({ dir: 'dist', port: PORT });
 
 const browser = await chromium.launch({ executablePath: exe, headless: true });
 
@@ -193,7 +171,7 @@ try {
   check('二次加载（缓存）', w.ms <= BUDGET.warmMs, `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`);
 } finally {
   await browser.close();
-  server.kill();
+  stop();
 }
 
 const failed = results.filter(x => !x).length;

@@ -1,45 +1,21 @@
 // 离线与二次访问自检：Service Worker 接管后，刷新走缓存，断网也能打开。
-// 需要 playwright-core + 本机 chromium；缺浏览器就跳过。
+// 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-offline.mjs
 import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { request as httpRequest } from 'node:http';
+import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
 const PORT = 8891;
 
-const CANDIDATES = [
-  process.env.MYSTICA_CHROME,
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'),
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1243/chrome-win64/chrome.exe'),
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].filter(Boolean);
-const exe = CANDIDATES.find(p => existsSync(p));
-if (!exe) { console.log('没有可用的浏览器，跳过离线自检'); process.exit(0); }
-
-let chromium;
-try { ({ chromium } = await import('playwright-core')); }
-catch { console.log('没有 playwright-core，跳过离线自检'); process.exit(0); }
+const exe = needBrowser('离线自检');
+const { chromium } = await loadChromium('离线自检');
 
 if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
 
-const waitHttp = base => new Promise((resolve, reject) => {
-  let n = 0;
-  const tick = () => {
-    const req = httpRequest(base + '/index.html', { timeout: 2000 }, res => { res.resume(); resolve(true); });
-    req.on('error', () => (++n > 40 ? reject(new Error('server timeout')) : setTimeout(tick, 120)));
-    req.end();
-  };
-  tick();
-});
-
-const base = `http://127.0.0.1:${PORT}`;
-const server = spawn(process.env.MYSTICA_PY || 'python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: DIST, stdio: 'ignore' });
-await waitHttp(base);
+const { base, stop } = await startServer({ dir: 'dist', port: PORT });
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -120,7 +96,7 @@ try {
   check('流程跑通', false, e.message);
 } finally {
   await browser.close();
-  server.kill();
+  stop();
 }
 
 const failed = results.filter(r => !r.ok).length;

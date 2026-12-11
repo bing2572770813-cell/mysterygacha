@@ -17,7 +17,7 @@ jobs:
       - name: 回归（构建 + 接线 + 单测 + 审计 + 体积 + dist）
         run: npm run check
       - name: 部署形态冒烟
-        run: npm run smoke -- --python python3
+        run: npm run smoke
 
   browser:
     runs-on: ubuntu-latest
@@ -26,8 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 组装 dist
-        run: npm run build
       - name: 缓存 chromium
         uses: actions/cache@v4
         with:
@@ -36,18 +34,12 @@ jobs:
       - name: 装 chromium
         run: npx --yes playwright@1.49.0 install --with-deps chromium
       - run: npm install --no-save playwright-core@1.49.0
-      - name: 界面与离线
+      # 一把梭跑六组；MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
+      # 免得装浏览器那步悄悄失效时整个作业变成绿勾零覆盖
+      - name: 全量验证（含浏览器层，CI 放宽 1.6 倍）
         env:
-          MYSTICA_PY: python3
-        run: |
-          export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
-          node tools/check-ui.mjs
-          node tools/check-offline.mjs
-          node tools/check-edges.mjs
-      - name: 性能预算（CI 放宽 1.6 倍）
-        env:
-          MYSTICA_PY: python3
+          MYSTICA_REQUIRE_BROWSER: '1'
           MYSTICA_PERF_SLACK: 1.6
         run: |
           export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
-          node tools/perf-budget.mjs
+          npm run verify

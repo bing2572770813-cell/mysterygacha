@@ -1,40 +1,13 @@
 // 界面自检：真浏览器把首屏、抽卡、图鉴、档案室、奖杯、集市、详情对话框各走一遍。
-// 依赖 playwright-core 与本机已下载的 chromium；缺浏览器时跳过而不是失败。
-// 用法：node tools/check-ui.mjs [--url http://127.0.0.1:8899]
-import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { request as httpRequest } from 'node:http';
+// 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
+// 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
+import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = 8898;
 
-const CANDIDATES = [
-  process.env.MYSTICA_CHROME,
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'),
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1243/chrome-win64/chrome.exe'),
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].filter(Boolean);
-
-const exe = CANDIDATES.find(p => existsSync(p));
-if (!exe) { console.log('没有可用的浏览器，跳过界面自检'); process.exit(0); }
-
-let chromium;
-try { ({ chromium } = await import('playwright-core')); }
-catch { console.log('没有 playwright-core，跳过界面自检'); process.exit(0); }
-
-const waitHttp = base => new Promise((resolve, reject) => {
-  let n = 0;
-  const tick = () => {
-    const req = httpRequest(base + '/index.html', { timeout: 2000 }, res => { res.resume(); resolve(true); });
-    req.on('error', () => (++n > 40 ? reject(new Error('server timeout')) : setTimeout(tick, 120)));
-    req.end();
-  };
-  tick();
-});
+const exe = needBrowser('界面自检');
+const { chromium } = await loadChromium('界面自检');
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -45,9 +18,8 @@ const check = (name, ok, detail = '') => {
 let base = arg('--url', '');
 let server = null;
 if (!base) {
-  base = `http://127.0.0.1:${PORT}`;
-  server = spawn(process.env.MYSTICA_PY || 'python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-  await waitHttp(base);
+  server = await startServer({ dir: '.', port: PORT });
+  base = server.base;
 }
 
 const browser = await chromium.launch({ executablePath: exe, headless: true });
@@ -205,7 +177,7 @@ try {
   check('流程跑通', false, e.message);
 } finally {
   await browser.close();
-  if (server) server.kill();
+  if (server) server.stop();
 }
 
 const failed = results.filter(r => !r.ok).length;

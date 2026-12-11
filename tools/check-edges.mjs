@@ -1,31 +1,12 @@
 // 交互边界：连点、弹层里的快捷键、结果层收尾，检查状态是否一致、有没有报错。
-import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { request as httpRequest } from 'node:http';
+// 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
+import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const PORT = 8861;
-const exe = [process.env.MYSTICA_CHROME,
-  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'),
-  '/usr/bin/google-chrome', '/usr/bin/chromium']
-  .filter(Boolean).find(p => existsSync(p));
-if (!exe) { console.log('没有浏览器，跳过交互边界自检'); process.exit(0); }
-const { chromium } = await import('playwright-core');
+const exe = needBrowser('交互边界自检');
+const { chromium } = await loadChromium('交互边界自检');
 
-const base = `http://127.0.0.1:${PORT}`;
-const waitHttp = () => new Promise((resolve, reject) => {
-  let n = 0;
-  const tick = () => {
-    const req = httpRequest(base + '/index.html', { timeout: 2000 }, r => { r.resume(); resolve(); });
-    req.on('error', () => (++n > 40 ? reject(new Error('server timeout')) : setTimeout(tick, 120)));
-    req.end();
-  };
-  tick();
-});
-const server = spawn(process.env.MYSTICA_PY || 'python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: join(ROOT, 'dist'), stdio: 'ignore' });
-await waitHttp();
+const { base, stop } = await startServer({ dir: 'dist', port: PORT });
 
 const browser = await chromium.launch({ executablePath: exe, headless: true });
 const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
@@ -212,7 +193,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
 }
 
 await browser.close();
-server.kill();
+stop();
 const failed = results.filter(x => !x).length;
 console.log(failed ? `\n${failed} 项失败` : `\n全部通过（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
