@@ -32,7 +32,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-1.49.0
       - name: 装 chromium
-        run: npx --yes playwright@1.49.0 install --with-deps chromium
+        # --with-deps 要 apt 装系统库；runner 镜像偶尔会把某个源弄坏
+        # （2026-12-11 起 ubuntu-26.04 的 packages.microsoft.com 直接 403），
+        # 所以失败就退回只装浏览器：装不上时下面的 MYSTICA_REQUIRE_BROWSER 会报错，不会静默跳过。
+        run: |
+          npx --yes playwright@1.49.0 install --with-deps chromium \
+            || npx --yes playwright@1.49.0 install chromium
       - run: npm install --no-save playwright-core@1.49.0
       # 一把梭跑六组；MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
       # 免得装浏览器那步悄悄失效时整个作业变成绿勾零覆盖
