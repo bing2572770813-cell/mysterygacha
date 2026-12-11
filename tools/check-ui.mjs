@@ -1,4 +1,4 @@
-// 界面自检：真浏览器把首屏、抽卡、图鉴、档案室、奖杯、集市、详情对话框各走一遍。
+// 界面自检：真浏览器把首屏、抽卡、图鉴、工坊、奖杯、集市、详情对话框各走一遍。
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
@@ -35,6 +35,20 @@ try {
   const poolCount = await page.textContent('#poolCount');
   check('首屏卡池规模已填', poolCount === '800', poolCount);
 
+  /* 自明性：没看过文档的人也该知道这是什么、还剩多少要收 */
+  const selfExplain = await page.evaluate(() => ({
+    lede: (document.querySelector('.lede')?.textContent || '').trim(),
+    free: (document.querySelector('#drawOne small')?.textContent || '').trim(),
+    collected: (document.querySelector('.stage-note')?.textContent || '').trim(),
+    ledes: document.querySelectorAll('.view-lede').length,
+    tierNote: (document.querySelector('.tier-note')?.textContent || '').trim(),
+  }));
+  check('首屏有一句说明', selfExplain.lede.length >= 20, selfExplain.lede.slice(0, 24));
+  check('免费抽卡写在按钮上', /免费/.test(selfExplain.free), selfExplain.free);
+  check('已收数量带单位', /张$/.test(selfExplain.collected), selfExplain.collected);
+  check('各视图都有一行导语', selfExplain.ledes >= 4, `${selfExplain.ledes} 行`);
+  check('稀有度有顺序说明', /N\s*<\s*R\s*<\s*SR\s*<\s*SSR\s*<\s*UR/.test(selfExplain.tierNote), selfExplain.tierNote);
+
   const packs = await page.locator('#packRow .pack-chip').count();
   check('首页成套卡包已渲染', packs >= 15, `${packs} 个`);
 
@@ -52,7 +66,7 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(120);
 
-  // 十连（按钮在档案室的卡包区）
+  // 十连（按钮在工坊的卡包区）
   await page.click('.dock-btn[data-view="archive"]');
   await page.click('#drawTen');
   await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
@@ -97,10 +111,10 @@ try {
   check('详情里有「更多」折叠块', detailsOpen === 1);
   await page.evaluate(() => document.getElementById('dialog').close());
 
-  // 档案室
+  // 工坊
   await page.click('.dock-btn[data-view="archive"]');
   const setRows = await page.locator('#setList .set-row').count();
-  check('档案室 21 个体系', setRows === 21, `${setRows} 个`);
+  check('工坊 21 个体系', setRows === 21, `${setRows} 个`);
   const recipes = await page.locator('#recipeList .recipe').count();
   check('配方列表已渲染', recipes === 30, `${recipes} 条`);
   const quests = await page.locator('#questList .quest').count();

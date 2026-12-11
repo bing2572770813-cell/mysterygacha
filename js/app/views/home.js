@@ -19,7 +19,7 @@ export function renderHome() {
   $('uniqueCount').textContent = Object.keys(save.cards).length;
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
-  $('levelText').textContent = `${ls.exp} / ${ls.need}`;
+  $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
   $('chestBtn').hidden = save.chestReady <= 0;
   $('chestBtn').onclick = () => {
     const n = save.chestReady, v = save.chestValue;
@@ -48,7 +48,7 @@ export function renderHome() {
   row.innerHTML = '';
   for (const s of pool.sets.filter(s => s.ids.length >= 4)) {
     const cost = Econ.setPackCost(s.ids.length);
-    const b = el('button', 'pack-chip', `${s.name} <b>${cost}</b>`);
+    const b = el('button', 'pack-chip', `${s.name} <b>${cost}</b> 星辰`);
     b.type = 'button';
     b.onclick = () => drawAndShow('set:' + s.id, cost);
     row.appendChild(b);

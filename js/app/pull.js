@@ -95,7 +95,7 @@ export function setMissing(set) {
 
 export function pityLine() {
   const left = Draw.pityLeft(Econ, save.pity);
-  return `距 SR <b>${left.sr}</b> 抽 · 距 SSR <b>${left.ssr}</b> 抽 · 距 UR <b>${left.ur}</b> 抽`;
+  return `保底：<b>${left.sr}</b> 抽内必出 SR 以上 · <b>${left.ssr}</b> 抽内必出 SSR 以上 · <b>${left.ur}</b> 抽内必出 UR`;
 }
 
 export function drawAndShow(kind, cost) {

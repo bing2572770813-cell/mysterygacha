@@ -25,11 +25,12 @@
 <div class="paper-grid" aria-hidden="true"></div>
 <div class="glow" aria-hidden="true"></div>
 
-<div class="wallet-mini"><span>星辰</span><b id="stardust">0</b></div>
+<div class="wallet-mini" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust">0</b></div>
 
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
   <p class="tag">抽一张，收一张 · 每一张都有自己的形</p>
+  <p class="lede">撕开一包，抽到一张神秘学符号卡；收进图鉴。</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -48,15 +49,15 @@
         <span class="pouch-label" aria-hidden="true">符 卡</span>
       </button>
     </div>
-    <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b></p>
+    <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b> 张</p>
 
     <div class="first-hint" id="firstHint" hidden>
-      <p>第一次来？三步就懂：<b>撕开</b>一包 → 看卡上的<b>体系与形</b> → 收进<b>图鉴</b>。</p>
+      <p>第一次来？<b>撕开</b>一包 → 看卡上的<b>体系与形</b> → 收进<b>图鉴</b>。</p>
       <button class="btn tiny" id="hintClose" type="button">知道了</button>
     </div>
 
     <div class="home-action">
-      <button class="btn primary tear-btn" id="drawOne" type="button">撕 开</button>
+      <button class="btn primary tear-btn" id="drawOne" type="button">撕 开<small>免费 · 不限次</small></button>
     </div>
 
 
@@ -68,6 +69,7 @@
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
     <h2 class="view-title">图鉴</h2>
+    <p class="view-lede">800 张按体系分册收着；点一张看释义、来源与相关符号。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button">全部</button>
       <button class="tab" id="tabFav" type="button">已收藏</button>
@@ -76,12 +78,13 @@
     <div class="volumes" id="volumeRow"></div>
     <p class="binder-progress" id="binderStats"></p>
     <div class="rarity-filter" id="tierPills"></div>
+    <p class="tier-note">稀有度从常见到少见：N &lt; R &lt; SR &lt; SSR &lt; UR</p>
     <div class="search-row">
       <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
     <select id="sortBy" aria-label="排序方式">
       <option value="">默认顺序</option>
-      <option value="queue">待补资料（排除无对应表）</option>
+      <option value="queue">按资料完整度</option>
     </select>
     <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
     </div>
@@ -91,9 +94,10 @@
     <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
   </section>
 
-  <!-- 档案室 -->
+  <!-- 工坊 -->
   <section id="view-archive" class="view">
-    <h2 class="view-title">档案室</h2>
+    <h2 class="view-title">工坊</h2>
+    <p class="view-lede">抽卡、升级、里程碑、每日委托、成套奖励与合成，都在这一页。</p>
     <p class="sec-title">卡包</p>
     <div class="archive-tools">
       <div class="level-line">
@@ -107,6 +111,7 @@
       <button class="btn" id="drawRare" type="button">稀有包<small>250 星辰</small></button>
       <button class="btn" id="drawTen" type="button">十连<small>100 星辰</small></button>
       </div>
+      <p class="view-note">十连：十张，末张必为 SR 以上 · 稀有包：一张 R 以上 · 成套卡包只出该套的卡。</p>
       <div class="pack-row" id="packRow"></div>
       <div class="home-stats" id="homeStats"></div>
       <div class="recent-wrap" id="recentWrap" hidden>
@@ -131,12 +136,14 @@
   <!-- 奖杯 -->
   <section id="view-trophy" class="view">
     <h2 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h2>
+    <p class="view-lede">达到条件自动发放，不用手动领取。</p>
     <div class="trophies" id="trophyList"></div>
   </section>
 
   <!-- 市场 -->
   <section id="view-market" class="view">
     <h2 class="view-title">市场</h2>
+    <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换，轮换货架六小时一次。</p>
     <p class="muted market-note" id="shelfNote"></p>
     <p class="sec-title">今日货架</p>
     <div class="shelf" id="shelf"></div>
@@ -152,7 +159,7 @@
 <nav class="dock" aria-label="主导航">
   <button class="dock-btn is-active" data-view="home" type="button">主页</button>
   <button class="dock-btn" data-view="binder" type="button">图鉴</button>
-  <button class="dock-btn" data-view="archive" type="button">档案室</button>
+  <button class="dock-btn" data-view="archive" type="button">工坊</button>
   <button class="dock-btn" data-view="trophy" type="button">奖杯</button>
   <button class="dock-btn" data-view="market" type="button">市场</button>
 </nav>

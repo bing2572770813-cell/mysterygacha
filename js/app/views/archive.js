@@ -56,7 +56,7 @@ function renderMilestones() {
       <div class="ms-bar"><i style="width:${Math.min(100, Math.round((owned / need) * 100))}%"></i></div>
       <div class="ms-foot">
         <span class="ms-count">${owned}/${need}</span>
-        <button class="btn" type="button" data-ms="${m.at}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '+' + m.reward}</button>
+        <button class="btn" type="button" data-ms="${m.at}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '+' + m.reward + ' 星辰'}</button>
       </div>
     </div>`;
   }).join('');

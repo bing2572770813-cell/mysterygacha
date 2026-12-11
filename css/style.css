@@ -104,6 +104,11 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
   margin: 18px 0 6px; display: flex; align-items: baseline; gap: 10px;
 }
 .view-title .count { font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: .1em; }
+/* 自明性：每个视图先说清这一页是干什么的 */
+.view-lede { margin: -2px 0 12px; font-size: 12px; line-height: 1.7; color: var(--faint); }
+.tier-note { margin: -2px 0 10px; font-size: 11px; letter-spacing: .02em; color: var(--faint); }
+.view-note { margin: 2px 0 10px; font-size: 11.5px; line-height: 1.7; color: var(--faint); }
+.lede { margin: 8px auto 0; max-width: 30em; text-align: center; font-size: 13px; line-height: 1.75; color: var(--ink-soft); }
 
 /* ── 卡包舞台 ── */
 .stage { position: relative; height: 392px; display: grid; place-items: center; margin-top: 2px; }
