@@ -140,6 +140,7 @@ function craft(recipeId) {
   const r = pool.recipes.find(x => x.id === recipeId);
   const chk = Synth.check(save.cards, r, save.stardust);
   if (!chk.ok) { toast(chk.reason); return; }
+  const hadOutput = !!save.cards[r.output];
   save.stardust -= r.cost || 0;
   Synth.apply(save.cards, r);
   const out = pool.card(r.output);
@@ -149,7 +150,7 @@ function craft(recipeId) {
   gainExp(30);
   checkTrophies();
   persist(); renderAll();
-  showResult({ id: r.output, isNew: true, dust: 0, tier: pool.tierIndex(r.output) });
+  showResult({ id: r.output, isNew: !hadOutput, dust: 0, tier: pool.tierIndex(r.output), synth: true });
   toast(`合成出「${out.name_cn}」`);
 }
 

@@ -27,6 +27,7 @@ npm test        # 36 条单元测试（纯逻辑 + 状态层）
 npm run lint    # 模块接线自检（import 的名字必须有对应 export）
 npm run size    # 首屏体积，按 gzip 算预算
 npm run perf    # 启动/交互预算：冷启动、CLS、LCP、交互延迟、二次加载
+npm run sim     # 玩法进度模拟：只靠免费单抽要多少次才能收齐 800 张、长尾卡在哪一档
 npm run check   # 构建 → 接线 → 单测 → 审计 → 资产 → 体积 → 组 dist
 npm run ui      # 真浏览器走一遍五个视图与错误态（25 项）
 npm run offline # Service Worker：刷新走缓存、断网也能开

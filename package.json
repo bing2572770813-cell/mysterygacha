@@ -17,6 +17,7 @@
     "offline": "node tools/check-offline.mjs",
     "edges": "node tools/check-edges.mjs",
     "perf": "node tools/perf-budget.mjs",
+    "sim": "node tools/sim-progress.mjs",
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && node tools/serve.mjs --port 8899",
     "deploy": "node tools/build-site.mjs && git add -A && git commit -m deploy || true && git push origin main && gh workflow run deploy"
   },
