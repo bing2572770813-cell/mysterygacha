@@ -148,7 +148,7 @@ function bindResultActions(res) {
 export function showResult(res) {
   const c = pool.card(res.id);
   const od = oddsOf(c);
-  const report = `<p class="result-report">一次撕开遇到它 <b>1/${od.oneIn}</b></p>`;
+  const report = `<p class="result-report">单抽命中这张的概率 <b>1/${od.oneIn}</b></p>`;
   /* 合成产物也走这个结果层：重复时不能叫「拆解」，合成不发星辰 */
   const tail = res.synth
     ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
@@ -211,7 +211,7 @@ function showTen(list) {
   $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;
   const sum = $('tenSummary');
   if (sum) {
-    sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> · 回尘 <b>${dust}</b> 星辰`;
+    sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> 张，拆成 <b>${dust}</b> 星辰`;
   }
   $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
   $('tenOverlay').hidden = false;

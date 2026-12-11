@@ -55,41 +55,28 @@ export function toggleFav(id) {
 
 export function openCard(id) {
   const c = pool.card(id);
-  const owned = !!save.cards[id];
   const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
   const relatedHtml = related.length
     ? `<p class="muted card-related">关联：${related.map(r => r.name_cn).join('、')}</p>` : '';
   const moreHtml = plateHtml(c) + relatedHtml;
   const body = cardMarkup(id, `<div class="result-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
-    ${owned ? '' : '<button class="btn primary" type="button" id="cardBuy">兑换这张</button>'}
   </div>`, moreHtml);
+  /* 未拥有的卡只留一条「定向兑换」：市场里买现成卡是随机价，这里花三倍价买任意一张。
+     以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
   const unowned = !save.cards[c.id];
   const price = Econ.cardPrice(pool.tierIndex(c.id)) * 3;
   const buyHtml = unowned
     ? `<div class="basis-box" style="background:#f4f0fb;border-color:#e2d8f2">
          <p class="basis-title">定向兑换</p>
-         <p>用 <b>${price} 星辰</b> 直接收下这张卡（市场随机价的三倍）。</p>
-         <p><button class="btn" type="button" id="targetBuy">临下</button></p>
+         <p>用 <b>${price} 星辰</b> 直接收下这张卡。市场货架上的卡是这个价的三分之一，但只能买到当天刷出来的那几张。</p>
+         <p><button class="btn" type="button" id="targetBuy">收下</button></p>
        </div>`
     : '';
   openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml);
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
-  const buy = $('cardBuy');
-  if (buy) buy.onclick = () => { buyCard(id); $('dialog').close(); };
-}
-
-function buyCard(id) {
-  const c = pool.card(id);
-  const price = Econ.cardPrice(pool.tierIndex(id));
-  if (save.cards[id]) { toast('已经有了这张'); return; }
-  if (save.stardust < price) { toast('星辰不够'); return; }
-  save.stardust -= price;
-  save.cards[id] = 1;
-  checkTrophies();
-  persist(); renderAll(); toast(`兑换到「${c.name_cn}」`);
 }
 
 // ── 对话框 ──

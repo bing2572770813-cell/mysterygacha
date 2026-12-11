@@ -109,6 +109,11 @@ try {
   check('卡片详情能打开', !!title && title.includes('·'), title);
   const detailsOpen = await page.locator('#dialogBody .card-more').count();
   check('详情里有「更多」折叠块', detailsOpen === 1);
+  /* 同一个动作两个价钱是自明性的硬伤：详情里最多只能有一个购买入口 */
+  const buyBtns = await page.locator('#dialogBody button', { hasText: /收下|兑换这张/ }).count();
+  check('详情最多一个购买入口', buyBtns <= 1, `${buyBtns} 个`);
+  const typo = await page.locator('#dialogBody button', { hasText: '临下' }).count();
+  check('按钮文案没有错字', typo === 0, typo ? 'still 临下' : 'ok');
   await page.evaluate(() => document.getElementById('dialog').close());
 
   // 工坊
@@ -117,6 +122,24 @@ try {
   check('工坊 21 个体系', setRows === 21, `${setRows} 个`);
   const recipes = await page.locator('#recipeList .recipe').count();
   check('配方列表已渲染', recipes === 30, `${recipes} 条`);
+
+  /* 合成会吃掉图鉴里唯一的一张：必须先确认，而不是考完才发现少了一张 */
+  await page.evaluate(() => {
+    const k = 'mystica-save-1';
+    const s = JSON.parse(localStorage.getItem(k) || '{}');
+    s.cards = Object.assign({}, s.cards, { 'alch-sulfur': 1, 'alch-mercury': 1, 'alch-salt': 1 });
+    s.stardust = 5000;
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  await page.click('.dock-btn[data-view="archive"]');
+  let confirmMsg = '';
+  page.once('dialog', d => { confirmMsg = d.message(); d.dismiss(); });
+  await page.click('[data-craft="recipe-quintessence"]');
+  await page.waitForTimeout(300);
+  const matsLeft = await page.evaluate(() => window.__mystica.save().cards['alch-sulfur'] || 0);
+  check('合成前确认会吃掉唯一材料', /消失/.test(confirmMsg) && matsLeft === 1, confirmMsg || '没弹确认');
   const quests = await page.locator('#questList .quest').count();
   check('每日委托 3 条', quests >= 1, `${quests} 条`);
 

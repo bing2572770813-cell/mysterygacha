@@ -108,13 +108,13 @@ export function renderArchive() {
   const inv = save.cards;
   const craftable = pool.recipes.filter(r => Synth.check(inv, r, save.stardust).ok).length;
   const note = $('craftNote');
-  if (note) note.textContent = `配方 ${pool.recipes.length} 条，当前可合成 ${craftable} 条 · 需要材料卡都在图鉴里，抽到即算持有`;
+  if (note) note.textContent = `配方 ${pool.recipes.length} 条，当前可合成 ${craftable} 条 · 合成会从图鉴里扣掉材料，只剩一张的材料会被直接消耗`;
   recipeList.innerHTML = pool.recipes.map(r => {
     const out = pool.card(r.output);
     const mats = r.inputs.map(id => {
       const c = pool.card(id);
       const have = inv[id] || 0;
-      return `<span class="mat${have ? '' : ' lack is-link'}" data-card="${id}">${c ? c.name_cn : id}${have > 1 ? ' ×' + have : ''}</span>`;
+      return `<span class="mat${have ? '' : ' lack is-link'}" data-card="${id}">${c ? c.name_cn : id}${have ? ' ×' + have : ''}</span>`;
     }).join('<span class="arrow">+</span>');
     const ok = Synth.check(inv, r, save.stardust).ok;
     return `<div class="recipe">
@@ -140,6 +140,12 @@ function craft(recipeId) {
   const r = pool.recipes.find(x => x.id === recipeId);
   const chk = Synth.check(save.cards, r, save.stardust);
   if (!chk.ok) { toast(chk.reason); return; }
+  /* 只剩一张的材料会被吃出图鉴：动手前说清会失去哪几张，别等收藏数掉了才发现 */
+  const lastCopies = [...new Set(r.inputs)].filter(id => (save.cards[id] || 0) <= 1);
+  if (lastCopies.length) {
+    const names = lastCopies.map(id => (pool.card(id) || {}).name_cn || id).join('、');
+    if (!confirm(`${names} 你只有一张，合成后它们会从图鉴里消失。继续？`)) return;
+  }
   const hadOutput = !!save.cards[r.output];
   save.stardust -= r.cost || 0;
   Synth.apply(save.cards, r);

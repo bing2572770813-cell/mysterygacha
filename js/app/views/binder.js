@@ -50,9 +50,11 @@ function renderVolumes() {
     const ids = v.sets.flatMap(s => pool.set(s)?.ids || []);
     return [ids.filter(x => save.cards[x]).length, ids.length];
   };
+  const titleOf = id => (VOLUMES.find(x => x.id === id)?.sets || [])
+    .map(s => pool.set(s)?.name || s).join('、');
   el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
     const [a, b] = count(id);
-    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${id}" type="button">
+    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${id}" type="button"${titleOf(id) ? ` title="${titleOf(id)}"` : ''}>
       <span class="volume-name">${name}</span><span class="volume-count">${a}/${b}</span></button>`;
   }).join('');
   el3.querySelectorAll('[data-vol]').forEach(b => {
