@@ -15,12 +15,12 @@ const PORT = 8893;
 /* CI 机器抖动大，允许用倍数放宽（默认 1.0） */
 const SLACK = Number(process.env.MYSTICA_PERF_SLACK || 1);
 const BUDGET = {
-  coldMs: Math.round(2200 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
-  warmMs: Math.round(600 * SLACK),      // Service Worker 接管后的刷新
+  coldMs: Math.round(1600 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
+  warmMs: Math.round(500 * SLACK),      // Service Worker 接管后的刷新
   coldReq: Math.round(40 * SLACK),      // 冷启动请求数
   cls: 0.05,                            // 布局抖动（good 的门槛是 0.1，这里收紧）
-  lcpMs: Math.round(2500 * SLACK),      // 最大内容渲染（good 的门槛 2.5s）
-  inpMs: Math.round(200 * SLACK),       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
+  lcpMs: Math.round(1200 * SLACK),      // 最大内容渲染（good 的门槛 2.5s）
+  inpMs: Math.round(150 * SLACK),       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
 };
 
 const exe = [
@@ -47,7 +47,8 @@ const waitHttp = () => new Promise((resolve, reject) => {
   };
   tick();
 });
-const server = spawn(process.env.MYSTICA_PY || 'python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: DIST, stdio: 'ignore' });
+/* 用带 gzip 的本地服务器，和线上传输一致；python 的 http.server 不压缩，量出来会比真实差一倍 */
+const server = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), '--port', String(PORT)], { stdio: 'ignore' });
 await waitHttp();
 
 const browser = await chromium.launch({ executablePath: exe, headless: true });

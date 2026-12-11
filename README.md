@@ -34,7 +34,7 @@ npm run edges   # 交互边界与容错：连点、快捷键、遮罩收尾、�
 npm run smoke -- --url https://bing2572770813-cell.github.io/mysterygacha
 ```
 
-当前基线（限速 150ms / 1.25MBps）：首屏 524 KB 原始、177 KB gzip；冷启动 1.7s、33 个请求；CLS 0；LCP 0.9s；最慢交互 144ms；二次加载 40ms。数字都写在 `tools/perf-budget.mjs` 与 `tools/size-audit.mjs` 的预算里，超了会直接退非零。
+当前基线（本地 gzip 服务 + 限速 150ms / 1.25MBps，与线上传输一致）：首屏 524 KB 原始、177 KB gzip；冷启动 1.35s、33 个请求；CLS 0；LCP 0.85s；最慢交互 80ms；二次加载 36ms。慢速 3G（400ms / 50KBps）下可交互 5.4s、LCP 1.76s。数字都写在 `tools/perf-budget.mjs` 与 `tools/size-audit.mjs` 的预算里，超了会直接退非零。
 
 首屏 657 KB 原始 / 196 KB gzip：卡池分片 86 KB、脚本 51 KB、字体 37 KB（woff2）、样式 12 KB。字体只带实际用到的符号子集，Egyptian、Runic、Hebrew、Devanagari、Symbols 各一份。
 
@@ -57,6 +57,7 @@ test/ docs/ 测试与设计记录
 ## 许可
 
 代码 MIT（见 `LICENSE`）；图像与文本素材授权另计，来源记录在 `img/cards/manifest.json` 与 `docs/卡面图源记录.md`。
+
 
 
 
