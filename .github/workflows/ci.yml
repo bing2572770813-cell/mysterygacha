@@ -43,6 +43,7 @@ jobs:
           export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
           node tools/check-ui.mjs
           node tools/check-offline.mjs
+          node tools/check-edges.mjs
       - name: 性能预算（CI 放宽 1.6 倍）
         env:
           MYSTICA_PY: python3

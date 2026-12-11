@@ -15,12 +15,14 @@
     "verify": "node tools/verify.mjs",
     "ui": "node tools/check-ui.mjs",
     "offline": "node tools/check-offline.mjs",
+    "edges": "node tools/check-edges.mjs",
     "perf": "node tools/perf-budget.mjs",
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && cd dist && python -m http.server 8899",
     "deploy": "node tools/build-site.mjs && git add -A && git commit -m deploy || true && git push origin main && gh workflow run deploy"
   },
   "license": "MIT"
 }
+
 
 
 

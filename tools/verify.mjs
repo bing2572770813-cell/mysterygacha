@@ -21,6 +21,7 @@ const steps = [
   ['冒烟（部署形态）', ['tools/smoke.mjs', '--python', PY, ...(URL_ ? ['--url', URL_] : [])], true],
   ['界面（视图与错误态）', ['tools/check-ui.mjs', ...(URL_ ? ['--url', URL_] : [])], hasBrowser],
   ['离线（Service Worker）', ['tools/check-offline.mjs'], hasBrowser],
+  ['交互边界（连点/快捷键/收尾）', ['tools/check-edges.mjs'], hasBrowser],
   ['性能预算（启动/CLS/LCP/交互）', ['tools/perf-budget.mjs'], hasBrowser],
 ];
 
@@ -49,4 +50,5 @@ for (const r of results) {
 const failed = results.filter(r => !r.ok).length;
 console.log(`\n共 ${results.length} 组，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s — ${failed ? failed + ' 组失败' : '全部通过'}`);
 process.exit(failed ? 1 : 0);
+
 

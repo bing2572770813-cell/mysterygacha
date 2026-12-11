@@ -1,0 +1,112 @@
+// 交互边界：连点、弹层里的快捷键、结果层收尾，检查状态是否一致、有没有报错。
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { request as httpRequest } from 'node:http';
+
+const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+const PORT = 8861;
+const exe = [process.env.MYSTICA_CHROME,
+  join(process.env.LOCALAPPDATA || '', 'ms-playwright/chromium-1255/chrome-win64/chrome.exe'),
+  '/usr/bin/google-chrome', '/usr/bin/chromium']
+  .filter(Boolean).find(p => existsSync(p));
+if (!exe) { console.log('没有浏览器，跳过交互边界自检'); process.exit(0); }
+const { chromium } = await import('playwright-core');
+
+const base = `http://127.0.0.1:${PORT}`;
+const waitHttp = () => new Promise((resolve, reject) => {
+  let n = 0;
+  const tick = () => {
+    const req = httpRequest(base + '/index.html', { timeout: 2000 }, r => { r.resume(); resolve(); });
+    req.on('error', () => (++n > 40 ? reject(new Error('server timeout')) : setTimeout(tick, 120)));
+    req.end();
+  };
+  tick();
+});
+const server = spawn(process.env.MYSTICA_PY || 'python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: join(ROOT, 'dist'), stdio: 'ignore' });
+await waitHttp();
+
+const browser = await chromium.launch({ executablePath: exe, headless: true });
+const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(String(e)));
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`); };
+const state = () => page.evaluate(() => {
+  const s = window.__mystica.save();
+  return { pulls: s.pulls, fav: s.fav.length, stardust: s.stardust };
+});
+
+await page.goto(base + '/index.html', { waitUntil: 'load' });
+await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+
+/* 1. 连点卡包：只应该出一次 */
+{
+  const before = await state();
+  await Promise.all([page.click('#pouch'), page.click('#pouch'), page.click('#pouch')]);
+  await page.waitForTimeout(1200);
+  const after = await state();
+  check('连点三次只抽一次', after.pulls - before.pulls === 1, `pulls ${before.pulls} → ${after.pulls}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1800);
+  await page.keyboard.press('Escape');
+}
+
+/* 2. 卡片对话框里按空格：不该抽卡，也不该悄悄改收藏 */
+{
+  await page.click('.dock-btn[data-view="binder"]');
+  await page.waitForTimeout(500);
+  await page.locator('#binderGrid [data-card]').first().click();
+  await page.waitForSelector('#dialog[open]');
+  const before = await state();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  const after = await state();
+  check('对话框里按空格不抽卡、不改收藏', after.pulls === before.pulls && after.fav === before.fav,
+    `pulls ${before.pulls}→${after.pulls}，收藏 ${before.fav}→${after.fav}`);
+  await page.evaluate(() => document.getElementById('dialog').close());
+}
+
+/* 3. 结果层开着的这段时间里，星辰与抽数应当已经落账（关掉后视图再同步） */
+{
+  await page.click('.dock-btn[data-view="home"]');
+  await page.waitForTimeout(400);
+  const before = await state();
+  await page.click('#pouch');
+  await page.waitForSelector('#resultOverlay:not([hidden])');
+  const during = await state();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  const after = await page.evaluate(() => ({
+    hidden: document.getElementById('resultOverlay').hidden,
+    stardust: document.getElementById('stardust').textContent,
+  }));
+  check('结果层打开时状态已落账', during.pulls === before.pulls + 1 && during.stardust >= before.stardust);
+  check('关掉后视图同步且遮罩收起', after.hidden === true && after.stardust.replace(/,/g, '') === String(during.stardust),
+    `遮罩 ${after.hidden}，星辰显示 ${after.stardust} vs 存档 ${during.stardust}`);
+}
+
+/* 4. 十连开着时按 Esc 关闭，且不重复计数 */
+{
+  await page.click('.dock-btn[data-view="archive"]');
+  await page.click('#drawTen');
+  await page.waitForSelector('#tenOverlay:not([hidden])');
+  const before = await page.evaluate(() => window.__mystica.save().pulls);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(() => ({
+    pulls: window.__mystica.save().pulls,
+    hidden: document.getElementById('tenOverlay').hidden,
+  }));
+  check('十连按 Esc 关闭且计数不变', after.hidden === true && after.pulls === before, JSON.stringify(after));
+}
+
+check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+server.kill();
+const failed = results.filter(x => !x).length;
+console.log(failed ? `\n${failed} 项失败` : `\n全部通过（${results.length} 项）`);
+process.exit(failed ? 1 : 0);
