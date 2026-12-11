@@ -180,6 +180,27 @@ const modulePreload = moduleFiles
   .map(f => `<link rel="modulepreload" href="${f}">`)
   .join('\n');
 
+/* 11 个普通脚本（core/ui）在发布态合成一个文件：少 10 次往返。
+   它们都是自执行、往 window 上挂名字的写法，按原顺序拼接即可。 */
+{
+  const htmlPath = join(DIST, 'index.html');
+  let html = readFileSync(htmlPath, 'utf8');
+  const tags = [...html.matchAll(/<script src="(js\/(?:core|ui)\/[^"]+)"><\/script>\r?\n?/g)];
+  if (tags.length > 1 && process.env.MYSTICA_NO_MERGE !== '1') {
+    const parts = tags.map(m => readFileSync(join(DIST, m[1]), 'utf8'));
+    writeFileSync(join(DIST, 'js/lib.js'), parts.join('\n;\n'));
+    /* 先把第一个标签换成合并后的，再把剩下的删掉 */
+    html = html.replace(tags[0][0], `<script src="js/lib.js"></script>\n`);
+    html = html.replace(/<script src="js\/(?:core|ui)\/[^"]+"><\/script>\r?\n?/g, '');
+    writeFileSync(htmlPath, html);
+    for (const m of tags) rmSync(join(DIST, m[1]), { force: true });
+    for (const dir of ['js/core', 'js/ui']) {
+      const d = join(DIST, dir);
+      if (existsSync(d) && readdirSync(d).length === 0) rmSync(d, { recursive: true, force: true });
+    }
+  }
+}
+
 const tokens = {
   '{{glyphTable}}': glyphTable,
   '{{citeStats}}': citeStats,

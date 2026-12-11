@@ -106,7 +106,7 @@ async function main() {
   const custom404 = await get('/404.html');
   check('404 语义与自定义页', notFound.status === 404 && custom404.status === 200 && custom404.text.includes('这里没有档案'));
 
-  for (const [p, hint] of [['/css/style.css', 'body'], ['/css/page.css', 'main'], ['/js/game.js', 'MysticaPool'], ['/js/ui/pack3d.js', 'MysticaPack3D'], ['/about.html', '关于'], ['/sources.html', '数据来源'], ['/privacy.html', '隐私说明']]) {
+  for (const [p, hint] of [['/css/style.css', 'body'], ['/css/page.css', 'main'], ['/js/game.js', 'MysticaPool'], ['/js/lib.js', 'MysticaPool'], ['/about.html', '关于'], ['/sources.html', '数据来源'], ['/privacy.html', '隐私说明']]) {
     const r = await get(p);
     check(`${p} 200`, r.status === 200 && r.text.includes(hint), `${r.text.length}B`);
   }
@@ -141,5 +141,6 @@ async function main() {
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
+
 
 
