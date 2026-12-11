@@ -109,6 +109,53 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   check('十连按 Esc 关闭且计数不变', after.hidden === true && after.pulls === before, JSON.stringify(after));
 }
 
+/* 7. 没有 Service Worker（老浏览器 / 策略禁用）：照常玩 */
+{
+  const p5 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs5 = [];
+  p5.on('pageerror', e => errs5.push(String(e)));
+  await p5.addInitScript(() => {
+    /* 老浏览器里根本没有 ServiceWorkerContainer：直接删掉原型上的访问器，
+       'serviceWorker' in navigator 才会真的是 false */
+    delete Navigator.prototype.serviceWorker;
+  });
+  await p5.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
+  await p5.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  const before = await p5.evaluate(() => window.__mystica.save().pulls);
+  await p5.click('#pouch');
+  await p5.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  const after = await p5.evaluate(() => ({
+    pulls: window.__mystica.save().pulls,
+    banner: [...document.querySelectorAll('body > pre')].some(p => p.textContent.includes('加载失败')),
+    failShown: !document.getElementById('loadFail').hidden,
+  }));
+  check('没有 Service Worker 时照常能玩', after.pulls === before + 1 && !after.banner && !after.failShown && errs5.length === 0,
+    `pulls ${before}→${after.pulls}，错误横幅 ${after.banner}，错误 ${errs5.length}`);
+  await p5.close();
+}
+
+/* 8. SW 注册被拒：不该影响启动 */
+{
+  const p6 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs6 = [];
+  p6.on('pageerror', e => errs6.push(String(e)));
+  await p6.addInitScript(() => {
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.register = () => Promise.reject(new Error('blocked by policy'));
+    }
+  });
+  await p6.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
+  await p6.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  await p6.waitForTimeout(500);
+  const ok = await p6.evaluate(() => ({
+    booted: !!window.__mystica,
+    pool: document.getElementById('poolCount').textContent,
+  }));
+  check('SW 注册失败不影响启动', ok.booted && ok.pool === '800' && errs6.length === 0,
+    `pool ${ok.pool}，错误 ${errs6.length}`);
+  await p6.close();
+}
+
 check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 /* 5. 浏览器禁用存储（Safari 无痕、隐私拦截）：应当照常能玩，只是不落盘 */
