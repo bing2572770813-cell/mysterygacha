@@ -111,6 +111,59 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
 
 check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));
 
+/* 5. 浏览器禁用存储（Safari 无痕、隐私拦截）：应当照常能玩，只是不落盘 */
+{
+  const p3 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs3 = [];
+  p3.on('pageerror', e => errs3.push(String(e)));
+  await p3.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+    });
+  });
+  await p3.goto(base + '/index.html', { waitUntil: 'load' });
+  await p3.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  const before = await p3.evaluate(() => window.__mystica.save().pulls);
+  await p3.click('#pouch');
+  await p3.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  const after = await p3.evaluate(() => ({
+    pulls: window.__mystica.save().pulls,
+    name: document.querySelector('#resultBody .card-name')?.textContent || '',
+  }));
+  check('禁用存储时仍能启动并抽卡', after.pulls === before + 1 && !!after.name && errs3.length === 0,
+    `pulls ${before}→${after.pulls}，卡 ${after.name || '无'}，错误 ${errs3.length}`);
+  await p3.close();
+}
+
+/* 6. 存储写满（QuotaExceededError）：不该影响继续玩 */
+{
+  const p4 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs4 = [];
+  p4.on('pageerror', e => errs4.push(String(e)));
+  await p4.addInitScript(() => {
+    const real = window.localStorage;
+    const proxy = {
+      getItem: k => real.getItem(k),
+      removeItem: k => real.removeItem(k),
+      clear: () => real.clear(),
+      key: i => real.key(i),
+      get length() { return real.length; },
+      setItem() { throw new DOMException('quota', 'QuotaExceededError'); },
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: () => proxy });
+  });
+  await p4.goto(base + '/index.html', { waitUntil: 'load' });
+  await p4.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  const before = await p4.evaluate(() => window.__mystica.save().pulls);
+  await p4.click('#pouch');
+  await p4.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  const after = await p4.evaluate(() => window.__mystica.save().pulls);
+  check('存储写满时仍能继续抽卡', after === before + 1 && errs4.length === 0,
+    `pulls ${before}→${after}，错误 ${errs4.length}`);
+  await p4.close();
+}
+
 await browser.close();
 server.kill();
 const failed = results.filter(x => !x).length;
