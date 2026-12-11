@@ -37,6 +37,14 @@ run('图像资产体检', 'node tools/asset-audit.mjs', out => out.includes('资
 run('组装 dist', 'node tools/build-site.mjs', out => /dist\/ 已生成/.test(out));
 run('首屏体积（gzip 预算内）', 'node tools/size-audit.mjs', out => out.includes('在预算内'));
 
+/* 卡表完成度：只报不拦。数字倒退时一眼能看见，不必专门去跑 status */
+let statusLine = '（未生成，跑 npm run status）';
+try {
+  statusLine = execSync(`${JSON.stringify(process.execPath)} tools/card-status.mjs --print`, { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')[0].replace(/^卡表：/, '');
+} catch {}
+steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: statusLine });
+
 // 产物检查
 const DIST = join(ROOT, 'dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
