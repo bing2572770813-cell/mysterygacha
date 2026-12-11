@@ -81,21 +81,23 @@ try {
   check('刷新后页面由 SW 控制', stats.controlled === true);
   check('静态资源命中缓存', stats.cached > 0, `${stats.cached}/${stats.total} 个请求来自缓存`);
 
-  /* 失败响应不能进缓存：让一张缩略图返回 503，另一张正常，
-     加载后检查缓存里只有正常那张。否则一次 CDN 抽风会被记很久。 */
-  const BAD = '/img/thumbs/tarot-01.webp';
-  const GOOD = '/img/thumbs/tarot-02.webp';
-  await context.route('**' + BAD, r => r.fulfill({ status: 503, body: '' }));
-  await page.click('.dock-btn[data-view="binder"]');
-  await page.fill('#search', '塔罗');
-  await page.waitForTimeout(1500);
-  const cached = await page.evaluate(async ([bad, good]) => {
-    const c = await caches.open((await caches.keys())[0]);
-    return { bad: !!(await c.match(bad)), good: !!(await c.match(good)) };
-  }, [BAD, GOOD]).catch(e => ({ err: e.message }));
-  await context.unroute('**' + BAD);
-  check('503 的响应不进缓存', cached.bad === false, JSON.stringify(cached));
-  check('正常响应进了缓存', cached.good === true, String(cached.good));
+  /* 失败响应不能进缓存：请求一张不存在的缩略图（404）、一张正常的（200），
+     看缓存里是否只留下后者。用页面里的 fetch 走 SW，不依赖路由拦截。 */
+  const cached = await page.evaluate(async () => {
+    const name = (await caches.keys())[0];
+    const c = await caches.open(name);
+    const missing = '/img/thumbs/__nope__.webp';
+    const real = '/img/thumbs/tarot-01.webp';
+    const miss = await fetch(missing);
+    const good = await fetch(real);
+    await new Promise(r => setTimeout(r, 400));
+    return {
+      missStatus: miss.status, missCached: !!(await c.match(missing)),
+      realStatus: good.status, realCached: !!(await c.match(real)),
+    };
+  }).catch(e => ({ err: e.message }));
+  check('非成功响应不进缓存', cached.missCached === false, `状态 ${cached.missStatus}，缓存 ${cached.missCached}`);
+  check('正常响应进了缓存', cached.realCached === true, `状态 ${cached.realStatus}，缓存 ${cached.realCached}`);
 
   // 第三次：断网刷新，仍应打开
   await context.setOffline(true);
