@@ -5,17 +5,21 @@
 import { createServer as createHttp1 } from 'node:http';
 import { createSecureServer } from 'node:http2';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { join, extname, normalize, dirname, sep } from 'node:path';
+import { join, extname, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { arg, fromRoot, hasFlag } from './lib/common.mjs';
+import { readGlobalHeaders, toHttpHeaders } from './lib/headers.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const PORT = Number(arg('--port', 8899));
-const DIR = normalize(join(ROOT, arg('--dir', 'dist')));
-const HTTP2 = process.argv.includes('--http2');
-const CERT = join(ROOT, '_tmp/tls/cert.pem');
-const KEY = join(ROOT, '_tmp/tls/key.pem');
+const PORT = Number(arg('--port', '8899'));
+const DIR = normalize(fromRoot(arg('--dir', 'dist')));
+const HTTP2 = hasFlag('--http2');
+const CERT = fromRoot('_tmp/tls/cert.pem');
+const KEY = fromRoot('_tmp/tls/key.pem');
+
+/* 从 dist/_headers（若不存在则回退到 deploy/_headers）读取 /* 全局安全头，
+   让本地预览与浏览器自检在完整 HTTP 安全策略下运行。 */
+const HEADERS_FILE = existsSync(join(DIR, '_headers')) ? join(DIR, '_headers') : fromRoot('deploy/_headers');
+const SECURITY_HEADERS = toHttpHeaders(readGlobalHeaders(HEADERS_FILE));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -33,19 +37,15 @@ const MIME = {
 /* 线上会压缩的类型；图片与字体本身就压过 */
 const COMPRESS = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
 
-const send = (res, code, body) => {
-  res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8' });
-  res.end(body);
-};
-
 /* 同一个处理函数同时服务 HTTP/1.1 与 HTTP/2：
    HTTP/2 那边响应头要写成对象，用 res.respond 与否的差异在 respond 里抹平 */
 function handle(req, res, h2) {
   const headers = req.headers;
   const accept = headers['accept-encoding'] || '';
   const write = (code, hdrs, body) => {
-    if (h2) res.respond({ ':status': code, ...hdrs }, body);
-    else { res.writeHead(code, hdrs); res.end(body); }
+    const outHeaders = { ...SECURITY_HEADERS, ...hdrs };
+    if (h2) res.respond({ ':status': code, ...outHeaders }, body);
+    else { res.writeHead(code, outHeaders); res.end(body); }
   };
 
   let url;
@@ -62,11 +62,12 @@ function handle(req, res, h2) {
 
   if (!wantGzip) {
     const size = statSync(file).size;
+    const outHeaders = { ...SECURITY_HEADERS, 'content-type': type, 'cache-control': cache, 'content-length': size };
     if (h2) {
-      res.respond({ ':status': 200, 'content-type': type, 'cache-control': cache, 'content-length': size });
+      res.respond({ ':status': 200, ...outHeaders });
       createReadStream(file).pipe(res);
     } else {
-      res.writeHead(200, { 'content-type': type, 'cache-control': cache, 'content-length': size });
+      res.writeHead(200, outHeaders);
       createReadStream(file).pipe(res);
     }
     return;

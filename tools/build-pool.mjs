@@ -1,12 +1,9 @@
 // 把 tools/src/*.json 编译成 data/cards.json（卡池 + 套装 + 配方 + 卡包）
 // 用法：node tools/build-pool.mjs
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, '..');
-const read = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
+const read = p => readJSON(fromRoot(p));
 
 const runes = read('tools/src/runes.json');
 const hexagrams = read('tools/src/hexagrams.json');
@@ -53,9 +50,9 @@ const TRIGRAM = {
 };
 const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map(n => [n, p])));
 
-const GLYPH_MAP = JSON.parse(readFileSync(join(HERE, 'src/glyph-map.json'), 'utf8'));
-const SYSTEM_NOTES = JSON.parse(readFileSync(join(HERE, 'src/system-notes.json'), 'utf8'));
-const MANUAL_CITE = JSON.parse(readFileSync(join(HERE, 'src/citations.json'), 'utf8'));
+const GLYPH_MAP = read('tools/src/glyph-map.json');
+const SYSTEM_NOTES = read('tools/src/system-notes.json');
+const MANUAL_CITE = read('tools/src/citations.json');
 const applyGlyphMap = list => { for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id]; };
 const cards = [];
 const push = c => cards.push(c);
@@ -112,7 +109,7 @@ hexagrams.cards.forEach((c, i) => {
   push({
     id: c.id, glyph: String.fromCodePoint(0x4DC0 + i), name_cn: c.n, name_orig: `第 ${i + 1} 卦`,
     tradition: hexagrams.tradition, system: hexagrams.system, era: hexagrams.era,
-    element: t.el, planet: t.pl, metal: t.el === '金' ? '金' : '—',
+    element: t.el, planet: t.pl, metal: '—',
     color: t.co, number: String(i + 1), direction: t.dir,
     meaning: c.m, flavor: c.f, source: hexagrams.source,
     rarity: c.r, rarity_basis: c.rb || `${hexagrams.system} · ${palace}宫`,
@@ -237,7 +234,6 @@ const recipes = [
 // 手工标注的稀有度只当「声望提示」，最终按系统轮转 + 配额生成金字塔，
 // 避免某个体系一口气吃掉所有 UR，也避免 N 段没有卡可抽。
 const RANK = { UR: 0, SSR: 1, SR: 2, R: 3, N: 4 };
-const TOTAL_CARDS = cards.length + 1; // 预先估算，用于比例配额
 const QUOTA = {
   SSR: Math.max(10, Math.round((cards.length + 1) * 0.12)),
   SR: Math.max(20, Math.round((cards.length + 1) * 0.24)),
@@ -309,7 +305,7 @@ structuredCite(cards);
 function numberedCite(list) {
   const RULES = {
     '易经六十四卦': { work: '《周易》', part: '卦辞与象传', version: '通行本', loc: c => `第 ${Number(c.number)} 卦` },
-    '老弗萨克': { work: '《卢恩诗》', part: '挪威 / 冰岛 / 古英语三版', version: '8–13 世纪抄本', loc: c => `第 ${Number(c.number)} 符文` },
+    '老弗萨克': { work: '原始日耳曼语构拟名与《古英语卢恩诗》', part: '24 符文同源对应（非 16 符文挪威/冰岛幼弗萨克诗）', version: '2–8 世纪铭文构拟；约 8–9 世纪古英语诗', loc: c => `第 ${Number(c.number)} 符文` },
   };
   for (const c of list) {
     const r = RULES[c.system];
@@ -401,18 +397,15 @@ const out = {
   cards,
 };
 
-mkdirSync(join(ROOT, 'data'), { recursive: true });
 // 开发用整包（单测与审计读这个）
-writeFileSync(join(ROOT, 'data/cards.json'), JSON.stringify(out, null, 1));
+writeJSON(fromRoot('data/cards.json'), out, 1);
 
 // 部署用分片：index 只放元数据 + 套装索引，每套一张分片
-const shardDir = join(ROOT, 'data/sets');
-mkdirSync(shardDir, { recursive: true });
 const shards = {};
 for (const s of sets) {
   const file = `data/sets/${s.id}.json`;
   const cardsOfSet = cards.filter(c => c.set === s.id);
-  writeFileSync(join(ROOT, file), JSON.stringify(cardsOfSet, null, 0));
+  writeJSON(fromRoot(file), cardsOfSet);
   shards[s.id] = file;
 }
 const index = {
@@ -425,9 +418,9 @@ const index = {
   recipes,
   shards,
 };
-writeFileSync(join(ROOT, 'data/index.json'), JSON.stringify(index, null, 1));
-const idxSize = readFileSync(join(ROOT, 'data/index.json')).length;
-const shardSize = Object.values(shards).reduce((n, f) => n + readFileSync(join(ROOT, f)).length, 0);
+writeJSON(fromRoot('data/index.json'), index, 1);
+const idxSize = readFileSync(fromRoot('data/index.json')).length;
+const shardSize = Object.values(shards).reduce((n, f) => n + readFileSync(fromRoot(f)).length, 0);
 console.log(`分片：index ${(idxSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`);
 validate();
 

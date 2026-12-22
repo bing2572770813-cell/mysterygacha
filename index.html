@@ -34,7 +34,7 @@
 <div class="paper-grid" aria-hidden="true"></div>
 <div class="glow" aria-hidden="true"></div>
 
-<div class="wallet-mini" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust">0</b></div>
+<aside class="wallet-mini" aria-label="星辰余额" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust" role="status" aria-live="polite" aria-atomic="true">0</b></aside>
 
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
@@ -67,7 +67,9 @@
 
     <div class="home-action">
       <button class="btn primary tear-btn" id="drawOne" type="button">撕开卡包<small>免费 · 不限次</small></button>
+      <button class="btn ten-btn" id="drawTen" type="button">十连抽<small id="drawTenCost">100 星辰</small></button>
     </div>
+    <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
   </section>
 
   <!-- 图鉴 -->
@@ -90,6 +92,7 @@
       <select id="sortBy" aria-label="排序方式"></select>
     </div>
     <p class="binder-count" id="binderCount"></p>
+    <h2 class="sr-only">符号卡片列表</h2>
     <div class="grid" id="binderGrid"></div>
     <div class="empty" id="binderEmpty" hidden>暂无卡片</div>
     <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
@@ -164,11 +167,12 @@
   <span class="foot-note">符号取自公共领域文献与 Unicode 字形 · 卡面符印为程序自绘</span>
 </footer>
 
-<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" hidden>
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" tabindex="-1" hidden>
+  <button class="x overlay-close" id="resultClose" type="button" aria-label="关闭抽卡结果">×</button>
   <div class="result" id="resultBody"></div>
 </div>
 
-<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-label="十连结果" hidden>
+<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-labelledby="tenTitle" tabindex="-1" hidden>
   <div class="ten">
     <h2 id="tenTitle">十连</h2>
     <p class="ten-summary" id="tenSummary"></p>
@@ -181,7 +185,7 @@
   </div>
 </div>
 
-<dialog id="dialog">
+<dialog id="dialog" aria-labelledby="dialogTitle">
   <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="x" id="dialogClose" type="button" aria-label="关闭">×</button></div>
   <div class="dialog-body" id="dialogBody"></div>
 </dialog>
@@ -189,7 +193,8 @@
 <div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
 <button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="js/core/pool.js"></script>
 <script src="js/core/economy.js"></script>

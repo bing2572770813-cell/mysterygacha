@@ -55,6 +55,18 @@ export function resolveView(raw, features = FEATURES) {
   return VIEWS.has(view) ? view : null;
 }
 
+export function cardHash(id) {
+  return '#card/' + encodeURIComponent(String(id || ''));
+}
+
+export function cardUrl(id) {
+  const hash = cardHash(id);
+  if (typeof location === 'undefined') return hash;
+  const origin = location.origin && location.origin !== 'null' ? location.origin : '';
+  const base = origin + (location.pathname || '') + (location.search || '');
+  return base ? base + hash : hash;
+}
+
 export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
   const str = String(rawHash || '').replace(/^#\/?/, '').trim();
   if (!str) {
@@ -63,17 +75,17 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
   if (str.toLowerCase() === 'main') {
     return { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true };
   }
-  const cardMatch = /^card\/(.+)$/i.exec(str);
+  const cardMatch = /^card\/(.+?)\/?$/i.exec(str);
   if (cardMatch) {
     let id = '';
-    try { id = decodeURIComponent(cardMatch[1]); } catch { id = ''; }
+    try { id = decodeURIComponent(cardMatch[1]).trim(); } catch { id = ''; }
     const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
     if (card) {
       return {
         kind: 'card',
         view: null,
         card: card.id,
-        canonical: '#card/' + encodeURIComponent(card.id),
+        canonical: cardHash(card.id),
         valid: true,
       };
     }
@@ -193,7 +205,7 @@ function syncFromLocation(state, { initial = false } = {}) {
       writeHistory('replace', { view: bgView, card: route.card }, route.canonical);
     }
     if (needsOpen) {
-      openCard(route.card, { history: 'none' });
+      openCard(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) });
     }
     return;
   }
@@ -249,6 +261,7 @@ export function renderAll() {
 
 ctx.renderAll = renderAll;
 ctx.closeCardSilently = closeDialogSilently;
+ctx.cardUrl = cardUrl;
 ctx.onCardOpen = (id, opts = {}) => {
   const mode = opts.history || 'push';
   if (mode === 'none') {
@@ -258,7 +271,7 @@ ctx.onCardOpen = (id, opts = {}) => {
   const alreadySame = activeCardId === id;
   activeCardId = id;
   if (alreadySame) return;
-  writeHistory(mode, { view: ctx.view, card: id }, '#card/' + encodeURIComponent(id));
+  writeHistory(mode, { view: ctx.view, card: id }, cardHash(id));
 };
 
 

@@ -4,15 +4,17 @@ import { OFF_TROPHIES } from './../features.js';
 import { $, fmt, toast } from './../dom.js';
 import { persist, levelState, stats } from './../store.js';
 import { openCard } from './../card.js';
+import { pityLine } from './../pull.js';
 
+const Econ = window.MysticaEconomy;
 const Trophy = window.MysticaTrophy;
 const Face = window.MysticaFace;
 const OFF_T = new Set(OFF_TROPHIES);
 const pool = ctx.pool;
-const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 export function renderHome() {
+  const save = ctx.save;
   const ls = levelState();
   $('stardust').textContent = fmt(save.stardust);
   $('levelNum').textContent = ls.level;
@@ -27,6 +29,28 @@ export function renderHome() {
     levelBar.setAttribute('aria-label', `等级 ${ls.level} 经验进度`);
   }
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
+
+  const drawTen = $('drawTen');
+  if (drawTen) {
+    const cost = Econ.TEN_PULL_COST;
+    const lack = Math.max(0, cost - save.stardust);
+    const affordable = lack === 0;
+    drawTen.classList.toggle('is-unaffordable', !affordable);
+    if (affordable) {
+      drawTen.removeAttribute('data-unaffordable');
+      drawTen.removeAttribute('title');
+    } else {
+      drawTen.setAttribute('data-unaffordable', 'true');
+      drawTen.setAttribute('title', `星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`);
+    }
+    const costEl = $('drawTenCost');
+    if (costEl) {
+      costEl.textContent = affordable ? `${fmt(cost)} 星辰` : `${fmt(cost)} 星辰 · 缺 ${fmt(lack)}`;
+    }
+  }
+
+  const homePity = $('homePityLine');
+  if (homePity) homePity.innerHTML = pityLine();
 
   const chestBtn = $('chestBtn');
   chestBtn.hidden = save.chestReady <= 0;
