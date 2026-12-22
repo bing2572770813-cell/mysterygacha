@@ -11,17 +11,13 @@
 //   node tools/card-status.mjs --set set-norse     只看一套
 //   node tools/card-status.mjs --queue desc|art|both   只打某条队列
 //   node tools/card-status.mjs --json              机器可读
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? (process.argv[i + 1] || true) : d; };
-const FLAG = n => process.argv.includes(n);
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { arg, fromRoot, hasFlag as FLAG, readJSON, ROOT } from './lib/common.mjs';
 
 const DESC_OK = 35;   // 「描述够用」的字数下限
-const data = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
-const manifest = JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8'));
+const data = readJSON(fromRoot('data/cards.json'));
+const manifest = readJSON(fromRoot('img/cards/manifest.json'));
 const setById = new Map((data.sets || []).map(s => [s.id, s]));
 
 const wantSet = arg('--set', '');

@@ -1,11 +1,21 @@
 /* 抽卡引擎纯逻辑：保底推进、按包出卡、成套保底、十连末位保底。
    不碰存档也不碰 DOM；rng 由调用方注入，因此可以在 node 里逐抽复现。 */
 (function (root, factory) {
-  const api = factory();
+  const prng = (typeof module === 'object' && module.exports && typeof require === 'function')
+    ? require('./prng.js')
+    : (root && root['MysticaPrng']) || null;
+  const api = factory(prng, root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaDraw = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (prng, root) {
   'use strict';
+
+  const pick = (prng && prng.pick) || function (list, rng) {
+    if (!list || !list.length) return null;
+    return list[Math.floor(rng() * list.length)];
+  };
+  const rngFrom = (prng && prng.rngFrom) || (root && root.MysticaPool && root.MysticaPool.rngFrom) || null;
+  const hash = (prng && prng.hash) || null;
 
   /* 成套保底：这套只差 1–2 张时，直接给出缺的那张；其余情况返回 null。 */
   function setPity(pool, owned, kind, rng) {
@@ -14,7 +24,7 @@
     if (!set) return null;
     const missing = set.ids.filter(id => !owned[id]);
     if (!missing.length || missing.length > 2) return null;
-    return missing[Math.floor(rng() * missing.length)];
+    return pick(missing, rng);
   }
 
   /* 档位防重复偏置：
@@ -86,7 +96,7 @@
     const chance = tierUnownedChance(tierIndex, ownedRatio, floor);
     if (chance <= 0) return id;
     if (chance >= 1 || rng() < chance) {
-      return missing[Math.floor(rng() * missing.length)];
+      return pick(missing, rng);
     }
     return id;
   }
@@ -97,21 +107,22 @@
      返回每抽的 { id, tierIndex, floor, pityHit } 与结算后的保底状态（不修改入参）。 */
   function run(pool, econ, opts) {
     const count = opts.count || 1;
+    const rng = typeof opts.rng === 'function' ? opts.rng : (opts.seed != null && rngFrom ? rngFrom(opts.seed) : Math.random);
     const pity = Object.assign({}, opts.pity);
     const seen = opts.owned ? Object.assign({}, opts.owned) : null;
     const odds = econ.levelOdds(opts.level || 1);
     const floors = count === econ.TEN ? econ.tenPullFloors() : new Array(count).fill(0);
     const pulls = [];
     for (let i = 0; i < count; i++) {
-      const forced = seen ? setPity(pool, seen, opts.kind, opts.rng) : null;
+      const forced = seen ? setPity(pool, seen, opts.kind, rng) : null;
       const floor = Math.max(floors[i], econ.advancePity(pity));
       const unownedPick = !forced && opts.kind === 'unowned'
-        ? pickUnowned(pool, seen, odds, floor, opts.rng)
+        ? pickUnowned(pool, seen, odds, floor, rng)
         : null;
-      let id = forced || unownedPick || pool.draw(opts.kind, odds, floor, opts.rng);
+      let id = forced || unownedPick || pool.draw(opts.kind, odds, floor, rng);
       const tierIndex = pool.tierIndex(id);
       if (!forced && !unownedPick && seen) {
-        id = maybePickUnowned(pool, opts.kind, id, tierIndex, floor, seen, opts.rng);
+        id = maybePickUnowned(pool, opts.kind, id, tierIndex, floor, seen, rng);
       }
       if (seen) seen[id] = (seen[id] || 0) + 1;
       econ.settlePity(pity, tierIndex);
@@ -129,5 +140,5 @@
     };
   }
 
-  return { run, setPity, pityLeft, tierUnownedChance, pickUnowned };
+  return { run, setPity, pityLeft, tierUnownedChance, pickUnowned, rngFrom, hash };
 });

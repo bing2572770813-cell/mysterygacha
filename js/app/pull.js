@@ -94,18 +94,18 @@ export function setMissing(set) {
 }
 
 export function pityLine() {
-  const left = Draw.pityLeft(Econ, save.pity);
+  const left = Draw.pityLeft(Econ, ctx.save.pity);
   return `保底：<b>${left.sr}</b> 抽内必出 SR 以上 · <b>${left.ssr}</b> 抽内必出 SSR 以上 · <b>${left.ur}</b> 抽内必出 UR（SSR / UR 保底触发时必出该档未收录卡）`;
 }
 
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
-  if (kind === 'unowned' && Object.keys(save.cards).length >= pool.size) {
+  if (kind === 'unowned' && Object.keys(ctx.save.cards).length >= pool.size) {
     toast('图鉴已收齐，无需购买未收录包');
     return false;
   }
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
+  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  ctx.save.stardust -= cost;
   if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
   const [res] = applyDraw(kind, 1);
   checkTrophies();
@@ -114,8 +114,8 @@ export function drawAndShow(kind, cost) {
 }
 
 export function tenPull(cost) {
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
+  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  ctx.save.stardust -= cost;
   const out = applyDraw('base', Econ.TEN);
   checkTrophies();
   persist(); showTen(out);       // 同上
