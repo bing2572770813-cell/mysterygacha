@@ -8,14 +8,18 @@ import { renderBinder } from './views/binder.js';
 import { renderArchive } from './views/archive.js';
 import { renderTrophy } from './views/trophy.js';
 import { renderMarket } from './views/market.js';
+import { renderAstrolabe, focusAstrolabeCard } from './views/astrolabe.js';
 
 export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
+export const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
 
-/* 兼容常用别名：#draw -> home，#workshop -> archive */
+/* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars/#oracle -> astrolabe */
 const VIEW_ALIASES = {
   draw: 'home',
   workshop: 'archive',
+  sky: 'astrolabe',
+  stars: 'astrolabe',
+  oracle: 'astrolabe',
 };
 
 /* 受 features.js 守门开关控制的路由 */
@@ -220,12 +224,17 @@ export function initRouter() {
 export function renderAll() {
   renderHome();
   if (ctx.view === 'binder') renderBinder();
+  if (ctx.view === 'astrolabe') renderAstrolabe();
   if (ctx.view === 'archive') renderArchive();
   if (ctx.view === 'trophy') renderTrophy();
   if (ctx.view === 'market') renderMarket();
 }
 
 ctx.renderAll = renderAll;
+ctx.openAstrolabeCard = id => {
+  go('astrolabe');
+  focusAstrolabeCard(id);
+};
 ctx.closeCardSilently = closeDialogSilently;
 ctx.cardUrl = cardUrl;
 ctx.onCardOpen = (id, opts = {}) => {

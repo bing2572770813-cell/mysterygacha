@@ -428,6 +428,7 @@ export function openCard(id, opts = {}) {
 
   const actionsHtml = `<div class="result-actions insp-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
+    <button class="btn" type="button" id="cardAstro">✦ 星图共鸣</button>
     <button class="btn" type="button" id="cardShare">分享卡面</button>
     <button class="btn" type="button" id="cardCopyLink">复制链接</button>
   </div>
@@ -484,6 +485,13 @@ export function openCard(id, opts = {}) {
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none', inPlace: true, list: navList }); };
+  const astroBtn = $('cardAstro');
+  if (astroBtn) {
+    astroBtn.onclick = () => {
+      if (dlg && dlg.open) dlg.close();
+      if (typeof ctx.openAstrolabeCard === 'function') ctx.openAstrolabeCard(c.id);
+    };
+  }
 
   const shareBtn = $('cardShare');
   if (shareBtn) {

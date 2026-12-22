@@ -1,0 +1,48 @@
+/* 星图视图懒加载入口：仅在进入「星图」视图时按需载入 js/ui/astrolabe.js，首屏零开销。 */
+import { ctx } from '../ctx.js';
+import { $, toast } from '../dom.js';
+import { openCard } from '../card.js';
+
+let loader = null;
+let ctrl = null;
+let pendingFocusId = null;
+
+function loadEngine() {
+  if (!loader) loader = import('../../ui/astrolabe.js');
+  return loader;
+}
+
+export function renderAstrolabe() {
+  const root = $('astrolabeRoot');
+  if (!root || typeof document === 'undefined') return;
+  if (ctrl) {
+    ctrl.refresh();
+    if (pendingFocusId) {
+      const id = pendingFocusId;
+      pendingFocusId = null;
+      ctrl.focusCard(id);
+    }
+    return;
+  }
+  loadEngine().then(mod => {
+    const mount = $('astrolabeRoot');
+    if (!mount || typeof mod.mountAstrolabe !== 'function') return;
+    ctrl = mod.mountAstrolabe(mount, { ctx, openCard, toast });
+    if (pendingFocusId) {
+      const id = pendingFocusId;
+      pendingFocusId = null;
+      ctrl.focusCard(id);
+    }
+  }).catch(() => {});
+}
+
+export function focusAstrolabeCard(id) {
+  if (!id) return;
+  pendingFocusId = id;
+  if (ctrl) {
+    pendingFocusId = null;
+    ctrl.focusCard(id);
+  } else {
+    renderAstrolabe();
+  }
+}
