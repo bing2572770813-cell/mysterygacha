@@ -46,3 +46,7 @@ export function focusAstrolabeCard(id) {
     renderAstrolabe();
   }
 }
+
+export function pauseAstrolabe() {
+  if (ctrl && typeof ctrl.pause === 'function') ctrl.pause();
+}

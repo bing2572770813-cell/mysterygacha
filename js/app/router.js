@@ -8,7 +8,7 @@ import { renderBinder } from './views/binder.js';
 import { renderArchive } from './views/archive.js';
 import { renderTrophy } from './views/trophy.js';
 import { renderMarket } from './views/market.js';
-import { renderAstrolabe, focusAstrolabeCard } from './views/astrolabe.js';
+import { renderAstrolabe, focusAstrolabeCard, pauseAstrolabe } from './views/astrolabe.js';
 
 export const DEFAULT_VIEW = 'home';
 export const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
@@ -117,6 +117,7 @@ function closeDialogSilently() {
 
 function applyView(next, { scroll = true } = {}) {
   ctx.view = next;
+  if (next !== 'astrolabe') pauseAstrolabe();
   if (typeof document !== 'undefined') {
     if (document.body && document.body.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {

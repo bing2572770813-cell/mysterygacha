@@ -837,5 +837,43 @@ test('星图共时秘境：路由、跨文明共振、三仪织梦、秘典封�
   const glyphs = astro.transcribeGlyphs('星辰共时', data.cards);
   assert.equal(glyphs.length, 4);
   assert.ok(glyphs.every(g => g.card && g.card.glyph && !String(g.card.glyph).startsWith('svg:')), '古符转译全部使用真实 Unicode 字形');
+
+  // 星谕卷轴 PNG 渲染器与自动换行
+  const drawCalls = [];
+  const fakeCtx = {
+    font: '',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    textAlign: 'left',
+    textBaseline: 'top',
+    measureText: s => ({ width: [...String(s)].length * 14 }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    setTransform() {},
+    fillRect() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    arcTo() {},
+    fill() {},
+    stroke() {},
+    save() {},
+    restore() {},
+    setLineDash() {},
+    fillText(txt) { drawCalls.push(String(txt)); },
+  };
+  const fakeCanvas = { width: 0, height: 0, getContext: () => fakeCtx };
+  const wrapped = astro.wrapCanvasText(fakeCtx, '跨越千年的古文明符号在天球星盘上交汇共鸣', 140);
+  assert.ok(wrapped.length >= 2, '超宽中文文本按像素宽度自动换行');
+
+  const scrollCv = astro.renderOracleScrollCanvas(triple, prophecy, { width: 960, dpr: 2, illuminated: true, canvas: fakeCanvas });
+  assert.equal(scrollCv, fakeCanvas);
+  assert.equal(fakeCanvas.width, 1920, '2× DPR 卷轴宽度为 1920px');
+  assert.ok(fakeCanvas.height >= 1600, '卷轴高度按内容自适应计算');
+  assert.ok(drawCalls.some(t => t.includes(`${prophecy.resonance}%`)), '卷轴绘制共时共振百分比');
+  assert.ok(drawCalls.some(t => t.includes('太阳圆盘')), '卷轴绘制三仪卡名');
+  assert.ok(drawCalls.some(t => t.includes('启明金环')), '五印全破时落款带启明金环印记');
 });
 
