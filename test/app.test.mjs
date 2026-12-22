@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,9 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -770,7 +772,7 @@ test('清单展开：expandArt 与 expandPlates 对精简态和完整源码输�
   }
 });
 
-test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css 与已内联的 data/index.json', async () => {
+test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css、按需 audio.js 与已内联的 data/index.json', async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -790,6 +792,7 @@ test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css 与�
     put('js/lib.js', 'window.MysticaPool={};');
     put('js/core/pool.js', 'window.MysticaPool={};');
     put('js/ui/face.js', 'window.MysticaFace={};');
+    put('js/ui/audio.js', 'window.MysticaAudio={};');
     put('js/app/boot.js', 'export function boot(){}');
     put('data/index.json', '{}');
     put('data/pool.json', '{"v":1,"keys":[],"col":{}}');
@@ -803,6 +806,7 @@ test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css 与�
     assert.ok(!merged.has('css/page.css'), '不应统计静态页 css/page.css');
     assert.ok(!merged.has('data/index.json'), '已内联 poolIndex 时不应重复统计 data/index.json');
     assert.ok(!merged.has('js/core/pool.js'), '存在 js/lib.js 时不应重复统计 js/core');
+    assert.ok(!merged.has('js/ui/audio.js'), '按需加载的 js/ui/audio.js 不应计入首屏');
 
     // 未合并且未内联 poolIndex 的形态
     rmSync(join(dir, 'js/lib.js'));
@@ -810,9 +814,59 @@ test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css 与�
     const unmerged = new Set(collectBootFiles(dir).map(r => r.rel));
     assert.ok(unmerged.has('js/core/pool.js'), '未合并态应统计 js/core');
     assert.ok(unmerged.has('js/ui/face.js'), '未合并态应统计 js/ui');
+    assert.ok(!unmerged.has('js/ui/audio.js'), '未合并态也应排除按需加载的 js/ui/audio.js');
     assert.ok(unmerged.has('data/index.json'), '未内联 poolIndex 时应统计 data/index.json');
     assert.ok(!unmerged.has('css/page.css'), '仍不应统计 css/page.css');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('主页：renderHome 同步十连按钮费用、可负担状态与保底条', async () => {
+  reset();
+  const { renderHome } = await import('../js/app/views/home.js');
+  const { pityLine, tenPull } = await import('../js/app/pull.js');
+
+  // 新档默认 220 星辰 >= 100，十连按钮可负担
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '220');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>10<\/b>.*SR.*<b>50<\/b>.*SSR.*<b>50<\/b>.*UR/);
+
+  // 星辰不足 100 时按钮呈弱化状态但仍可点击触发提示且不扣星辰
+  ctx.save.stardust = 40;
+  ctx.save.pity = { sr: 3, ssr: 12, ur: 12, urSeen: false };
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '40');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), true);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), 'true');
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰 · 缺 ${Econ.TEN_PULL_COST - 40}`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>7<\/b>.*SR.*<b>38<\/b>.*SSR.*<b>38<\/b>.*UR/);
+
+  const ok = tenPull(Econ.TEN_PULL_COST);
+  assert.equal(ok, false);
+  assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
+  assert.equal(els.get('toast').textContent, '星辰不够');
+
+  // 领取宝箱补足星辰后 renderAll 立即恢复十连可负担状态，并与市场保底条同步
+  ctx.save.chestReady = 1;
+  ctx.save.chestValue = 80;
+  renderHome();
+  els.get('chestBtn').onclick();
+  assert.equal(ctx.save.stardust, 120);
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+
+  R.go('market');
+  assert.ok(
+    els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
+    '主页与市场保底条保持同步'
+  );
+  R.go('home');
+  reset();
 });
