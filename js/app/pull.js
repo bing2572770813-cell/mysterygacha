@@ -169,7 +169,9 @@ export function showResult(res) {
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
   const idx = pool.TIERS.indexOf(c.rarity);
-  const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
+  const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    || (document.body && document.body.classList && document.body.classList.contains('reduce-motion'))
+    || lowPower;
   const big = idx >= 3 && !slow;
   const flip = () => { const w = $('flipWrap'); if (w) w.classList.add('is-front'); };
 

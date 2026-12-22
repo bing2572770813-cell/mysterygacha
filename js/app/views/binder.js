@@ -106,7 +106,17 @@ function renderTierPills() {
   const sb = $('sortBy');
   const sq = $('sortQueue');
   if (sq) sq.hidden = !showCompletenessSort();
-  if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
+  if (!showCompletenessSort() && bstate.sort === 'queue') bstate.sort = '';
+  if (sb) {
+    const opts = sb.options ? Array.from(sb.options) : (sb.querySelectorAll ? Array.from(sb.querySelectorAll('option')) : []);
+    if (opts.length > 0) {
+      const hideSort = opts.filter(o => !o.hidden).length < 2;
+      sb.hidden = hideSort;
+      if (hideSort) bstate.sort = '';
+    }
+    sb.value = bstate.sort;
+    sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); };
+  }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
   $('tierPills').innerHTML = items
     .map(([v, label]) => `<button class="rarity-pill r-${esc(v || 'all')}${bstate.tier === v ? ' is-on' : ''}" data-tier="${esc(v)}" type="button"><i></i>${esc(label)}</button>`)

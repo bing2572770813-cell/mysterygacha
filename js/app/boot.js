@@ -3,7 +3,7 @@ import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
 import { fillFilters } from './views/binder.js';
-import { renderSound, renderHint } from './views/settings.js';
+import { renderSound, renderHint, renderMotion } from './views/settings.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
@@ -13,6 +13,7 @@ export function boot() {
   bindEvents();
   mark('b-bind');
   renderSound();
+  renderMotion();
   renderHint();
   ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();

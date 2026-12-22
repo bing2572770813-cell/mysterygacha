@@ -13,7 +13,7 @@ export function freshSave() {
   return {
     v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
     cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
+    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true, reduceMotion: false,
     quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
   };
 }
@@ -56,6 +56,7 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   out.chestValue = nonNegNum(src.chestValue, 0);
   out.opened = nonNegInt(src.opened, 0);
   out.sound = typeof src.sound === 'boolean' ? src.sound : true;
+  out.reduceMotion = typeof src.reduceMotion === 'boolean' ? src.reduceMotion : false;
   out.seenHint = Boolean(src.seenHint);
 
   const cards = {};

@@ -25,7 +25,14 @@ function applyMotionPref(on) {
   }
 }
 
-applyMotionPref(readMotionPref());
+export function renderMotion() {
+  applyMotionPref(save.reduceMotion);
+}
+
+if (readMotionPref() && !save.reduceMotion) {
+  save.reduceMotion = true;
+}
+renderMotion();
 
 export function renderHint() {
   const el = $('firstHint');
@@ -48,16 +55,19 @@ $('soundToggle').onclick = () => {
 };
 
 export function openSettings() {
+  renderMotion();
   openDialog('设置', `
     <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
-    <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
+    <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${save.reduceMotion ? '开' : '关'}</button></div>
     <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
   $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
   $('setMotion').onclick = () => {
-    const on = document.body.classList.toggle('reduce-motion');
-    writeMotionPref(on);
-    $('setMotion').textContent = on ? '开' : '关';
-    toast(on ? '已开启弱化动效' : '已关闭弱化动效');
+    save.reduceMotion = !save.reduceMotion;
+    renderMotion();
+    writeMotionPref(save.reduceMotion);
+    persist();
+    $('setMotion').textContent = save.reduceMotion ? '开' : '关';
+    toast(save.reduceMotion ? '已开启弱化动效' : '已关闭弱化动效');
   };
 }
 
@@ -85,6 +95,8 @@ export function openHelp() {
 function importSaveText(raw) {
   try {
     importSave(raw);
+    writeMotionPref(save.reduceMotion);
+    renderMotion(); renderSound(); renderHint();
     renderAll(); $('dialog').close(); toast('已导入');
     return true;
   } catch {
@@ -140,7 +152,8 @@ export function openSaveData() {
     };
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
+        resetSave(freshSave()); persist(); writeMotionPref(save.reduceMotion);
+        renderMotion(); renderSound(); renderHint(); renderAll(); $('dialog').close(); toast('已清空');
       } else {
         $('clearSave').dataset.armed = '1';
         $('clearSave').textContent = '再点一次确认';

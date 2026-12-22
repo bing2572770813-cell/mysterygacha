@@ -199,7 +199,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 /* ── 卡面 ── */
 .glyph { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
 .glyph-text {
-  font-family: "Mystica Runic", "Mystica Sym2", "Mystica Sym1", "Mystica Hebrew", "Mystica Deva", var(--serif);
+  font-family: "Mystica Egypt", "Mystica Runic", "Mystica Sym2", "Mystica Sym1", "Mystica Hebrew", "Mystica Deva", var(--serif);
   font-size: clamp(64px, 21vw, 116px); line-height: 1; color: var(--ink);
 }
 .glyph-svg { position: relative; color: #5b4a72; }
@@ -763,7 +763,7 @@ main:focus { outline: none; }
 /* 图还没到时的垫底符号：图片加载完会把它盖住 */
 .glyph-under {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: "Mystica Runic", "Mystica Sym2", "Mystica Sym1", "Mystica Hebrew", "Mystica Deva", var(--serif);
+  font-family: "Mystica Egypt", "Mystica Runic", "Mystica Sym2", "Mystica Sym1", "Mystica Hebrew", "Mystica Deva", var(--serif);
   font-size: clamp(42px, 16vw, 92px); line-height: 1; color: #c9bda6; opacity: .5;
   pointer-events: none; user-select: none;
 }

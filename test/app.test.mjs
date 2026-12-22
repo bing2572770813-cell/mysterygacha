@@ -730,3 +730,239 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('store & settings：reduceMotion 随存档持久化并在导入与清空时同步 body.reduce-motion', async () => {
+  reset();
+  assert.equal(S.freshSave().reduceMotion, false);
+  assert.equal(S.migrate({ v: 1, reduceMotion: true }).reduceMotion, true);
+  assert.equal(S.migrate({ v: 1, reduceMotion: 'yes' }).reduceMotion, false);
+
+  const Settings = await import('../js/app/views/settings.js');
+  ctx.save.reduceMotion = false;
+  Settings.renderMotion();
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+
+  // 切换弱化动效会写入 ctx.save 与 mystica-save-1
+  Settings.openSettings();
+  els.get('setMotion').onclick();
+  assert.equal(ctx.save.reduceMotion, true);
+  assert.equal(document.body.classList.contains('reduce-motion'), true);
+  const persisted = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(persisted.reduceMotion, true);
+
+  // 导入含 reduceMotion: false 的存档后同步关闭 body.reduce-motion
+  Settings.openSaveData();
+  els.get('saveBox').value = JSON.stringify({ ...S.freshSave(), reduceMotion: false });
+  els.get('importSave').onclick();
+  assert.equal(ctx.save.reduceMotion, false);
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+
+  // 导入含 reduceMotion: true 后再清空存档，应恢复为 false
+  Settings.openSaveData();
+  els.get('saveBox').value = JSON.stringify({ ...S.freshSave(), reduceMotion: true });
+  els.get('importSave').onclick();
+  assert.equal(ctx.save.reduceMotion, true);
+  assert.equal(document.body.classList.contains('reduce-motion'), true);
+
+  Settings.openSaveData();
+  els.get('clearSave').onclick(); // arm
+  els.get('clearSave').onclick(); // confirm
+  assert.equal(ctx.save.reduceMotion, false);
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+  localStorage.removeItem('mystica-save-1');
+  localStorage.removeItem('mystica-reduce-motion');
+  reset();
+});
+
+test('pull：开启 body.reduce-motion 时 SSR/UR 跳过全屏演出直接展示结果', async () => {
+  reset();
+  const ur = data.cards.find(c => c.rarity === 'UR');
+  const prevMatchMedia = window.matchMedia;
+  const prevTimeline = window.MysticaTimeline;
+  window.matchMedia = () => ({ matches: false });
+  const schedules = [];
+  window.MysticaTimeline = {
+    create() {
+      const steps = [];
+      let endCb = null;
+      return {
+        at(ms, fn) { steps.push({ ms, fn }); return this; },
+        onEnd(fn) { endCb = fn; return this; },
+        run() { schedules.push({ steps, endCb }); },
+        skip() { if (endCb) endCb(); },
+      };
+    },
+  };
+  try {
+    const Pull = await import('../js/app/pull.js');
+
+    // 未开启 reduce-motion：UR 进入大演出
+    document.body.classList.remove('reduce-motion');
+    Pull.showResult({ id: ur.id, isNew: true, dust: 10, tier: 4 });
+    assert.equal(Pull.pstate.revealing, true);
+    assert.equal(els.get('resultOverlay').hidden, true);
+
+    // 开启 reduce-motion：UR 跳过大演出，直接显示结果层
+    document.body.classList.add('reduce-motion');
+    Pull.showResult({ id: ur.id, isNew: true, dust: 10, tier: 4 });
+    assert.equal(Pull.pstate.revealing, false);
+    assert.equal(els.get('resultOverlay').hidden, false);
+  } finally {
+    document.body.classList.remove('reduce-motion');
+    window.matchMedia = prevMatchMedia;
+    window.MysticaTimeline = prevTimeline;
+    reset();
+  }
+});
+
+test('图鉴：#sortBy 可见选项少于 2 个时自动隐藏并重置 bstate.sort', () => {
+  reset();
+  const sb = els.get('sortBy');
+  const prevOptions = sb.options;
+  try {
+    sb.options = [
+      { value: '', hidden: false },
+      { value: 'queue', hidden: true },
+    ];
+    Binder.bstate.sort = 'rarity-desc';
+    Binder.fillFilters();
+    assert.equal(sb.hidden, true, '仅剩 1 个可见选项时应隐藏 #sortBy');
+    assert.equal(Binder.bstate.sort, '', '隐藏时应重置 bstate.sort');
+
+    sb.options = [
+      { value: '', hidden: false },
+      { value: 'rarity-desc', hidden: false },
+    ];
+    Binder.fillFilters();
+    assert.equal(sb.hidden, false, '至少 2 个可见选项时应显示 #sortBy');
+  } finally {
+    if (prevOptions === undefined) delete sb.options;
+    else sb.options = prevOptions;
+    sb.hidden = false;
+    Binder.bstate.sort = '';
+  }
+});
+
+test('share：支持真图/SVG 符印/Mystica Egypt 字体，且图片或 SVG 加载失败时优雅回落', async () => {
+  reset();
+  const Share = await import('../js/app/share.js');
+  const origCreateEl = document.createElement;
+  const origImage = globalThis.Image;
+  const origFonts = document.fonts;
+  const origCardArt = window.__cardArt;
+  const origFace = window.MysticaFace;
+
+  const drawCalls = [];
+  const fontsUsed = [];
+  const arcCalls = [];
+  const makeMockCtx = () => ({
+    scale() {},
+    save() {},
+    restore() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arcTo() {},
+    arc(...args) { arcCalls.push(args); },
+    clip() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    drawImage(img, ...rest) { drawCalls.push({ src: img.src, rest }); },
+    fillText(text) { fontsUsed.push({ font: this.font, text }); },
+    measureText: s => ({ width: String(s || '').length * 8 }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    font: '',
+  });
+
+  document.createElement = tag => {
+    if (tag === 'canvas') {
+      const ctx2d = makeMockCtx();
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ctx2d,
+        toDataURL: () => 'data:image/png;base64,MOCK',
+      };
+    }
+    return origCreateEl(tag);
+  };
+  document.fonts = {
+    ready: Promise.resolve(),
+    load: async () => [],
+  };
+
+  let imgMode = 'ok';
+  const loadedSrcs = [];
+  globalThis.Image = class MockImage {
+    set src(val) {
+      this._src = val;
+      loadedSrcs.push(val);
+      queueMicrotask(() => {
+        if (imgMode === 'fail') {
+          if (this.onerror) this.onerror(new Error('load failed'));
+        } else {
+          this.naturalWidth = 300;
+          this.naturalHeight = 400;
+          if (this.onload) this.onload();
+        }
+      });
+    }
+    get src() { return this._src; }
+  };
+
+  try {
+    const egyptCard = data.cards.find(c => c.system === '埃及圣书体' && !String(c.glyph).startsWith('svg:'));
+    const svgCard = data.cards.find(c => String(c.glyph).startsWith('svg:'));
+    assert.ok(egyptCard, '卡池应包含埃及圣书体卡');
+    assert.ok(svgCard, '卡池应包含 svg: 卡');
+
+    // 1. 有真图时：单卡用 art.file，十连用 art.thumb
+    window.__cardArt = {
+      [egyptCard.id]: { file: 'img/cards/egypt.webp', thumb: 'img/thumbs/egypt.webp' },
+    };
+    imgMode = 'ok';
+    drawCalls.length = 0;
+    loadedSrcs.length = 0;
+    const singleArtUrl = await Share.renderCardImage(egyptCard.id);
+    assert.equal(singleArtUrl, 'data:image/png;base64,MOCK');
+    assert.ok(drawCalls.some(d => d.src === 'img/cards/egypt.webp'), '单卡导出应绘制 art.file');
+
+    drawCalls.length = 0;
+    const tenUrl = await Share.renderTenImage([{ id: egyptCard.id, isNew: true }]);
+    assert.equal(tenUrl, 'data:image/png;base64,MOCK');
+    assert.ok(drawCalls.some(d => d.src === 'img/thumbs/egypt.webp'), '十连导出应优先绘制 art.thumb');
+
+    // 2. 真图加载失败时：不抛错并回落到 Mystica Egypt 字形绘制
+    imgMode = 'fail';
+    drawCalls.length = 0;
+    fontsUsed.length = 0;
+    const fallbackGlyphUrl = await Share.renderCardImage(egyptCard.id);
+    assert.equal(fallbackGlyphUrl, 'data:image/png;base64,MOCK');
+    assert.equal(drawCalls.length, 0, '真图加载失败时不应调用 drawImage');
+    assert.ok(
+      fontsUsed.some(f => f.text === egyptCard.glyph && f.font.includes('"Mystica Egypt"')),
+      '埃及卡回落字形应使用 Mystica Egypt 字体',
+    );
+
+    // 3. svg: 卡在 SVG 栅格化失败时：不抛错并回落到同心圆符印绘制
+    window.__cardArt = {};
+    window.MysticaFace = {
+      ...origFace,
+      sealSvg: () => '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="currentColor"/></svg>',
+    };
+    imgMode = 'fail';
+    arcCalls.length = 0;
+    const fallbackSvgUrl = await Share.renderCardImage(svgCard.id);
+    assert.equal(fallbackSvgUrl, 'data:image/png;base64,MOCK');
+    assert.ok(arcCalls.length >= 3, 'SVG 加载失败时应回落到同心圆绘制');
+  } finally {
+    document.createElement = origCreateEl;
+    globalThis.Image = origImage;
+    document.fonts = origFonts;
+    window.__cardArt = origCardArt;
+    window.MysticaFace = origFace;
+  }
+});
