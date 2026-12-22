@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#faf2e0"/>
+      <stop offset="72%" stop-color="#f3e7ce"/>
+      <stop offset="100%" stop-color="#d9c39b"/>
+    </radialGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5b82a3"/>
+      <stop offset="55%" stop-color="#a8c4d4"/>
+      <stop offset="100%" stop-color="#e9e5d1"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6c36c"/>
+      <stop offset="50%" stop-color="#c7963b"/>
+      <stop offset="100%" stop-color="#855f1d"/>
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a6f92" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#294666" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#192a3d" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="stoneGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dfd3bc"/>
+      <stop offset="55%" stop-color="#bcae93"/>
+      <stop offset="100%" stop-color="#8a7a61"/>
+    </linearGradient>
+    <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8f6339"/>
+      <stop offset="45%" stop-color="#b88854"/>
+      <stop offset="100%" stop-color="#5c3b1e"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a43826"/>
+      <stop offset="100%" stop-color="#7d2218"/>
+    </linearGradient>
+    <pattern id="hatch45" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1f1712" stroke-width="0.65" stroke-opacity="0.28"/>
+    </pattern>
+    <pattern id="hatchCross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M0,0 L5,5" stroke="#1f1712" stroke-width="0.55" stroke-opacity="0.24"/>
+    </pattern>
+    <pattern id="hatchHoriz" width="6" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2" x2="6" y2="2" stroke="#1f1712" stroke-width="0.6" stroke-opacity="0.25"/>
+    </pattern>
+    <clipPath id="sceneClip">
+      <rect x="18" y="34" width="204" height="264" rx="2"/>
+    </clipPath>
+    <filter id="paperNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="102" result="n"/>
+      <feColorMatrix type="matrix" values="0.16 0 0 0 0.78  0 0.14 0 0 0.71  0 0 0.11 0 0.57  0 0 0 0.10 0"/>
+    </filter>
+  </defs>
+  <!-- Archival rag paper base -->
+  <rect x="0" y="0" width="240" height="340" fill="url(#paper)"/>
+  <!-- Outer double woodcut border -->
+  <rect x="6" y="6" width="228" height="328" rx="3" fill="none" stroke="#1f1712" stroke-width="2.2"/>
+  <rect x="10" y="10" width="220" height="320" rx="2" fill="none" stroke="#294666" stroke-width="1"/>
+  <rect x="13" y="13" width="214" height="314" rx="1" fill="none" stroke="#1f1712" stroke-width="0.7" stroke-dasharray="3 2"/>
+
+  <!-- Corner woodcut fleurons -->
+  <g fill="#294666" stroke="#1f1712" stroke-width="0.7">
+    <path d="M10,10 L22,10 L18,14 L14,18 L10,22 Z"/>
+    <path d="M230,10 L218,10 L222,14 L226,18 L230,22 Z"/>
+    <path d="M10,330 L22,330 L18,326 L14,322 L10,318 Z"/>
+    <path d="M230,330 L218,330 L222,326 L226,322 L230,318 Z"/>
+    <circle cx="15" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="15" cy="325" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="325" r="1.8" fill="#faf2e0"/>
+  </g>
+
+  <!-- Top numeral header cartouche -->
+  <rect x="46" y="14" width="148" height="17" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.1"/>
+  <line x1="22" y1="22.5" x2="42" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <line x1="198" y1="22.5" x2="218" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <circle cx="42" cy="22.5" r="1.8" fill="#294666"/>
+  <circle cx="198" cy="22.5" r="1.8" fill="#294666"/>
+  <text x="120" y="25.6" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="9.2" font-weight="bold" letter-spacing="1.4" fill="#1f1712">I · CUPS</text>
+
+  <!-- Main clipped illustration viewport -->
+  <g clip-path="url(#sceneClip)">
+    <rect x="18" y="34" width="204" height="264" fill="url(#sky)"/>
+    
+    <!-- Radiant celestial halo -->
+    <circle cx="120" cy="118" r="78" fill="#e6c36c" fill-opacity="0.22"/>
+    <circle cx="120" cy="118" r="56" fill="none" stroke="#855f1d" stroke-width="0.8" stroke-dasharray="4 3"/>
+
+    <!-- Pond & lotus blossoms at bottom -->
+    <rect x="18" y="218" width="204" height="80" fill="url(#waterGrad)"/>
+    <path d="M18,224 Q60,218 120,224 T222,222" fill="none" stroke="#faf2e0" stroke-width="1.1" stroke-opacity="0.65"/>
+    <path d="M18,242 Q80,236 140,244 T222,240" fill="none" stroke="#faf2e0" stroke-width="0.9" stroke-opacity="0.5"/>
+    <path d="M18,264 Q70,258 130,266 T222,262" fill="none" stroke="#faf2e0" stroke-width="0.9" stroke-opacity="0.45"/>
+    <!-- Water lily pads & lotus flowers -->
+    <g>
+      <ellipse cx="52" cy="264" rx="22" ry="7" fill="#3b5e43" stroke="#1f1712" stroke-width="1.1"/>
+      <ellipse cx="186" cy="268" rx="24" ry="7.5" fill="#3b5e43" stroke="#1f1712" stroke-width="1.1"/>
+      <ellipse cx="120" cy="280" rx="28" ry="8" fill="#638a68" stroke="#1f1712" stroke-width="1.1"/>
+      <!-- Left lotus -->
+      <path d="M52,250 C57,258 62,262 52,264 C42,262 47,258 52,250 Z" fill="#faf2e0" stroke="#1f1712" stroke-width="1"/>
+      <path d="M40,258 C46,256 50,260 52,264 C44,265 40,262 40,258 Z" fill="#e8c3b8" stroke="#1f1712" stroke-width="0.9"/>
+      <path d="M64,258 C58,256 54,260 52,264 C60,265 64,262 64,258 Z" fill="#e8c3b8" stroke="#1f1712" stroke-width="0.9"/>
+      <!-- Right lotus -->
+      <path d="M186,252 C192,260 196,265 186,267 C176,265 180,260 186,252 Z" fill="#faf2e0" stroke="#1f1712" stroke-width="1"/>
+      <path d="M173,261 C180,258 184,263 186,267 C178,268 173,265 173,261 Z" fill="#e8c3b8" stroke="#1f1712" stroke-width="0.9"/>
+      <path d="M199,261 C192,258 188,263 186,267 C194,268 199,265 199,261 Z" fill="#e8c3b8" stroke="#1f1712" stroke-width="0.9"/>
+    </g>
+
+    <!-- Five overflowing streams from the chalice -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M98,118 C62,126 52,172 56,232" stroke="#faf2e0" stroke-width="4.2"/>
+      <path d="M98,118 C62,126 52,172 56,232" stroke="#4a6f92" stroke-width="2.2"/>
+      <path d="M108,120 C84,142 78,184 82,242" stroke="#faf2e0" stroke-width="3.8"/>
+      <path d="M108,120 C84,142 78,184 82,242" stroke="#4a6f92" stroke-width="2"/>
+      <path d="M120,122 L120,248" stroke="#faf2e0" stroke-width="4"/>
+      <path d="M120,122 L120,248" stroke="#4a6f92" stroke-width="2"/>
+      <path d="M132,120 C156,142 162,184 158,242" stroke="#faf2e0" stroke-width="3.8"/>
+      <path d="M132,120 C156,142 162,184 158,242" stroke="#4a6f92" stroke-width="2"/>
+      <path d="M142,118 C178,126 188,172 184,232" stroke="#faf2e0" stroke-width="4.2"/>
+      <path d="M142,118 C178,126 188,172 184,232" stroke="#4a6f92" stroke-width="2.2"/>
+    </g>
+
+    <!-- Great golden chalice -->
+    <g transform="translate(120,148)">
+      <path d="M-30,-30 L30,-30 C28,2 16,18 0,20 C-16,18 -28,2 -30,-30 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.6"/>
+      <path d="M-24,-26 C-22,-4 -12,10 0,13" fill="none" stroke="#faf2e0" stroke-width="1.3" stroke-opacity="0.6"/>
+      <ellipse cx="0" cy="-30" rx="30" ry="7" fill="#e6c36c" stroke="#1f1712" stroke-width="1.5"/>
+      <!-- Engraved W motif on bowl -->
+      <path d="M-12,-14 L-6,2 L0,-10 L6,2 L12,-14" fill="none" stroke="#1f1712" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- Knopped stem & stepped base -->
+      <path d="M-6,20 L6,20 L4,44 L-4,44 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.4"/>
+      <ellipse cx="0" cy="32" rx="9" ry="4.5" fill="#e6c36c" stroke="#1f1712" stroke-width="1.2"/>
+      <path d="M-20,52 C-14,43 14,43 20,52 L24,56 L-24,56 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.5"/>
+    </g>
+
+    <!-- Cloud & hand cradling the chalice from right -->
+    <path d="M222,184 C204,174 186,178 178,190 C166,188 158,198 164,208 C156,216 168,228 182,224 C196,232 212,226 222,218 Z" fill="#faf2e0" stroke="#1f1712" stroke-width="1.5"/>
+    <path d="M174,196 L128,196 C116,196 106,202 104,208 C114,214 134,214 152,210 L176,208 Z" fill="#ebd4b7" stroke="#1f1712" stroke-width="1.4"/>
+
+    <!-- Diving white dove bearing cross-marked wafer -->
+    <g transform="translate(120,76)">
+      <path d="M0,12 C-12,0 -34,-12 -42,-28 C-24,-22 -12,-12 -4,-4 C-2,-16 2,-16 4,-4 C12,-12 24,-22 42,-28 C34,-12 12,0 0,12 Z" fill="#faf2e0" stroke="#1f1712" stroke-width="1.3"/>
+      <ellipse cx="0" cy="4" rx="7" ry="12" fill="#faf2e0" stroke="#1f1712" stroke-width="1.3"/>
+      <circle cx="0" cy="14" r="5" fill="#faf2e0" stroke="#1f1712" stroke-width="1.2"/>
+      <!-- Cross wafer -->
+      <circle cx="0" cy="24" r="7.5" fill="#e6c36c" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="18.5" x2="0" y2="29.5" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="-5.5" y1="24" x2="5.5" y2="24" stroke="#1f1712" stroke-width="1.2"/>
+    </g>
+    <path d="M74,147 Q78,153 74,157 Q70,153 74,147 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M86,169 Q90,175 86,179 Q82,175 86,169 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M102,185 Q106,191 102,195 Q98,191 102,185 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M138,183 Q142,189 138,193 Q134,189 138,183 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M154,167 Q158,173 154,177 Q150,173 154,167 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M166,147 Q170,153 166,157 Q162,153 166,147 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M94,209 Q98,215 94,219 Q90,215 94,209 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M146,207 Q150,213 146,217 Q142,213 146,207 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+<path d="M120,215 Q124,221 120,225 Q116,221 120,215 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.8"/>
+    
+  </g>
+  <rect x="18" y="34" width="204" height="264" rx="2" fill="none" stroke="#1f1712" stroke-width="1.8"/>
+  <rect x="20.5" y="36.5" width="199" height="259" rx="1" fill="none" stroke="#294666" stroke-width="0.65" stroke-opacity="0.7"/>
+
+  <!-- Bottom title cartouche -->
+  <rect x="24" y="303" width="192" height="22" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.3"/>
+  <rect x="27" y="305.5" width="186" height="17" rx="1" fill="none" stroke="#294666" stroke-width="0.6"/>
+  <text x="120" y="317.8" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="10" font-weight="bold" letter-spacing="1.6" fill="#1f1712">ACE OF CUPS</text>
+
+  <!-- Subtle archival paper grain overlay -->
+  <rect x="0" y="0" width="240" height="340" filter="url(#paperNoise)" opacity="0.45" pointer-events="none"/>
+</svg>

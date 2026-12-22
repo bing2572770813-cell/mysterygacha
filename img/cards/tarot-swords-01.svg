@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#faf2e0"/>
+      <stop offset="72%" stop-color="#f3e7ce"/>
+      <stop offset="100%" stop-color="#d9c39b"/>
+    </radialGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#394d66"/>
+      <stop offset="55%" stop-color="#6d849e"/>
+      <stop offset="100%" stop-color="#cad4dc"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6c36c"/>
+      <stop offset="50%" stop-color="#c7963b"/>
+      <stop offset="100%" stop-color="#855f1d"/>
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a6f92" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#294666" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#192a3d" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="stoneGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dfd3bc"/>
+      <stop offset="55%" stop-color="#bcae93"/>
+      <stop offset="100%" stop-color="#8a7a61"/>
+    </linearGradient>
+    <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8f6339"/>
+      <stop offset="45%" stop-color="#b88854"/>
+      <stop offset="100%" stop-color="#5c3b1e"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a43826"/>
+      <stop offset="100%" stop-color="#7d2218"/>
+    </linearGradient>
+    <pattern id="hatch45" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1f1712" stroke-width="0.65" stroke-opacity="0.28"/>
+    </pattern>
+    <pattern id="hatchCross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M0,0 L5,5" stroke="#1f1712" stroke-width="0.55" stroke-opacity="0.24"/>
+    </pattern>
+    <pattern id="hatchHoriz" width="6" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2" x2="6" y2="2" stroke="#1f1712" stroke-width="0.6" stroke-opacity="0.25"/>
+    </pattern>
+    <clipPath id="sceneClip">
+      <rect x="18" y="34" width="204" height="264" rx="2"/>
+    </clipPath>
+    <filter id="paperNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="106" result="n"/>
+      <feColorMatrix type="matrix" values="0.16 0 0 0 0.78  0 0.14 0 0 0.71  0 0 0.11 0 0.57  0 0 0 0.10 0"/>
+    </filter>
+  </defs>
+  <!-- Archival rag paper base -->
+  <rect x="0" y="0" width="240" height="340" fill="url(#paper)"/>
+  <!-- Outer double woodcut border -->
+  <rect x="6" y="6" width="228" height="328" rx="3" fill="none" stroke="#1f1712" stroke-width="2.2"/>
+  <rect x="10" y="10" width="220" height="320" rx="2" fill="none" stroke="#363d4a" stroke-width="1"/>
+  <rect x="13" y="13" width="214" height="314" rx="1" fill="none" stroke="#1f1712" stroke-width="0.7" stroke-dasharray="3 2"/>
+
+  <!-- Corner woodcut fleurons -->
+  <g fill="#363d4a" stroke="#1f1712" stroke-width="0.7">
+    <path d="M10,10 L22,10 L18,14 L14,18 L10,22 Z"/>
+    <path d="M230,10 L218,10 L222,14 L226,18 L230,22 Z"/>
+    <path d="M10,330 L22,330 L18,326 L14,322 L10,318 Z"/>
+    <path d="M230,330 L218,330 L222,326 L226,322 L230,318 Z"/>
+    <circle cx="15" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="15" cy="325" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="325" r="1.8" fill="#faf2e0"/>
+  </g>
+
+  <!-- Top numeral header cartouche -->
+  <rect x="46" y="14" width="148" height="17" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.1"/>
+  <line x1="22" y1="22.5" x2="42" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <line x1="198" y1="22.5" x2="218" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <circle cx="42" cy="22.5" r="1.8" fill="#363d4a"/>
+  <circle cx="198" cy="22.5" r="1.8" fill="#363d4a"/>
+  <text x="120" y="25.6" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="9.2" font-weight="bold" letter-spacing="1.4" fill="#1f1712">I · SWORDS</text>
+
+  <!-- Main clipped illustration viewport -->
+  <g clip-path="url(#sceneClip)">
+    <rect x="18" y="34" width="204" height="264" fill="url(#sky)"/>
+    
+    <!-- Dramatic radiant sky beams -->
+    <polygon points="120,42 54,240 82,240" fill="#faf2e0" fill-opacity="0.18"/>
+    <polygon points="120,42 158,240 186,240" fill="#faf2e0" fill-opacity="0.18"/>
+
+    <!-- Craggy jagged mountain range at base -->
+    <path d="M18,248 L48,214 L76,238 L108,204 L138,236 L172,206 L204,234 L222,218 L222,298 L18,298 Z" fill="#363d4a" stroke="#1f1712" stroke-width="1.4"/>
+    <path d="M18,248 L48,214 L76,238 L108,204 L138,236 L172,206 L204,234 L222,218 L222,298 L18,298 Z" fill="url(#hatchCross)"/>
+    <path d="M48,214 L58,228 L40,228 Z M108,204 L120,222 L96,220 Z M172,206 L184,224 L162,222 Z" fill="#faf2e0" fill-opacity="0.65"/>
+
+    <!-- Upright double-edged sword piercing royal crown -->
+    <g transform="translate(120,146) rotate(0) scale(1.15)">
+      <path d="M0,-94.0 L4.5,-80.0 L3.6,68.0 L-3.6,68.0 L-4.5,-80.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-90.0" x2="0" y2="68.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,68.0 C-8,71.0 8,71.0 16,68.0 L14,73.0 C6,75.0 -6,75.0 -14,73.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="73.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="91.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g>
+
+    <!-- Royal golden crown pierced by the blade -->
+    <g transform="translate(120,76)">
+      <path d="M-24,10 L-28,-12 L-12,0 L0,-16 L12,0 L28,-12 L24,10 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.5"/>
+      <rect x="-24" y="8" width="48" height="7" rx="1.5" fill="#e6c36c" stroke="#1f1712" stroke-width="1.3"/>
+      <circle cx="-14" cy="11.5" r="2" fill="#a43826"/>
+      <circle cx="0" cy="11.5" r="2.2" fill="#294666"/>
+      <circle cx="14" cy="11.5" r="2" fill="#a43826"/>
+      <!-- Olive branch (left) & Palm branch (right) draping from crown -->
+      <path d="M-24,10 C-44,18 -54,36 -56,56" fill="none" stroke="#3b5e43" stroke-width="2.2"/>
+      <path d="M-36,20 C-46,16 -48,26 -38,26 M-44,32 C-56,30 -56,40 -46,40 M-50,44 C-62,44 -60,54 -52,52" fill="#638a68" stroke="#1f1712" stroke-width="0.9"/>
+      <path d="M24,10 C44,18 54,36 56,56" fill="none" stroke="#3b5e43" stroke-width="2.2"/>
+      <path d="M36,20 C46,16 48,26 38,26 M44,32 C56,30 56,40 46,40 M50,44 C62,44 60,54 52,52" fill="#638a68" stroke="#1f1712" stroke-width="0.9"/>
+    </g>
+
+    <!-- Cloud & hand gripping the sword hilt -->
+    <path d="M18,208 C36,196 58,198 68,210 C82,208 90,220 84,232 C92,244 80,256 64,252 C50,262 30,258 18,248 Z" fill="#faf2e0" stroke="#1f1712" stroke-width="1.5"/>
+    <path d="M64,220 L110,218 C118,218 126,222 126,228 L126,240 C124,246 116,248 108,246 L64,240 Z" fill="#ebd4b7" stroke="#1f1712" stroke-width="1.4"/>
+    <rect x="112" y="218" width="18" height="6.5" rx="3" fill="#ebd4b7" stroke="#1f1712" stroke-width="1.2"/>
+    <rect x="112" y="225" width="19" height="6.5" rx="3" fill="#e2c5a0" stroke="#1f1712" stroke-width="1.2"/>
+    <rect x="111" y="232" width="18" height="6.5" rx="3" fill="#d9b88e" stroke="#1f1712" stroke-width="1.2"/>
+
+    <path d="M74,91 Q78,97 74,101 Q70,97 74,91 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+<path d="M62,113 Q66,119 62,123 Q58,119 62,113 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+<path d="M78,133 Q82,139 78,143 Q74,139 78,133 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+<path d="M166,91 Q170,97 166,101 Q162,97 166,91 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+<path d="M178,113 Q182,119 178,123 Q174,119 178,113 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+<path d="M162,133 Q166,139 162,143 Q158,139 162,133 Z" fill="#e6c36c" stroke="#1f1712" stroke-width="0.9"/>
+    
+  </g>
+  <rect x="18" y="34" width="204" height="264" rx="2" fill="none" stroke="#1f1712" stroke-width="1.8"/>
+  <rect x="20.5" y="36.5" width="199" height="259" rx="1" fill="none" stroke="#363d4a" stroke-width="0.65" stroke-opacity="0.7"/>
+
+  <!-- Bottom title cartouche -->
+  <rect x="24" y="303" width="192" height="22" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.3"/>
+  <rect x="27" y="305.5" width="186" height="17" rx="1" fill="none" stroke="#363d4a" stroke-width="0.6"/>
+  <text x="120" y="317.8" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="10" font-weight="bold" letter-spacing="1.6" fill="#1f1712">ACE OF SWORDS</text>
+
+  <!-- Subtle archival paper grain overlay -->
+  <rect x="0" y="0" width="240" height="340" filter="url(#paperNoise)" opacity="0.45" pointer-events="none"/>
+</svg>

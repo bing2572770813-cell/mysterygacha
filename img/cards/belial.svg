@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <defs>
+    <radialGradient id="vellum" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#faf1dc"/>
+      <stop offset="70%" stop-color="#f2e5c9"/>
+      <stop offset="100%" stop-color="#d6c096"/>
+    </radialGradient>
+    <linearGradient id="brassRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2be6b"/>
+      <stop offset="50%" stop-color="#b88a36"/>
+      <stop offset="100%" stop-color="#6f4e18"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b88a36"/>
+      <stop offset="100%" stop-color="#2e2214"/>
+    </linearGradient>
+    <pattern id="copperHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1b1410" stroke-width="0.55" stroke-opacity="0.22"/>
+    </pattern>
+    <path id="ringPath" d="M 120.0,78.5 A 63.5,63.5 0 1,1 119.9,78.5"/>
+    <filter id="vellumGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="203" result="n"/>
+      <feColorMatrix type="matrix" values="0.16 0 0 0 0.78  0 0.14 0 0 0.71  0 0 0.11 0 0.56  0 0 0 0.10 0"/>
+    </filter>
+  </defs>
+
+  <!-- Aged vellum plate base -->
+  <rect x="0" y="0" width="240" height="340" fill="url(#vellum)"/>
+  <rect x="6" y="6" width="228" height="328" rx="2" fill="none" stroke="#1b1410" stroke-width="2.2"/>
+
+  <!-- Background engraved geometry / motif -->
+  <g><line x1="120" y1="142" x2="224.0" y2="142.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="220.5" y2="168.9" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="210.1" y2="194.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="193.5" y2="215.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="172.0" y2="232.1" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="146.9" y2="242.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="120.0" y2="246.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="93.1" y2="242.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="68.0" y2="232.1" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="46.5" y2="215.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="29.9" y2="194.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="19.5" y2="168.9" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="16.0" y2="142.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="19.5" y2="115.1" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="29.9" y2="90.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="46.5" y2="68.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="68.0" y2="51.9" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="93.1" y2="41.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="120.0" y2="38.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="146.9" y2="41.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="172.0" y2="51.9" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="193.5" y2="68.5" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="210.1" y2="90.0" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/>
+<line x1="120" y1="142" x2="220.5" y2="115.1" stroke="#b88a36" stroke-width="1.1" stroke-opacity="0.5"/></g>
+
+  <!-- Frame & title cartouches -->
+  
+        <polygon points="34,12 206,12 228,34 228,306 206,328 34,328 12,306 12,34" fill="none" stroke="#b88a36" stroke-width="2.2"/>
+        <polygon points="38,16 202,16 224,38 224,302 202,324 38,324 16,302 16,38" fill="none" stroke="#1b1410" stroke-width="0.9"/>
+        <path d="M12,12 L34,12 L12,34 Z M228,12 L206,12 L228,34 Z M12,328 L34,328 L12,306 Z M228,328 L206,328 L228,306 Z" fill="#2e2214" stroke="#1b1410" stroke-width="1"/>
+        <text x="120" y="30" text-anchor="middle" font-family="'Georgia', serif" font-size="9.6" font-weight="bold" letter-spacing="1.8" fill="#2e2214">ARS GOETIA · LXVIII</text>
+        <line x1="42" y1="36" x2="198" y2="36" stroke="#1b1410" stroke-width="1"/>
+        <line x1="42" y1="294" x2="198" y2="294" stroke="#1b1410" stroke-width="1"/>
+        <text x="120" y="308.5" text-anchor="middle" font-family="'Georgia', serif" font-size="11.2" font-weight="bold" letter-spacing="2" fill="#1b1410">BELIAL</text>
+        <text x="120" y="319.8" text-anchor="middle" font-family="'Georgia', serif" font-size="6.8" letter-spacing="0.8" fill="#2e2214">REX · L LEGIONES · ♁ TERRA</text>
+        
+
+  <!-- Central engraved brass/vellum Goetic medallion -->
+  <g>
+    <circle cx="120.0" cy="142.0" r="76.5" fill="none" stroke="#b88a36" stroke-width="1" stroke-dasharray="2 2"/>
+    <circle cx="120.0" cy="142.0" r="73.0" fill="url(#brassRing)" fill-opacity="0.90" stroke="#1b1410" stroke-width="2.2"/>
+    <circle cx="120.0" cy="142.0" r="69.5" fill="none" stroke="#1b1410" stroke-width="0.9"/>
+    <line x1="187.1" y1="142.0" x2="193.0" y2="142.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="188.4" y1="154.1" x2="191.9" y2="154.7" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="185.3" y1="165.8" x2="188.6" y2="167.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="180.2" y1="176.8" x2="183.2" y2="178.5" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="171.4" y1="185.1" x2="175.9" y2="188.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="164.7" y1="195.2" x2="166.9" y2="197.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="154.8" y1="202.2" x2="156.5" y2="205.2" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="143.8" y1="207.3" x2="145.0" y2="210.6" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="131.7" y1="208.1" x2="132.7" y2="213.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="120.0" y1="211.5" x2="120.0" y2="215.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="107.9" y1="210.4" x2="107.3" y2="213.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="96.2" y1="207.3" x2="95.0" y2="210.6" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="86.5" y1="200.1" x2="83.5" y2="205.2" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="75.3" y1="195.2" x2="73.1" y2="197.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="66.8" y1="186.7" x2="64.1" y2="188.9" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="59.8" y1="176.8" x2="56.8" y2="178.5" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="56.9" y1="164.9" x2="51.4" y2="167.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="51.6" y1="154.1" x2="48.1" y2="154.7" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="50.5" y1="142.0" x2="47.0" y2="142.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="51.6" y1="129.9" x2="48.1" y2="129.3" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="56.9" y1="119.1" x2="51.4" y2="117.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="59.8" y1="107.2" x2="56.8" y2="105.5" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="66.8" y1="97.3" x2="64.1" y2="95.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="75.3" y1="88.8" x2="73.1" y2="86.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="86.4" y1="83.9" x2="83.5" y2="78.8" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="96.2" y1="76.7" x2="95.0" y2="73.4" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="107.9" y1="73.6" x2="107.3" y2="70.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="120.0" y1="72.5" x2="120.0" y2="69.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="131.7" y1="75.9" x2="132.7" y2="70.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="143.8" y1="76.7" x2="145.0" y2="73.4" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="154.8" y1="81.8" x2="156.5" y2="78.8" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="164.7" y1="88.8" x2="166.9" y2="86.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="171.4" y1="98.9" x2="175.9" y2="95.1" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="180.2" y1="107.2" x2="183.2" y2="105.5" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="185.3" y1="118.2" x2="188.6" y2="117.0" stroke="#2e2214" stroke-width="0.75"/>
+<line x1="188.4" y1="129.9" x2="191.9" y2="129.3" stroke="#2e2214" stroke-width="0.75"/>
+    <circle cx="120.0" cy="142.0" r="55.0" fill="#2e2214" stroke="#1b1410" stroke-width="2"/>
+    <circle cx="120.0" cy="142.0" r="52.0" fill="none" stroke="#e2be6b" stroke-width="0.7"/>
+    <text font-family="'Georgia', 'Times New Roman', serif" font-size="7.4" font-weight="bold" letter-spacing="2.2" fill="#1b1410">
+      <textPath href="#ringPath" startOffset="50%" text-anchor="middle">BELIAL · REX LXVIII · TERRA · IGNIS ·</textPath>
+    </text>
+  </g>
+
+  <!-- Authentic Lemegeton-style geometric sigil inside medallion -->
+  <g transform="translate(120.0,142.0)" stroke="#e2be6b" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    
+    <path d="M-30,-22 L0,26 L30,-22" stroke-width="3"/>
+    <line x1="-36" y1="-4" x2="36" y2="-4" stroke-width="2.8"/>
+    <line x1="0" y1="-36" x2="0" y2="34" stroke-width="2.8"/>
+    <path d="M-16,-22 L-16,14 M16,-22 L16,14" stroke-width="2.6"/>
+    <line x1="-8.0" y1="-22.0" x2="8.0" y2="-22.0" stroke="#e2be6b" stroke-width="2.4" stroke-linecap="square"/><line x1="-9.0" y1="12.0" x2="9.0" y2="12.0" stroke="#e2be6b" stroke-width="2.4" stroke-linecap="square"/>
+    <circle cx="-30.0" cy="-22.0" r="4.0" fill="#2e2214" stroke="#e2be6b" stroke-width="1.9"/><circle cx="30.0" cy="-22.0" r="4.0" fill="#2e2214" stroke="#e2be6b" stroke-width="1.9"/><circle cx="-36.0" cy="-4.0" r="4.0" fill="#2e2214" stroke="#e2be6b" stroke-width="1.9"/><circle cx="36.0" cy="-4.0" r="4.0" fill="#2e2214" stroke="#e2be6b" stroke-width="1.9"/><circle cx="0.0" cy="34.0" r="4.0" fill="#2e2214" stroke="#e2be6b" stroke-width="1.9"/>
+    
+  </g>
+
+  <!-- Spirit's distinct emblematic motif -->
+  
+    <g transform="translate(120,258)">
+      <path d="M-18,0 C-36,-16 -56,-14 -68,-2 C-54,2 -42,8 -20,10 Z" fill="#e2be6b" stroke="#1b1410" stroke-width="1.2"/>
+      <path d="M18,0 C36,-16 56,-14 68,-2 C54,2 42,8 20,10 Z" fill="#e2be6b" stroke="#1b1410" stroke-width="1.2"/>
+      <circle cx="0" cy="4" r="16" fill="#942e20" fill-opacity="0.45" stroke="#1b1410" stroke-width="2"/>
+      <circle cx="0" cy="4" r="11" fill="none" stroke="#e2be6b" stroke-width="1"/>
+      <line x1="-16" y1="4" x2="16" y2="4" stroke="#1b1410" stroke-width="1.4"/>
+      <line x1="0" y1="-12" x2="0" y2="20" stroke="#1b1410" stroke-width="1.4"/>
+      <line x1="-11" y1="-7" x2="11" y2="15" stroke="#1b1410" stroke-width="1.2"/>
+      <line x1="-11" y1="15" x2="11" y2="-7" stroke="#1b1410" stroke-width="1.2"/>
+      <circle cx="0" cy="4" r="3.5" fill="#e2be6b" stroke="#1b1410" stroke-width="1"/>
+    </g>
+    
+
+  <!-- Subtle archival vellum grain -->
+  <rect x="0" y="0" width="240" height="340" filter="url(#vellumGrain)" opacity="0.45" pointer-events="none"/>
+</svg>

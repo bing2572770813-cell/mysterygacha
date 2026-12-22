@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <defs>
+    <radialGradient id="vellum" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#faf1dc"/>
+      <stop offset="70%" stop-color="#f2e5c9"/>
+      <stop offset="100%" stop-color="#d6c096"/>
+    </radialGradient>
+    <linearGradient id="brassRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2be6b"/>
+      <stop offset="50%" stop-color="#b88a36"/>
+      <stop offset="100%" stop-color="#6f4e18"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#942e20"/>
+      <stop offset="100%" stop-color="#6e1f14"/>
+    </linearGradient>
+    <pattern id="copperHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1b1410" stroke-width="0.55" stroke-opacity="0.22"/>
+    </pattern>
+    <path id="ringPath" d="M 120.0,71.5 A 62.5,62.5 0 1,1 119.9,71.5"/>
+    <filter id="vellumGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="211" result="n"/>
+      <feColorMatrix type="matrix" values="0.16 0 0 0 0.78  0 0.14 0 0 0.71  0 0 0.11 0 0.56  0 0 0 0.10 0"/>
+    </filter>
+  </defs>
+
+  <!-- Aged vellum plate base -->
+  <rect x="0" y="0" width="240" height="340" fill="url(#vellum)"/>
+  <rect x="6" y="6" width="228" height="328" rx="2" fill="none" stroke="#1b1410" stroke-width="2.2"/>
+
+  <!-- Background engraved geometry / motif -->
+  
+    <path d="M22,222 Q120,192 218,222 L218,290 L22,290 Z" fill="#942e20" fill-opacity="0.28"/>
+    <rect x="20" y="42" width="200" height="180" fill="url(#copperHatch)" opacity="0.35"/>
+    
+
+  <!-- Frame & title cartouches -->
+  
+        <polygon points="34,12 206,12 228,34 228,306 206,328 34,328 12,306 12,34" fill="none" stroke="#942e20" stroke-width="2.2"/>
+        <polygon points="38,16 202,16 224,38 224,302 202,324 38,324 16,302 16,38" fill="none" stroke="#1b1410" stroke-width="0.9"/>
+        <path d="M12,12 L34,12 L12,34 Z M228,12 L206,12 L228,34 Z M12,328 L34,328 L12,306 Z M228,328 L206,328 L228,306 Z" fill="#6e1f14" stroke="#1b1410" stroke-width="1"/>
+        <text x="120" y="30" text-anchor="middle" font-family="'Georgia', serif" font-size="9.6" font-weight="bold" letter-spacing="1.8" fill="#6e1f14">ARS GOETIA · XXXVII</text>
+        <line x1="42" y1="36" x2="198" y2="36" stroke="#1b1410" stroke-width="1"/>
+        <line x1="42" y1="294" x2="198" y2="294" stroke="#1b1410" stroke-width="1"/>
+        <text x="120" y="308.5" text-anchor="middle" font-family="'Georgia', serif" font-size="11.2" font-weight="bold" letter-spacing="2" fill="#1b1410">PHENEX</text>
+        <text x="120" y="319.8" text-anchor="middle" font-family="'Georgia', serif" font-size="6.8" letter-spacing="0.8" fill="#6e1f14">MARCHIO · XX LEG. · ☉ SOL</text>
+        
+
+  <!-- Central engraved brass/vellum Goetic medallion -->
+  <g>
+    <circle cx="120.0" cy="134.0" r="75.5" fill="none" stroke="#942e20" stroke-width="1" stroke-dasharray="2 2"/>
+    <circle cx="120.0" cy="134.0" r="72.0" fill="url(#brassRing)" fill-opacity="0.86" stroke="#1b1410" stroke-width="2.2"/>
+    <circle cx="120.0" cy="134.0" r="68.5" fill="none" stroke="#1b1410" stroke-width="0.9"/>
+    <line x1="186.1" y1="134.0" x2="192.0" y2="134.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="187.5" y1="145.9" x2="190.9" y2="146.5" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="184.4" y1="157.4" x2="187.7" y2="158.6" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="179.3" y1="168.2" x2="182.4" y2="170.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="170.6" y1="176.5" x2="175.2" y2="180.3" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="164.0" y1="186.5" x2="166.3" y2="189.2" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="154.2" y1="193.3" x2="156.0" y2="196.4" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="143.4" y1="198.4" x2="144.6" y2="201.7" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="131.5" y1="199.1" x2="132.5" y2="204.9" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="120.0" y1="202.5" x2="120.0" y2="206.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="108.1" y1="201.5" x2="107.5" y2="204.9" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="96.6" y1="198.4" x2="95.4" y2="201.7" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="87.0" y1="191.2" x2="84.0" y2="196.4" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="76.0" y1="186.5" x2="73.7" y2="189.2" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="67.5" y1="178.0" x2="64.8" y2="180.3" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="60.7" y1="168.2" x2="57.6" y2="170.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="57.9" y1="156.6" x2="52.3" y2="158.6" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="52.5" y1="145.9" x2="49.1" y2="146.5" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="51.5" y1="134.0" x2="48.0" y2="134.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="52.5" y1="122.1" x2="49.1" y2="121.5" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="57.9" y1="111.4" x2="52.3" y2="109.4" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="60.7" y1="99.8" x2="57.6" y2="98.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="67.5" y1="90.0" x2="64.8" y2="87.7" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="76.0" y1="81.5" x2="73.7" y2="78.8" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="86.9" y1="76.8" x2="84.0" y2="71.6" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="96.6" y1="69.6" x2="95.4" y2="66.3" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="108.1" y1="66.5" x2="107.5" y2="63.1" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="120.0" y1="65.5" x2="120.0" y2="62.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="131.5" y1="68.9" x2="132.5" y2="63.1" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="143.4" y1="69.6" x2="144.6" y2="66.3" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="154.2" y1="74.7" x2="156.0" y2="71.6" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="164.0" y1="81.5" x2="166.3" y2="78.8" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="170.6" y1="91.5" x2="175.2" y2="87.7" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="179.3" y1="99.7" x2="182.4" y2="98.0" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="184.4" y1="110.6" x2="187.7" y2="109.4" stroke="#6e1f14" stroke-width="0.75"/>
+<line x1="187.5" y1="122.1" x2="190.9" y2="121.5" stroke="#6e1f14" stroke-width="0.75"/>
+    <circle cx="120.0" cy="134.0" r="54.0" fill="#faf1dc" stroke="#1b1410" stroke-width="2"/>
+    <circle cx="120.0" cy="134.0" r="51.0" fill="none" stroke="#942e20" stroke-width="0.7"/>
+    <text font-family="'Georgia', 'Times New Roman', serif" font-size="7.4" font-weight="bold" letter-spacing="2.2" fill="#1b1410">
+      <textPath href="#ringPath" startOffset="50%" text-anchor="middle">PHENEX · MARCHIO XXXVII · SOL · CARMEN ·</textPath>
+    </text>
+  </g>
+
+  <!-- Authentic Lemegeton-style geometric sigil inside medallion -->
+  <g transform="translate(120.0,134.0)" stroke="#1b1410" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    
+    <path d="M-32,-16 C-16,-34 16,-34 32,-16" stroke-width="2.8"/>
+    <path d="M-24,22 C-12,4 12,4 24,22" stroke-width="2.8"/>
+    <line x1="0" y1="-36" x2="0" y2="36" stroke-width="3"/>
+    <line x1="-28" y1="0" x2="28" y2="0" stroke-width="2.6"/>
+    <line x1="-16.0" y1="-17.0" x2="-16.0" y2="-7.0" stroke="#1b1410" stroke-width="2.4" stroke-linecap="square"/><line x1="16.0" y1="-17.0" x2="16.0" y2="-7.0" stroke="#1b1410" stroke-width="2.4" stroke-linecap="square"/>
+    <circle cx="0.0" cy="-36.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/><circle cx="-32.0" cy="-16.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/><circle cx="32.0" cy="-16.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/><circle cx="-24.0" cy="22.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/><circle cx="24.0" cy="22.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/><circle cx="0.0" cy="36.0" r="4.2" fill="#faf1dc" stroke="#1b1410" stroke-width="1.9"/>
+    
+  </g>
+
+  <!-- Spirit's distinct emblematic motif -->
+  
+    <g transform="translate(120,256)">
+      <path d="M-12,6 C-30,-16 -54,-18 -68,-6 C-56,0 -44,6 -28,12 C-42,14 -52,18 -58,20 C-38,22 -22,18 -10,14 Z" fill="#942e20" stroke="#1b1410" stroke-width="1.2"/>
+      <path d="M12,6 C30,-16 54,-18 68,-6 C56,0 44,6 28,12 C42,14 52,18 58,20 C38,22 22,18 10,14 Z" fill="#942e20" stroke="#1b1410" stroke-width="1.2"/>
+      <path d="M-12,-14 C-16,4 -10,16 0,18 C10,16 16,4 12,-14" fill="none" stroke="url(#brassRing)" stroke-width="3.5"/>
+      <path d="M-12,-14 C-16,4 -10,16 0,18 C10,16 16,4 12,-14" fill="none" stroke="#1b1410" stroke-width="1.2"/>
+      <line x1="-14" y1="-12" x2="14" y2="-12" stroke="#1b1410" stroke-width="2"/>
+      <line x1="-5" y1="-12" x2="-5" y2="16" stroke="#6f4e18" stroke-width="0.9"/>
+      <line x1="0" y1="-12" x2="0" y2="17" stroke="#6f4e18" stroke-width="0.9"/>
+      <line x1="5" y1="-12" x2="5" y2="16" stroke="#6f4e18" stroke-width="0.9"/>
+    </g>
+    
+
+  <!-- Subtle archival vellum grain -->
+  <rect x="0" y="0" width="240" height="340" filter="url(#vellumGrain)" opacity="0.45" pointer-events="none"/>
+</svg>

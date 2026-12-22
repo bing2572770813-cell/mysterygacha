@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#faf2e0"/>
+      <stop offset="72%" stop-color="#f3e7ce"/>
+      <stop offset="100%" stop-color="#d9c39b"/>
+    </radialGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161a22"/>
+      <stop offset="55%" stop-color="#283040"/>
+      <stop offset="100%" stop-color="#e6b85c"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6c36c"/>
+      <stop offset="50%" stop-color="#c7963b"/>
+      <stop offset="100%" stop-color="#855f1d"/>
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a6f92" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#294666" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#192a3d" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="stoneGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dfd3bc"/>
+      <stop offset="55%" stop-color="#bcae93"/>
+      <stop offset="100%" stop-color="#8a7a61"/>
+    </linearGradient>
+    <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8f6339"/>
+      <stop offset="45%" stop-color="#b88854"/>
+      <stop offset="100%" stop-color="#5c3b1e"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a43826"/>
+      <stop offset="100%" stop-color="#7d2218"/>
+    </linearGradient>
+    <pattern id="hatch45" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#1f1712" stroke-width="0.65" stroke-opacity="0.28"/>
+    </pattern>
+    <pattern id="hatchCross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M0,0 L5,5" stroke="#1f1712" stroke-width="0.55" stroke-opacity="0.24"/>
+    </pattern>
+    <pattern id="hatchHoriz" width="6" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2" x2="6" y2="2" stroke="#1f1712" stroke-width="0.6" stroke-opacity="0.25"/>
+    </pattern>
+    <clipPath id="sceneClip">
+      <rect x="18" y="34" width="204" height="264" rx="2"/>
+    </clipPath>
+    <filter id="paperNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="107" result="n"/>
+      <feColorMatrix type="matrix" values="0.16 0 0 0 0.78  0 0.14 0 0 0.71  0 0 0.11 0 0.57  0 0 0 0.10 0"/>
+    </filter>
+  </defs>
+  <!-- Archival rag paper base -->
+  <rect x="0" y="0" width="240" height="340" fill="url(#paper)"/>
+  <!-- Outer double woodcut border -->
+  <rect x="6" y="6" width="228" height="328" rx="3" fill="none" stroke="#1f1712" stroke-width="2.2"/>
+  <rect x="10" y="10" width="220" height="320" rx="2" fill="none" stroke="#7d2218" stroke-width="1"/>
+  <rect x="13" y="13" width="214" height="314" rx="1" fill="none" stroke="#1f1712" stroke-width="0.7" stroke-dasharray="3 2"/>
+
+  <!-- Corner woodcut fleurons -->
+  <g fill="#7d2218" stroke="#1f1712" stroke-width="0.7">
+    <path d="M10,10 L22,10 L18,14 L14,18 L10,22 Z"/>
+    <path d="M230,10 L218,10 L222,14 L226,18 L230,22 Z"/>
+    <path d="M10,330 L22,330 L18,326 L14,322 L10,318 Z"/>
+    <path d="M230,330 L218,330 L222,326 L226,322 L230,318 Z"/>
+    <circle cx="15" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="15" r="1.8" fill="#faf2e0"/>
+    <circle cx="15" cy="325" r="1.8" fill="#faf2e0"/>
+    <circle cx="225" cy="325" r="1.8" fill="#faf2e0"/>
+  </g>
+
+  <!-- Top numeral header cartouche -->
+  <rect x="46" y="14" width="148" height="17" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.1"/>
+  <line x1="22" y1="22.5" x2="42" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <line x1="198" y1="22.5" x2="218" y2="22.5" stroke="#1f1712" stroke-width="0.8"/>
+  <circle cx="42" cy="22.5" r="1.8" fill="#7d2218"/>
+  <circle cx="198" cy="22.5" r="1.8" fill="#7d2218"/>
+  <text x="120" y="25.6" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="9.2" font-weight="bold" letter-spacing="1.4" fill="#1f1712">X · SWORDS</text>
+
+  <!-- Main clipped illustration viewport -->
+  <g clip-path="url(#sceneClip)">
+    <rect x="18" y="34" width="204" height="264" fill="url(#sky)"/>
+    
+    <!-- Golden dawn breaking at the horizon under heavy black storm clouds -->
+    <rect x="18" y="182" width="204" height="36" fill="#e6c36c"/>
+    <rect x="18" y="168" width="204" height="22" fill="#ba8640" fill-opacity="0.72"/>
+    <path d="M18,34 L222,34 L222,166 C192,158 172,174 140,164 C112,156 88,176 56,164 C38,158 26,166 18,162 Z" fill="#1c2029"/>
+    <path d="M18,156 C48,148 76,166 112,154 C146,144 182,164 222,152" fill="none" stroke="#636d7d" stroke-width="2" stroke-opacity="0.6"/>
+
+    <!-- Distant dark mountain silhouette & calm golden-reflected sea -->
+    <path d="M18,216 L62,196 L104,210 L152,194 L196,208 L222,200 L222,226 L18,226 Z" fill="#363d4a" stroke="#1f1712" stroke-width="1"/>
+    <rect x="18" y="216" width="204" height="44" fill="url(#waterGrad)"/>
+    <path d="M68,224 L172,224 M84,234 L156,234 M96,244 L144,244" stroke="#e6c36c" stroke-width="1.6" stroke-opacity="0.7"/>
+
+    <!-- Foreground dark shoreline & crimson cloak drapery -->
+    <path d="M18,254 Q96,244 222,258 L222,298 L18,298 Z" fill="#4f4338" stroke="#1f1712" stroke-width="1.4"/>
+    <path d="M44,264 C76,248 148,248 186,266 L196,288 L36,288 Z" fill="url(#crimsonGrad)" stroke="#1f1712" stroke-width="1.4"/>
+    <path d="M58,266 Q116,258 174,270" fill="none" stroke="#1f1712" stroke-width="1"/>
+
+    <!-- Ten swords descending in dramatic fan across the dawn -->
+    <g transform="translate(38,148) rotate(-17.9) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(56,158) rotate(-15.700000000000001) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(74,168) rotate(-13.5) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(92,148) rotate(-11.3) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(110,158) rotate(-9.1) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(128,168) rotate(-6.9) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(146,148) rotate(-4.699999999999999) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(164,158) rotate(-2.5) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(182,168) rotate(-0.29999999999999893) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g><g transform="translate(200,148) rotate(1.9000000000000004) scale(0.82)">
+      <path d="M0,-62.0 L4.5,-48.0 L3.6,36.0 L-3.6,36.0 L-4.5,-48.0 Z" fill="#dde4ec" stroke="#1f1712" stroke-width="1.2"/>
+      <line x1="0" y1="-58.0" x2="0" y2="36.0" stroke="#5c4938" stroke-width="0.8"/>
+      <path d="M-16,36.0 C-8,39.0 8,39.0 16,36.0 L14,41.0 C6,43.0 -6,43.0 -14,41.0 Z" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.1"/>
+      <rect x="-2.8" y="41.0" width="5.6" height="15" rx="1" fill="#6e4b30" stroke="#1f1712" stroke-width="1.1"/>
+      <circle cx="0" cy="59.0" r="4.5" fill="url(#goldGrad)" stroke="#1f1712" stroke-width="1.2"/>
+    </g>
+    
+  </g>
+  <rect x="18" y="34" width="204" height="264" rx="2" fill="none" stroke="#1f1712" stroke-width="1.8"/>
+  <rect x="20.5" y="36.5" width="199" height="259" rx="1" fill="none" stroke="#7d2218" stroke-width="0.65" stroke-opacity="0.7"/>
+
+  <!-- Bottom title cartouche -->
+  <rect x="24" y="303" width="192" height="22" rx="2" fill="#faf2e0" stroke="#1f1712" stroke-width="1.3"/>
+  <rect x="27" y="305.5" width="186" height="17" rx="1" fill="none" stroke="#7d2218" stroke-width="0.6"/>
+  <text x="120" y="317.8" text-anchor="middle" font-family="'Georgia', 'Times New Roman', serif" font-size="10" font-weight="bold" letter-spacing="1.6" fill="#1f1712">TEN OF SWORDS</text>
+
+  <!-- Subtle archival paper grain overlay -->
+  <rect x="0" y="0" width="240" height="340" filter="url(#paperNoise)" opacity="0.45" pointer-events="none"/>
+</svg>
