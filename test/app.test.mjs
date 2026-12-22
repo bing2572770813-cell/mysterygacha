@@ -108,9 +108,10 @@ globalThis.history = {
     histLog.push({ op: 'replace', hash: globalThis.location.hash, state });
   },
 };
+let setItemCalls = 0;
 globalThis.localStorage = {
   getItem: k => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
+  setItem: (k, v) => { setItemCalls++; store.set(k, String(v)); },
   removeItem: k => store.delete(k),
 };
 globalThis.document = {
@@ -127,6 +128,7 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaTimeline = require('../js/ui/timeline.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
 const { ctx } = await import('../js/app/ctx.js');
@@ -728,5 +730,143 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
+  reset();
+});
+
+/* ── 批量持久化与抽卡委托合并测试 ── */
+test('batchPersist：合并多次 persist 为一次写入，空批次不写入，返回值透传', () => {
+  reset();
+  ctx.save.quests = {
+    date: S.todayKey(),
+    items: [
+      { id: 'draw12', progress: 0, claimed: false },
+      { id: 'new10', progress: 0, claimed: false },
+    ],
+  };
+
+  // 空批次：未调用 persist 时不写 localStorage、不自增 rev
+  const rev0 = ctx.rev;
+  setItemCalls = 0;
+  const emptyRet = S.batchPersist(() => 'noop');
+  assert.equal(emptyRet, 'noop');
+  assert.equal(setItemCalls, 0);
+  assert.equal(ctx.rev, rev0);
+
+  // 多次 questTrack + persist 合并为 1 次写入和 1 次 rev 自增
+  setItemCalls = 0;
+  const ret = S.batchPersist(() => {
+    S.collect(data.cards[0].id);
+    S.questTrack('draw', 1);
+    S.questTrack('collect', 1);
+    S.persist();
+    assert.equal(setItemCalls, 0, '批次结束前不触发写入');
+    assert.equal(ctx.rev, rev0, '批次结束前不自增 rev');
+    return 42;
+  });
+  assert.equal(ret, 42);
+  assert.equal(setItemCalls, 1, '退出批次时只写一次 localStorage');
+  assert.equal(ctx.rev, rev0 + 1, '退出批次时只自增一次 rev');
+  const saved = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(saved.cards[data.cards[0].id], 1);
+  assert.equal(saved.quests.items[0].progress, 1);
+  assert.equal(saved.quests.items[1].progress, 1);
+
+  // 批次外单独调用 questTrack 保持立即持久化
+  setItemCalls = 0;
+  S.questTrack('draw', 1);
+  assert.equal(setItemCalls, 1, '独立 questTrack 立即写入');
+  reset();
+});
+
+test('batchPersist：嵌套批次仅在最外层退出时刷写一次', () => {
+  reset();
+  const rev0 = ctx.rev;
+  setItemCalls = 0;
+  S.batchPersist(() => {
+    S.persist();
+    S.batchPersist(() => {
+      S.collect(data.cards[0].id);
+      S.persist();
+    });
+    assert.equal(setItemCalls, 0, '内层退出时不提前刷写');
+    assert.equal(ctx.rev, rev0);
+  });
+  assert.equal(setItemCalls, 1, '最外层退出时刷写一次');
+  assert.equal(ctx.rev, rev0 + 1);
+  reset();
+});
+
+test('batchPersist：异常中断时在 finally 刷写脏状态且不泄漏深度', () => {
+  reset();
+  const rev0 = ctx.rev;
+  setItemCalls = 0;
+  assert.throws(() => {
+    S.batchPersist(() => {
+      S.collect(data.cards[0].id);
+      S.persist();
+      throw new Error('boom');
+    });
+  }, /boom/);
+  assert.equal(setItemCalls, 1, '异常退出仍刷写脏状态一次');
+  assert.equal(ctx.rev, rev0 + 1);
+  const saved = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(saved.cards[data.cards[0].id], 1);
+
+  // 后续正常 persist 不受影响（深度未泄漏）
+  setItemCalls = 0;
+  S.persist();
+  assert.equal(setItemCalls, 1, '异常后 persist 恢复立即写入');
+  reset();
+});
+
+test('tenPull 与 drawAndShow：整轮抽卡只触发 1 次 localStorage.setItem 且存档与委托状态完整', async () => {
+  const Pull = await import('../js/app/pull.js?batch-test=1');
+  reset();
+  ctx.save.stardust = 1000;
+  ctx.save.quests = {
+    date: S.todayKey(),
+    items: [
+      { id: 'draw12', progress: 0, claimed: false },
+      { id: 'new10', progress: 0, claimed: false },
+      { id: 'ssr1', progress: 0, claimed: false },
+      { id: 'ur1', progress: 0, claimed: false },
+      { id: 'pack1', progress: 0, claimed: false },
+    ],
+  };
+
+  setItemCalls = 0;
+  const revBeforeTen = ctx.rev;
+  const okTen = Pull.tenPull(Econ.TEN_PULL_COST);
+  assert.equal(okTen, true);
+  assert.equal(setItemCalls, 1, '十连只触发一次 localStorage.setItem');
+  assert.equal(ctx.rev, revBeforeTen + 1, '十连只自增一次 rev');
+
+  const persistedTen = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(persistedTen.pulls, Econ.TEN);
+  assert.equal(persistedTen.opened, Econ.TEN);
+  assert.ok(persistedTen.exp > 0);
+  const ownedUnique = Object.keys(persistedTen.cards).length;
+  const ownedTotal = Object.values(persistedTen.cards).reduce((a, b) => a + b, 0);
+  assert.equal(ownedTotal, Econ.TEN);
+  assert.equal(persistedTen.quests.items.find(q => q.id === 'draw12').progress, Econ.TEN);
+  assert.equal(persistedTen.quests.items.find(q => q.id === 'new10').progress, Math.min(10, ownedUnique));
+  const hasSSRPlus = Object.keys(persistedTen.cards).some(id => pool.tierIndex(id) >= 3);
+  const hasUR = Object.keys(persistedTen.cards).some(id => pool.tierIndex(id) === 4);
+  assert.equal(persistedTen.quests.items.find(q => q.id === 'ssr1').progress, hasSSRPlus ? 1 : 0);
+  assert.equal(persistedTen.quests.items.find(q => q.id === 'ur1').progress, hasUR ? 1 : 0);
+
+  // 单抽成套包（同时推进 pack/draw/collect 等委托）也只写一次
+  const setId = data.sets[0].id;
+  setItemCalls = 0;
+  const revBeforeSingle = ctx.rev;
+  const okSingle = Pull.drawAndShow('set:' + setId, 10);
+  if (Pull.pstate.ceremony) Pull.pstate.ceremony.cancel();
+  assert.equal(okSingle, true);
+  assert.equal(setItemCalls, 1, '单抽只触发一次 localStorage.setItem');
+  assert.equal(ctx.rev, revBeforeSingle + 1);
+  const persistedSingle = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(persistedSingle.pulls, Econ.TEN + 1);
+  assert.equal(persistedSingle.quests.items.find(q => q.id === 'pack1').progress, 1);
+  assert.equal(persistedSingle.quests.items.find(q => q.id === 'draw12').progress, Econ.TEN + 1);
   reset();
 });

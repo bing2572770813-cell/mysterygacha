@@ -167,7 +167,27 @@ function load() {
   } catch { return freshSave(); }
 }
 
-export const persist = () => { ctx.rev++; try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {} };
+let persistDepth = 0;
+let persistDirty = false;
+
+export const persist = () => {
+  if (persistDepth > 0) { persistDirty = true; return; }
+  ctx.rev++;
+  try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {}
+};
+
+export function batchPersist(fn) {
+  persistDepth++;
+  try {
+    return fn();
+  } finally {
+    persistDepth--;
+    if (persistDepth === 0 && persistDirty) {
+      persistDirty = false;
+      persist();
+    }
+  }
+}
 
 export function levelState() {
   const ls = Econ.levelFromExp(ctx.save.exp);

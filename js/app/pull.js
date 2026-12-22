@@ -2,7 +2,7 @@
 import { ctx } from './ctx.js';
 import { $, toast } from './dom.js';
 import { sfx } from './sfx.js';
-import { persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
+import { persist, batchPersist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 import { saveCardImage, saveTenImage } from './share.js';
@@ -74,18 +74,24 @@ export function applyDraw(kind, count) {
   });
   save.pity = res.pity;
   const out = [];
+  let newCount = 0;
+  let ssrCount = 0;
+  let urCount = 0;
   for (const p of res.pulls) {
     const r = collect(p.id);
-    questTrack('draw');
-    if (r.isNew) questTrack('collect');
-    if (p.tierIndex >= 3) questTrack('ssr');
-    if (p.tierIndex === 4) questTrack('ur');
+    if (r.isNew) newCount++;
+    if (p.tierIndex >= 3) ssrCount++;
+    if (p.tierIndex === 4) urCount++;
     save.pulls += 1;
     save.opened += 1;
     gainExp(Econ.expFor(p.tierIndex));
     if (p.pityHit) toast('成套保底：这张是你缺的');
     out.push({ id: p.id, ...r });
   }
+  if (res.pulls.length) questTrack('draw', res.pulls.length);
+  if (newCount) questTrack('collect', newCount);
+  if (ssrCount) questTrack('ssr', ssrCount);
+  if (urCount) questTrack('ur', urCount);
   return out;
 }
 
@@ -101,20 +107,28 @@ export function pityLine() {
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
   if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
-  if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
-  const [res] = applyDraw(kind, 1);
-  checkTrophies();
-  persist(); showResult(res);   // 结果层盖住整屏，视图等关掉再重画
+  const res = batchPersist(() => {
+    save.stardust -= cost;
+    if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
+    const [card] = applyDraw(kind, 1);
+    checkTrophies();
+    persist();
+    return card;
+  });
+  showResult(res);   // 结果层盖住整屏，视图等关掉再重画
   return true;
 }
 
 export function tenPull(cost) {
   if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
-  const out = applyDraw('base', Econ.TEN);
-  checkTrophies();
-  persist(); showTen(out);       // 同上
+  const out = batchPersist(() => {
+    save.stardust -= cost;
+    const list = applyDraw('base', Econ.TEN);
+    checkTrophies();
+    persist();
+    return list;
+  });
+  showTen(out);       // 同上
   return true;
 }
 
