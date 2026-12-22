@@ -31,9 +31,16 @@ function summarizeFailure(out, errMsg) {
     return { tail, detail: detailLines.join('\n') };
   }
   const nonEmpty = lines.filter(l => l.trim());
-  const detailLines = nonEmpty.slice(-30);
+  const diagLines = nonEmpty.filter(l => /(?:^\s*✖|\bAssertionError\b|\b[A-Z]\w*Error\b|\bError:)/.test(l));
+  const tailLines = nonEmpty.slice(-20);
+  const seen = new Set();
+  const detailLines = [...diagLines.slice(0, 20), ...tailLines].filter(l => {
+    if (seen.has(l)) return false;
+    seen.add(l);
+    return true;
+  });
   if (!detailLines.length && errMsg) detailLines.push(errMsg);
-  const tail = detailLines.slice(-2).join(' | ') || errMsg || '命令执行失败';
+  const tail = (diagLines[0] || detailLines.slice(-2).join(' | ') || errMsg || '命令执行失败').trim();
   return { tail, detail: detailLines.join('\n') };
 }
 
@@ -92,16 +99,11 @@ steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? 
 console.log('\n发版回归');
 for (const s of steps) {
   console.log(`${s.ok ? '✔' : '✖'} ${s.name.padEnd(22, ' ')} ${String(s.ms + 'ms').padStart(7)}  ${s.tail}`);
-}
-for (const s of steps) {
   if (!s.ok && s.detail) {
-    console.log(`\n── 失败详情：${s.name} ──`);
-    console.log(s.detail);
+    for (const line of s.detail.split('\n')) {
+      console.log(`    ${line}`);
+    }
   }
 }
 console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
 process.exit(failed ? 1 : 0);
-
-
-
-
