@@ -1,11 +1,12 @@
 // 部署形态检查：对 dist/ 起的静态服务做 HTTP 层校验（不依赖浏览器）。
 // 用法：node tools/smoke.mjs [--url https://...]（给 --url 就检查线上，不起本地服务）
 // 浏览器层的交互检查见 deploy/README.md 的「交互冒烟」小节。
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { walkFiles } from './lib/fs.mjs';
 import { startServer } from './lib/harness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
@@ -112,13 +113,7 @@ async function main() {
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
   // 产物清单
-  const files = [];
-  (function walk(d) {
-    for (const n of readdirSync(d)) {
-      const p = join(d, n);
-      if (statSync(p).isDirectory()) walk(p); else files.push(p);
-    }
-  })(DIST);
+  const files = walkFiles(DIST);
   check('dist 文件数在预期范围', files.length >= 40 && files.length <= 900, `${files.length} 个文件`);
 
   if (server) server.stop();

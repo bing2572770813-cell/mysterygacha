@@ -6,22 +6,17 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import dns from 'node:dns';
-
-dns.setDefaultResultOrder('ipv4first');
+import { COMMONS_API, downloadCommonsFile, fetchCommonsJson, sleep } from './lib/wikimedia.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const OUT = join(ROOT, '_tmp/art');
-const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = { 'user-agent': 'symbol-gacha/1.2 (static symbol card game)' };
+const HTTP_OPTS = { userAgent: 'symbol-gacha/1.2 (static symbol card game)', tries: 4, retryMode: 'backoff429' };
 const TARGET_W = 640;
 
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1];
 const DELAY = Number(arg('delay') || 1500);
 const ONLY = arg('only') ? new Set(arg('only').split(',')) : null;
 const PY = process.env.MYSTICA_PY || 'python';
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* 当前宽度。node 解不了 webp 尺寸，借 python 报一遍。 */
 function widths() {
@@ -32,30 +27,6 @@ function widths() {
     if (id && w) map[id] = Number(w);
   }
   return map;
-}
-
-async function getJSON(url, tries = 4) {
-  let wait = 5000;
-  for (let i = 1; i <= tries; i++) {
-    const r = await fetch(url, { headers: UA });
-    if (r.status === 429) { await sleep(wait); wait *= 2; continue; }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
-  }
-  throw new Error('HTTP 429');
-}
-
-async function grab(url, dest, tries = 4) {
-  let wait = 5000;
-  for (let i = 1; i <= tries; i++) {
-    const r = await fetch(url, { headers: UA });
-    if (r.status === 429) { await sleep(wait); wait *= 2; continue; }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const buf = Buffer.from(await r.arrayBuffer());
-    writeFileSync(dest, buf);
-    return buf.length;
-  }
-  throw new Error('HTTP 429');
 }
 
 const manifest = JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8'));
@@ -78,11 +49,11 @@ for (const [id, title] of todo) {
   const dest = join(OUT, id + '.png');
   if (existsSync(dest)) { ok++; continue; }
   try {
-    const meta = await getJSON(`${API}?action=query&format=json&titles=${encodeURIComponent('File:' + title)}&prop=imageinfo&iiprop=url&iiurlwidth=${TARGET_W}`);
+    const meta = await fetchCommonsJson(`${COMMONS_API}?action=query&format=json&titles=${encodeURIComponent('File:' + title)}&prop=imageinfo&iiprop=url&iiurlwidth=${TARGET_W}`, HTTP_OPTS);
     const page = Object.values(meta.query.pages)[0];
     const ii = page && page.imageinfo && page.imageinfo[0];
     if (!ii || !ii.thumburl) throw new Error('无缩略图');
-    await grab(ii.thumburl, dest);
+    await downloadCommonsFile(ii.thumburl, dest, HTTP_OPTS);
     ok++;
     if (ok % 20 === 0) console.log(`  ${ok}/${todo.length}`);
   } catch (e) {

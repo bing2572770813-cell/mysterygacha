@@ -3,14 +3,10 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dns from 'node:dns';
-
-dns.setDefaultResultOrder('ipv4first');
+import { COMMONS_API, downloadCommonsFile, fetchCommonsJson } from './lib/wikimedia.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const OUT = join(ROOT, 'img/cards');
-const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = { 'user-agent': 'symbol-gacha/0.9 (static symbol card game)' };
 const WIDTH = 480;
 const CONCURRENCY = 8;
 
@@ -34,46 +30,16 @@ function commonsTitle(c) {
   return null;
 }
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-async function getJSON(url, tries = 5) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) {
-      if (i === tries) throw e;
-      await sleep(400 * i);
-    }
-  }
-}
-
-async function download(url, dest, tries = 5) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const buf = Buffer.from(await r.arrayBuffer());
-      writeFileSync(dest, buf);
-      return buf.length;
-    } catch (e) {
-      if (i === tries) throw e;
-      await sleep(500 * i);
-    }
-  }
-}
-
 async function one(c) {
   const title = commonsTitle(c);
   if (!title) return null;
-  const url = `${API}?action=query&format=json&titles=${encodeURIComponent(title)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
-  const j = await getJSON(url);
+  const url = `${COMMONS_API}?action=query&format=json&titles=${encodeURIComponent(title)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
+  const j = await fetchCommonsJson(url, { tries: 5 });
   const page = Object.values(j.query.pages)[0];
   const ii = page && page.imageinfo && page.imageinfo[0];
   if (!ii) throw new Error('无图 ' + title);
   const dest = join(OUT, c.id + '.png');
-  const size = existsSync(dest) ? 0 : await download(ii.thumburl, dest);
+  const size = existsSync(dest) ? 0 : await downloadCommonsFile(ii.thumburl, dest, { tries: 5 });
   const md = ii.extmetadata || {};
   const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   return [c.id, {

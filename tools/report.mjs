@@ -4,18 +4,13 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { walkFiles } from './lib/fs.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
 if (!existsSync(DIST)) { console.error('先跑 node tools/build-site.mjs'); process.exit(1); }
 
-const files = [];
-(function walk(d) {
-  for (const n of readdirSync(d)) {
-    const p = join(d, n);
-    if (statSync(p).isDirectory()) walk(p); else files.push(p);
-  }
-})(DIST);
+const files = walkFiles(DIST);
 
 const kind = p => {
   const e = extname(p);

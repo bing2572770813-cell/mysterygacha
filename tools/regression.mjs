@@ -1,9 +1,10 @@
 // 发版前回归：构建 → 单测 → 内容审计 → 组装 dist，并检查产物。
 // 用法：node tools/regression.mjs
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dirTotals } from './lib/fs.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const steps = [];
@@ -52,17 +53,8 @@ const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.h
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
-function walk(dir) {
-  let n = 0, b = 0;
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) { const r = walk(p); n += r.n; b += r.b; } else { n++; b += st.size; }
-  }
-  return { n, b };
-}
-const size = existsSync(DIST) ? walk(DIST) : { n: 0, b: 0 };
-steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
+const size = dirTotals(DIST);
+steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.files} 个文件 ${(size.bytes / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
 
 console.log('\n发版回归');
 for (const s of steps) {

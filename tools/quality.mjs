@@ -2,6 +2,7 @@
 // 用法：node tools/quality.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { dirTotals, walkFiles } from './lib/fs.mjs';
 
 const read = p => fs.readFileSync(p, 'utf8');
 const exists = p => fs.existsSync(p);
@@ -38,11 +39,12 @@ const badSet = cards.filter(c => !setIds.has(c.set)).length;
 const dupName = cards.length - new Set(cards.map(c => c.set + '|' + c.name_cn)).size;
 
 /* 4. 代码 */
-const walkJs = d => (exists(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
-  const p = path.join(d, e.name);
-  return e.isDirectory() ? walkJs(p) : (e.name.endsWith('.js') ? [p] : []);
-}) : []);
-const jsFiles = ['js/game.js', ...walkJs('js/core'), ...walkJs('js/ui'), ...walkJs('js/app')].filter(exists);
+const jsFiles = [
+  'js/game.js',
+  ...walkFiles('js/core', { exts: ['.js'] }),
+  ...walkFiles('js/ui', { exts: ['.js'] }),
+  ...walkFiles('js/app', { exts: ['.js'] }),
+].filter(exists);
 const jsLines = jsFiles.reduce((n, f) => n + read(f).split('\n').length, 0);
 const biggest = jsFiles.map(f => [f, read(f).split('\n').length]).sort((a, b) => b[1] - a[1])[0];
 const testCount = ['test/core.test.mjs', 'test/app.test.mjs'].filter(exists).reduce((n, f) => n + (read(f).match(/^test\(/gm) || []).length, 0);
@@ -52,27 +54,10 @@ const firstLoad = ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 
   .filter(p => exists(path.join('dist', p)))
   .map(p => fs.statSync(path.join('dist', p)).size);
 for (const d of ['js/core', 'js/ui', 'js/app', 'fonts/sub', 'data/sets']) {
-  const walkDist = dir => {
-    if (!exists(dir)) return;
-    for (const n of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, n.name);
-      if (n.isDirectory()) walkDist(p); else firstLoad.push(fs.statSync(p).size);
-    }
-  };
-  walkDist(path.join('dist', d));
+  firstLoad.push(dirTotals(path.join('dist', d)).bytes);
 }
 const firstBytes = firstLoad.reduce((a, b) => a + b, 0);
-let distFiles = 0, distBytes = 0;
-const walk = d => {
-  if (!exists(d)) return;
-  for (const n of fs.readdirSync(d)) {
-    const p = path.join(d, n);
-    const st = fs.statSync(p);
-    if (st.isDirectory()) walk(p);
-    else { distFiles++; distBytes += st.size; }
-  }
-};
-walk('dist');
+const { files: distFiles, bytes: distBytes } = dirTotals('dist');
 
 /* 评分：每项 0–100，加权 */
 const metrics = [

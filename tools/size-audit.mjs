@@ -1,10 +1,11 @@
 // 首屏体积审计：只统计「打开页面必须先下」的文件，按组和单文件列出，超预算就退非零。
 // 真正决定用户等待的是压缩后的传输量（Pages / Cloudflare 都会 gzip），所以预算按 gzip 算。
 // 用法：node tools/size-audit.mjs [--budget 200]
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
+import { walkFiles } from './lib/fs.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
@@ -30,22 +31,18 @@ const add = (p, group) => {
     br: pre ? st.size : brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 8 } }).length,
   });
 };
-const walk = (dir, group) => {
-  if (!existsSync(dir)) return;
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, group); else add(p, group);
-  }
-};
-
 for (const f of ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']) {
   add(join(DIST, f), f.startsWith('data/') ? '卡池数据' : '页面与入口');
 }
-walk(join(DIST, 'js/core'), '脚本');
-walk(join(DIST, 'js/ui'), '脚本');
-walk(join(DIST, 'js/app'), '脚本');
-walk(join(DIST, 'data/sets'), '卡池分片');
-walk(join(DIST, 'fonts/sub'), '字体');
+for (const [dir, group] of [
+  ['js/core', '脚本'],
+  ['js/ui', '脚本'],
+  ['js/app', '脚本'],
+  ['data/sets', '卡池分片'],
+  ['fonts/sub', '字体'],
+]) {
+  for (const p of walkFiles(join(DIST, dir))) add(p, group);
+}
 
 const total = rows.reduce((a, r) => a + r.bytes, 0);
 const totalGz = rows.reduce((a, r) => a + r.gz, 0);

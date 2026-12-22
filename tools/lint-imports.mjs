@@ -2,21 +2,12 @@
 // 同时检查 js/ 内的 ES 模块循环依赖，以及 window.Mystica* 全局引用是否都有对应导出。
 // 拆模块之后最容易出错的就是这类「名字对不上 / 循环依赖 / 全局漏挂」，构建和单测都不会报，只有浏览器点了才炸。
 // 用法：node tools/lint-imports.mjs
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from './lib/fs.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (n.endsWith('.js')) out.push(p);
-  }
-  return out;
-}
 
 /* 清掉注释、保留字符串字面量，避免注释里的示例代码触发误报 */
 function stripComments(src) {
@@ -62,7 +53,7 @@ function extractBraceKeys(src, openIdx) {
   return null;
 }
 
-const files = walk(join(ROOT, 'js')).map(normalize).sort();
+const files = walkFiles(join(ROOT, 'js'), { exts: ['.js'] }).map(normalize).sort();
 const rel = p => relative(ROOT, p).replace(/\\/g, '/');
 
 /* 收集每个文件的导出名与 Mystica* 全局定义 */

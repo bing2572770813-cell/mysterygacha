@@ -3,42 +3,18 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dns from 'node:dns';
+import { COMMONS_API, downloadCommonsFile, fetchCommonsJson } from './lib/wikimedia.mjs';
 
-dns.setDefaultResultOrder('ipv4first');
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const OUT = join(ROOT, 'img/cards');
-const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = { 'user-agent': 'symbol-gacha/0.9 (static symbol card game)' };
 const WIDTH = 480;
 const ACCEPT = /public domain|cc0/i;
 
 const cards = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8')).cards
   .filter(c => c.set === 'set-goetia');
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function getJSON(url, tries = 6) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) { if (i === tries) throw e; await sleep(400 * i); }
-  }
-}
-async function download(url, dest, tries = 6) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
-      return true;
-    } catch (e) { if (i === tries) throw e; await sleep(500 * i); }
-  }
-}
-
-const catUrl = `${API}?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=500&cmtitle=${encodeURIComponent('Category:Sigils of demons')}`;
-const listing = await getJSON(catUrl);
+const catUrl = `${COMMONS_API}?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=500&cmtitle=${encodeURIComponent('Category:Sigils of demons')}`;
+const listing = await fetchCommonsJson(catUrl, { tries: 6 });
 const files = listing.query.categorymembers.map(m => m.title.replace(/^File:/, ''));
 
 /* NN-Name seal.png / NN-Name seal01.png：先按柱号归组，优先无编号后缀的那张 */
@@ -69,9 +45,9 @@ for (const c of cards) {
   if (norm(hit.name) !== norm(c.name_orig)) { stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`); continue; }
   if (existsSync(dest) && manifest[c.id]) { stats.have++; continue; }
 
-  const url = `${API}?action=query&format=json&titles=${encodeURIComponent('File:' + hit.file)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
+  const url = `${COMMONS_API}?action=query&format=json&titles=${encodeURIComponent('File:' + hit.file)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
   let j;
-  try { j = await getJSON(url); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
+  try { j = await fetchCommonsJson(url, { tries: 6 }); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
   const page = Object.values(j.query.pages)[0];
   const ii = page && page.imageinfo && page.imageinfo[0];
   if (!ii) { stats.missing.push(`${rank} ${c.name_orig} noimage`); continue; }
@@ -80,7 +56,7 @@ for (const c of cards) {
   if (!ACCEPT.test(license)) { stats.license.push(`${rank} ${c.name_orig} — ${license}`); continue; }
 
   try {
-    if (!existsSync(dest)) await download(ii.thumburl, dest);
+    if (!existsSync(dest)) await downloadCommonsFile(ii.thumburl, dest, { tries: 6 });
   } catch { stats.missing.push(`${rank} ${c.name_orig} dl`); continue; }
 
   manifest[c.id] = {

@@ -1,8 +1,9 @@
 // 组装可部署目录 dist/：只带运行时需要的文件。
 import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { dirTotals, walkFiles } from './lib/fs.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const DIST = join(ROOT, 'dist');
@@ -19,7 +20,6 @@ const items = [
   'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/og-image.png',
   'img/plates', 'img/cards', 'img/thumbs',
 ];
-let bytes = 0, files = 0;
 
 /* 自己递归复制：这台机器上 node 的 fs.cpSync 复制目录会直接崩进程（0xC0000409），
    单文件 copyFileSync 正常，所以按文件走。 */
@@ -77,15 +77,7 @@ if (existsSync(setsDir)) {
    任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
 {
   const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
-  const texts = [];
-  (function collect(dir) {
-    for (const n of readdirSync(dir).sort()) {
-      const p = join(dir, n);
-      const st = statSync(p);
-      if (st.isDirectory()) collect(p);
-      else if (TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase())) texts.push(p);
-    }
-  })(DIST);
+  const texts = walkFiles(DIST, { exts: TEXT, sort: true });
   const hash = createHash('sha1');
   for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
   const version = hash.digest('hex').slice(0, 8);
@@ -134,12 +126,11 @@ const plateTable = Object.entries(PLATES)
 const ART = existsSync(join(ROOT, 'img/cards/manifest.json')) ? JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8')) : {};
 const artCount = new Map();
 for (const c of stats.cards) if (ART[c.id]) artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
-const setNameOf = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const artTable = [...new Set(stats.cards.map(c => c.set))]
   .map(id => {
     const total = stats.cards.filter(c => c.set === id).length;
     const art = artCount.get(id) || 0;
-    return `<tr><td>${setNameOf(id)}</td><td>${art} / ${total}</td><td>${art === 0 ? '无逐卡原图' : art === total ? '全部使用原图' : '部分使用原图'}</td></tr>`;
+    return `<tr><td>${setName(id)}</td><td>${art} / ${total}</td><td>${art === 0 ? '无逐卡原图' : art === total ? '全部使用原图' : '部分使用原图'}</td></tr>`;
   })
   .join('\n');
 
@@ -166,16 +157,8 @@ if (existsSync(indexPath)) {
 
 /* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
    这里把清单摊平，首屏一次并发取完。 */
-const moduleFiles = [];
-(function collectJs(dir, prefix) {
-  if (!existsSync(dir)) return;
-  for (const n of readdirSync(dir).sort()) {
-    const p = join(dir, n);
-    const st = statSync(p);
-    if (st.isDirectory()) collectJs(p, prefix + n + '/');
-    else if (n.endsWith('.js')) moduleFiles.push(prefix + n);
-  }
-})(join(DIST, 'js'), 'js/');
+const moduleFiles = walkFiles(join(DIST, 'js'), { exts: ['.js'], sort: true })
+  .map(p => relative(DIST, p).replace(/\\/g, '/'));
 const modulePreload = moduleFiles
   .filter(f => f.startsWith('js/app/'))   // core/ui 是普通脚本，预载会重复下载
   .map(f => `<link rel="modulepreload" href="${f}">`)
@@ -226,15 +209,7 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   if (changed) writeFileSync(p, html);
 }
 
-function walk(dir) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walk(p);
-    else { bytes += st.size; files++; }
-  }
-}
-walk(DIST);
+const { files, bytes } = dirTotals(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
 
 
