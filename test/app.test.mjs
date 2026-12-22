@@ -17,18 +17,82 @@ const pool = Pool.createPool(data);
 /* ── 浏览器环境垫片 ── */
 const store = new Map();
 const els = new Map();
-const fakeEl = () => ({ textContent: '', hidden: true, className: '', dataset: {}, setAttribute() {}, removeAttribute() {} });
+const fakeEl = (id = '') => {
+  const listeners = new Map();
+  const el = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    value: '',
+    hidden: true,
+    open: false,
+    className: '',
+    style: {},
+    dataset: {},
+    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+    setAttribute() {},
+    removeAttribute() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener(ev, fn) {
+      if (!listeners.has(ev)) listeners.set(ev, []);
+      listeners.get(ev).push(fn);
+    },
+    dispatchEvent(ev) {
+      for (const fn of listeners.get(ev.type || ev) || []) fn(ev);
+    },
+    showModal() { el.open = true; },
+    close() {
+      if (!el.open) return;
+      el.open = false;
+      el.dispatchEvent({ type: 'close' });
+    },
+  };
+  return el;
+};
+const winListeners = new Map();
 globalThis.window = globalThis;
-globalThis.location = { search: '', hostname: 'localhost', protocol: 'http:' };
+globalThis.addEventListener = (ev, fn) => {
+  if (!winListeners.has(ev)) winListeners.set(ev, []);
+  winListeners.get(ev).push(fn);
+};
+const emitWindow = (type, event = {}) => {
+  for (const fn of winListeners.get(type) || []) fn({ type, ...event });
+};
+globalThis.location = { pathname: '/index.html', search: '', hash: '', hostname: 'localhost', protocol: 'http:' };
+const histLog = [];
+globalThis.history = {
+  state: null,
+  pushState(state, _title, url) {
+    this.state = state;
+    const i = String(url || '').indexOf('#');
+    globalThis.location.hash = i >= 0 ? String(url).slice(i) : '';
+    histLog.push({ op: 'push', hash: globalThis.location.hash, state });
+  },
+  replaceState(state, _title, url) {
+    this.state = state;
+    const i = String(url || '').indexOf('#');
+    globalThis.location.hash = i >= 0 ? String(url).slice(i) : '';
+    histLog.push({ op: 'replace', hash: globalThis.location.hash, state });
+  },
+};
 globalThis.localStorage = {
   getItem: k => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: k => store.delete(k),
 };
-globalThis.document = { getElementById: id => (els.has(id) ? els.get(id) : (els.set(id, fakeEl()), els.get(id))) };
+globalThis.document = {
+  body: { dataset: {} },
+  getElementById: id => (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id))),
+  querySelectorAll: () => [],
+};
+window.MysticaPool = Pool;
 window.MysticaEconomy = Econ;
 window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
+window.MysticaSynth = require('../js/core/synth.js');
+window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaFace = { face: () => '', miniCard: () => '' };
 
 const { ctx } = await import('../js/app/ctx.js');
 ctx.pool = pool;
@@ -163,3 +227,99 @@ test('载入：卡池里不存在的卡会被清掉', () => {
   localStorage.removeItem('mystica-save-1');
   reset();
 });
+
+const R = await import('../js/app/router.js');
+const { openCard } = await import('../js/app/card.js');
+const sampleCardId = data.cards[0].id;
+
+test('路由解析：顶层视图、别名、卡片深链、锚点与兜底', () => {
+  assert.deepEqual(R.parseHash(''), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
+  assert.deepEqual(R.parseHash('#binder'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
+  assert.deepEqual(R.parseHash('#draw'), { kind: 'view', view: 'home', card: null, canonical: '#home', valid: true });
+  assert.deepEqual(R.parseHash('#workshop'), { kind: 'view', view: 'archive', card: null, canonical: '#archive', valid: true });
+  assert.deepEqual(R.parseHash('#market'), { kind: 'view', view: 'market', card: null, canonical: '#market', valid: true });
+  assert.deepEqual(R.parseHash('#trophy'), { kind: 'view', view: 'trophy', card: null, canonical: '#trophy', valid: true });
+  assert.deepEqual(R.parseHash('#main'), { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true });
+
+  const cardRoute = R.parseHash('#card/' + sampleCardId);
+  assert.equal(cardRoute.kind, 'card');
+  assert.equal(cardRoute.card, sampleCardId);
+  assert.equal(cardRoute.valid, true);
+
+  // 无效路由、不存在的卡、损坏的编码、被 features.js 关闭的功能路由均回落默认视图
+  assert.equal(R.parseHash('#no-such-view').kind, 'fallback');
+  assert.equal(R.parseHash('#no-such-view').view, 'home');
+  assert.equal(R.parseHash('#card/no-such-card').kind, 'fallback');
+  assert.equal(R.parseHash('#card/%E0%A4%A').kind, 'fallback');
+  assert.equal(R.parseHash('#synth').kind, 'fallback');
+  assert.equal(R.parseHash('#market', { features: { market: false } }).kind, 'fallback');
+});
+
+test('路由历史：切视图、重复点击当前页签不冗余入栈、卡片弹窗与前进后退同步', () => {
+  reset();
+  histLog.length = 0;
+  location.hash = '#binder';
+  history.state = null;
+  R.initRouter();
+  assert.equal(ctx.view, 'binder');
+  assert.equal(location.hash, '#binder');
+  assert.equal(histLog.filter(x => x.op === 'push').length, 0, '初始化只 replace 不 push');
+
+  // 重复点击当前页签不产生冗余历史记录
+  histLog.length = 0;
+  R.go('binder');
+  assert.equal(histLog.length, 0, '点击已激活页签不写入历史');
+
+  // 切换到市场：push #market
+  R.go('market');
+  assert.equal(ctx.view, 'market');
+  assert.equal(location.hash, '#market');
+  assert.equal(histLog.length, 1);
+  assert.equal(histLog[0].op, 'push');
+
+  // 打开卡片详情：push #card/<id>
+  histLog.length = 0;
+  assert.equal(openCard(sampleCardId), true);
+  assert.equal(document.getElementById('dialog').open, true);
+  assert.equal(location.hash, '#card/' + sampleCardId);
+  assert.equal(histLog.length, 1);
+  assert.equal(histLog[0].op, 'push');
+
+  // 收藏切换等程序重绘同一张卡时不重复入栈
+  histLog.length = 0;
+  openCard(sampleCardId, { history: 'none' });
+  assert.equal(histLog.length, 0);
+
+  // 无效卡 ID 返回 false 且不抛错
+  assert.equal(openCard('no-such-card'), false);
+
+  // 模拟浏览器后退回 #market：关闭卡片弹窗且不额外入栈
+  histLog.length = 0;
+  location.hash = '#market';
+  emitWindow('popstate', { state: { view: 'market', card: null } });
+  assert.equal(document.getElementById('dialog').open, false);
+  assert.equal(ctx.view, 'market');
+  assert.equal(histLog.length, 0);
+
+  // 模拟浏览器前进回 #card/<id>：重新打开卡片弹窗
+  location.hash = '#card/' + sampleCardId;
+  emitWindow('popstate', { state: { view: 'market', card: sampleCardId } });
+  assert.equal(document.getElementById('dialog').open, true);
+  assert.equal(ctx.view, 'market');
+
+  // 用户关闭弹窗：replace 回当前视图 hash，不额外 push
+  histLog.length = 0;
+  document.getElementById('dialog').close();
+  assert.equal(location.hash, '#market');
+  assert.equal(histLog.length, 1);
+  assert.equal(histLog[0].op, 'replace');
+
+  // 无效或被关闭的功能 hash 触发 hashchange 时平稳回落到默认视图
+  histLog.length = 0;
+  location.hash = '#synth';
+  emitWindow('hashchange');
+  assert.equal(ctx.view, 'home');
+  assert.equal(location.hash, '#home');
+  assert.equal(histLog.at(-1)?.op, 'replace');
+});
+
