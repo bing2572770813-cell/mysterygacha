@@ -141,6 +141,20 @@ async function interactions() {
     await page.waitForSelector('#dialog[open]', { timeout: 5000 });
   });
   await page.evaluate(() => document.getElementById('dialog').close());
+  const tabSys = await worstOf(async () => {
+    await page.click('#tabSys');
+    await page.waitForSelector('#binderGrid .group-title', { timeout: 5000 });
+  });
+  const search = await worstOf(async () => {
+    await page.click('#search');
+    await page.locator('#search').pressSequentially('sol', { delay: 30 });
+    await page.waitForFunction(() => {
+      const txt = document.getElementById('binderCount')?.textContent || '';
+      const m = txt.match(/显示 (\d+)/);
+      return m && Number(m[1]) < 800;
+    }, null, { timeout: 5000 });
+  });
+  await page.fill('#search', '');
   const ten = await worstOf(async () => {
     await page.click('.dock-btn[data-view="market"]');
     await page.click('[data-buy="ten"]');
@@ -149,7 +163,7 @@ async function interactions() {
 
   const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));
   await context.close();
-  return { draw, binder, card, ten, max: Math.max(draw, binder, card, ten), heap };
+  return { draw, binder, card, tabSys, search, ten, max: Math.max(draw, binder, card, tabSys, search, ten), heap };
 }
 
 const results = [];
@@ -168,12 +182,13 @@ try {
   const runs = [await interactions(), await interactions()];
   const pick = k => Math.min(...runs.map(r => r[k]));
   const i = {
-    draw: pick('draw'), binder: pick('binder'), card: pick('card'), ten: pick('ten'),
+    draw: pick('draw'), binder: pick('binder'), card: pick('card'),
+    tabSys: pick('tabSys'), search: pick('search'), ten: pick('ten'),
     heap: pick('heap'),
   };
-  i.max = Math.max(i.draw, i.binder, i.card, i.ten);
+  i.max = Math.max(i.draw, i.binder, i.card, i.tabSys, i.search, i.ten);
   check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
-    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 按体系 ${i.tabSys} · 搜索 ${i.search} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));

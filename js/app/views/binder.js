@@ -116,11 +116,64 @@ function renderTierPills() {
   });
 }
 
-function renderBinderStats() {
+let lastStatsSig = '';
+let lastSysFilterKey = '';
+const sysOpen = new Map();
+let lastSysGroups = new Map();
+
+function cardHtmlFor(c, save, favSet) {
+  return Face.miniCard(c, { owned: !!save.cards[c.id], fav: favSet.has(c.id) });
+}
+
+function toggleSysGroup(btn) {
+  const sys = btn.dataset.groupSys;
+  if (!sys) return;
+  const nextOpen = btn.getAttribute('aria-expanded') !== 'true';
+  sysOpen.set(sys, nextOpen);
+  btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+  const ctrlId = btn.getAttribute('aria-controls');
+  const panel = ctrlId ? $(ctrlId) : null;
+  if (!panel) return;
+  if (nextOpen) {
+    if (!panel.dataset.loaded) {
+      const save = ctx.save;
+      const favSet = new Set(save.fav);
+      const arr = lastSysGroups.get(sys) || [];
+      panel.innerHTML = arr.map(c => cardHtmlFor(c, save, favSet)).join('');
+      panel.dataset.loaded = '1';
+    }
+    panel.hidden = false;
+  } else {
+    panel.hidden = true;
+  }
+}
+
+function ensureGridDelegation(grid) {
+  if (!grid || grid.dataset.delegated) return;
+  grid.dataset.delegated = '1';
+  grid.addEventListener('click', e => {
+    const target = e.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const cardBtn = target.closest('[data-card]');
+    if (cardBtn && (!grid.contains || grid.contains(cardBtn))) {
+      openCard(cardBtn.dataset.card);
+      return;
+    }
+    const groupBtn = target.closest('[data-group-sys]');
+    if (groupBtn && (!grid.contains || grid.contains(groupBtn))) {
+      toggleSysGroup(groupBtn);
+    }
+  });
+}
+
+function renderBinderStats(ownedCount) {
   const save = ctx.save;
   const el = $('binderStats');
   if (!el) return;
-  const owned = Object.keys(save.cards).length;
+  const statsSig = `${ownedCount}|${ctx.rev}`;
+  if (statsSig === lastStatsSig && el.innerHTML) return;
+  lastStatsSig = statsSig;
+  const owned = ownedCount;
   const total = pool.size;
   const pct = Math.floor((owned / total) * 100);
   const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
@@ -142,20 +195,22 @@ function renderBinderStats() {
 
 export function renderBinder() {
   const save = ctx.save;
-  renderBinderStats();
+  const ownedCount = Object.keys(save.cards).length;
   const sig = [bstate.tab, bstate.tier, bstate.volume, bstate.owned, bstate.sort, bstate.page,
     $('filterSystem').value, $('filterElement').value, $('search').value,
-    save.fav.length, Object.keys(save.cards).length, ctx.rev].join('|');
+    save.fav.length, ownedCount, ctx.rev].join('|');
   if (sig === bstate.sig && $('binderGrid') && $('binderGrid').childElementCount) return;
   bstate.sig = sig;
+  renderBinderStats(ownedCount);
   const system = $('filterSystem').value;
   const element = $('filterElement').value;
   const q = $('search').value.trim().toLowerCase();
   const vol = VOLUMES.find(v => v.id === bstate.volume);
   const volSets = vol ? new Set(vol.sets) : null;
+  const favSet = new Set(save.fav);
   const list = data.cards.filter(c => {
     if (volSets && !volSets.has(c.set)) return false;
-    if (bstate.tab === 'fav' && !save.fav.includes(c.id)) return false;
+    if (bstate.tab === 'fav' && !favSet.has(c.id)) return false;
     if (bstate.owned === 'owned' && !save.cards[c.id]) return false;
     if (bstate.owned === 'unowned' && save.cards[c.id]) return false;
     if (system && c.system !== system) return false;
@@ -189,22 +244,37 @@ export function renderBinder() {
   $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
   $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
   $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
-  $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
+  $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${ownedCount} · 收藏 ${save.fav.length}`;
   const grid = $('binderGrid');
-  const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
+  ensureGridDelegation(grid);
+  const cardHtml = c => cardHtmlFor(c, save, favSet);
   if (bstate.tab === 'sys') {
     const groups = new Map();
     for (const c of list) {
       if (!groups.has(c.system)) groups.set(c.system, []);
       groups.get(c.system).push(c);
     }
-    grid.innerHTML = [...groups.entries()].map(([sys, arr]) => `
-      <h3 class="group-title">${esc(sys)}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
-      <div class="group-grid">${arr.map(cardHtml).join('')}</div>`).join('');
+    lastSysGroups = groups;
+    const filterKey = [bstate.tier, bstate.volume, bstate.owned, system, element, q].join('|');
+    if (filterKey !== lastSysFilterKey) {
+      sysOpen.clear();
+      lastSysFilterKey = filterKey;
+    }
+    const hasNarrowFilter = Boolean(q || system || element || bstate.tier || bstate.volume || bstate.owned);
+    const autoExpand = hasNarrowFilter && list.length <= PAGE_SIZE;
+    grid.innerHTML = [...groups.entries()].map(([sys, arr], idx) => {
+      const open = sysOpen.has(sys) ? sysOpen.get(sys) : (autoExpand || idx === 0);
+      const panelId = `binder-grp-${idx}`;
+      let ownedInGroup = 0;
+      for (const x of arr) if (save.cards[x.id]) ownedInGroup++;
+      return `
+      <h3 class="group-title"><button class="group-toggle" type="button" data-group-sys="${esc(sys)}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${panelId}"><span class="group-name"><i class="group-chevron" aria-hidden="true"></i>${esc(sys)}</span><span class="group-count">${ownedInGroup}/${arr.length}</span></button></h3>
+      <div class="group-grid" id="${panelId}"${open ? ' data-loaded="1"' : ' hidden'}>${open ? arr.map(cardHtml).join('') : ''}</div>`;
+    }).join('');
   } else {
+    lastSysGroups = new Map();
     grid.innerHTML = pageList.map(cardHtml).join('');
   }
-  grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
   $('binderEmpty').hidden = list.length > 0;
   $('binderEmpty').textContent = bstate.tab === 'fav'
     ? '还没有收藏 · 点开一张卡按「收藏」'

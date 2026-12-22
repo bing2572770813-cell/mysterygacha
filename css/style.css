@@ -616,18 +616,31 @@ body.reduce-motion .pouch, body.reduce-motion .btn, body.reduce-motion .mini,
 body.reduce-motion .card::before, body.reduce-motion .flip-back, body.reduce-motion .flip-front,
 body.reduce-motion .level-bar i, body.reduce-motion .trophy-bar i,
 body.reduce-motion .quest-bar i, body.reduce-motion .ms-bar i,
-body.reduce-motion .skip-link { transition: none !important; }
+body.reduce-motion .skip-link, body.reduce-motion .group-chevron { transition: none !important; }
 
 
 /* 图鉴：按体系分组 */
 .group-title {
-  grid-column: 1/-1; display: flex; align-items: baseline; justify-content: space-between;
-  margin: 18px 2px 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink);
-  padding-bottom: 6px; border-bottom: 1px solid #c9bda633;
+  grid-column: 1/-1; margin: 14px 2px 6px; padding: 0; border-bottom: 1px solid #c9bda633;
 }
 .group-title:first-child { margin-top: 4px; }
-.group-title span { font-size: 11px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+.group-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 2px 7px; background: none; border: 0; font: inherit; font-size: 13px;
+  font-weight: 700; letter-spacing: .06em; color: var(--ink); text-align: left; cursor: pointer;
+}
+.group-toggle:hover { color: var(--gold); }
+.group-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.group-name { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: inherit; }
+.group-chevron {
+  display: inline-block; width: 0; height: 0;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid var(--faint);
+  transition: transform .18s var(--ease);
+}
+.group-toggle[aria-expanded="true"] .group-chevron { transform: rotate(90deg); border-left-color: var(--gold); }
+.group-count { font-size: 11px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
 .group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 9px; grid-column: 1/-1; margin-bottom: 6px; }
+.group-grid[hidden] { display: none; }
 
 
 /* ── WebGL 糖纸：接管 .pouch 的视觉，DOM 只留可点热区与标牌 ── */

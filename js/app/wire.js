@@ -43,7 +43,21 @@ export function bindEvents() {
   $('tabFav').onclick = () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); };
   $('tabSys').onclick = () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); };
   $('binderEmpty').hidden = true;
-  $('search').oninput = () => { bstate.page = 0; renderBinder(); };
+  const searchEl = $('search');
+  let searchTimer = 0;
+  const runSearchNow = () => {
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = 0; }
+    bstate.page = 0;
+    renderBinder();
+  };
+  searchEl.oninput = () => {
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = 0; }
+    if (!searchEl.value) { runSearchNow(); return; }
+    searchTimer = setTimeout(runSearchNow, 140);
+  };
+  searchEl.onkeydown = e => {
+    if (e.key === 'Enter') runSearchNow();
+  };
   $('skipCeremony').onclick = e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); };
   $('resultOverlay').onclick = e => {
     if (e.target !== $('resultOverlay')) return;

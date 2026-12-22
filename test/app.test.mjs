@@ -692,6 +692,124 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
   Binder.bstate.sort = '';
 });
 
+test('图鉴：按体系标签懒渲染分组，首组默认展开，窄筛选自动展开且保留手动折叠状态', () => {
+  reset();
+  const sysList = [...new Set(data.cards.map(c => c.system))];
+  const firstSys = sysList[0];
+  const secondSys = sysList[1];
+  const firstSysCards = data.cards.filter(c => c.system === firstSys);
+  const secondSysCards = data.cards.filter(c => c.system === secondSys);
+  S.collect(firstSysCards[0].id);
+
+  Binder.bstate.tab = 'sys';
+  Binder.bstate.tier = '';
+  Binder.bstate.volume = '';
+  Binder.bstate.owned = '';
+  Binder.bstate.sort = '';
+  Binder.bstate.page = 0;
+  els.get('search').value = '';
+  els.get('filterSystem').value = '';
+  els.get('filterElement').value = '';
+  Binder.renderBinder();
+
+  const html = els.get('binderGrid').innerHTML;
+  const headers = [...html.matchAll(/class="group-toggle"[^>]*data-group-sys="([^"]+)"[^>]*aria-expanded="(true|false)"/g)];
+  assert.equal(headers.length, sysList.length, '应渲染全部 23 个体系标题');
+  assert.equal(headers[0][2], 'true', '首组默认展开');
+  assert.ok(headers.slice(1).every(h => h[2] === 'false'), '其余分组默认折叠');
+  const mountedCards = [...html.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(mountedCards.length, firstSysCards.length, '仅挂载首组卡片');
+  assert.ok(mountedCards.length < 100, '首屏挂载卡片数应少于 100');
+  assert.match(html, new RegExp(`data-group-sys="${firstSys}"[\\s\\S]*?1/${firstSysCards.length}`));
+
+  // 通过委托点击展开第二个分组
+  const panel1 = fakeEl('binder-grp-1');
+  panel1.hidden = true;
+  els.set('binder-grp-1', panel1);
+  let expandedAttr = 'false';
+  const fakeGroupBtn = {
+    dataset: { groupSys: secondSys },
+    getAttribute: k => (k === 'aria-expanded' ? expandedAttr : k === 'aria-controls' ? 'binder-grp-1' : null),
+    setAttribute: (k, v) => { if (k === 'aria-expanded') expandedAttr = v; },
+    closest: sel => (sel === '[data-group-sys]' ? fakeGroupBtn : null),
+  };
+  els.get('binderGrid').dispatchEvent({ type: 'click', target: fakeGroupBtn });
+  assert.equal(expandedAttr, 'true', '点击折叠标题后 aria-expanded 应为 true');
+  assert.equal(panel1.hidden, false, '展开后面板应可见');
+  assert.equal(panel1.dataset.loaded, '1', '展开后应标记已加载');
+  const secondMounted = [...panel1.innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(secondMounted.length, secondSysCards.length, '应懒渲染第二组全部卡片');
+
+  // 非重置更新（如收藏变更触发重绘）应保留用户展开的分组状态
+  ctx.save.fav.push(secondSysCards[0].id);
+  S.persist();
+  Binder.renderBinder();
+  const afterFavHtml = els.get('binderGrid').innerHTML;
+  assert.match(afterFavHtml, new RegExp(`data-group-sys="${secondSys}"[^>]*aria-expanded="true"`), '非重置更新应保留手动展开的分组');
+
+  // 窄筛选（结果 <= 60）自动展开全部匹配分组
+  els.get('search').value = 'sol';
+  Binder.renderBinder();
+  const searchHtml = els.get('binderGrid').innerHTML;
+  const searchHeaders = [...searchHtml.matchAll(/class="group-toggle"[^>]*aria-expanded="(true|false)"/g)];
+  assert.ok(searchHeaders.length > 0, '搜索应有匹配分组');
+  assert.ok(searchHeaders.every(h => h[1] === 'true'), '结果 <= 60 时匹配分组应自动展开');
+
+  // 委托点击卡片可打开详情
+  const fakeCardBtn = {
+    dataset: { card: firstSysCards[0].id },
+    closest: sel => (sel === '[data-card]' ? fakeCardBtn : null),
+  };
+  els.get('binderGrid').dispatchEvent({ type: 'click', target: fakeCardBtn });
+  assert.equal(els.get('dialog').open, true, '委托点击 [data-card] 应打开卡片详情');
+  els.get('dialog').close();
+
+  // 清理状态
+  els.get('search').value = '';
+  Binder.bstate.tab = 'all';
+  Binder.renderBinder();
+});
+
+test('图鉴：缓存命中时跳过 #binderStats 与 #binderGrid 写操作，且 save.fav 保持数组', () => {
+  reset();
+  ctx.save.fav.push(data.cards[0].id, data.cards[1].id);
+  S.persist();
+  Binder.bstate.tab = 'fav';
+  Binder.bstate.page = 0;
+  Binder.renderBinder();
+  assert.ok(Array.isArray(ctx.save.fav), 'save.fav 应保持数组格式');
+  const favIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(favIds, [data.cards[0].id, data.cards[1].id]);
+
+  // 拦截 innerHTML 写入，验证缓存命中时零 DOM 写入
+  let statsWrites = 0;
+  let gridWrites = 0;
+  const statsEl = els.get('binderStats');
+  const gridEl = els.get('binderGrid');
+  let statsVal = statsEl.innerHTML;
+  let gridVal = gridEl.innerHTML;
+  Object.defineProperty(statsEl, 'innerHTML', {
+    configurable: true,
+    get: () => statsVal,
+    set: v => { statsWrites++; statsVal = v; },
+  });
+  Object.defineProperty(gridEl, 'innerHTML', {
+    configurable: true,
+    get: () => gridVal,
+    set: v => { gridWrites++; gridVal = v; },
+  });
+  Binder.renderBinder();
+  assert.equal(statsWrites, 0, '缓存命中时不应重写 #binderStats');
+  assert.equal(gridWrites, 0, '缓存命中时不应重写 #binderGrid');
+  delete statsEl.innerHTML;
+  statsEl.innerHTML = statsVal;
+  delete gridEl.innerHTML;
+  gridEl.innerHTML = gridVal;
+
+  Binder.bstate.tab = 'all';
+  Binder.renderBinder();
+});
+
 test('设置：弱化动效从 localStorage 恢复并在切换时持久化', async () => {
   localStorage.setItem('mystica-reduce-motion', '1');
   const Settings = await import('../js/app/views/settings.js');
