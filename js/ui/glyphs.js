@@ -6,30 +6,6 @@
 
   const S = 240, C = S / 2;
 
-  function hash(text) {
-    const s = String(text);
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) {
-      const code = s.charCodeAt(i);
-      if (code >= 128) {
-        h = 0x811c9dc5;
-        for (const ch of s.normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
-        return h;
-      }
-      h = Math.imul(h ^ code, 0x01000193) >>> 0;
-    }
-    return h;
-  }
-  function rngFrom(seed) {
-    let a = seed >>> 0 || 1;
-    return () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   const f = n => n.toFixed(1);
   const line = (x1, y1, x2, y2, w = 1, o = 0.75) =>
     `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
@@ -304,7 +280,7 @@
 
     let body = BODY_CACHE.get(bodyKey);
     if (body === undefined) {
-      body = fn(rngFrom(hash(card.id)), card);
+      body = fn(root.MysticaPool.rngFrom(root.MysticaFace.hash(card.id)), card);
       BODY_CACHE.set(bodyKey, body);
     }
     const svg = `<svg class="seal seal-${fn.name}" viewBox="0 0 ${S} ${S}" width="${size}" height="${size}" aria-hidden="true">${body}</svg>`;

@@ -514,13 +514,16 @@ export async function renderCardImage(id) {
   return cv.toDataURL('image/png');
 }
 
-export async function saveCardImage(id) {
-  const url = await renderCardImage(id);
+function downloadPng(url, filename, message) {
   const a = document.createElement('a');
   a.href = url;
-  a.download = `symbol-${id}.png`;
+  a.download = filename;
   a.click();
-  toast('卡面已保存');
+  toast(message);
+}
+
+export async function saveCardImage(id) {
+  downloadPng(await renderCardImage(id), `symbol-${id}.png`, '卡面已保存');
 }
 
 export async function renderTenImage(list) {
@@ -653,10 +656,5 @@ export async function renderTenImage(list) {
 }
 
 export async function saveTenImage(list) {
-  const url = await renderTenImage(list);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'symbols-ten.png';
-  a.click();
-  toast('十连图已保存');
+  downloadPng(await renderTenImage(list), 'symbols-ten.png', '十连图已保存');
 }

@@ -110,30 +110,34 @@ function renderMarketBar(packSets) {
     </div>`;
 }
 
-function shelfCards() {
-  // 每天的货架固定：用日期做种子，从 R+ 卡里取三张
-  let seed = 0;
-  for (const ch of todayKey()) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
+function sampleUniqueCards(seed, ids, count = 3) {
   const rnd = Pool.rngFrom(seed || 1);
-  const poolIds = pool.byTier.slice(1).flat();
   const picked = [];
-  while (picked.length < 3 && picked.length < poolIds.length) {
-    const id = poolIds[Math.floor(rnd() * poolIds.length)];
+  while (picked.length < count && picked.length < ids.length) {
+    const id = ids[Math.floor(rnd() * ids.length)];
     if (!picked.includes(id)) picked.push(id);
   }
   return picked;
 }
 
+function shelfCards() {
+  // 每天的货架固定：用日期做种子，从 R+ 卡里取三张
+  let seed = 0;
+  for (const ch of todayKey()) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
+  return sampleUniqueCards(seed, pool.byTier.slice(1).flat(), 3);
+}
+
 function rotateCards() {
   const slot = Math.floor(Date.now() / (6 * 3600 * 1000));
-  const rnd = Pool.rngFrom(slot || 1);
-  const ids = pool.byTier.slice(2).flat();
-  const picked = [];
-  while (picked.length < 3 && picked.length < ids.length) {
-    const id = ids[Math.floor(rnd() * ids.length)];
-    if (!picked.includes(id)) picked.push(id);
-  }
-  return picked;
+  return sampleUniqueCards(slot, pool.byTier.slice(2).flat(), 3);
+}
+
+function renderShopRow(card, { attr, id, label, tip = '', disabled = false }) {
+  return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
+      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(card.name_cn)}">${esc(card.name_cn)}</b><span class="muted">${esc(card.rarity)}</span></div>
+      <div style="display:flex;gap:6px;align-items:center">${Face.face(card, { size: 64 })}<span class="muted">${esc(card.system)}</span></div>
+      <button class="btn" type="button" ${attr}="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+    </div>`;
 }
 
 function renderRotateShelf() {
@@ -148,11 +152,7 @@ function renderRotateShelf() {
     const disabled = owned || lack > 0;
     const label = owned ? '已拥有' : (lack > 0 ? `星辰不足（缺 ${lack}）` : `${price} 星辰`);
     const tip = lack > 0 && !owned ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
-    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
-      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-rot="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
-    </div>`;
+    return renderShopRow(c, { attr: 'data-rot', id, label, tip, disabled });
   }).join('');
   el4.querySelectorAll('[data-rot]').forEach(b => {
     b.onclick = () => {
@@ -196,11 +196,7 @@ export function renderMarket() {
         ? '今日已领'
         : (lack > 0 ? `星辰不足（缺 ${lack}）` : (price ? `用 ${price} 星辰兑换` : '免费领取')));
     const tip = lack > 0 && !owned && !freeUsed ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
-    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
-      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
-    </div>`;
+    return renderShopRow(c, { attr: 'data-shelf', id, label, tip, disabled });
   }).join('');
   $('shelf').querySelectorAll('[data-shelf]').forEach(b => {
     b.onclick = () => {

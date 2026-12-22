@@ -1,9 +1,11 @@
 /* 每日委托的纯逻辑：池子、按日期挑三个、进度累加。不碰 DOM 与存档。 */
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  const isCjs = typeof module === 'object' && module.exports;
+  const rngFrom = isCjs ? require('./pool.js').rngFrom : root.MysticaPool.rngFrom;
+  const api = factory(rngFrom);
+  if (isCjs) module.exports = api;
   else root.MysticaQuests = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (rngFrom) {
   'use strict';
 
   const POOL = Object.freeze([
@@ -29,16 +31,7 @@
     const usable = POOL.filter(q => !skip.has(q.id));
     let seed = 0;
     for (const ch of String(dateKey)) seed = (Math.imul(seed ^ ch.charCodeAt(0), 131) + 7) >>> 0;
-    const random = rng || (() => {
-      let a = seed || 1;
-      return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    })();
+    const random = rng || rngFrom(seed);
     const draws = usable.filter(q => q.type === 'draw');
     const picked = [draws[Math.floor(random() * draws.length)]];
     const rest = usable.filter(q => q.id !== picked[0].id && !q.heavy);

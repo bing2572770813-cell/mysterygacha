@@ -7,19 +7,18 @@
 
   /* 稳定散列：同名输入永远得到同一张符印。 */
   function hash(text) {
+    const s = String(text);
     let h = 0x811c9dc5;
-    for (const ch of String(text).normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      if (code >= 128) {
+        h = 0x811c9dc5;
+        for (const ch of s.normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+        return h;
+      }
+      h = Math.imul(h ^ code, 0x01000193) >>> 0;
+    }
     return h;
-  }
-  function rngFrom(seed) {
-    let a = seed >>> 0 || 1;
-    return () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
   }
 
   /* 按体系分发的符印：有家族语法的走 js/ui/glyphs.js，其余退回通用印章。 */
@@ -35,7 +34,7 @@
   /* 通用印章：同心圆 + 多边形 + 放射线 + 中心核。 */
   function legacySeal(id, opts = {}) {
     const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 240;
-    const rnd = rngFrom(hash(id));
+    const rnd = root.MysticaPool.rngFrom(hash(id));
     const c = size / 2;
     const layers = 3 + Math.floor(rnd() * 2);
     const sides = 3 + Math.floor(rnd() * 6);
