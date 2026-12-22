@@ -158,7 +158,7 @@ export function showResult(res) {
     <button class="btn" type="button" data-share="${res.id}">存图</button>
     <button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>
   </div>
-  <p class="muted" style="text-align:center;margin:8px 0 0">${tail}</p>${report}`;
+  <p class="muted result-tail">${tail}</p>${report}`;
   const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
   $('resultBody').innerHTML = `<div class="flip" id="flipWrap">
     <div class="flip-back r-${c.rarity}">${back}</div>

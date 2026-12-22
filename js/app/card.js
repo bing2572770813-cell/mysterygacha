@@ -48,48 +48,6 @@ function cardCode(c) {
   return `${prefix}-${no}`;
 }
 
-function ensureInspectorStyle() {
-  if (typeof document === 'undefined' || !document.head || typeof document.head.appendChild !== 'function') return;
-  if (document.getElementById('mystica-inspector-style')) return;
-  const st = document.createElement('style');
-  st.id = 'mystica-inspector-style';
-  st.textContent = `
-.insp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
-.insp-nav-btn{min-height:36px;padding:6px 11px;border-radius:999px;background:#fffdf8;border:1px solid #e3d9c5;font-size:12px;color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;max-width:42%;transition:background .15s var(--ease),border-color .15s var(--ease)}
-.insp-nav-btn:hover:not(:disabled){background:#fff;border-color:var(--gold-2)}
-.insp-nav-btn:disabled{opacity:.42;cursor:not-allowed}
-.insp-nav-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.insp-nav-pos{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.insp-stage{perspective:960px}
-.insp-stage .card{transform-style:preserve-3d;transition:transform .26s var(--ease);touch-action:pan-y}
-.insp-stage .card.is-tilting{transition:transform .06s linear;will-change:transform}
-.insp-sheen{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:3;opacity:var(--sheen-o,0);transition:opacity .24s var(--ease);background:radial-gradient(circle 220px at var(--sheen-x,50%) var(--sheen-y,50%),rgba(255,255,255,.52),rgba(255,248,225,.16) 44%,transparent 72%);mix-blend-mode:soft-light}
-@media (prefers-reduced-motion:reduce){.insp-stage .card{transform:none!important;transition:none!important}.insp-sheen{display:none!important}}
-body.reduce-motion .insp-stage .card{transform:none!important;transition:none!important}
-body.reduce-motion .insp-sheen{display:none!important}
-.insp-telemetry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 0}
-.insp-stat{padding:8px 8px 7px;border-radius:10px;background:rgba(255,253,248,.86);border:1px solid #e6decb;text-align:center;min-width:0}
-.insp-stat-k{display:block;font-size:10px;color:var(--faint);letter-spacing:.06em}
-.insp-stat-v{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.insp-stat-s{display:block;margin-top:1px;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.insp-lore{margin:12px 0 0;padding:11px 12px;border-radius:12px;background:rgba(255,253,248,.82);border:1px solid #e6decb}
-.insp-lore-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
-.insp-lore-title{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--gold);margin:0}
-.insp-lore-series{font-size:10.5px;color:var(--muted);padding:1px 8px;border-radius:999px;background:#fff;border:1px solid #e6decb;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.insp-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0;font-size:11.5px}
-.insp-dl-item{min-width:0}
-.insp-dl-item dt{font-size:10px;color:var(--faint);letter-spacing:.06em;margin:0}
-.insp-dl-item dd{margin:1px 0 0;color:var(--ink-soft);font-weight:500;overflow-wrap:anywhere}
-.insp-cite{margin:9px 0 0;padding-top:8px;border-top:1px solid #c9bda640;font-size:11.5px;line-height:1.6;color:var(--muted)}
-.insp-cite b{color:var(--ink-soft);font-weight:600}
-.insp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.insp-actions .btn{flex:1 1 92px;min-height:40px;padding:8px 10px;font-size:12.5px}
-.insp-actions .btn.is-copied{border-color:var(--gold-2);color:var(--gold);background:#fffaf0}
-.insp-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-`;
-  document.head.appendChild(st);
-}
-
 export function cardMarkup(id, extra = '', moreExtra = '') {
   const c = pool.card(id);
   const chips = [
@@ -107,8 +65,8 @@ export function cardMarkup(id, extra = '', moreExtra = '') {
   return `<article class="card r-${rarity}">
     <span class="card-frame" aria-hidden="true"></span>
     <span class="insp-sheen" aria-hidden="true"></span>
-    <div class="card-top"><span>${esc(c.tradition)} · ${esc(c.system)}</span><span class="card-meta"><span class="card-no">${esc(code)}</span><span class="tier-badge">${rarity}</span></span></div>
-    <div class="card-face"><span class="card-seal" aria-hidden="true">${seal}</span>${Face.face(c, { size: 240 })}</div>
+    <div class="card-top"><span>${esc(c.tradition)} · ${esc(c.system)}</span><span class="card-meta">${seal ? `<span class="card-seal" aria-hidden="true">${seal}</span>` : ''}<span class="card-no">${esc(code)}</span><span class="tier-badge">${rarity}</span></span></div>
+    <div class="card-face">${Face.face(c, { size: 240 })}</div>
     <h2 class="card-name">${esc(c.name_cn)}</h2>
     ${origHtml}
     ${flavorHtml}
@@ -409,7 +367,6 @@ function bindGlobalInspectorEvents() {
 export function openCard(id, opts = {}) {
   const c = pool.card(id);
   if (!c) return false;
-  ensureInspectorStyle();
   bindGlobalInspectorEvents();
 
   if (cleanupTilt) { cleanupTilt(); cleanupTilt = null; }
@@ -443,7 +400,7 @@ export function openCard(id, opts = {}) {
   const unowned = !save.cards[c.id];
   const price = Econ.cardPrice(pool.tierIndex(c.id)) * 3;
   const buyHtml = unowned
-    ? `<div class="basis-box" style="background:#f4f0fb;border-color:#e2d8f2">
+    ? `<div class="basis-box is-exchange">
          <p class="basis-title">定向兑换</p>
          <p>用 <b>${price} 星辰</b> 直接收下这张卡。市场货架上的卡是这个价的三分之一，但只能买到当天刷出来的那几张。</p>
          <p><button class="btn" type="button" id="targetBuy">收下</button></p>

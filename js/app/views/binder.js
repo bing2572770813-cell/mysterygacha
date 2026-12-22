@@ -125,6 +125,26 @@ function bindTierDelegation(el) {
   });
 }
 
+function syncFilterBadge() {
+  const activeCount = [
+    $('filterSystem')?.value || '',
+    $('filterElement')?.value || '',
+    bstate.owned || '',
+    bstate.sort || '',
+  ].filter(Boolean).length;
+  const badge = $('filterBadge');
+  if (badge) {
+    badge.textContent = String(activeCount);
+    badge.hidden = activeCount === 0;
+  }
+  const toggle = $('filterToggle');
+  if (toggle && toggle.classList) {
+    toggle.classList.toggle('has-active', activeCount > 0);
+  }
+  const foot = $('filterPanelFoot');
+  if (foot) foot.hidden = activeCount === 0;
+}
+
 function ensureFilterControls() {
   const sb = $('sortBy');
   if (sb && !sb.dataset.ready) {
@@ -140,14 +160,47 @@ function ensureFilterControls() {
     fo.setAttribute('aria-label', '按收录状态筛选');
     fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     sb.parentElement.appendChild(fo);
+  } else if (fo && !fo.dataset.ready && !fo.childElementCount && !fo.innerHTML) {
+    fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
   }
   if (fo) {
+    fo.dataset.ready = '1';
     fo.value = bstate.owned;
     if (!fo.dataset.bound) {
       fo.dataset.bound = '1';
       fo.onchange = () => { bstate.owned = fo.value; bstate.page = 0; renderBinder(); };
     }
   }
+  const toggle = $('filterToggle');
+  const panel = $('binderFilterPanel');
+  if (toggle && panel && !toggle.dataset.bound) {
+    toggle.dataset.bound = '1';
+    toggle.onclick = () => {
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (toggle.classList) toggle.classList.toggle('is-open', opening);
+    };
+  }
+  const resetBtn = $('filterReset');
+  if (resetBtn && !resetBtn.dataset.bound) {
+    resetBtn.dataset.bound = '1';
+    resetBtn.onclick = () => {
+      const fs = $('filterSystem');
+      const fe = $('filterElement');
+      const foEl = $('filterOwned');
+      const sbEl = $('sortBy');
+      if (fs) fs.value = '';
+      if (fe) fe.value = '';
+      if (foEl) foEl.value = '';
+      if (sbEl) sbEl.value = '';
+      bstate.owned = '';
+      bstate.sort = '';
+      bstate.page = 0;
+      renderBinder();
+    };
+  }
+  syncFilterBadge();
 }
 
 const VOLUMES = [
@@ -308,6 +361,7 @@ export function renderBinder() {
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
   renderVolumes(ownedCount);
   renderTierPills();
+  syncFilterBadge();
   $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
   $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
   $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
@@ -343,10 +397,10 @@ export function renderBinder() {
       const showAll = sysExpandedMore.has(sys) || arr.length <= PAGE_SIZE;
       const visible = isOpen ? (showAll ? arr : arr.slice(0, PAGE_SIZE)) : [];
       const moreBtn = isOpen && !showAll
-        ? `<div class="pager" style="grid-column:1/-1;margin:8px 0 12px"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
+        ? `<div class="pager sys-more-pager"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
         : '';
       return `<h3 class="group-title">
-        <button class="link-inline" type="button" data-sys-toggle="${esc(sys)}" aria-expanded="${isOpen ? 'true' : 'false'}" style="font:inherit;font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:2px 0">
+        <button class="link-inline sys-toggle-btn" type="button" data-sys-toggle="${esc(sys)}" aria-expanded="${isOpen ? 'true' : 'false'}">
           <span aria-hidden="true">${isOpen ? '▾' : '▸'}</span>${esc(sys)}
         </button>
         <span>${ownedInGroup}/${arr.length}${isOpen ? '' : ' · 展开'}</span>

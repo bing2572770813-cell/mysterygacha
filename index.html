@@ -86,10 +86,28 @@
     <div class="rarity-filter" id="tierPills"></div>
     <p class="tier-note">稀有度从常见到少见：N &lt; R &lt; SR &lt; SSR &lt; UR</p>
     <div class="search-row">
-      <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
-      <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
-      <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
-      <select id="sortBy" aria-label="排序方式"></select>
+      <div class="search-bar">
+        <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
+        <button class="filter-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="binderFilterPanel">
+          <span>筛选</span>
+          <span class="filter-badge" id="filterBadge" hidden>0</span>
+        </button>
+      </div>
+      <div class="filter-panel" id="binderFilterPanel" hidden>
+        <div class="filter-panel-grid">
+          <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
+          <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
+          <select id="filterOwned" aria-label="按收录状态筛选">
+            <option value="">全部状态</option>
+            <option value="owned">已收录</option>
+            <option value="unowned">未收录</option>
+          </select>
+          <select id="sortBy" aria-label="排序方式"></select>
+        </div>
+        <div class="filter-panel-foot" id="filterPanelFoot" hidden>
+          <button class="link-inline filter-reset" id="filterReset" type="button">重置筛选</button>
+        </div>
+      </div>
     </div>
     <p class="binder-count" id="binderCount"></p>
     <h2 class="sr-only">符号卡片列表</h2>
