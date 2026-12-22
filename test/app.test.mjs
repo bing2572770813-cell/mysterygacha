@@ -143,12 +143,14 @@ const reset = () => {
   S.resetSave(S.freshSave());
 };
 
-test('新档：初始星辰、空图鉴、保底就位', () => {
+test('新档：初始星辰、空图鉴、保底就位，且不含已废弃的 opened/free 字段', () => {
   reset();
   assert.equal(ctx.save.stardust, 220);
   assert.deepEqual(ctx.save.cards, {});
   assert.ok(ctx.save.pity && typeof ctx.save.pity === 'object');
   assert.equal(ctx.save.v, 1);
+  assert.equal('opened' in ctx.save, false);
+  assert.equal('free' in ctx.save, false);
 });
 
 test('收录新卡：标记新卡、+10 星辰、入库一张', () => {
@@ -368,9 +370,27 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
   assert.deepEqual(out.milestones, [0.25]);
   assert.deepEqual(out.shelf, { date: '', free: true });
   assert.deepEqual(out.quests, { date: '2026-12-22', items: [{ id: 'draw5', progress: 3, claimed: false }] });
-  assert.deepEqual(out.free, { date: '2026-12-22', used: 0 });
   assert.equal(out.sound, true);
   assert.equal(out.seenHint, false);
+});
+
+test('载入：旧版 v1 存档含废弃的 opened/free 字段时可正常载入且保留进度', () => {
+  const id = data.cards[0].id;
+  localStorage.setItem('mystica-save-1', JSON.stringify({
+    v: 1,
+    stardust: 420,
+    pulls: 8,
+    cards: { [id]: 2 },
+    opened: 8,
+    free: { date: '2026-12-22', used: 1 },
+  }));
+  const loaded = S.initSave();
+  assert.equal(loaded.v, 1);
+  assert.equal(loaded.stardust, 420);
+  assert.equal(loaded.pulls, 8);
+  assert.deepEqual(loaded.cards, { [id]: 2 });
+  localStorage.removeItem('mystica-save-1');
+  reset();
 });
 
 test('migrate：非严格模式下非对象与损坏版本号安全回落到新档而不抛错', () => {

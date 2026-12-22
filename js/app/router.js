@@ -9,8 +9,8 @@ import { renderArchive } from './views/archive.js';
 import { renderTrophy } from './views/trophy.js';
 import { renderMarket } from './views/market.js';
 
-export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
+const DEFAULT_VIEW = 'home';
+const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
 
 /* 兼容常用别名：#draw -> home，#workshop -> archive */
 const VIEW_ALIASES = {
@@ -37,7 +37,7 @@ function isGatedOff(key, features = FEATURES) {
   return !!(flag && !features[flag]);
 }
 
-export function resolveView(raw, features = FEATURES) {
+function resolveView(raw, features = FEATURES) {
   if (typeof raw !== 'string') return null;
   const key = raw.trim().toLowerCase();
   if (!key || isGatedOff(key, features)) return null;
@@ -205,7 +205,7 @@ export function initRouter() {
   syncFromLocation(typeof history !== 'undefined' ? history.state : null, { initial: true });
 }
 
-export function renderAll() {
+function renderAll() {
   renderHome();
   if (ctx.view === 'binder') renderBinder();
   if (ctx.view === 'archive') renderArchive();

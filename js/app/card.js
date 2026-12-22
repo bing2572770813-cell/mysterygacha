@@ -1,8 +1,8 @@
 /* 单张卡：卡面标记、详情对话框、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, toast, openDialog, closeDialog } from './dom.js';
+import { $, toast, openDialog } from './dom.js';
 import { sfx } from './sfx.js';
-import { persist, checkTrophies, questTrack, grantCard } from './store.js';
+import { persist, questTrack, grantCard } from './store.js';
 import { plateHtml } from './entries.js';
 
 const Econ = window.MysticaEconomy;

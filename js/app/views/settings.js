@@ -5,7 +5,6 @@ import { sfx } from './../sfx.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
 
-const Econ = window.MysticaEconomy;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 

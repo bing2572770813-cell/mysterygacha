@@ -6,7 +6,6 @@ const Econ = window.MysticaEconomy;
 const pool = ctx.pool;
 const data = ctx.data;
 const plates = ctx.plates;
-const save = ctx.save;
 
 /* 著录完备度：只统计可核查的字段覆盖与经典序列归属，不代表「重要性」。 */
 const CANON_SIZE = {
@@ -14,13 +13,6 @@ const CANON_SIZE = {
   '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
 };
 const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
-/* 这些符号在其传统里本就没有元素/行星一类的对应表，
-   低著录不是资料缺失——留白是有意的。 */
-const NO_TABLE = new Set([
-  'ea-mudang', 'meso-longcount', 'celt-knot', 'kab-adam-kadmon', 'kab-ein-sof',
-  'poly-tapu', 'mes-qingu', 'india-hrih', 'india-hum', 'india-kalachakra',
-  'afr-veve', 'ea-abe-seimei',
-]);
 
 // 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
 const SYS_COUNT = new Map();

@@ -340,7 +340,7 @@ function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
   return y0 + Math.max(1, lines.length) * lineH;
 }
 
-export async function renderCardImage(id) {
+async function renderCardImage(id) {
   const c = pool.card(id);
   const tier = tierOf(c.rarity);
   const W = 520, H = 820;
@@ -523,7 +523,7 @@ export async function saveCardImage(id) {
   toast('卡面已保存');
 }
 
-export async function renderTenImage(list) {
+async function renderTenImage(list) {
   const items = list.slice(0, 10);
   const cards = items.map(r => pool.card(r.id));
   const W = 1080, H = 760;

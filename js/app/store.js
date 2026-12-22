@@ -13,8 +13,8 @@ export function freshSave() {
   return {
     v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
     cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
-    quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, sound: true,
+    quests: { date: '', items: [] }, milestones: [], seenHint: false,
   };
 }
 // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -38,7 +38,7 @@ export const MIGRATIONS = {
 };
 
 /* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
-export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
+function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
   const out = { ...base };
@@ -54,7 +54,6 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   out.synths = nonNegInt(src.synths, 0);
   out.chestReady = nonNegInt(src.chestReady, 0);
   out.chestValue = nonNegNum(src.chestValue, 0);
-  out.opened = nonNegInt(src.opened, 0);
   out.sound = typeof src.sound === 'boolean' ? src.sound : true;
   out.seenHint = Boolean(src.seenHint);
 
@@ -107,10 +106,6 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   } else {
     out.quests = { date: '', items: [] };
   }
-
-  out.free = isPlainObject(src.free)
-    ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
-    : { date: '', used: 0 };
 
   return out;
 }

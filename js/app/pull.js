@@ -11,7 +11,6 @@ const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
-const renderAll = () => ctx.renderAll();
 
 /* 演出层的跨模块可见状态：跳过演出、遮罩点击判断都要用。 */
 export const pstate = { ceremony: null, revealing: false };
@@ -81,7 +80,6 @@ export function applyDraw(kind, count) {
     if (p.tierIndex >= 3) questTrack('ssr');
     if (p.tierIndex === 4) questTrack('ur');
     save.pulls += 1;
-    save.opened += 1;
     gainExp(Econ.expFor(p.tierIndex));
     if (p.pityHit) toast('成套保底：这张是你缺的');
     out.push({ id: p.id, ...r });
@@ -120,7 +118,6 @@ export function tenPull(cost) {
 
 /* SSR / UR 的全屏演出：光带 + 档位大字 + 画面轻震 */
 let cutTimer = 0;
-let revealTimer = 0;
 function celebrate(tier) {
   const idx = pool.TIERS.indexOf(tier);
   if (idx < 3) return;
@@ -136,7 +133,7 @@ function celebrate(tier) {
   cutTimer = setTimeout(() => { c.hidden = true; document.body.classList.remove('shake-ur'); }, 1600);
 }
 
-function bindResultActions(res) {
+function bindResultActions() {
   const again = $('resultAgain');
   if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
   const fav = $('resultBody').querySelector('[data-fav]');
@@ -164,7 +161,7 @@ export function showResult(res) {
     <div class="flip-back r-${c.rarity}">${back}</div>
     <div class="flip-front">${cardMarkup(res.id, extra)}</div>
   </div>`;
-  bindResultActions(res);
+  bindResultActions();
 
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
