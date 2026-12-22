@@ -49,7 +49,7 @@ try {
       controlled: !!navigator.serviceWorker.controller,
       total: res.length,
       cached,
-      pool: document.getElementById('poolCount').textContent,
+      pool: String(window.__mystica?.pool?.size || ''),
     };
   });
   check('刷新后页面由 SW 控制', stats.controlled === true);
@@ -76,14 +76,11 @@ try {
   // 第三次：断网刷新，仍应打开
   await context.setOffline(true);
   await page.reload({ waitUntil: 'load' });
-  await page.evaluate(async () => {
-    window.__mystica = null;
-    await new Promise(r => setTimeout(r, 10));
-  }).catch(() => {});
-  await page.waitForTimeout(2500);
-  const offlinePool = await page.evaluate(() => document.getElementById('poolCount').textContent).catch(() => '—');
+  await page.waitForFunction(() => window.__mystica, null, { timeout: 10000 }).catch(() => {});
+  const offlinePool = await page.evaluate(() => String(window.__mystica?.pool?.size || '')).catch(() => '—');
+  const offlineCount = await page.evaluate(() => (document.getElementById('sanctuaryCount')?.textContent || '').trim()).catch(() => '');
   const offlineBooted = await page.evaluate(() => !!window.__mystica).catch(() => false);
-  check('断网也能打开页面', offlinePool === '800' || offlineBooted, `poolCount=${offlinePool} boot=${offlineBooted}`);
+  check('断网也能打开页面', (offlinePool === '800' || /800/.test(offlineCount)) && offlineBooted, `pool=${offlinePool} count=${offlineCount} boot=${offlineBooted}`);
   await context.setOffline(false);
 
   check('运行期没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));

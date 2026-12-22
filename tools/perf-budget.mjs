@@ -121,33 +121,36 @@ async function interactions() {
   };
 
   const draw = await worstOf(async () => {
-    await page.click('#pouch');
-    await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
+    await page.click('#drawPlateBtn');
+    await page.waitForSelector('#sanctuaryStage .specimen-sheet', { timeout: 8000 });
   });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1800);
-  await page.keyboard.press('Escape');
 
-  const binder = await worstOf(() => page.click('.dock-btn[data-view="binder"]'));
-  // 等图鉴首屏图片就位，免得把「图片还在下载」算成交互处理耗时
+  const spread = await worstOf(async () => {
+    await page.click('.room-tab[data-view="spread"]');
+    await page.waitForSelector('#spreadMat .spread-slot', { timeout: 5000 });
+    await page.click('#spreadRevealAll');
+    await page.waitForSelector('#spreadSynthesis:not([hidden])', { timeout: 8000 });
+  });
+
+  const archive = await worstOf(async () => {
+    await page.click('.room-tab[data-view="archive"]');
+    await page.waitForSelector('#archiveGroups .tradition-section', { timeout: 8000 });
+  });
+  // 等典藏首屏缩略图就位，免得把「图片还在下载」算成交互处理耗时
   await page.waitForFunction(() => {
-    const imgs = [...document.querySelectorAll('#binderGrid img')];
-    return imgs.length > 0 && imgs.every(i => i.complete);
+    const imgs = [...document.querySelectorAll('#archiveGroups img')];
+    return imgs.every(i => i.complete);
   }, null, { timeout: 5000 }).catch(() => {});
+
   const card = await worstOf(async () => {
-    await page.locator('#binderGrid [data-card]').first().click();
+    await page.locator('#archiveGroups [data-card], #archiveGroups [data-clue]').first().click();
     await page.waitForSelector('#dialog[open]', { timeout: 5000 });
   });
   await page.evaluate(() => document.getElementById('dialog').close());
-  const ten = await worstOf(async () => {
-    await page.click('.dock-btn[data-view="market"]');
-    await page.click('[data-buy="ten"]');
-    await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
-  });
 
   const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));
   await context.close();
-  return { draw, binder, card, ten, max: Math.max(draw, binder, card, ten), heap };
+  return { draw, spread, archive, card, max: Math.max(draw, spread, archive, card), heap };
 }
 
 const results = [];
@@ -166,12 +169,12 @@ try {
   const runs = [await interactions(), await interactions()];
   const pick = k => Math.min(...runs.map(r => r[k]));
   const i = {
-    draw: pick('draw'), binder: pick('binder'), card: pick('card'), ten: pick('ten'),
+    draw: pick('draw'), spread: pick('spread'), archive: pick('archive'), card: pick('card'),
     heap: pick('heap'),
   };
-  i.max = Math.max(i.draw, i.binder, i.card, i.ten);
+  i.max = Math.max(i.draw, i.spread, i.archive, i.card);
   check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
-    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　静抽 ${i.draw} · 占阵 ${i.spread} · 典藏 ${i.archive} · 详情 ${i.card} · 堆 ${i.heap}MB`);
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));
