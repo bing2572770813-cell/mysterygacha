@@ -7,20 +7,55 @@ import { dirStats, fromRoot, ROOT } from './lib/common.mjs';
 const steps = [];
 let failed = 0;
 
+function summarizeFailure(out, errMsg) {
+  const lines = String(out || '').split('\n');
+  const tapBlocks = [];
+  let inBlock = false;
+  for (const line of lines) {
+    if (/^\s*not ok\b/.test(line)) {
+      inBlock = true;
+      tapBlocks.push(line);
+      continue;
+    }
+    if (inBlock) {
+      tapBlocks.push(line);
+      if (/^\s*\.\.\.\s*$/.test(line)) inBlock = false;
+    }
+  }
+  if (tapBlocks.length) {
+    const firstFail = tapBlocks.find(l => /^\s*not ok\b/.test(l))?.trim() || '单元测试失败';
+    const failCount = String(out).match(/^# fail (\d+)/m)?.[1];
+    const tail = failCount ? `${firstFail}（共 ${failCount} 项失败）` : firstFail;
+    const errHints = lines.filter(l => /^#\s*(?:[A-Z]\w*Error\b|at\s+)/.test(l)).slice(0, 12);
+    const detailLines = [...errHints, ...tapBlocks].slice(0, 80);
+    return { tail, detail: detailLines.join('\n') };
+  }
+  const nonEmpty = lines.filter(l => l.trim());
+  const detailLines = nonEmpty.slice(-30);
+  if (!detailLines.length && errMsg) detailLines.push(errMsg);
+  const tail = detailLines.slice(-2).join(' | ') || errMsg || '命令执行失败';
+  return { tail, detail: detailLines.join('\n') };
+}
+
 function run(name, cmd, check) {
   const started = Date.now();
   let out = '';
+  let errMsg = '';
   let ok = true;
   const full = cmd.replace(/^node\b/, JSON.stringify(process.execPath));
   try {
     out = execSync(full, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     ok = false;
-    out = (e.stdout || '') + (e.stderr || '') + (e.message || '');
+    out = [e.stdout, e.stderr].filter(Boolean).join('\n');
+    errMsg = e.message || '';
   }
   if (ok && check) ok = check(out);
   if (!ok) failed++;
-  steps.push({ name, ok, ms: Date.now() - started, tail: out.trim().split('\n').slice(-2).join(' | ') });
+  const summary = ok
+    ? { tail: out.trim().split('\n').slice(-2).join(' | '), detail: '' }
+    : summarizeFailure(out, errMsg);
+  steps.push({ name, ok, ms: Date.now() - started, tail: summary.tail, detail: summary.detail });
 }
 
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
@@ -57,6 +92,12 @@ steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? 
 console.log('\n发版回归');
 for (const s of steps) {
   console.log(`${s.ok ? '✔' : '✖'} ${s.name.padEnd(22, ' ')} ${String(s.ms + 'ms').padStart(7)}  ${s.tail}`);
+}
+for (const s of steps) {
+  if (!s.ok && s.detail) {
+    console.log(`\n── 失败详情：${s.name} ──`);
+    console.log(s.detail);
+  }
 }
 console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
 process.exit(failed ? 1 : 0);
