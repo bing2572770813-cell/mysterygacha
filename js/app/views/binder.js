@@ -99,9 +99,29 @@ function bindPagerDelegation(nav) {
   });
 }
 
+function bindHorizontalKeys(container, selector) {
+  if (!container || container.dataset.keysBound) return;
+  container.dataset.keysBound = '1';
+  container.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+    const items = [...container.querySelectorAll(selector)].filter(el => !el.disabled && !el.hidden);
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (idx < 0) return;
+    e.preventDefault();
+    let next = idx;
+    if (e.key === 'ArrowRight') next = (idx + 1) % items.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    items[next].focus();
+  });
+}
+
 function bindVolumeDelegation(el) {
   if (!el || el.dataset.delegated) return;
   el.dataset.delegated = '1';
+  bindHorizontalKeys(el, '[data-vol]');
   el.addEventListener('click', e => {
     const t = e.target;
     const btn = t && t.closest ? t.closest('[data-vol]') : null;
@@ -115,6 +135,7 @@ function bindVolumeDelegation(el) {
 function bindTierDelegation(el) {
   if (!el || el.dataset.delegated) return;
   el.dataset.delegated = '1';
+  bindHorizontalKeys(el, '[data-tier]');
   el.addEventListener('click', e => {
     const t = e.target;
     const btn = t && t.closest ? t.closest('[data-tier]') : null;
@@ -123,6 +144,26 @@ function bindTierDelegation(el) {
     bstate.page = 0;
     renderBinder();
   });
+}
+
+function syncFilterBadge() {
+  const activeCount = [
+    $('filterSystem')?.value || '',
+    $('filterElement')?.value || '',
+    bstate.owned || '',
+    bstate.sort || '',
+  ].filter(Boolean).length;
+  const badge = $('filterBadge');
+  if (badge) {
+    badge.textContent = String(activeCount);
+    badge.hidden = activeCount === 0;
+  }
+  const toggle = $('filterToggle');
+  if (toggle && toggle.classList) {
+    toggle.classList.toggle('has-active', activeCount > 0);
+  }
+  const foot = $('filterPanelFoot');
+  if (foot) foot.hidden = activeCount === 0;
 }
 
 function ensureFilterControls() {
@@ -140,14 +181,61 @@ function ensureFilterControls() {
     fo.setAttribute('aria-label', '按收录状态筛选');
     fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     sb.parentElement.appendChild(fo);
+  } else if (fo && !fo.dataset.ready && !fo.childElementCount && !fo.innerHTML) {
+    fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
   }
   if (fo) {
+    fo.dataset.ready = '1';
     fo.value = bstate.owned;
     if (!fo.dataset.bound) {
       fo.dataset.bound = '1';
       fo.onchange = () => { bstate.owned = fo.value; bstate.page = 0; renderBinder(); };
     }
   }
+  const toggle = $('filterToggle');
+  const panel = $('binderFilterPanel');
+  if (toggle && panel && !toggle.dataset.bound) {
+    toggle.dataset.bound = '1';
+    const setOpen = opening => {
+      panel.hidden = !opening;
+      toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (toggle.classList) toggle.classList.toggle('is-open', opening);
+    };
+    toggle.onclick = () => setOpen(panel.hidden);
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+  const tabsRow = $('tabAll')?.parentElement;
+  if (tabsRow) bindHorizontalKeys(tabsRow, '.tab');
+  const dock = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+    ? document.querySelector('.dock')
+    : null;
+  if (dock) bindHorizontalKeys(dock, '.dock-btn');
+  const resetBtn = $('filterReset');
+  if (resetBtn && !resetBtn.dataset.bound) {
+    resetBtn.dataset.bound = '1';
+    resetBtn.onclick = () => {
+      const fs = $('filterSystem');
+      const fe = $('filterElement');
+      const foEl = $('filterOwned');
+      const sbEl = $('sortBy');
+      if (fs) fs.value = '';
+      if (fe) fe.value = '';
+      if (foEl) foEl.value = '';
+      if (sbEl) sbEl.value = '';
+      bstate.owned = '';
+      bstate.sort = '';
+      bstate.page = 0;
+      renderBinder();
+    };
+  }
+  syncFilterBadge();
 }
 
 const VOLUMES = [
@@ -259,6 +347,13 @@ function renderBinderStats(ownedCount) {
 
 export function renderBinder() {
   const save = ctx.save;
+  const tabMap = { all: 'tabAll', fav: 'tabFav', sys: 'tabSys' };
+  for (const [k, id] of Object.entries(tabMap)) {
+    const el = $(id);
+    if (el && typeof el.setAttribute === 'function') {
+      el.setAttribute('aria-pressed', bstate.tab === k ? 'true' : 'false');
+    }
+  }
   const ownedCount = Object.keys(save.cards).length;
   renderBinderStats(ownedCount);
   const system = $('filterSystem').value;
@@ -308,6 +403,7 @@ export function renderBinder() {
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
   renderVolumes(ownedCount);
   renderTierPills();
+  syncFilterBadge();
   $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
   $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
   $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
@@ -343,10 +439,10 @@ export function renderBinder() {
       const showAll = sysExpandedMore.has(sys) || arr.length <= PAGE_SIZE;
       const visible = isOpen ? (showAll ? arr : arr.slice(0, PAGE_SIZE)) : [];
       const moreBtn = isOpen && !showAll
-        ? `<div class="pager" style="grid-column:1/-1;margin:8px 0 12px"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
+        ? `<div class="pager sys-more-pager"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
         : '';
       return `<h3 class="group-title">
-        <button class="link-inline" type="button" data-sys-toggle="${esc(sys)}" aria-expanded="${isOpen ? 'true' : 'false'}" style="font:inherit;font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:2px 0">
+        <button class="link-inline sys-toggle-btn" type="button" data-sys-toggle="${esc(sys)}" aria-expanded="${isOpen ? 'true' : 'false'}">
           <span aria-hidden="true">${isOpen ? '▾' : '▸'}</span>${esc(sys)}
         </button>
         <span>${ownedInGroup}/${arr.length}${isOpen ? '' : ' · 展开'}</span>
