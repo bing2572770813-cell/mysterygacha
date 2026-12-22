@@ -264,7 +264,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p7.evaluate(() => { window.__shareCapture = null; });
   await p7.click('#resultBody [data-share]');
   await p7.waitForFunction(() => !!window.__shareCapture, null, { timeout: 10000 });
-  const singleImg = await verifyPng(520, 820, 2000);
+  const singleImg = await verifyPng(1040, 1640, 2000);
   check('单卡分享图生成有效 PNG',
     singleImg.ok && /^symbol-.+\.png$/.test(singleImg.download || '') && singleImg.toast === '卡面已保存' && errs7.length === 0,
     `${singleImg.download || '无'} ${singleImg.w || 0}x${singleImg.h || 0} ${singleImg.bytes || 0}B toast=${singleImg.toast || ''} 错误=${errs7.length}`);
@@ -281,7 +281,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p7.evaluate(() => { window.__shareCapture = null; });
   await p7.click('#tenShare');
   await p7.waitForFunction(() => !!window.__shareCapture, null, { timeout: 10000 });
-  const tenImg = await verifyPng(1080, 760, 5000);
+  const tenImg = await verifyPng(2160, 1520, 5000);
   check('十连分享图生成有效 PNG',
     tenImg.ok && tenImg.download === 'symbols-ten.png' && tenImg.toast === '十连图已保存' && errs7.length === 0,
     `${tenImg.download || '无'} ${tenImg.w || 0}x${tenImg.h || 0} ${tenImg.bytes || 0}B toast=${tenImg.toast || ''} 错误=${errs7.length}`);

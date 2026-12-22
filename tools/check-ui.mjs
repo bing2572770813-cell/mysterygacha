@@ -155,8 +155,14 @@ try {
   check('已移除轮换货架区块', rotateRemoved, rotateRemoved ? 'removed' : '仍然存在');
   const rareBtnExists = await page.evaluate(() => !!document.getElementById('drawRare'));
   check('进度页没有稀有包按钮（购买统一到市场）', rareBtnExists === false, String(rareBtnExists));
-  const sortRemoved = await page.evaluate(() => !document.getElementById('sortQueue') && !document.getElementById('sortBy'));
-  check('已移除无用的排序下拉框与内部排序项', sortRemoved, sortRemoved ? 'removed' : '仍然存在');
+  const sortOk = await page.evaluate(() => {
+    const sb = document.getElementById('sortBy');
+    const fo = document.getElementById('filterOwned');
+    const sq = document.getElementById('sortQueue');
+    const visibleOpts = sb ? [...sb.options].filter(o => !o.hidden).map(o => o.value) : [];
+    return Boolean(sb && fo && visibleOpts.includes('rarity-desc') && (!sq || sq.hidden));
+  });
+  check('图鉴保留玩家排序与收录筛选并隐藏内部排序项', sortOk, sortOk ? 'ok' : '排序或筛选控件异常');
 
   // 设置与说明
   await page.click('#openAbout');

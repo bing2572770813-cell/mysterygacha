@@ -17,6 +17,19 @@ const pool = Pool.createPool(data);
 /* ── 浏览器环境垫片 ── */
 const store = new Map();
 const els = new Map();
+const makeClassList = () => {
+  const set = new Set();
+  return {
+    contains: k => set.has(k),
+    add: k => set.add(k),
+    remove: k => set.delete(k),
+    toggle: (k, force) => {
+      const on = force === undefined ? !set.has(k) : !!force;
+      if (on) set.add(k); else set.delete(k);
+      return on;
+    },
+  };
+};
 const fakeEl = (id = '') => {
   const listeners = new Map();
   const el = {
@@ -29,7 +42,9 @@ const fakeEl = (id = '') => {
     className: '',
     style: {},
     dataset: {},
-    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+    children: [],
+    files: [],
+    classList: makeClassList(),
     setAttribute() {},
     removeAttribute() {},
     querySelector: () => null,
@@ -41,12 +56,26 @@ const fakeEl = (id = '') => {
     dispatchEvent(ev) {
       for (const fn of listeners.get(ev.type || ev) || []) fn(ev);
     },
+    appendChild(child) {
+      this.children.push(child);
+      if (child && child.id) els.set(child.id, child);
+      return child;
+    },
+    append(...nodes) {
+      for (const n of nodes) this.appendChild(n);
+    },
+    replaceChildren(...nodes) {
+      this.children = [];
+      for (const n of nodes) this.appendChild(n);
+    },
     showModal() { el.open = true; },
     close() {
       if (!el.open) return;
       el.open = false;
       el.dispatchEvent({ type: 'close' });
     },
+    click() { this.clicked = true; },
+    get childElementCount() { return this.innerHTML ? 1 : this.children.length; },
   };
   return el;
 };
@@ -85,17 +114,20 @@ globalThis.localStorage = {
   removeItem: k => store.delete(k),
 };
 globalThis.document = {
-  body: { dataset: {} },
-  getElementById: id => (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id))),
+  body: fakeEl('body'),
+  createElement: () => fakeEl(),
+  getElementById: id => (id === 'filterOwned' ? (els.get(id) || null) : (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id)))),
   querySelectorAll: () => [],
 };
+els.set('sortBy', fakeEl('sortBy'));
+els.get('sortBy').parentElement = fakeEl('searchRow');
 window.MysticaPool = Pool;
 window.MysticaEconomy = Econ;
 window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
-window.MysticaFace = { face: () => '', miniCard: () => '' };
+window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
 const { ctx } = await import('../js/app/ctx.js');
 ctx.pool = pool;
@@ -604,68 +636,6 @@ test('deploy/_headers：包含加固后的安全响应头与 CSP 指令', () => 
 });
 
 /* ── 图鉴排序/收录筛选与设置持久化/文件导入测试 ── */
-const makeClassList = () => {
-  const set = new Set();
-  return {
-    contains: k => set.has(k),
-    add: k => set.add(k),
-    remove: k => set.delete(k),
-    toggle: (k, force) => {
-      const on = force === undefined ? !set.has(k) : !!force;
-      if (on) set.add(k); else set.delete(k);
-      return on;
-    },
-  };
-};
-const makeNode = (id = '') => {
-  const listeners = new Map();
-  const node = {
-    id, textContent: '', innerHTML: '', value: '', hidden: false, open: false, className: '',
-    style: {}, dataset: {}, children: [], files: [],
-    classList: makeClassList(),
-    setAttribute() {}, removeAttribute() {},
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    addEventListener(ev, fn) {
-      if (!listeners.has(ev)) listeners.set(ev, []);
-      listeners.get(ev).push(fn);
-    },
-    dispatchEvent(ev) {
-      for (const fn of listeners.get(ev.type || ev) || []) fn(ev);
-    },
-    appendChild(child) {
-      this.children.push(child);
-      if (child.id) els.set(child.id, child);
-      return child;
-    },
-    replaceChildren(...nodes) {
-      this.children = nodes;
-    },
-    showModal() { node.open = true; },
-    close() {
-      if (!node.open) return;
-      node.open = false;
-      node.dispatchEvent({ type: 'close' });
-    },
-    click() { this.clicked = true; },
-    get childElementCount() { return this.innerHTML ? 1 : 0; },
-  };
-  return node;
-};
-document.body = makeNode('body');
-document.createElement = () => makeNode();
-for (const id of ['sortBy', 'sortQueue', 'tierPills', 'volumeRow', 'binderStats', 'filterSystem',
-  'filterElement', 'search', 'tabAll', 'tabFav', 'tabSys', 'binderCount', 'binderGrid',
-  'binderEmpty', 'binderPager', 'dialogTitle', 'dialogBody', 'toast',
-  'soundToggle', 'setSound', 'setMotion', 'saveBox', 'exportCopy', 'exportFile',
-  'importSave', 'importFileBtn', 'importFile', 'clearSave']) {
-  if (!els.has(id)) els.set(id, makeNode(id));
-}
-els.get('sortBy').parentElement = makeNode('searchRow');
-const origGetById = document.getElementById;
-document.getElementById = id => (id === 'filterOwned' ? (els.get(id) || null) : origGetById(id));
-window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
-
 const Binder = await import('../js/app/views/binder.js');
 
 test('图鉴：#sortBy 填充玩家排序项并注入 #filterOwned 收录筛选', () => {
