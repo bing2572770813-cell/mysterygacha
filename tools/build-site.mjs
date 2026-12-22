@@ -207,12 +207,10 @@ const modulePreload = walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true }
     html = html.replace(tags[0][0], `<script src="js/lib.js"></script>\n`);
     html = html.replace(/<script src="js\/(?:core|ui)\/[^"]+"><\/script>\r?\n?/g, '');
     writeFileSync(htmlPath, html);
-    for (const rel of mergePaths) rmSync(join(DIST, rel), { force: true });
-    // synth.js 仅保留供单测引用，运行时不加载，不随 dist 分发
-    rmSync(join(DIST, 'js/core/synth.js'), { force: true });
+    // 合并为 js/lib.js 后，清理 dist 中未随入口加载的旧 core/ui 散文件
     for (const dir of ['js/core', 'js/ui']) {
       const d = join(DIST, dir);
-      if (existsSync(d) && readdirSync(d).length === 0) rmSync(d, { recursive: true, force: true });
+      if (existsSync(d)) rmSync(d, { recursive: true, force: true });
     }
   }
 }

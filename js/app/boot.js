@@ -1,16 +1,13 @@
-/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
+/* 启动顺序：解码紧凑卡面清单 → 挂事件 → 初始化筛选与路由 → 渲染当前静室。 */
 import { ctx } from './ctx.js';
-import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
-import { fillFilters } from './views/binder.js';
-import { renderSound, renderHint } from './views/settings.js';
-import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { initArchiveFilters } from './views/clueArchive.js';
+import { renderSound } from './views/settings.js';
+import { bindEvents } from './wire.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 
-/* 运行时精简清单：卡面渲染与分享图只读 file/thumb，体系图版只读 file；
-   其余 Wikimedia 署名元数据已在构建期写入 sources.html，不在常驻内存里保留。
-   ctx.plates 需要原地改写，因为 entries.js 在模块载入期已抓住了对象引用。 */
+/* 解码构建期生成的紧凑图版清单（_c: 1），同时兼容未压缩开发态对象清单 */
 export function slimRuntimeManifests() {
   const art = window.__cardArt;
   if (art && typeof art === 'object') {
@@ -51,42 +48,19 @@ export function slimRuntimeManifests() {
   }
 }
 
-let attributionPromise = null;
-export function loadAttribution() {
-  if (!attributionPromise) {
-    const fetchCardsAttribution = () => fetch('img/cards/manifest-full.json')
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
-      .catch(() => fetch('img/cards/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
-    attributionPromise = Promise.all([
-      fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetchCardsAttribution(),
-    ]).then(([plates, cards]) => ({ plates: plates || {}, cards: cards || {} }));
-  }
-  return attributionPromise;
-}
-
 export function boot() {
   slimRuntimeManifests();
-  document.body.dataset.view = 'home';
+  if (document.body && document.body.dataset) document.body.dataset.view = 'sanctuary';
   bindEvents();
   mark('b-bind');
   renderSound();
-  renderHint();
-  ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
-  fillFilters();
+  initArchiveFilters();
   mark('b-filters');
   initRouter();
   mark('b-render');
-  startStars();
-  mark('b-stars');
-  bootDevHooks();
-  mark('b-hooks');
 
-  // 便于本地调试
-  window.__mystica = { pool: ctx.pool, save: () => ctx.save, loadAttribution };
+  window.__mystica = { pool: ctx.pool, catalog: ctx.catalog, save: () => ctx.save };
 
-  /* 二次访问与离线：线上（https）自动接管；本地默认不注册，免得改代码看到旧缓存，
-     需要验证时手动加 ?sw=1。 */
   if ('serviceWorker' in navigator) {
     const q = new URLSearchParams(location.search);
     const wanted = location.protocol === 'https:' || q.has('sw');

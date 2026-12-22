@@ -1,48 +1,31 @@
-/* 视图切换、URL hash 路由、卡片深链与浏览器历史同步。 */
+/* 三室路由与浏览器历史同步：静室抽签（sanctuary）/ 三牌占阵（spread）/ 线索典藏（archive）与条目深链（#card/<id>）。 */
 import { ctx } from './ctx.js';
 import { $ } from './dom.js';
-import { FEATURES } from './features.js';
 import { openCard } from './card.js';
-import { renderHome } from './views/home.js';
-import { renderBinder } from './views/binder.js';
-import { renderArchive } from './views/archive.js';
-import { renderTrophy } from './views/trophy.js';
-import { renderMarket } from './views/market.js';
+import { renderSanctuary } from './views/sanctuary.js';
+import { renderSpread } from './views/spread.js';
+import { renderClueArchive } from './views/clueArchive.js';
 
-export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
+export const DEFAULT_VIEW = 'sanctuary';
+export const VIEWS = new Set(['sanctuary', 'spread', 'archive']);
 
-/* 兼容常用别名：#draw -> home，#workshop -> archive */
 const VIEW_ALIASES = {
-  draw: 'home',
-  workshop: 'archive',
-};
-
-/* 受 features.js 守门开关控制的路由 */
-const FEATURE_GATES = {
-  synth: 'synth',
-  craft: 'synth',
-  rarepack: 'rarePack',
-  rotateshelf: 'rotateShelf',
-  craftsort: 'craftSort',
+  home: 'sanctuary',
+  draw: 'sanctuary',
+  divination: 'spread',
+  binder: 'archive',
+  clues: 'archive',
 };
 
 let activeCardId = null;
 let silentCloseCount = 0;
 let routerBound = false;
 
-function isGatedOff(key, features = FEATURES) {
-  if (!key || !features) return false;
-  const flag = FEATURE_GATES[key] || (key in features ? key : null);
-  return !!(flag && !features[flag]);
-}
-
-export function resolveView(raw, features = FEATURES) {
+export function resolveView(raw) {
   if (typeof raw !== 'string') return null;
   const key = raw.trim().toLowerCase();
-  if (!key || isGatedOff(key, features)) return null;
+  if (!key) return null;
   const view = VIEW_ALIASES[key] || key;
-  if (isGatedOff(view, features)) return null;
   return VIEWS.has(view) ? view : null;
 }
 
@@ -58,7 +41,7 @@ export function cardUrl(id) {
   return base ? base + hash : hash;
 }
 
-export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
+export function parseHash(rawHash, { pool = ctx.pool } = {}) {
   const str = String(rawHash || '').replace(/^#\/?/, '').trim();
   if (!str) {
     return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
@@ -82,7 +65,7 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
     }
     return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
   }
-  const view = resolveView(str, features);
+  const view = resolveView(str);
   if (view) {
     return { kind: 'view', view, card: null, canonical: '#' + view, valid: true };
   }
@@ -116,11 +99,12 @@ function applyView(next, { scroll = true } = {}) {
   if (typeof document !== 'undefined') {
     if (document.body && document.body.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {
-      document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
-      document.querySelectorAll('.dock-btn').forEach(b => {
+      document.querySelectorAll('.room-view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
+      document.querySelectorAll('.room-tab').forEach(b => {
         const on = b.dataset.view === next;
         b.classList.toggle('is-active', on);
-        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        if (on) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
       });
     }
   }
@@ -171,12 +155,11 @@ function syncFromLocation(state, { initial = false } = {}) {
       writeHistory('replace', { view: bgView, card: route.card }, route.canonical);
     }
     if (needsOpen) {
-      openCard(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) });
+      openCard(route.card, { history: 'none' });
     }
     return;
   }
 
-  // 'view' 或 'fallback'
   const dlg = typeof document !== 'undefined' ? $('dialog') : null;
   if (activeCardId || (dlg && dlg.open)) {
     activeCardId = null;
@@ -218,11 +201,9 @@ export function initRouter() {
 }
 
 export function renderAll() {
-  renderHome();
-  if (ctx.view === 'binder') renderBinder();
-  if (ctx.view === 'archive') renderArchive();
-  if (ctx.view === 'trophy') renderTrophy();
-  if (ctx.view === 'market') renderMarket();
+  if (ctx.view === 'sanctuary') renderSanctuary();
+  if (ctx.view === 'spread') renderSpread();
+  if (ctx.view === 'archive') renderClueArchive();
 }
 
 ctx.renderAll = renderAll;
@@ -239,5 +220,3 @@ ctx.onCardOpen = (id, opts = {}) => {
   if (alreadySame) return;
   writeHistory(mode, { view: ctx.view, card: id }, cardHash(id));
 };
-
-

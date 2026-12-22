@@ -353,3 +353,44 @@ test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵
   assert.deepEqual(Trophy.progress(c800, { unique: 420 }), { cur: 420, need: 800, done: false });
   assert.deepEqual(Trophy.progress(c800, { unique: 800 }), { cur: 800, need: 800, done: true });
 });
+
+/* ── 静谧圣物匣纯逻辑（js/core/reliquary.js） ──────────────────── */
+const Reliquary = require('../js/core/reliquary.js');
+
+test('圣物匣编目：覆盖 800 枚藏品并按文化传统正确分组', () => {
+  const cat = Reliquary.buildCatalog(data.cards);
+  assert.equal(cat.total, data.cards.length);
+  assert.equal(cat.catalogNo(data.cards[0].id), 'No. 001');
+  assert.equal(cat.catalogNo(data.cards[data.cards.length - 1].id), `No. ${String(data.cards.length).padStart(3, '0')}`);
+  const sum = cat.traditions.reduce((acc, t) => acc + t.count, 0);
+  assert.equal(sum, data.cards.length);
+  assert.ok(cat.traditions.length >= 15, '应覆盖至少 15 个文化传统');
+});
+
+test('圣物匣静室抽签与三牌占阵：均匀平权且三牌互异', () => {
+  const rng = Pool.rngFrom(20261222);
+  const first = Reliquary.drawSingle(data.cards, { rng });
+  assert.ok(first && first.id);
+  const second = Reliquary.drawSingle(data.cards, { rng, excludeId: first.id });
+  assert.ok(second && second.id !== first.id, '排除刚抽到的藏品');
+
+  const spread = Reliquary.drawSpread(data.cards, { rng, count: 3 });
+  assert.equal(spread.length, 3);
+  assert.equal(new Set(spread.map(c => c.id)).size, 3, '三牌占阵必须互异');
+});
+
+test('圣物匣线索笺与三牌结构映照：不泄露卡名、无超自然断言', () => {
+  const card = data.cards[0];
+  const clue = Reliquary.clueForCard(card, 0);
+  assert.equal(clue.catalogNo, 'No. 001');
+  assert.equal(clue.tradition, card.tradition);
+  assert.ok(clue.hintLine.length > 0);
+  assert.ok(!clue.hintLine.includes(card.name_cn), '线索笺不应剧透藏品中文名');
+
+  const synth = Reliquary.synthesizeSpread(data.cards.slice(0, 3));
+  assert.ok(synth.reflection.includes(data.cards[0].name_cn));
+  assert.ok(synth.reflection.includes(data.cards[1].name_cn));
+  assert.ok(synth.reflection.includes(data.cards[2].name_cn));
+  assert.match(synth.disclaimer, /不构成任何超自然功效/);
+});
+

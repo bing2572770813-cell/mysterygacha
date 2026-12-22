@@ -1,24 +1,23 @@
-/* 存档与结算：星辰、经验、收录、委托、奖杯都在这里落地。
-   视图只读这里写好的状态，不直接改 save 字段。 */
+/* 静谧圣物匣 · v2 存档层：支持 v0 -> v1 -> v2 无损迁移。
+   保留旧版已发现卡牌 ID、遇见次数、收藏列表与音效偏好，彻底剥离旧版星辰/保底/任务/奖杯字段。 */
 import { ctx, STORE, SAVE_VERSION } from './ctx.js';
-import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
-import { toast } from './dom.js';
-import { sfx } from './sfx.js';
 
-const Econ = window.MysticaEconomy;
-const Trophy = window.MysticaTrophy;
-const pool = ctx.pool;
+const MAX_HISTORY = 120;
+const MAX_SPREADS = 24;
 
 export function freshSave() {
   return {
-    v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
-    cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
-    quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    v: SAVE_VERSION,
+    discovered: {},
+    fav: [],
+    history: [],
+    spreads: [],
+    sound: true,
   };
 }
-// 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
-if (new URLSearchParams(location.search).has('nostore')) {
+
+// 隐私模式或禁用存储模拟（?nostore）：验证无 localStorage 时仍可平稳运行
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('nostore')) {
   try {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -28,97 +27,99 @@ if (new URLSearchParams(location.search).has('nostore')) {
 }
 
 const isPlainObject = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
-const nonNegNum = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fallback);
-const nonNegInt = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback);
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-/* 版本升级链：key 为旧版本号，值为 (save) => nextSave。
-   升 SAVE_VERSION 时在此追加对应步骤即可，load() 与导入会自动按序执行。 */
+function poolHas(id) {
+  return Boolean(ctx.pool && ctx.pool.cards && ctx.pool.cards.has(id));
+}
+
+/* 版本升级链：
+   - v0 -> v1：补全版本号
+   - v1 -> v2：迁移 cards -> discovered，保留 fav / sound，并用已发现卡牌初始化静观记录 */
 export const MIGRATIONS = {
   0: s => ({ ...s, v: 1 }),
+  1: s => {
+    const discovered = {};
+    const srcCards = isPlainObject(s.cards) ? s.cards : (isPlainObject(s.discovered) ? s.discovered : {});
+    for (const [id, count] of Object.entries(srcCards)) {
+      if (FORBIDDEN_KEYS.has(id)) continue;
+      if (typeof count === 'number' && Number.isFinite(count) && count >= 1) {
+        discovered[id] = Math.floor(count);
+      }
+    }
+    const existingHistory = Array.isArray(s.history) ? s.history : [];
+    const now = Date.now();
+    const migratedHistory = existingHistory.length
+      ? existingHistory
+      : Object.keys(discovered).slice(0, MAX_HISTORY).map(id => ({ id, at: now, mode: 'migrated' }));
+
+    return {
+      v: 2,
+      discovered,
+      fav: Array.isArray(s.fav) ? [...s.fav] : [],
+      history: migratedHistory,
+      spreads: Array.isArray(s.spreads) ? [...s.spreads] : [],
+      sound: typeof s.sound === 'boolean' ? s.sound : true,
+    };
+  },
 };
 
-/* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
+/* 字段逐项修补：缺失项回填默认值，过滤非法类型与卡池中不存在的条目 ID */
 export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
-  const out = { ...base };
-  for (const [k, v] of Object.entries(src)) {
-    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-    out[k] = v;
-  }
-  out.v = targetVersion;
+  const out = { ...base, v: targetVersion };
 
-  out.stardust = nonNegNum(src.stardust, 220);
-  out.exp = nonNegNum(src.exp, 0);
-  out.pulls = nonNegInt(src.pulls, 0);
-  out.synths = nonNegInt(src.synths, 0);
-  out.chestReady = nonNegInt(src.chestReady, 0);
-  out.chestValue = nonNegNum(src.chestValue, 0);
-  out.opened = nonNegInt(src.opened, 0);
-  out.sound = typeof src.sound === 'boolean' ? src.sound : true;
-  out.seenHint = Boolean(src.seenHint);
-
-  const cards = {};
-  if (isPlainObject(src.cards)) {
-    // 卡池换版本后可能有不存在的 id：静默丢弃，避免后续按档位取值时炸掉
-    for (const [id, count] of Object.entries(src.cards)) {
-      if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
-      if (pool.cards.has(id) && typeof count === 'number' && Number.isFinite(count) && count >= 1) {
-        cards[id] = Math.floor(count);
-      }
+  // 兼容直接传入但未经过迁移的 cards 字段
+  const discovered = {};
+  const rawDisc = isPlainObject(src.discovered) ? src.discovered : (isPlainObject(src.cards) ? src.cards : {});
+  for (const [id, count] of Object.entries(rawDisc)) {
+    if (FORBIDDEN_KEYS.has(id)) continue;
+    if (poolHas(id) && typeof count === 'number' && Number.isFinite(count) && count >= 1) {
+      discovered[id] = Math.floor(count);
     }
   }
-  out.cards = cards;
+  out.discovered = discovered;
 
   out.fav = Array.isArray(src.fav)
-    ? [...new Set(src.fav.filter(id => typeof id === 'string' && pool.cards.has(id)))]
-    : [];
-  out.achieved = Array.isArray(src.achieved)
-    ? [...new Set(src.achieved.filter(id => typeof id === 'string'))]
-    : [];
-  out.setsClaimed = Array.isArray(src.setsClaimed)
-    ? [...new Set(src.setsClaimed.filter(id => typeof id === 'string'))]
-    : [];
-  out.milestones = Array.isArray(src.milestones)
-    ? [...new Set(src.milestones.filter(n => typeof n === 'number' && Number.isFinite(n)))]
+    ? [...new Set(src.fav.filter(id => typeof id === 'string' && poolHas(id)))]
     : [];
 
-  const basePity = Econ.newPity();
-  const rawPity = isPlainObject(src.pity) ? src.pity : {};
-  out.pity = {
-    ...basePity,
-    sr: nonNegInt(rawPity.sr, basePity.sr),
-    ssr: nonNegInt(rawPity.ssr, basePity.ssr),
-    ur: nonNegInt(rawPity.ur, basePity.ur),
-    urSeen: typeof rawPity.urSeen === 'boolean' ? rawPity.urSeen : basePity.urSeen,
-  };
+  out.history = Array.isArray(src.history)
+    ? src.history
+        .filter(item => isPlainObject(item) && typeof item.id === 'string' && poolHas(item.id))
+        .slice(0, MAX_HISTORY)
+        .map(item => ({
+          id: item.id,
+          at: typeof item.at === 'number' && Number.isFinite(item.at) ? Math.floor(item.at) : 0,
+          mode: typeof item.mode === 'string' && item.mode.length <= 24 ? item.mode : 'single',
+        }))
+    : [];
 
-  out.shelf = isPlainObject(src.shelf)
-    ? { date: typeof src.shelf.date === 'string' ? src.shelf.date : '', free: Boolean(src.shelf.free) }
-    : { date: '', free: false };
+  out.spreads = Array.isArray(src.spreads)
+    ? src.spreads
+        .filter(item => isPlainObject(item) && Array.isArray(item.ids) && item.ids.length === 3 && item.ids.every(id => typeof id === 'string' && poolHas(id)))
+        .slice(0, MAX_SPREADS)
+        .map(item => ({
+          ids: [...item.ids],
+          at: typeof item.at === 'number' && Number.isFinite(item.at) ? Math.floor(item.at) : 0,
+        }))
+    : [];
 
-  if (isPlainObject(src.quests) && Array.isArray(src.quests.items)) {
-    out.quests = {
-      date: typeof src.quests.date === 'string' ? src.quests.date : '',
-      items: src.quests.items
-        .filter(item => isPlainObject(item) && typeof item.id === 'string' && item.id.length > 0)
-        .map(item => ({ id: item.id, progress: nonNegInt(item.progress, 0), claimed: Boolean(item.claimed) })),
-    };
-  } else {
-    out.quests = { date: '', items: [] };
+  out.sound = typeof src.sound === 'boolean' ? src.sound : true;
+
+  // 保留迁移测试扩展字段（若有自定义更高版本迁移），同时跳过原型链键
+  if (targetVersion > SAVE_VERSION) {
+    for (const [k, v] of Object.entries(src)) {
+      if (FORBIDDEN_KEYS.has(k) || k in out) continue;
+      out[k] = v;
+    }
   }
-
-  out.free = isPlainObject(src.free)
-    ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
-    : { date: '', used: 0 };
 
   return out;
 }
 
-/* 版本迁移流水线：从旧版本逐步升级到目标版本，并做字段修补。
-   - 非严格模式（默认，供 load 使用）：非对象或坏版本号安全回落到新档；
-   - 严格模式（供导入使用）：非对象、坏版本号均抛明确错误；
-   - 高于目标版本的未来存档一律抛明确错误，防止静默清空玩家进度。 */
+/* 版本迁移流水线：从旧版本逐步升级到目标版本，并做字段修补。 */
 export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRATIONS, strict = false } = {}) {
   if (!isPlainObject(raw)) {
     if (strict) throw new Error('存档格式无效，需要 JSON 对象');
@@ -161,192 +162,44 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
 
 function load() {
   try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return freshSave();
-    return migrate(JSON.parse(raw));
-  } catch { return freshSave(); }
+    const rawText = localStorage.getItem(STORE);
+    if (!rawText) return freshSave();
+    const parsed = JSON.parse(rawText);
+    const migrated = migrate(parsed);
+    // 若读取到旧版本存档，立即将迁移后的 v2 结果写回本地存储
+    if (isPlainObject(parsed) && parsed.v !== SAVE_VERSION) {
+      try { localStorage.setItem(STORE, JSON.stringify(migrated)); } catch {}
+    }
+    return migrated;
+  } catch {
+    return freshSave();
+  }
 }
 
-let batchDepth = 0;
-let persistDirty = false;
-let microtaskScheduled = false;
-
-function writeSaveNow() {
-  persistDirty = false;
+export function persist() {
   ctx.rev++;
   try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {}
 }
 
-export function flushPersist() {
-  if (!persistDirty) return;
-  writeSaveNow();
-}
-
-function schedulePersist() {
-  persistDirty = true;
-  if (batchDepth > 0 || microtaskScheduled) return;
-  microtaskScheduled = true;
-  const run = () => {
-    microtaskScheduled = false;
-    if (batchDepth === 0 && persistDirty) writeSaveNow();
-  };
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
-}
-
-export function beginBatch() {
-  batchDepth++;
-}
-
-export function endBatch() {
-  if (batchDepth > 0) batchDepth--;
-  if (batchDepth === 0 && persistDirty) writeSaveNow();
-}
-
-export function batch(fn) {
-  beginBatch();
-  try {
-    return fn();
-  } finally {
-    endBatch();
-  }
-}
-
-export const persist = () => {
-  if (batchDepth > 0) {
-    persistDirty = true;
-    return;
-  }
-  writeSaveNow();
-};
-
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('pagehide', flushPersist);
-}
-
-export function levelState() {
-  const ls = Econ.levelFromExp(ctx.save.exp);
-  return ls;
-}
-
-export function stats() {
-  const owned = Object.keys(ctx.save.cards);
-  const setsDone = pool.sets.filter(s => s.ids.every(id => ctx.save.cards[id])).length;
-  return {
-    pulls: ctx.save.pulls,
-    unique: owned.length,
-    ur: owned.filter(id => pool.tier(id) === 'UR').length,
-    setsDone,
-    synths: ctx.save.synths,
-    level: levelState().level,
-    favorites: ctx.save.fav.length,
-  };
-}
-
-export function gainExp(amount) {
-  if (!amount) return;
-  const before = levelState().level;
-  ctx.save.exp += amount;
-  const after = levelState().level;
-  if (after > before) {
-    let value = 0;
-    for (let lv = before + 1; lv <= after; lv++) {
-      value += Econ.chestFor(lv).stardust;
-      ctx.save.chestReady += 1;
-    }
-    ctx.save.chestValue += value;   // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
-    toast(`升到 ${after} 级 · 宝箱 ×${after - before}（+${value} 星辰）`);
-  }
-}
-
-/* 收录一张卡：返回是否新卡与回收的星辰。 */
-export function collect(id) {
-  const tier = pool.tierIndex(id);
-  const isNew = !ctx.save.cards[id];
-  if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
-  ctx.save.cards[id] += 1;
-  const dust = Econ.stardustFor(tier);
-  ctx.save.stardust += dust;
-  return { isNew, dust, tier };
-}
-
-/* 一切「获得一张卡」的统一出口：收录、收录委托、奖杯、存档一次到位。
-   抽卡另有经验与保底结算，用 collect 后再自行收尾。 */
-export function grantCard(id) {
-  let res;
-  batch(() => {
-    res = collect(id);
-    if (res.isNew) questTrack('collect');
-    checkTrophies();
-    persist();
-  });
-  ctx.renderAll();
-  return res;
-}
-
-export function checkTrophies() {
-  const got = Trophy.evaluate(stats(), ctx.save.achieved, OFF_TROPHIES);
-  for (const t of got) {
-    ctx.save.achieved.push(t.id);
-    ctx.save.stardust += t.reward;
-  }
-  if (got.length) {
-    sfx.trophy();
-    toast(`奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
-  }
-  return got;
-}
-
-// ── 每日委托（纯逻辑在 js/core/quests.js） ──
-const Quests = window.MysticaQuests;
-
-export function ensureQuests() {
-  const today = todayKey();
-  if (ctx.save.quests.date === today && ctx.save.quests.items.length) return;
-  ctx.save.quests = { date: today, items: Quests.pickDaily(today, undefined, OFF_QUESTS) };
-  persist();
-}
-
-export function questTrack(type, n = 1) {
-  if (Quests.progress(ctx.save.quests.items, type, n)) schedulePersist();
-}
-
-export function claimQuest(id) {
-  const item = ctx.save.quests.items.find(i => i.id === id);
-  const def = Quests.def(id);
-  if (!item || !def || item.claimed || !Quests.isDone(item)) return;
-  item.claimed = true;
-  ctx.save.stardust += def.reward;
-  sfx.coin();
-  persist(); ctx.renderAll();
-  toast(`委托完成：${def.name} +${def.reward} 星辰`);
-}
-
-export function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/* 首屏：卡池就位后建存档，并把引用放进 ctx。 */
 export function initSave() {
   ctx.save = load();
   return ctx.save;
 }
 
-/* 原地改写 ctx.save，不换对象引用。 */
 function applySave(clean) {
+  if (!ctx.save) {
+    ctx.save = clean;
+    return ctx.save;
+  }
   for (const k of Object.keys(ctx.save)) delete ctx.save[k];
   Object.assign(ctx.save, clean);
   return ctx.save;
 }
 
-/* 导入或清空：经迁移与修补后原地改写，不换对象。 */
 export function resetSave(next) {
   return applySave(migrate(next));
 }
 
-/* 导入存档：解析、校验版本、迁移并修补后原地写入并持久化；
-   格式无效或版本号高于当前支持版本时抛出明确错误，且不破坏现有存档。 */
 export function importSave(raw, opts = {}) {
   let parsed = raw;
   if (typeof raw === 'string') {
@@ -362,3 +215,52 @@ export function importSave(raw, opts = {}) {
   return ctx.save;
 }
 
+export function isDiscovered(id) {
+  return Boolean(ctx.save && ctx.save.discovered && ctx.save.discovered[id]);
+}
+
+export function isFav(id) {
+  return Boolean(ctx.save && Array.isArray(ctx.save.fav) && ctx.save.fav.includes(id));
+}
+
+export function recordDiscovery(id, mode = 'single') {
+  if (!poolHas(id) || !ctx.save) return { isNew: false, count: 0 };
+  const isNew = !ctx.save.discovered[id];
+  ctx.save.discovered[id] = (ctx.save.discovered[id] || 0) + 1;
+  ctx.save.history.unshift({ id, at: Date.now(), mode });
+  if (ctx.save.history.length > MAX_HISTORY) ctx.save.history.length = MAX_HISTORY;
+  persist();
+  return { isNew, count: ctx.save.discovered[id] };
+}
+
+export function recordSpread(ids) {
+  if (!ctx.save || !Array.isArray(ids) || ids.length !== 3) return;
+  if (!ids.every(poolHas)) return;
+  ctx.save.spreads.unshift({ ids: [...ids], at: Date.now() });
+  if (ctx.save.spreads.length > MAX_SPREADS) ctx.save.spreads.length = MAX_SPREADS;
+  persist();
+}
+
+export function toggleFav(id) {
+  if (!ctx.save || !poolHas(id)) return false;
+  const idx = ctx.save.fav.indexOf(id);
+  if (idx >= 0) {
+    ctx.save.fav.splice(idx, 1);
+    persist();
+    return false;
+  }
+  ctx.save.fav.push(id);
+  persist();
+  return true;
+}
+
+export function reliquaryStats() {
+  const discoveredIds = ctx.save && ctx.save.discovered ? Object.keys(ctx.save.discovered) : [];
+  const total = ctx.pool ? ctx.pool.size : 0;
+  return {
+    discovered: discoveredIds.length,
+    total,
+    favorites: ctx.save && Array.isArray(ctx.save.fav) ? ctx.save.fav.length : 0,
+    encounters: ctx.save && Array.isArray(ctx.save.history) ? ctx.save.history.length : 0,
+  };
+}

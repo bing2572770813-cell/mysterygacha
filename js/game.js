@@ -1,14 +1,10 @@
-/* 符号抽卡 · 入口：取数据 → 建卡池 → 建存档 → 交给 app/boot 起视图。
-   纯逻辑在 js/core/*，卡面渲染在 js/ui/face.js，界面在 js/app/*。 */
+/* 静谧圣物匣 · 入口：载入 800 枚藏品目录 → 构建编目索引 → 迁移并初始化 v2 存档 → 启动三室视图。 */
 import { ctx } from './app/ctx.js';
 import { $ } from './app/dom.js';
 
-/* 启动分段计时：各处打 performance mark，?act=perf 会把差值打出来，
-   查「首屏这 100ms 花在哪」不用再猜。 */
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 mark('start');
 
-// 分片加载：索引由构建内联在页面上（省一次往返），再并行取各套分片；取不到就退回整包
 async function loadPoolData() {
   document.body.dataset.loading = '1';
   try {
@@ -27,7 +23,6 @@ async function loadPoolData() {
       if (!r.ok) throw new Error('分片加载失败 ' + u);
       return r.json();
     })));
-    /* 发布态是列式（键只写一次），这里还原成逐张的对象数组 */
     const cards = parts.flatMap(part => {
       if (!Array.isArray(part)) {
         const { keys, col } = part;
@@ -43,16 +38,15 @@ async function loadPoolData() {
       return part;
     });
     return { ...index, cards };
-  } catch (e) {
+  } catch {
     const r = await fetch('data/cards.json');
-    if (!r.ok) throw new Error('卡池加载失败 ' + r.status);
+    if (!r.ok) throw new Error('藏品目录加载失败 ' + r.status);
     return r.json();
   } finally {
     document.body.dataset.loading = '';
   }
 }
 
-/* 体系图版：可选资源。取不到就整段不渲染，卡池与抽卡不受影响。 */
 async function loadPlates() {
   try {
     const pr = await fetch('img/plates/plates.json');
@@ -61,7 +55,6 @@ async function loadPlates() {
   return {};
 }
 
-/* 卡面真图：有的卡用原版图，没有的回落字形。 */
 async function loadArt() {
   try {
     const ar = await fetch('img/cards/manifest.json');
@@ -70,34 +63,39 @@ async function loadArt() {
   return {};
 }
 
+function showFatalError(message) {
+  const pre = document.createElement('pre');
+  pre.className = 'fatal-error';
+  pre.textContent = `加载失败：${String(message || '未知错误')}`;
+  document.body.prepend(pre);
+}
+
 (async () => {
-  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发，
-     别让两个小 JSON 串行等两轮往返。 */
   const assets = Promise.all([loadPlates(), loadArt()]);
 
   let data;
   try {
     data = await loadPoolData();
-  } catch (err) {
+  } catch {
     const el = $('loadFail');
     if (el) el.hidden = false;
     const retry = $('loadRetry');
     if (retry) retry.onclick = () => location.reload();
-    document.title = '卡池加载失败';
+    document.title = '静谧圣物匣 · 目录加载失败';
     return;
   }
 
   mark('data');
   ctx.pool = window.MysticaPool.createPool(data);
   ctx.data = data;
+  ctx.catalog = window.MysticaReliquary.buildCatalog(data.cards);
   mark('pool');
+
   const [plates, art] = await assets;
   ctx.plates = plates;
   window.__cardArt = art;
   mark('assets');
 
-  /* 存档要在卡池之后读（旧存档里可能有不存在的卡），
-     其余模块也要在存档就位之后再载入，所以这里是动态 import。 */
   const { initSave } = await import('./app/store.js');
   initSave();
   mark('modules');
@@ -106,5 +104,5 @@ async function loadArt() {
   boot();
   mark('boot');
 })().catch(err => {
-  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
+  showFatalError(err && err.message ? err.message : String(err));
 });
