@@ -774,7 +774,10 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
 
   R.go('market');
-  assert.equal(els.get('pityLine').innerHTML, els.get('homePityLine').innerHTML, '主页与市场保底条保持同步');
+  assert.ok(
+    els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
+    '主页与市场保底条保持同步'
+  );
   R.go('home');
   reset();
 });

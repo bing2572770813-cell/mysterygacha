@@ -331,7 +331,8 @@
     document.addEventListener('pointermove', e => {
       if (isReducedMotion() || document.hidden) return;
       if (e.pointerType === 'touch') return;
-      const target = e.target && typeof e.target.closest === 'function' ? e.target.closest(HOLO_SELECTOR) : null;
+      const rawTarget = e.target && typeof e.target.closest === 'function' ? e.target.closest(HOLO_SELECTOR) : null;
+      const target = rawTarget && (!rawTarget.closest || !rawTarget.closest('.insp-stage')) ? rawTarget : null;
       if (!target) {
         if (activeCard) {
           targetRx = 0; targetRy = 0; targetOp = 0;

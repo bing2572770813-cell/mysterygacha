@@ -342,11 +342,11 @@ function buildNavHtml(id, navList) {
   const prevCard = prevId ? pool.card(prevId) : null;
   const nextCard = nextId ? pool.card(nextId) : null;
   return `<nav class="insp-nav" aria-label="卡片切换">
-    <button class="insp-nav-btn" id="cardPrev" type="button" ${prevCard ? '' : 'disabled'} aria-label="${prevCard ? `上一张：${esc(prevCard.name_cn)}` : '已是第一张'}">
+    <button class="insp-nav-btn" id="cardPrev" type="button" ${prevCard ? '' : 'disabled'} aria-label="${prevCard ? `上一张：${esc(prevCard.name_cn)}` : '首张，已是第一张'}">
       <span aria-hidden="true">‹</span><span class="insp-nav-label">${prevCard ? esc(prevCard.name_cn) : '首张'}</span>
     </button>
     <span class="insp-nav-pos" aria-label="当前位置">${idx >= 0 ? idx + 1 : 1} / ${Math.max(1, total)}</span>
-    <button class="insp-nav-btn" id="cardNext" type="button" ${nextCard ? '' : 'disabled'} aria-label="${nextCard ? `下一张：${esc(nextCard.name_cn)}` : '已是最后一张'}">
+    <button class="insp-nav-btn" id="cardNext" type="button" ${nextCard ? '' : 'disabled'} aria-label="${nextCard ? `下一张：${esc(nextCard.name_cn)}` : '末张，已是最后一张'}">
       <span class="insp-nav-label">${nextCard ? esc(nextCard.name_cn) : '末张'}</span><span aria-hidden="true">›</span>
     </button>
   </nav>`;
