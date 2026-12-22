@@ -17,19 +17,70 @@
     return missing[Math.floor(rng() * missing.length)];
   }
 
-  /* 跑 count 连。十连时第 10 抽强制 SR+；成套包在差 1–2 张时逐抽补缺。
+  /* 档位防重复偏置：
+     - SSR 保底触发（floor >= 3 且命中 SSR）时，若 SSR 还有未收录卡则必给新卡（100%）。
+     - 前中期（该档收录比例未过阈值）完全不介入，保持早期抽卡与重复拆解节奏。
+     - 进入长尾后，抽到重复卡时按档位收录进度以递增概率改出同档、同包内的未收录卡；
+       SSR（96 张）阈值更早、偏置更强，确保 SSR 稳定在 UR 之前收齐；
+       UR（28 张）保留终局稀缺感，仅在末段温和收尾。 */
+  const TIER_BIAS = Object.freeze([
+    { start: 0.65, max: 0.55 }, // N
+    { start: 0.65, max: 0.62 }, // R
+    { start: 0.60, max: 0.68 }, // SR
+    { start: 0.30, max: 0.92 }, // SSR：96 张长尾最重，提前介入并强偏置
+    { start: 0.75, max: 0.30 }, // UR：末段温和护航，作为终局收官档位
+  ]);
+
+  function tierUnownedChance(tierIndex, ownedRatio, floor) {
+    if (floor >= 3 && tierIndex === 3) return 1;
+    const cfg = TIER_BIAS[tierIndex];
+    if (!cfg || ownedRatio < cfg.start) return 0;
+    const span = 1 - cfg.start;
+    const t = span > 0 ? Math.min(1, (ownedRatio - cfg.start) / span) : 1;
+    return cfg.max * t;
+  }
+
+  /* 取出某包中属于指定档位的全部卡 id（base/rare 直接复用 byTier 避免重复分配）。 */
+  function tierCandidates(pool, kind, tierIndex) {
+    if (kind === 'base' || kind === 'rare') return pool.byTier[tierIndex] || [];
+    return pool.cardsOf(kind).filter(cid => pool.tierIndex(cid) === tierIndex);
+  }
+
+  /* 若抽到重复卡且该档同包仍有未收录卡，按保底或长尾偏置改出未收录卡（绝不跨包、绝不跨档）。 */
+  function maybePickUnowned(pool, kind, id, tierIndex, floor, seen, rng) {
+    if (!seen || !seen[id]) return id;
+    const cands = tierCandidates(pool, kind, tierIndex);
+    if (!cands.length) return id;
+    const missing = cands.filter(cid => !seen[cid]);
+    if (!missing.length) return id;
+    const ownedRatio = 1 - missing.length / cands.length;
+    const chance = tierUnownedChance(tierIndex, ownedRatio, floor);
+    if (chance <= 0) return id;
+    if (chance >= 1 || rng() < chance) {
+      return missing[Math.floor(rng() * missing.length)];
+    }
+    return id;
+  }
+
+  /* 跑 count 连。十连时第 10 抽强制 SR+；成套包在差 1–2 张时逐抽补缺；
+     长尾阶段在同档同包内按进度偏置未收录卡，SSR/UR 保底命中时优先给未收录卡。
      返回每抽的 { id, tierIndex, floor, pityHit } 与结算后的保底状态（不修改入参）。 */
   function run(pool, econ, opts) {
     const count = opts.count || 1;
     const pity = Object.assign({}, opts.pity);
+    const seen = opts.owned ? Object.assign({}, opts.owned) : null;
     const odds = econ.levelOdds(opts.level || 1);
     const floors = count === econ.TEN ? econ.tenPullFloors() : new Array(count).fill(0);
     const pulls = [];
     for (let i = 0; i < count; i++) {
-      const forced = opts.owned ? setPity(pool, opts.owned, opts.kind, opts.rng) : null;
+      const forced = seen ? setPity(pool, seen, opts.kind, opts.rng) : null;
       const floor = Math.max(floors[i], econ.advancePity(pity));
-      const id = forced || pool.draw(opts.kind, odds, floor, opts.rng);
+      let id = forced || pool.draw(opts.kind, odds, floor, opts.rng);
       const tierIndex = pool.tierIndex(id);
+      if (!forced && seen) {
+        id = maybePickUnowned(pool, opts.kind, id, tierIndex, floor, seen, opts.rng);
+      }
+      if (seen) seen[id] = (seen[id] || 0) + 1;
       econ.settlePity(pity, tierIndex);
       pulls.push({ id, tierIndex, floor, pityHit: !!forced });
     }
@@ -45,5 +96,5 @@
     };
   }
 
-  return { run, setPity, pityLeft };
+  return { run, setPity, pityLeft, tierUnownedChance };
 });

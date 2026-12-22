@@ -18,7 +18,7 @@ node tools/build-site.mjs   # 组装 dist/
 
 - `data/sets/*`、`fonts/sub/*` 长缓存（immutable）
 - `index.html` 不缓存，保证发版即生效
-- 基础安全头：`X-Content-Type-Options`、`Referrer-Policy`、`Permissions-Policy`
+- 基础安全头：`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`、`X-Frame-Options: DENY`、`Cross-Origin-Opener-Policy`、`Cross-Origin-Resource-Policy` 与 `Content-Security-Policy`（含 `frame-ancestors 'none'`、`object-src 'none'`、`frame-src 'none'`，兼容模块脚本、WebGL/Canvas/WebAudio 与分享图 `data:`/`blob:` URL）
 
 ## GitHub Pages
 
