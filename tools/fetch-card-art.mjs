@@ -1,20 +1,15 @@
 // 抓卡面用图：目前只覆盖塔罗（Rider–Waite 1910 全 78 张，公有领域）。
 // 输出 img/cards/<card-id>.png 与 img/cards/manifest.json；webp 由 tools/art-to-webp.py 转换。
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import dns from 'node:dns';
+import { mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
+import { downloadFile, fetchImageInfo, stripHtml } from './lib/wikimedia.mjs';
 
-dns.setDefaultResultOrder('ipv4first');
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const OUT = join(ROOT, 'img/cards');
-const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = { 'user-agent': 'symbol-gacha/0.9 (static symbol card game)' };
+const OUT = fromRoot('img/cards');
 const WIDTH = 480;
 const CONCURRENCY = 8;
 
-const cards = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8')).cards;
+const cards = readJSON(fromRoot('data/cards.json')).cards;
 
 const SUIT = { wands: 'Wands', cups: 'Cups', swords: 'Swords', pentacles: 'Pentacles' };
 const RANK = { 1: 'Ace', 11: 'Page', 12: 'Knight', 13: 'Queen', 14: 'King' };
@@ -34,53 +29,19 @@ function commonsTitle(c) {
   return null;
 }
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-async function getJSON(url, tries = 5) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) {
-      if (i === tries) throw e;
-      await sleep(400 * i);
-    }
-  }
-}
-
-async function download(url, dest, tries = 5) {
-  for (let i = 1; i <= tries; i++) {
-    try {
-      const r = await fetch(url, { headers: UA });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const buf = Buffer.from(await r.arrayBuffer());
-      writeFileSync(dest, buf);
-      return buf.length;
-    } catch (e) {
-      if (i === tries) throw e;
-      await sleep(500 * i);
-    }
-  }
-}
-
 async function one(c) {
   const title = commonsTitle(c);
   if (!title) return null;
-  const url = `${API}?action=query&format=json&titles=${encodeURIComponent(title)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
-  const j = await getJSON(url);
-  const page = Object.values(j.query.pages)[0];
-  const ii = page && page.imageinfo && page.imageinfo[0];
+  const ii = await fetchImageInfo(title, { width: WIDTH, tries: 5 });
   if (!ii) throw new Error('无图 ' + title);
   const dest = join(OUT, c.id + '.png');
-  const size = existsSync(dest) ? 0 : await download(ii.thumburl, dest);
+  const size = existsSync(dest) ? 0 : await downloadFile(ii.thumburl, dest, { tries: 5 });
   const md = ii.extmetadata || {};
-  const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   return [c.id, {
     file: `img/cards/${c.id}.webp`,
     title: title.replace(/^File:/, ''),
-    license: strip(md.LicenseShortName && md.LicenseShortName.value),
-    artist: strip(md.Artist && md.Artist.value),
+    license: stripHtml(md.LicenseShortName && md.LicenseShortName.value),
+    artist: stripHtml(md.Artist && md.Artist.value),
     page: ii.descriptionurl,
     bytes: size,
   }];
@@ -91,7 +52,7 @@ if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
 const targets = cards.filter(c => commonsTitle(c));
 console.log(`待抓 ${targets.length} 张`);
 const manifestPath = join(OUT, 'manifest.json');
-const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+const manifest = readJSON(manifestPath, {});
 
 let done = 0, failed = [];
 const queue = targets.slice();
@@ -110,7 +71,7 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+writeJSON(manifestPath, manifest, 2);
 console.log(`完成 ${Object.keys(manifest).length} 张，失败 ${failed.length}`);
 for (const f of failed.slice(0, 10)) console.log('  ✗ ' + f);
 

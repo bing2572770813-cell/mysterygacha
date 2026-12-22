@@ -6,14 +6,28 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  PLAYWRIGHT_VERSION: '1.49.0'
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
       - name: 回归（构建 + 接线 + 单测 + 审计 + 体积 + dist）
         run: npm run check
       - name: 部署形态冒烟
@@ -21,16 +35,19 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
       - name: 缓存 chromium
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-1.49.0
+          key: pw-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
       - name: 装 chromium
         # --with-deps 要 apt 装系统库；runner 镜像偶尔会把某个源弄坏
         # （2026-12-11 起 ubuntu-26.04 的 packages.microsoft.com 直接 403），
@@ -38,15 +55,21 @@ jobs:
         # 超时或被拒就退回只装浏览器；装不上会被下面的 MYSTICA_REQUIRE_BROWSER 抓住。
         timeout-minutes: 6
         run: |
-          timeout 240 npx --yes playwright@1.49.0 install --with-deps chromium \
-            || npx --yes playwright@1.49.0 install chromium
-      - run: npm install --no-save playwright-core@1.49.0
+          timeout 240 npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium \
+            || npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
+      - name: 安装 playwright-core
+        run: npm install --no-save "playwright-core@${PLAYWRIGHT_VERSION}"
       # 一把梭跑六组；MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
       # 免得装浏览器那步悄悄失效时整个作业变成绿勾零覆盖
       - name: 全量验证（含浏览器层，CI 放宽 1.6 倍）
         env:
           MYSTICA_REQUIRE_BROWSER: '1'
-          MYSTICA_PERF_SLACK: 1.6
+          MYSTICA_PERF_SLACK: '1.6'
         run: |
-          export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          if [ -z "$MYSTICA_CHROME" ] || [ ! -x "$MYSTICA_CHROME" ]; then
+            echo "::error::Chromium binary not found under ~/.cache/ms-playwright"
+            exit 1
+          fi
+          export MYSTICA_CHROME
           npm run verify
