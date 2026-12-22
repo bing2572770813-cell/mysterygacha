@@ -3,217 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f5ef">
-<meta name="description" content="符号抽卡 · 抽一张符号，看看它想说什么。古今中外神秘学符号收集卡牌。">
-<title>符号抽卡</title>
-<meta property="og:title" content="符号抽卡">
-<meta property="og:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
+<meta name="theme-color" content="#fafaf7">
+<meta name="description" content="博物学田野档案 · 800 幅跨文明符号图版比较索引与每日静观展阅。">
+<title>博物学田野档案 · 符号比较索引</title>
+<meta property="og:title" content="博物学田野档案 · 符号比较索引">
+<meta property="og:description" content="800 幅跨文明符号图版田野目录、多维分面检索与双版对照台。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://bing2572770813-cell.github.io/mysterygacha/img/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="符号抽卡 · Mystery Gacha — 古今中外神秘学符号收集卡牌">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="符号抽卡">
-<meta name="twitter:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
-<meta name="twitter:image" content="https://bing2572770813-cell.github.io/mysterygacha/img/og-image.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23f7f5ef%27 stroke=%27%23c9bda6%27/%3E%3Cpath d=%27M16 6 L25 16 L16 26 L7 16 Z%27 fill=%27none%27 stroke=%27%23a8823c%27 stroke-width=%271.4%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.4%27 fill=%27%23a8823c%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%274%27 fill=%27%23fafaf7%27 stroke=%27%232c5545%27 stroke-width=%271.5%27/%3E%3Cpath d=%27M16 6 L25 16 L16 26 L7 16 Z%27 fill=%27none%27 stroke=%27%232c5545%27 stroke-width=%271.4%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.5%27 fill=%27%238c3b2b%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <!--{{modulePreload}}-->
 </head>
-<body data-view="home">
+<body data-view="catalog">
 <a class="skip-link" href="#main">跳到主内容</a>
-<noscript><p style="margin:0;padding:14px 18px;background:#fff3c4;color:#241d2a;font-size:14px">本站需要 JavaScript 才能抽卡与保存进度，请在浏览器设置里开启后刷新。</p></noscript>
+<noscript><p class="noscript-banner">本站需要 JavaScript 以加载 800 条田野档案与本地目录状态，请在浏览器设置中开启后刷新。</p></noscript>
+
 <div class="load-fail" id="loadFail" hidden role="alert">
-  <p><b>卡池没加载出来</b></p>
-  <p class="muted">可能是网络中断，或浏览器拦了请求。进度还在本地，重试不会丢。</p>
-  <button class="btn primary" id="loadRetry" type="button">重试</button>
+  <p><strong>田野档案未能加载</strong></p>
+  <p class="muted">可能是网络中断或本地资源受阻。您的本地建档记录仍安全保留，点击重试即可。</p>
+  <button class="btn btn-accent" id="loadRetry" type="button">重新加载</button>
 </div>
-<div class="paper-grid" aria-hidden="true"></div>
-<div class="glow" aria-hidden="true"></div>
 
-<aside class="wallet-mini" aria-label="星辰余额" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust" role="status" aria-live="polite" aria-atomic="true">0</b></aside>
-
-<header class="hero">
-  <h1><em>符号</em>抽卡</h1>
-  <p class="tag">古今中外神秘学符号收集图鉴</p>
-  <p class="lede">点击卡包即可免费抽卡，收录不同文化体系的神秘学符号，在图鉴里查看释义与出处。</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-brand">
+      <div class="masthead-eyebrow">
+        <span class="mono-code">FIELD CATALOG · 800 PLATES</span>
+        <span class="vermilion-seal" aria-hidden="true">博物志</span>
+      </div>
+      <h1>博物学田野档案</h1>
+      <p class="masthead-sub">跨文明符号比较索引与静观图版工作台 · 19 文化传统 · 23 符号体系</p>
+    </div>
+    <nav class="masthead-nav" aria-label="主工作台切换">
+      <button class="nav-tab is-active" data-view="catalog" type="button" aria-current="page">田野目录</button>
+      <button class="nav-tab" data-view="compare" type="button">
+        双版对照台 <span class="nav-badge" id="compareBadge">0/2</span>
+      </button>
+      <span class="header-progress mono-code" id="headerProgress">已建档 0 / 800</span>
+    </nav>
+  </div>
 </header>
 
-<main id="main" tabindex="-1">
-  <!-- 主页 -->
-  <section id="view-home" class="view is-active">
-    <div class="stage">
-      <canvas id="fx" aria-hidden="true"></canvas>
-      <div class="halo" aria-hidden="true"></div>
-      <div class="pack-shadow" aria-hidden="true"></div>
-      <button class="pouch" id="pouch" type="button" aria-label="点击撕开卡包">
-        <canvas class="pouch-canvas" id="pack3d" aria-hidden="true"></canvas>
-        <span class="pouch-crimp top" aria-hidden="true"></span>
-        <span class="pouch-crimp bottom" aria-hidden="true"></span>
-        <span class="pouch-sheen" aria-hidden="true"></span>
-        <span class="pouch-mark" aria-hidden="true">✧</span>
-        <span class="pouch-label" aria-hidden="true">卡包</span>
-      </button>
-    </div>
-    <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b> 张</p>
+<section class="daily-strip" aria-label="每日沉思引题">
+  <div id="dailyBanner"></div>
+  <div id="ritualDrawer" class="ritual-drawer" hidden></div>
+</section>
 
-    <div class="first-hint" id="firstHint" hidden>
-      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查看卡片<b>释义与来源</b> → 集齐<b>图鉴</b>与成套奖励。</p>
-      <button class="btn tiny" id="hintClose" type="button">知道了</button>
-    </div>
-
-    <div class="home-action">
-      <button class="btn primary tear-btn" id="drawOne" type="button">撕开卡包<small>免费 · 不限次</small></button>
-      <button class="btn ten-btn" id="drawTen" type="button">十连抽<small id="drawTenCost">100 星辰</small></button>
-    </div>
-    <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
-  </section>
-
-  <!-- 图鉴 -->
-  <section id="view-binder" class="view">
-    <h1 class="view-title">图鉴</h1>
-    <p class="view-lede">按地区与文化体系分册浏览全部 800 张符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
-    <div class="tabs">
-      <button class="tab is-on" id="tabAll" type="button">全部</button>
-      <button class="tab" id="tabFav" type="button">已收藏</button>
-      <button class="tab" id="tabSys" type="button">按体系</button>
-    </div>
-    <div class="volumes" id="volumeRow"></div>
-    <p class="binder-progress" id="binderStats"></p>
-    <div class="rarity-filter" id="tierPills"></div>
-    <p class="tier-note">稀有度从常见到少见：N &lt; R &lt; SR &lt; SSR &lt; UR</p>
-    <div class="search-row">
-      <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
-      <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
-      <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
-      <select id="sortBy" aria-label="排序方式"></select>
-    </div>
-    <p class="binder-count" id="binderCount"></p>
-    <h2 class="sr-only">符号卡片列表</h2>
-    <div class="grid" id="binderGrid"></div>
-    <div class="empty" id="binderEmpty" hidden>暂无卡片</div>
-    <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
-  </section>
-
-  <!-- 进度 -->
-  <section id="view-archive" class="view">
-    <h1 class="view-title">进度</h1>
-    <p class="view-lede">查看等级、收集里程碑、每日委托与成套奖励；抽卡在主页，买卡包在市场。</p>
-    <h2 class="sec-title">等级与概览</h2>
-    <div class="archive-tools">
-      <div class="level-line">
-        <span class="lv-badge" id="levelNum">1</span>
-        <div class="level-bar"><i id="levelFill"></i></div>
-        <span class="level-text" id="levelText">经验 0 / 81</span>
-        <button class="btn tiny" id="chestBtn" type="button" hidden>领取宝箱</button>
+<main id="main" class="workspace" tabindex="-1">
+  <!-- 视图一：田野目录与实时分面检索 -->
+  <section id="view-catalog" class="view is-active" aria-label="田野目录">
+    <div class="catalog-controls">
+      <div class="search-bar">
+        <label class="sr-only" for="catalogSearch">检索 800 张田野档案</label>
+        <input
+          type="search"
+          id="catalogSearch"
+          class="search-input"
+          placeholder="实时检索 800 张档案：名称 / 原文 / 释义 / 出处 / 馆藏号 (如 CAT.001)"
+          autocomplete="off"
+        >
+        <select id="filterElement" class="facet-select" aria-label="按元素筛选">
+          <option value="">全部元素</option>
+        </select>
+        <button id="catalogClearBtn" class="btn btn-outline" type="button" hidden>重置筛选</button>
       </div>
-      <div class="home-stats" id="homeStats"></div>
-      <div class="recent-wrap" id="recentWrap" hidden>
-        <p class="recent-title">最近收录</p>
-        <div class="recent" id="recentRow"></div>
+
+      <div class="facet-group">
+        <span class="facet-label">文化传统分栏</span>
+        <div class="tradition-tabs" id="traditionTabs" role="region" aria-label="文化传统索引分栏"></div>
+      </div>
+
+      <div class="facet-group">
+        <span class="facet-label">比较图像母题</span>
+        <div class="motif-facets" id="motifFacets" role="region" aria-label="母题筛选"></div>
+      </div>
+
+      <div class="catalog-bar-bottom">
+        <div class="status-facets" id="statusFacets" role="region" aria-label="建档状态筛选"></div>
+        <p class="catalog-count mono-code" id="catalogCount" aria-live="polite"></p>
       </div>
     </div>
 
-    <h2 class="sec-title">收集里程碑</h2>
-    <div class="milestones" id="milestoneList"></div>
-
-    <h2 class="sec-title">每日委托</h2>
-    <div class="quests" id="questList"></div>
-
-    <h2 class="sec-title">成套收录</h2>
-    <div class="sets" id="setList"></div>
+    <div class="catalog-grid" id="catalogGrid"></div>
+    <div class="catalog-empty" id="catalogEmpty" hidden>
+      <p>当前检索条件下未检出匹配档案。</p>
+      <p class="muted">可尝试清空关键词、切换「全部传统」或改查「线索签」。</p>
+    </div>
+    <nav class="catalog-pager" id="catalogPager" hidden aria-label="目录翻页"></nav>
   </section>
 
-  <!-- 奖杯 -->
-  <section id="view-trophy" class="view">
-    <h1 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h1>
-    <p class="view-lede">达到条件自动发放，不用手动领取。</p>
-    <div class="trophies" id="trophyList"></div>
-  </section>
-
-  <!-- 市场 -->
-  <section id="view-market" class="view">
-    <h1 class="view-title">市场</h1>
-    <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换。</p>
-    <p class="muted market-note" id="shelfNote"></p>
-    <h2 class="sec-title">今日货架</h2>
-    <div class="shelf" id="shelf"></div>
-
-    <h2 class="sec-title">卡包</h2>
-    <div class="pack-shop" id="shop"></div>
-  <p class="pity-line" id="pityLine"></p>
+  <!-- 视图二：双版对照台 -->
+  <section id="view-compare" class="view" aria-label="双版对照台">
+    <div id="compareDesk"></div>
   </section>
 </main>
 
-<nav class="dock" aria-label="主导航">
-  <button class="dock-btn is-active" data-view="home" type="button">主页</button>
-  <button class="dock-btn" data-view="binder" type="button">图鉴</button>
-  <button class="dock-btn" data-view="archive" type="button">进度</button>
-  <button class="dock-btn" data-view="trophy" type="button">奖杯</button>
-  <button class="dock-btn" data-view="market" type="button">市场</button>
-</nav>
-
-<footer class="foot">
-  <button class="link" id="openData" type="button">存档数据</button>
-  <button class="link" id="soundToggle" type="button" aria-pressed="true">音效 开</button>
-  <button class="link" id="openHelp" type="button">说明</button>
-  <button class="link" id="openAbout" type="button">设置</button>
-  <a class="link" href="about.html">关于</a>
-  <a class="link" href="sources.html">来源</a>
-  <a class="link" href="privacy.html">隐私</a>
-  <span class="foot-note">符号取自公共领域文献与 Unicode 字形 · 卡面符印为程序自绘</span>
+<footer class="archival-foot">
+  <div class="foot-inner">
+    <div class="foot-links">
+      <button class="foot-btn" id="openData" type="button">档案数据（导出/导入）</button>
+      <button class="foot-btn" id="openHelp" type="button">编目说明</button>
+      <a class="foot-link" href="about.html">关于</a>
+      <a class="foot-link" href="sources.html">文献来源</a>
+      <a class="foot-link" href="privacy.html">隐私说明</a>
+    </div>
+    <p class="foot-note">符号学史与比较图像学档案 · 仅供文化研究与静观参考，不作超自然功效承诺 · 零后端纯本地存储</p>
+  </div>
 </footer>
 
-<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" tabindex="-1" hidden>
-  <button class="x overlay-close" id="resultClose" type="button" aria-label="关闭抽卡结果">×</button>
-  <div class="result" id="resultBody"></div>
-</div>
-
-<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-labelledby="tenTitle" tabindex="-1" hidden>
-  <div class="ten">
-    <h2 id="tenTitle">十连</h2>
-    <p class="ten-summary" id="tenSummary"></p>
-    <div class="ten-grid" id="tenGrid"></div>
-    <div class="ten-actions">
-      <button class="btn" id="tenShare" type="button">存图</button>
-      <button class="btn" id="tenClose" type="button">收下</button>
-      <button class="btn primary" id="tenAgain" type="button">再来十连<small>100 星辰</small></button>
-    </div>
+<dialog id="dialog" class="archival-dialog" aria-labelledby="dialogTitle">
+  <div class="dialog-head">
+    <h2 id="dialogTitle" class="dialog-title"></h2>
+    <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭弹窗">×</button>
   </div>
-</div>
-
-<dialog id="dialog" aria-labelledby="dialogTitle">
-  <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="x" id="dialogClose" type="button" aria-label="关闭">×</button></div>
   <div class="dialog-body" id="dialogBody"></div>
 </dialog>
-
-<div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
-<button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
 
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
+<script src="js/core/prng.js"></script>
 <script src="js/core/pool.js"></script>
-<script src="js/core/economy.js"></script>
-<script src="js/core/trophy.js"></script>
-<script src="js/core/quests.js"></script>
-<script src="js/core/draw.js"></script>
-<script src="js/ui/glyphs.js"></script>
-<script src="js/ui/face.js"></script>
-<script src="js/ui/pack3d.js"></script>
-<script src="js/ui/timeline.js"></script>
-<script src="js/ui/cardback.js"></script>
+<script src="js/core/catalog.js"></script>
 <!--{{poolIndex}}-->
 <script type="module" src="js/game.js"></script>
 </body>
 </html>
-
-
-
-
-
-
-

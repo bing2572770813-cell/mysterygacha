@@ -1,24 +1,52 @@
-/* DOM 小工具与气泡提示。无依赖，谁都能引。 */
+/* 零 XSS 安全 DOM 工具：严格使用 textContent 与原生节点构建，绝不使用 innerHTML。 */
 export const $ = id => document.getElementById(id);
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-export const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
-export const fmt = n => n.toLocaleString('zh-CN');
+export const fmt = n => Number(n || 0).toLocaleString('zh-CN');
+
+export function clearEl(node) {
+  if (!node) return;
+  if (typeof node.replaceChildren === 'function') {
+    node.replaceChildren();
+    return;
+  }
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+export function h(tag, props = null, ...children) {
+  const node = document.createElement(tag);
+  if (props && typeof props === 'object') {
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class' || k === 'className') {
+        node.className = String(v);
+      } else if (k === 'text') {
+        node.textContent = String(v);
+      } else if (k === 'dataset' && typeof v === 'object') {
+        for (const [dk, dv] of Object.entries(v)) {
+          if (dv !== undefined && dv !== null) node.dataset[dk] = String(dv);
+        }
+      } else if (k.startsWith('on') && typeof v === 'function') {
+        node.addEventListener(k.slice(2).toLowerCase(), v);
+      } else if (v === true) {
+        node.setAttribute(k, '');
+      } else {
+        node.setAttribute(k, String(v));
+      }
+    }
+  }
+  for (const child of children.flat(2)) {
+    if (child === null || child === undefined || child === false) continue;
+    if (typeof child === 'string' || typeof child === 'number') {
+      node.appendChild(document.createTextNode(String(child)));
+    } else {
+      node.appendChild(child);
+    }
+  }
+  return node;
+}
 
 let toastTimer = 0;
 let dialogTrigger = null;
-let dialogTriggerSel = '';
 let dialogCloseBound = false;
-
-function describeTrigger(el) {
-  if (!el || typeof el.getAttribute !== 'function') return '';
-  const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : s => s.replace(/["\\]/g, '\\$&');
-  if (el.id) return `#${escCss(el.id)}`;
-  for (const attr of ['data-card', 'data-buy', 'data-shelf', 'data-view']) {
-    const val = el.getAttribute(attr);
-    if (val) return `[${attr}="${escCss(val)}"]`;
-  }
-  return '';
-}
 
 export function announce(text) {
   const live = $('srStatus');
@@ -34,62 +62,55 @@ export function announce(text) {
 
 export function toast(text) {
   const t = $('toast');
+  if (!t) return;
   t.setAttribute('role', 'status');
   t.setAttribute('aria-live', 'polite');
-  t.textContent = text; t.hidden = false;
+  t.textContent = String(text ?? '');
+  t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
 }
 
-function restoreFocus(target, sel) {
-  if ((!target || !target.isConnected) && sel && typeof document !== 'undefined') {
-    try { target = document.querySelector(sel); } catch {}
-  }
-  if (target && target.isConnected && typeof target.focus === 'function') {
-    try { target.focus({ preventScroll: true }); return; } catch {}
-  }
-  const main = $('main');
-  if (main && typeof main.focus === 'function') {
-    try { main.focus({ preventScroll: true }); } catch {}
-  }
-}
-
-export function openDialog(title, html) {
+export function openDialog(title, contentNode) {
   const dlg = $('dialog');
   if (!dlg) return;
   if (!dlg.open && typeof document !== 'undefined') {
     const active = document.activeElement;
     if (active && active !== document.body && active !== dlg) {
       dialogTrigger = active;
-      dialogTriggerSel = describeTrigger(active);
     }
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
     dlg.addEventListener('close', () => {
       const target = dialogTrigger;
-      const sel = dialogTriggerSel;
       dialogTrigger = null;
-      dialogTriggerSel = '';
-      if (target || sel) restoreFocus(target, sel);
+      if (target && target.isConnected && typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch {}
+      }
     });
   }
-  dlg.setAttribute('aria-labelledby', 'dialogTitle');
-  $('dialogTitle').textContent = title;
+  const titleEl = $('dialogTitle');
+  if (titleEl) titleEl.textContent = String(title ?? '');
   const body = $('dialogBody');
-  body.innerHTML = html;
-  const saveBox = $('saveBox');
-  if (saveBox && typeof saveBox.setAttribute === 'function') {
-    saveBox.setAttribute('aria-label', '存档 JSON 数据');
+  if (body) {
+    clearEl(body);
+    if (contentNode) {
+      if (typeof contentNode === 'string') {
+        body.appendChild(document.createTextNode(contentNode));
+      } else {
+        body.appendChild(contentNode);
+      }
+    }
   }
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
   const closeBtn = $('dialogClose');
   if (closeBtn && typeof closeBtn.focus === 'function') {
     try { closeBtn.focus({ preventScroll: true }); } catch {}
   }
 }
+
 export function closeDialog() {
   const dlg = $('dialog');
-  if (dlg && dlg.open) dlg.close();
+  if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close();
 }
-

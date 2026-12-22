@@ -208,11 +208,10 @@ const modulePreload = walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true }
     html = html.replace(/<script src="js\/(?:core|ui)\/[^"]+"><\/script>\r?\n?/g, '');
     writeFileSync(htmlPath, html);
     for (const rel of mergePaths) rmSync(join(DIST, rel), { force: true });
-    // synth.js 仅保留供单测引用，运行时不加载，不随 dist 分发
-    rmSync(join(DIST, 'js/core/synth.js'), { force: true });
+    // 清理未在 index.html 引用的遗留 core/ui 脚本（保留在源码中供单测引用，不随 dist 分发）
     for (const dir of ['js/core', 'js/ui']) {
       const d = join(DIST, dir);
-      if (existsSync(d) && readdirSync(d).length === 0) rmSync(d, { recursive: true, force: true });
+      if (existsSync(d)) rmSync(d, { recursive: true, force: true });
     }
   }
 }

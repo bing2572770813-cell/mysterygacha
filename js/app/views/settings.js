@@ -1,151 +1,113 @@
-/* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
-import { ctx } from './../ctx.js';
-import { $, toast, openDialog } from './../dom.js';
-import { sfx } from './../sfx.js';
-import { persist, resetSave, freshSave, importSave } from './../store.js';
-import { FEATURES } from './../features.js';
+/* 档案数据管理（导出 / 导入 v1·v2 存档 / 重置）与博物学说明弹窗。零 innerHTML 安全构建。 */
+import { ctx } from '../ctx.js';
+import { h, openDialog, closeDialog, toast } from '../dom.js';
+import { freshSave, importSave, resetSave, stats } from '../store.js';
 
-const Econ = window.MysticaEconomy;
-const save = ctx.save;
-const renderAll = () => ctx.renderAll();
-
-const MOTION_KEY = 'mystica-reduce-motion';
-
-function readMotionPref() {
-  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
-}
-
-function writeMotionPref(on) {
-  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
-}
-
-function applyMotionPref(on) {
-  if (document.body && document.body.classList) {
-    document.body.classList.toggle('reduce-motion', !!on);
-  }
-}
-
-applyMotionPref(readMotionPref());
-
-export function renderHint() {
-  const el = $('firstHint');
-  if (!el) return;
-  el.hidden = !!save.seenHint;
-  const close = $('hintClose');
-  if (close) close.onclick = () => { save.seenHint = true; persist(); el.hidden = true; };
-}
-
-export function renderSound() {
-  const b = $('soundToggle');
-  b.textContent = save.sound ? '音效 开' : '音效 关';
-  b.setAttribute('aria-pressed', save.sound ? 'true' : 'false');
-}
-$('soundToggle').onclick = () => {
-  save.sound = !save.sound;
-  persist(); renderSound();
-  if (save.sound) sfx.coin();
-  toast(save.sound ? '音效已开启' : '音效已关闭');
-};
-
-export function openSettings() {
-  openDialog('设置', `
-    <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
-    <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
-    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
-  $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
-  $('setMotion').onclick = () => {
-    const on = document.body.classList.toggle('reduce-motion');
-    writeMotionPref(on);
-    $('setMotion').textContent = on ? '开' : '关';
-    toast(on ? '已开启弱化动效' : '已关闭弱化动效');
-  };
-}
-
-// 「说明」改成设置面板；玩法与概率说明放在里面的一节
-export function openHelp() {
-  openDialog('说明', `
-    <p><b>怎么玩</b></p>
-    <dl class="detail-grid">
-      <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
-      <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
-      <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
-      <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
-      <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
-    </dl>
-    <p style="margin-top:12px"><b>数值</b></p>
-    <dl class="detail-grid">
-      <dt>概率</dt><dd>Lv1：N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级移向上限（N 39 / SR 20 / SSR 8 / UR 3）</dd>
-      <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>
-      <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
-      <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
-    </dl>
-    <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
-}
-
-function importSaveText(raw) {
-  try {
-    importSave(raw);
-    renderAll(); $('dialog').close(); toast('已导入');
-    return true;
-  } catch {
-    toast('存档无法识别');
-    return false;
-  }
-}
-
-/* 存档数据对话框：导出、导入、清空。 */
 export function openSaveData() {
-    openDialog('存档数据', `
-      <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
-      <textarea id="saveBox" spellcheck="false"></textarea>
-      <div class="row">
-        <button class="btn" id="exportCopy" type="button">导出并复制</button>
-        <button class="btn" id="exportFile" type="button">下载文件</button>
-        <button class="btn" id="importSave" type="button">导入这份数据</button>
-        <button class="btn" id="importFileBtn" type="button">从文件导入</button>
-        <button class="btn" id="clearSave" type="button">清除数据</button>
-      </div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>`);
-    $('saveBox').value = JSON.stringify(save);
-    $('exportCopy').onclick = async () => {
-      const text = JSON.stringify(save);
-      $('saveBox').value = text;
-      try { await navigator.clipboard.writeText(text); toast('已复制'); } catch { toast('复制失败，请手动全选'); }
-    };
-    $('exportFile').onclick = () => {
-      const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
-      const a = document.createElement('a');
-      const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-      a.href = URL.createObjectURL(blob);
-      a.download = `symbol-gacha-save-${stamp}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-    $('importSave').onclick = () => importSaveText($('saveBox').value);
-    const fileInput = $('importFile');
-    $('importFileBtn').onclick = () => { fileInput.value = ''; fileInput.click(); };
-    fileInput.onchange = async () => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        $('saveBox').value = text;
-        importSaveText(text);
-      } catch {
-        toast('文件读取失败');
-      } finally {
-        fileInput.value = '';
+  const st = stats();
+  const textarea = h('textarea', {
+    id: 'saveBox',
+    class: 'save-box',
+    rows: '7',
+    'aria-label': '存档 JSON 数据',
+  });
+  textarea.value = JSON.stringify(ctx.save, null, 2);
+
+  const fileInput = h('input', {
+    id: 'importFile',
+    type: 'file',
+    accept: '.json,application/json',
+    hidden: true,
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importSave(text);
+      ctx.renderAll();
+      toast('档案数据已导入（兼容 v1 → v2 自动迁移）');
+      closeDialog();
+    } catch (err) {
+      toast(err && err.message ? err.message : '存档无法识别');
+    }
+  });
+
+  let armedReset = false;
+  const resetBtn = h('button', {
+    id: 'resetSaveBtn',
+    class: 'btn btn-vermilion',
+    type: 'button',
+    onclick: () => {
+      if (!armedReset) {
+        armedReset = true;
+        resetBtn.textContent = '再次点击确认清空';
+        return;
       }
-    };
-    $('clearSave').onclick = () => {
-      if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
-      } else {
-        $('clearSave').dataset.armed = '1';
-        $('clearSave').textContent = '再点一次确认';
-      }
-    };
+      resetSave(freshSave());
+      ctx.renderAll();
+      toast('已重置田野档案进度');
+      closeDialog();
+    },
+  }, '清空本地档案');
+
+  const content = h('div', { class: 'settings-sheet' },
+    h('p', { class: 'muted' }, `当前本地存档版本 v${ctx.save.v} · 已建档 ${st.discovered} / ${st.total} 条 · 已摘录 ${st.bookmarks} 条。支持导入旧版 v1 存档并自动保留全部已收录图版。`),
+    textarea,
+    fileInput,
+    h('div', { class: 'settings-actions' },
+      h('button', {
+        id: 'copySaveBtn',
+        class: 'btn btn-outline',
+        type: 'button',
+        onclick: async () => {
+          try {
+            await navigator.clipboard.writeText(textarea.value);
+            toast('已复制档案 JSON');
+          } catch {
+            textarea.select();
+            toast('请手动复制文本框内容');
+          }
+        },
+      }, '复制 JSON'),
+      h('button', {
+        id: 'importTextBtn',
+        class: 'btn btn-accent',
+        type: 'button',
+        onclick: () => {
+          try {
+            importSave(textarea.value);
+            ctx.renderAll();
+            toast('已导入并同步档案');
+            closeDialog();
+          } catch (err) {
+            toast(err && err.message ? err.message : '存档格式无效');
+          }
+        },
+      }, '导入文本框'),
+      h('button', {
+        id: 'importFileBtn',
+        class: 'btn btn-outline',
+        type: 'button',
+        onclick: () => fileInput.click(),
+      }, '从文件导入'),
+      resetBtn,
+    ),
+  );
+
+  openDialog('田野档案数据（v2）', content);
 }
 
-
+export function openGuide() {
+  const content = h('div', { class: 'guide-sheet' },
+    h('h3', null, '博物学田野档案 · 使用说明'),
+    h('ul', { class: 'guide-list' },
+      h('li', null, '每日沉思引题：按日期确定性生成一道比较图像学主题，可进行单张静观抽取或「过去 / 现在 / 未来」三牌展阅。'),
+      h('li', null, '线索签与建档：尚未查阅的条目以线索签呈现馆藏编号、传统与母题线索；抽取或点击研读即可解锁完整博物馆图版。'),
+      h('li', null, '实时分面检索：支持跨 800 张档案按关键词、19 个文化传统索引分栏、10 类图像母题、元素及建档状态即时筛选。'),
+      h('li', null, '双版对照台：可将任意两张图版钉入 A / B 栏，或一键生成「随机跨传统对照」，自动标出共同母题与文化差异。'),
+    ),
+    h('p', { class: 'muted' }, '学术与合规声明：本站全部条目仅作符号学史、民俗学与比较图像学呈现，不作任何超自然功效承诺或仪式操作指导。'),
+  );
+  openDialog('档案编目说明', content);
+}

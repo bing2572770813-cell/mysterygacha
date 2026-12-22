@@ -1,15 +1,17 @@
-/* 共享上下文。入口先把卡池与存档放进来，其余模块在载入期抓引用；
-   存档对象此后只原地改写，引用不会失效。 */
+/* 共享上下文：卡池、田野目录索引与 v2 档案存档引用。 */
 export const STORE = 'mystica-save-1';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const ctx = {
   pool: null,
+  catalog: null,
   data: null,
   plates: {},
   save: null,
   rev: 0,
-  view: 'home',
+  view: 'catalog',
   renderAll: () => {},
+  navigate: () => {},
+  openCard: () => false,
+  applyMotifFilter: () => {},
 };
-

@@ -1,14 +1,10 @@
-/* 符号抽卡 · 入口：取数据 → 建卡池 → 建存档 → 交给 app/boot 起视图。
-   纯逻辑在 js/core/*，卡面渲染在 js/ui/face.js，界面在 js/app/*。 */
+/* 博物学田野档案 · 入口：取数据 → 建卡池 → 迁移/载入 v2 存档 → 启动田野目录与对照台。 */
 import { ctx } from './app/ctx.js';
 import { $ } from './app/dom.js';
 
-/* 启动分段计时：各处打 performance mark，?act=perf 会把差值打出来，
-   查「首屏这 100ms 花在哪」不用再猜。 */
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 mark('start');
 
-// 分片加载：索引由构建内联在页面上（省一次往返），再并行取各套分片；取不到就退回整包
 async function loadPoolData() {
   document.body.dataset.loading = '1';
   try {
@@ -27,7 +23,6 @@ async function loadPoolData() {
       if (!r.ok) throw new Error('分片加载失败 ' + u);
       return r.json();
     })));
-    /* 发布态是列式（键只写一次），这里还原成逐张的对象数组 */
     const cards = parts.flatMap(part => {
       if (!Array.isArray(part)) {
         const { keys, col } = part;
@@ -43,7 +38,7 @@ async function loadPoolData() {
       return part;
     });
     return { ...index, cards };
-  } catch (e) {
+  } catch {
     const r = await fetch('data/cards.json');
     if (!r.ok) throw new Error('卡池加载失败 ' + r.status);
     return r.json();
@@ -52,16 +47,6 @@ async function loadPoolData() {
   }
 }
 
-/* 体系图版：可选资源。取不到就整段不渲染，卡池与抽卡不受影响。 */
-async function loadPlates() {
-  try {
-    const pr = await fetch('img/plates/plates.json');
-    if (pr.ok) return (await pr.json()) || {};
-  } catch {}
-  return {};
-}
-
-/* 卡面真图：有的卡用原版图，没有的回落字形。 */
 async function loadArt() {
   try {
     const ar = await fetch('img/cards/manifest.json');
@@ -71,19 +56,17 @@ async function loadArt() {
 }
 
 (async () => {
-  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发，
-     别让两个小 JSON 串行等两轮往返。 */
-  const assets = Promise.all([loadPlates(), loadArt()]);
+  const artPromise = loadArt();
 
   let data;
   try {
     data = await loadPoolData();
-  } catch (err) {
+  } catch {
     const el = $('loadFail');
     if (el) el.hidden = false;
     const retry = $('loadRetry');
     if (retry) retry.onclick = () => location.reload();
-    document.title = '卡池加载失败';
+    document.title = '档案目录加载失败';
     return;
   }
 
@@ -91,13 +74,9 @@ async function loadArt() {
   ctx.pool = window.MysticaPool.createPool(data);
   ctx.data = data;
   mark('pool');
-  const [plates, art] = await assets;
-  ctx.plates = plates;
-  window.__cardArt = art;
+  window.__cardArt = await artPromise;
   mark('assets');
 
-  /* 存档要在卡池之后读（旧存档里可能有不存在的卡），
-     其余模块也要在存档就位之后再载入，所以这里是动态 import。 */
   const { initSave } = await import('./app/store.js');
   initSave();
   mark('modules');
@@ -106,5 +85,9 @@ async function loadArt() {
   boot();
   mark('boot');
 })().catch(err => {
-  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
+  const pre = document.createElement('pre');
+  pre.style.color = '#8c3b2b';
+  pre.style.padding = '16px';
+  pre.textContent = `加载失败：${err && err.message ? err.message : String(err)}`;
+  document.body.prepend(pre);
 });

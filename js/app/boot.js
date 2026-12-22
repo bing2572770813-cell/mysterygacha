@@ -1,16 +1,13 @@
-/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
+/* Prototype C 启动序列：精简卡面清单 → 构建 800 张田野档案索引 → 绑定控件与路由。 */
 import { ctx } from './ctx.js';
-import { ensureQuests } from './store.js';
-import { initRouter } from './router.js';
-import { fillFilters } from './views/binder.js';
-import { renderSound, renderHint } from './views/settings.js';
-import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { $, closeDialog } from './dom.js';
+import { initRouter, go } from './router.js';
+import { populateElementSelect, bindCatalogControls } from './views/catalog.js';
+import { openSaveData, openGuide } from './views/settings.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 
-/* 运行时精简清单：卡面渲染与分享图只读 file/thumb，体系图版只读 file；
-   其余 Wikimedia 署名元数据已在构建期写入 sources.html，不在常驻内存里保留。
-   ctx.plates 需要原地改写，因为 entries.js 在模块载入期已抓住了对象引用。 */
+/* 运行时精简清单：解码紧凑清单 (_c: 1) 或对象清单，保留 file / thumb / v (?v=2)。 */
 export function slimRuntimeManifests() {
   const art = window.__cardArt;
   if (art && typeof art === 'object') {
@@ -38,55 +35,49 @@ export function slimRuntimeManifests() {
     }
     window.__cardArt = slimArt;
   }
-
-  const plates = ctx.plates;
-  if (plates && typeof plates === 'object') {
-    for (const [setId, entry] of Object.entries(plates)) {
-      if (!entry || typeof entry !== 'object' || !entry.file) {
-        delete plates[setId];
-        continue;
-      }
-      plates[setId] = { file: entry.file };
-    }
-  }
 }
 
-let attributionPromise = null;
-export function loadAttribution() {
-  if (!attributionPromise) {
-    const fetchCardsAttribution = () => fetch('img/cards/manifest-full.json')
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
-      .catch(() => fetch('img/cards/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
-    attributionPromise = Promise.all([
-      fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
-      fetchCardsAttribution(),
-    ]).then(([plates, cards]) => ({ plates: plates || {}, cards: cards || {} }));
+function bindGlobalEvents() {
+  for (const btn of document.querySelectorAll('[data-view]')) {
+    btn.addEventListener('click', () => go(btn.dataset.view));
   }
-  return attributionPromise;
+
+  const openDataBtn = $('openData');
+  if (openDataBtn) openDataBtn.addEventListener('click', openSaveData);
+
+  const openHelpBtn = $('openHelp');
+  if (openHelpBtn) openHelpBtn.addEventListener('click', openGuide);
+
+  const dlgClose = $('dialogClose');
+  if (dlgClose) dlgClose.addEventListener('click', closeDialog);
+
+  const dlg = $('dialog');
+  if (dlg) {
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg) closeDialog();
+    });
+  }
 }
 
 export function boot() {
   slimRuntimeManifests();
-  document.body.dataset.view = 'home';
-  bindEvents();
+  ctx.catalog = window.MysticaCatalog.buildCatalog(ctx.data.cards);
+  mark('b-catalog');
+
+  populateElementSelect();
+  bindCatalogControls();
+  bindGlobalEvents();
   mark('b-bind');
-  renderSound();
-  renderHint();
-  ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
-  fillFilters();
-  mark('b-filters');
+
   initRouter();
   mark('b-render');
-  startStars();
-  mark('b-stars');
-  bootDevHooks();
-  mark('b-hooks');
 
-  // 便于本地调试
-  window.__mystica = { pool: ctx.pool, save: () => ctx.save, loadAttribution };
+  window.__mystica = {
+    pool: ctx.pool,
+    catalog: ctx.catalog,
+    save: () => ctx.save,
+  };
 
-  /* 二次访问与离线：线上（https）自动接管；本地默认不注册，免得改代码看到旧缓存，
-     需要验证时手动加 ?sw=1。 */
   if ('serviceWorker' in navigator) {
     const q = new URLSearchParams(location.search);
     const wanted = location.protocol === 'https:' || q.has('sw');

@@ -1,8 +1,5 @@
-/* 离线与二次访问加速。
-   页面导航走 network-first（发版后立刻能拿到新页，断网回落缓存）；
-   不可变媒体/字体走 cache-first，其余静态脚本/样式/清单走 stale-while-revalidate。
-   版本号由 tools/build-site.mjs 在组装 dist 时注入成内容哈希；
-   版本一变缓存名就变，旧缓存在 activate 阶段清掉，不会串版本。 */
+/* 离线与二次访问加速（Prototype C · 博物学田野档案）。
+   版本号由 tools/build-site.mjs 在组装 dist 时注入成内容哈希。 */
 const V = '__VERSION__';
 const CACHE_PREFIX = 'mystica-';
 const CACHE = CACHE_PREFIX + V;
@@ -15,29 +12,21 @@ const SHELL = [
   'js/game.js',
   'data/pool.json',
   'js/app/boot.js',
-  'js/app/card.js',
   'js/app/ctx.js',
   'js/app/dom.js',
-  'js/app/entries.js',
-  'js/app/features.js',
-  'js/app/pull.js',
+  'js/app/plate.js',
   'js/app/router.js',
-  'js/app/sfx.js',
-  'js/app/share.js',
   'js/app/store.js',
-  'js/app/wire.js',
-  'js/app/views/archive.js',
-  'js/app/views/binder.js',
-  'js/app/views/home.js',
-  'js/app/views/market.js',
+  'js/app/views/catalog.js',
+  'js/app/views/compare.js',
+  'js/app/views/daily.js',
+  'js/app/views/detail.js',
   'js/app/views/settings.js',
-  'js/app/views/trophy.js',
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    // 逐项预缓存：开发环境缺少合并产物（如 js/lib.js、data/pool.json）时不拖垮整批预缓存
     await Promise.allSettled(SHELL.map(async url => {
       try {
         const res = await fetch(url, { cache: 'no-cache' });
@@ -71,7 +60,6 @@ self.addEventListener('fetch', e => {
       const c = await caches.open(CACHE);
       try {
         const res = await fetch(req, { cache: 'no-cache' });
-        // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
         if (res && res.ok) c.put(req, res.clone());
         return res;
       } catch {
@@ -103,7 +91,6 @@ self.addEventListener('fetch', e => {
 
   if (isAsset(url.pathname)) {
     const opening = caches.open(CACHE);
-    // 取新的一份顺手更新缓存；主线程不等它
     const fresh = opening.then(c => fetch(req)
       .then(res => { if (res && res.ok) c.put(req, res.clone()); return res; })
       .catch(() => null));

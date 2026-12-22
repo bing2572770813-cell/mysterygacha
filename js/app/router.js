@@ -1,243 +1,132 @@
-/* 视图切换、URL hash 路由、卡片深链与浏览器历史同步。 */
+/* 哈希路由与视图调度：支持 #catalog、#compare 与 #card/<id> 详签深链，无冗余历史记录。 */
 import { ctx } from './ctx.js';
-import { $ } from './dom.js';
-import { FEATURES } from './features.js';
-import { openCard } from './card.js';
-import { renderHome } from './views/home.js';
-import { renderBinder } from './views/binder.js';
-import { renderArchive } from './views/archive.js';
-import { renderTrophy } from './views/trophy.js';
-import { renderMarket } from './views/market.js';
+import { $, closeDialog } from './dom.js';
+import { stats } from './store.js';
+import { renderDaily } from './views/daily.js';
+import { renderCatalog, setMotifFilter } from './views/catalog.js';
+import { renderCompare } from './views/compare.js';
+import { openCardDetail } from './views/detail.js';
 
-export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
-
-/* 兼容常用别名：#draw -> home，#workshop -> archive */
-const VIEW_ALIASES = {
-  draw: 'home',
-  workshop: 'archive',
+const VIEWS = new Set(['catalog', 'compare']);
+const ALIASES = {
+  '': 'catalog',
+  home: 'catalog',
+  binder: 'catalog',
+  index: 'catalog',
+  catalog: 'catalog',
+  compare: 'compare',
+  desk: 'compare',
 };
 
-/* 受 features.js 守门开关控制的路由 */
-const FEATURE_GATES = {
-  synth: 'synth',
-  craft: 'synth',
-  rarepack: 'rarePack',
-  rotateshelf: 'rotateShelf',
-  craftsort: 'craftSort',
-};
-
-let activeCardId = null;
-let silentCloseCount = 0;
-let routerBound = false;
-
-function isGatedOff(key, features = FEATURES) {
-  if (!key || !features) return false;
-  const flag = FEATURE_GATES[key] || (key in features ? key : null);
-  return !!(flag && !features[flag]);
-}
-
-export function resolveView(raw, features = FEATURES) {
-  if (typeof raw !== 'string') return null;
-  const key = raw.trim().toLowerCase();
-  if (!key || isGatedOff(key, features)) return null;
-  const view = VIEW_ALIASES[key] || key;
-  if (isGatedOff(view, features)) return null;
-  return VIEWS.has(view) ? view : null;
-}
-
-export function cardHash(id) {
-  return '#card/' + encodeURIComponent(String(id || ''));
-}
-
-export function cardUrl(id) {
-  const hash = cardHash(id);
-  if (typeof location === 'undefined') return hash;
-  const origin = location.origin && location.origin !== 'null' ? location.origin : '';
-  const base = origin + (location.pathname || '') + (location.search || '');
-  return base ? base + hash : hash;
-}
-
-export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
-  const str = String(rawHash || '').replace(/^#\/?/, '').trim();
-  if (!str) {
-    return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
+export function parseHash(rawHash = '') {
+  const hash = String(rawHash || '').trim();
+  if (!hash || hash === '#') {
+    return { kind: 'view', view: 'catalog', card: null, canonical: '', valid: true };
   }
-  if (str.toLowerCase() === 'main') {
+  const body = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (body === 'main') {
     return { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true };
   }
-  const cardMatch = /^card\/(.+?)\/?$/i.exec(str);
-  if (cardMatch) {
+  if (body.startsWith('card/')) {
     let id = '';
-    try { id = decodeURIComponent(cardMatch[1]).trim(); } catch { id = ''; }
-    const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
-    if (card) {
-      return {
-        kind: 'card',
-        view: null,
-        card: card.id,
-        canonical: cardHash(card.id),
-        valid: true,
-      };
+    try { id = decodeURIComponent(body.slice(5)); } catch { return { kind: 'fallback', view: 'catalog', card: null, canonical: '#catalog', valid: false }; }
+    if (ctx.catalog && ctx.catalog.byId.has(id)) {
+      return { kind: 'card', view: ctx.view || 'catalog', card: id, canonical: '#card/' + encodeURIComponent(id), valid: true };
     }
-    return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+    return { kind: 'fallback', view: 'catalog', card: null, canonical: '#catalog', valid: false };
   }
-  const view = resolveView(str, features);
-  if (view) {
-    return { kind: 'view', view, card: null, canonical: '#' + view, valid: true };
+  const mapped = ALIASES[body];
+  if (mapped && VIEWS.has(mapped)) {
+    return { kind: 'view', view: mapped, card: null, canonical: '#' + mapped, valid: true };
   }
-  return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+  return { kind: 'fallback', view: 'catalog', card: null, canonical: '#catalog', valid: false };
 }
 
-function writeHistory(mode, state, hash) {
-  if (typeof history === 'undefined' || typeof location === 'undefined') return;
-  const targetHash = hash || '';
-  const currentHash = location.hash || '';
-  const url = targetHash || (location.pathname + location.search);
-  try {
-    if (mode === 'push') {
-      if (currentHash === targetHash) history.replaceState(state, '', url);
-      else history.pushState(state, '', url);
-    } else if (mode === 'replace') {
-      history.replaceState(state, '', url);
-    }
-  } catch {}
-}
+export function renderHeaderStats() {
+  const st = stats();
+  const prog = $('headerProgress');
+  if (prog) prog.textContent = `已建档 ${st.discovered} / ${st.total}`;
 
-function closeDialogSilently() {
-  const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-  if (!dlg || !dlg.open) return;
-  silentCloseCount++;
-  dlg.close();
-}
-
-function applyView(next, { scroll = true } = {}) {
-  ctx.view = next;
-  if (typeof document !== 'undefined') {
-    if (document.body && document.body.dataset) document.body.dataset.view = next;
-    if (typeof document.querySelectorAll === 'function') {
-      document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
-      document.querySelectorAll('.dock-btn').forEach(b => {
-        const on = b.dataset.view === next;
-        b.classList.toggle('is-active', on);
-        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-      });
-    }
+  const [a, b] = (ctx.save && ctx.save.compare) || [null, null];
+  const pinned = (a ? 1 : 0) + (b ? 1 : 0);
+  const badge = $('compareBadge');
+  if (badge) {
+    badge.textContent = `${pinned}/2`;
+    badge.classList.toggle('is-ready', pinned === 2);
   }
-  renderAll();
-  if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-}
-
-export function go(next, opts = {}) {
-  const target = resolveView(next) || DEFAULT_VIEW;
-  const historyMode = opts.history || 'push';
-  if (target === ctx.view && !activeCardId && !opts.force) {
-    return;
-  }
-  if (activeCardId) {
-    activeCardId = null;
-    closeDialogSilently();
-  }
-  applyView(target, { scroll: opts.scroll !== false });
-  if (historyMode !== 'none') {
-    writeHistory(historyMode, { view: target, card: null }, '#' + target);
-  }
-}
-
-function syncFromLocation(state, { initial = false } = {}) {
-  const rawHash = typeof location !== 'undefined' ? location.hash : '';
-  const route = parseHash(rawHash);
-
-  if (route.kind === 'anchor') {
-    if (initial) {
-      applyView(DEFAULT_VIEW, { scroll: false });
-      writeHistory('replace', { view: DEFAULT_VIEW, card: null }, rawHash);
-    }
-    return;
-  }
-
-  if (route.kind === 'card') {
-    const stateView = state && resolveView(state.view);
-    const bgView = stateView || (VIEWS.has(ctx.view) ? ctx.view : DEFAULT_VIEW);
-    if (initial || ctx.view !== bgView) {
-      applyView(bgView, { scroll: false });
-    }
-    const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-    const needsOpen = activeCardId !== route.card || !(dlg && dlg.open);
-    activeCardId = route.card;
-    if (initial || rawHash !== route.canonical) {
-      writeHistory('replace', { view: bgView, card: route.card }, route.canonical);
-    }
-    if (needsOpen) {
-      openCard(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) });
-    }
-    return;
-  }
-
-  // 'view' 或 'fallback'
-  const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-  if (activeCardId || (dlg && dlg.open)) {
-    activeCardId = null;
-    closeDialogSilently();
-  }
-  const target = route.view || DEFAULT_VIEW;
-  if (initial || ctx.view !== target) {
-    applyView(target, { scroll: false });
-  }
-  if (route.kind === 'fallback') {
-    writeHistory('replace', { view: DEFAULT_VIEW, card: null }, route.canonical);
-  } else if (initial) {
-    const initHash = route.canonical && rawHash ? route.canonical : '';
-    writeHistory('replace', { view: target, card: null }, initHash);
-  } else if (route.canonical && rawHash && rawHash !== route.canonical) {
-    writeHistory('replace', { view: target, card: null }, route.canonical);
-  }
-}
-
-export function initRouter() {
-  if (!routerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    routerBound = true;
-    window.addEventListener('popstate', e => syncFromLocation(e && e.state));
-    window.addEventListener('hashchange', () => syncFromLocation(typeof history !== 'undefined' ? history.state : null));
-    const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-    if (dlg && typeof dlg.addEventListener === 'function') {
-      dlg.addEventListener('close', () => {
-        if (silentCloseCount > 0) {
-          silentCloseCount--;
-          return;
-        }
-        if (dlg.open || !activeCardId) return;
-        activeCardId = null;
-        writeHistory('replace', { view: ctx.view, card: null }, '#' + ctx.view);
-      });
-    }
-  }
-  syncFromLocation(typeof history !== 'undefined' ? history.state : null, { initial: true });
 }
 
 export function renderAll() {
-  renderHome();
-  if (ctx.view === 'binder') renderBinder();
-  if (ctx.view === 'archive') renderArchive();
-  if (ctx.view === 'trophy') renderTrophy();
-  if (ctx.view === 'market') renderMarket();
+  renderHeaderStats();
+  renderDaily();
+  if (ctx.view === 'compare') renderCompare();
+  else renderCatalog();
 }
 
-ctx.renderAll = renderAll;
-ctx.closeCardSilently = closeDialogSilently;
-ctx.cardUrl = cardUrl;
-ctx.onCardOpen = (id, opts = {}) => {
-  const mode = opts.history || 'push';
-  if (mode === 'none') {
-    activeCardId = id;
+export function go(view, { historyMode = 'push' } = {}) {
+  const target = VIEWS.has(view) ? view : 'catalog';
+  const changed = ctx.view !== target;
+  ctx.view = target;
+
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.dataset.view = target;
+    for (const v of VIEWS) {
+      const sec = $('view-' + v);
+      if (sec) sec.classList.toggle('is-active', v === target);
+    }
+    for (const btn of document.querySelectorAll('[data-view]')) {
+      const on = btn.dataset.view === target;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-current', on ? 'page' : 'false');
+    }
+  }
+
+  if (historyMode !== 'none' && typeof history !== 'undefined') {
+    const hash = '#' + target;
+    if (historyMode === 'push' && changed && location.hash !== hash) {
+      history.pushState({ view: target, card: null }, '', hash);
+    } else if (historyMode === 'replace' && location.hash !== hash) {
+      history.replaceState({ view: target, card: null }, '', hash);
+    }
+  }
+
+  renderAll();
+}
+
+function applyHash(rawHash, { fromPop = false } = {}) {
+  const parsed = parseHash(rawHash);
+  if (parsed.kind === 'anchor') return;
+  if (parsed.kind === 'card') {
+    go(ctx.view || 'catalog', { historyMode: 'none' });
+    openCardDetail(parsed.card, { syncHistory: false });
     return;
   }
-  const alreadySame = activeCardId === id;
-  activeCardId = id;
-  if (alreadySame) return;
-  writeHistory(mode, { view: ctx.view, card: id }, cardHash(id));
-};
+  closeDialog();
+  go(parsed.view, { historyMode: fromPop ? 'none' : (parsed.valid ? 'none' : 'replace') });
+}
 
+let routerBound = false;
 
+export function initRouter() {
+  ctx.renderAll = renderAll;
+  ctx.navigate = view => go(view, { historyMode: 'push' });
+  ctx.openCard = (id, opts) => openCardDetail(id, opts);
+  ctx.applyMotifFilter = motifId => setMotifFilter(motifId);
+
+  if (!routerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    routerBound = true;
+    window.addEventListener('popstate', () => applyHash(location.hash, { fromPop: true }));
+    window.addEventListener('hashchange', () => applyHash(location.hash, { fromPop: false }));
+
+    const dlg = $('dialog');
+    if (dlg && typeof dlg.addEventListener === 'function') {
+      dlg.addEventListener('close', () => {
+        if (location.hash.startsWith('#card/') && typeof history.replaceState === 'function') {
+          history.replaceState({ view: ctx.view, card: null }, '', '#' + ctx.view);
+        }
+      });
+    }
+  }
+
+  applyHash(typeof location !== 'undefined' ? location.hash : '', { fromPop: true });
+}
