@@ -27,5 +27,59 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "图鉴",
+      "short_name": "图鉴",
+      "description": "按地区与文化体系浏览全部符号卡",
+      "url": "./index.html#binder",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "市场",
+      "short_name": "市场",
+      "description": "用星辰兑换卡包与今日货架",
+      "url": "./index.html#market",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "进度",
+      "short_name": "进度",
+      "description": "查看等级、里程碑与每日委托",
+      "url": "./index.html#archive",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "奖杯",
+      "short_name": "奖杯",
+      "description": "查看已解锁的收集奖杯",
+      "url": "./index.html#trophy",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

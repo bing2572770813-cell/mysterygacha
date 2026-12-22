@@ -111,6 +111,20 @@ async function main() {
   const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
+  const manifestRes = await get('/manifest.webmanifest');
+  let manifestJson = null;
+  try { manifestJson = JSON.parse(manifestRes.text); } catch {}
+  const manifestOk = manifestRes.status === 200
+    && manifestJson?.display === 'standalone'
+    && Array.isArray(manifestJson?.icons) && manifestJson.icons.some(i => i.sizes === '192x192') && manifestJson.icons.some(i => i.sizes === '512x512')
+    && Array.isArray(manifestJson?.shortcuts) && manifestJson.shortcuts.some(s => String(s.url).includes('#binder')) && manifestJson.shortcuts.some(s => String(s.url).includes('#market'));
+  check('manifest.webmanifest 可解析且含图标与快捷方式', manifestOk, manifestJson ? `${manifestJson.icons?.length || 0} icons, ${manifestJson.shortcuts?.length || 0} shortcuts` : 'parse failed');
+
+  for (const imgPath of ['/img/apple-touch-icon.png', '/img/icon-192.png', '/img/icon-512.png', '/img/og-image.png']) {
+    const r = await httpGet(base + imgPath);
+    check(`${imgPath} 200`, r.status === 200 && r.buf.length > 0, `${r.buf.length}B`);
+  }
+
   // 产物清单
   const files = [];
   (function walk(d) {

@@ -217,6 +217,160 @@ try {
     check('卡面清单缺失时仍能启动', ok.booted && ok.pool === '800', JSON.stringify(ok));
     await c3.close();
   }
+
+  /* Hash 路由、卡片深链、复制链接、浏览器后退/前进、刷新保持与 PWA/OG 元信息 */
+  {
+    const c4 = await browser.newContext({ viewport: { width: 430, height: 900 } });
+    const p4 = await c4.newPage();
+    const errs4 = [];
+    p4.on('pageerror', e => errs4.push(String(e)));
+    p4.on('console', m => { if (m.type() === 'error') errs4.push('console: ' + m.text()); });
+    await p4.addInitScript(() => {
+      window.__copiedText = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async text => { window.__copiedText = text; },
+        },
+      });
+    });
+
+    await p4.goto(base + '/index.html', { waitUntil: 'load' });
+    await p4.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+
+    const headMeta = await p4.evaluate(() => ({
+      viewport: document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '',
+      themeColors: document.querySelectorAll('meta[name="theme-color"]').length,
+      manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href') || '',
+      touchIcon: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || '',
+      ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
+    }));
+    check('PWA 与分享元信息齐全且允许缩放',
+      headMeta.viewport === 'width=device-width, initial-scale=1'
+      && headMeta.themeColors === 1
+      && headMeta.manifest === 'manifest.webmanifest'
+      && !!headMeta.touchIcon
+      && !!headMeta.ogImage,
+      JSON.stringify(headMeta));
+
+    // 视图切换同步 location.hash，刷新后停留在当前视图
+    await p4.click('.dock-btn[data-view="binder"]');
+    const hBinder = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
+    check('切到图鉴更新 hash 为 #binder', hBinder.hash === '#binder' && hBinder.view === 'binder', JSON.stringify(hBinder));
+
+    await p4.click('.dock-btn[data-view="market"]');
+    const hMarket = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
+    check('切到市场更新 hash 为 #market', hMarket.hash === '#market' && hMarket.view === 'market', JSON.stringify(hMarket));
+
+    await p4.reload({ waitUntil: 'load' });
+    await p4.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+    const afterReload = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
+    check('刷新后停留在 #market 视图', afterReload.hash === '#market' && afterReload.view === 'market', JSON.stringify(afterReload));
+
+    // 后退回到 #binder
+    await p4.goBack();
+    await p4.waitForFunction(() => document.body.dataset.view === 'binder', null, { timeout: 5000 });
+    const afterBackBinder = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
+    check('后退返回 #binder 视图', afterBackBinder.hash === '#binder' && afterBackBinder.view === 'binder', JSON.stringify(afterBackBinder));
+
+    // 找一张当前图鉴页里带关联卡的卡片，测试打开深链、复制链接、收藏重绘不压栈、跳转关联卡与后退链路
+    await p4.waitForSelector('#binderGrid [data-card]', { timeout: 5000 });
+    const pair = await p4.evaluate(() => {
+      const renderedIds = [...document.querySelectorAll('#binderGrid [data-card]')].map(el => el.dataset.card);
+      const hit = renderedIds
+        .map(id => window.__mystica.pool.card(id))
+        .find(c => c && Array.isArray(c.related) && c.related.some(rid => window.__mystica.pool.card(rid)));
+      const relId = hit ? hit.related.find(rid => window.__mystica.pool.card(rid)) : null;
+      return hit ? { id: hit.id, relId } : null;
+    });
+    if (pair) {
+      await p4.locator(`#binderGrid [data-card="${pair.id}"]`).first().evaluate(el => el.click());
+      await p4.waitForSelector('#dialog[open]', { timeout: 5000 });
+      const cardHash1 = await p4.evaluate(() => location.hash);
+      check('打开卡片更新 hash 为 #card/<id>', cardHash1 === '#card/' + encodeURIComponent(pair.id), cardHash1);
+
+      // 复制链接按钮
+      await p4.click('#cardCopyLink');
+      const copyRes = await p4.evaluate(() => ({
+        copied: window.__copiedText,
+        toast: (document.getElementById('toast')?.textContent || '').trim(),
+      }));
+      check('复制链接写入完整 #card/<id> 地址并提示',
+        typeof copyRes.copied === 'string' && copyRes.copied.endsWith('#card/' + encodeURIComponent(pair.id)) && copyRes.toast === '已复制卡片链接',
+        JSON.stringify(copyRes));
+
+      // 收藏切换重绘弹窗时不改变 hash 也不新增历史条目
+      const histBeforeFav = await p4.evaluate(() => history.length);
+      await p4.click('#cardFav');
+      await p4.waitForSelector('#dialog[open]', { timeout: 5000 });
+      const afterFav = await p4.evaluate(() => ({ hash: location.hash, len: history.length }));
+      check('收藏重绘保持 #card/<id> 且不新增历史记录',
+        afterFav.hash === '#card/' + encodeURIComponent(pair.id) && afterFav.len === histBeforeFav,
+        JSON.stringify(afterFav));
+
+      // 展开「更多」并点击关联卡
+      await p4.click('#dialogBody .card-more summary');
+      await p4.click(`#dialogBody [data-rel="${pair.relId}"]`);
+      await p4.waitForFunction(expected => location.hash === expected, '#card/' + encodeURIComponent(pair.relId), { timeout: 5000 });
+      const relHash = await p4.evaluate(() => location.hash);
+      check('点击关联卡切换到新 #card/<id>', relHash === '#card/' + encodeURIComponent(pair.relId), relHash);
+
+      // 后退：关联卡 → 原卡 → 关弹窗回 #binder → 回首页
+      await p4.goBack();
+      await p4.waitForFunction(expected => location.hash === expected, '#card/' + encodeURIComponent(pair.id), { timeout: 5000 });
+      const backToCard1 = await p4.evaluate(() => ({ hash: location.hash, open: document.getElementById('dialog').open }));
+      check('后退从关联卡返回原卡片弹窗', backToCard1.hash === '#card/' + encodeURIComponent(pair.id) && backToCard1.open, JSON.stringify(backToCard1));
+
+      await p4.goBack();
+      await p4.waitForFunction(() => !document.getElementById('dialog').open, null, { timeout: 5000 });
+      const backToBinder = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view, open: document.getElementById('dialog').open }));
+      check('再后退关闭弹窗并回到 #binder', backToBinder.hash === '#binder' && backToBinder.view === 'binder' && !backToBinder.open, JSON.stringify(backToBinder));
+
+      await p4.goBack();
+      await p4.waitForFunction(() => document.body.dataset.view === 'home', null, { timeout: 5000 });
+      const backToHome = await p4.evaluate(() => ({ view: document.body.dataset.view }));
+      check('继续后退返回主页而不退出页面', backToHome.view === 'home', JSON.stringify(backToHome));
+
+      // 新标签直接访问 #card/<valid-id>（即使未拥有也能直接打开详情）
+      const pDirect = await c4.newPage();
+      const errsDirect = [];
+      pDirect.on('pageerror', e => errsDirect.push(String(e)));
+      pDirect.on('console', m => { if (m.type() === 'error') errsDirect.push('console: ' + m.text()); });
+      await pDirect.goto(base + '/index.html#card/' + encodeURIComponent(pair.id), { waitUntil: 'load' });
+      await pDirect.waitForFunction(() => window.__mystica && document.getElementById('dialog')?.open, null, { timeout: 15000 });
+      const directState = await pDirect.evaluate(() => ({
+        hash: location.hash,
+        open: document.getElementById('dialog').open,
+        title: document.getElementById('dialogTitle').textContent,
+      }));
+      check('直接访问 #card/<id> 自动打开卡片详情且无报错',
+        directState.open && directState.hash === '#card/' + encodeURIComponent(pair.id) && !!directState.title && errsDirect.length === 0,
+        JSON.stringify(directState));
+      await pDirect.close();
+    }
+
+    // 无效卡片与未知视图安全回落到 #home
+    for (const badHash of ['#card/invalid-id', '#unknown']) {
+      const pBad = await c4.newPage();
+      const errsBad = [];
+      pBad.on('pageerror', e => errsBad.push(String(e)));
+      pBad.on('console', m => { if (m.type() === 'error') errsBad.push('console: ' + m.text()); });
+      await pBad.goto(base + '/index.html' + badHash, { waitUntil: 'load' });
+      await pBad.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+      const fallbackState = await pBad.evaluate(() => ({
+        hash: location.hash,
+        view: document.body.dataset.view,
+        open: document.getElementById('dialog').open,
+      }));
+      check(`无效路由 ${badHash} 安全回落到 #home`,
+        fallbackState.hash === '#home' && fallbackState.view === 'home' && !fallbackState.open && errsBad.length === 0,
+        JSON.stringify(fallbackState));
+      await pBad.close();
+    }
+
+    check('路由与深链流程没有报错', errs4.length === 0, errs4.slice(0, 3).join(' | '));
+    await c4.close();
+  }
 } catch (e) {
   check('流程跑通', false, e.message);
 } finally {

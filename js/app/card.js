@@ -53,6 +53,16 @@ export function toggleFav(id) {
   toast(save.fav.includes(id) ? '已收藏' : '已取消');
 }
 
+function cardShareUrl(id) {
+  const hash = '#card/' + encodeURIComponent(id);
+  try {
+    if (typeof location !== 'undefined' && location.href) {
+      return new URL(hash, location.href).href;
+    }
+  } catch {}
+  return hash;
+}
+
 export function openCard(id, opts = {}) {
   const c = pool.card(id);
   if (!c) return false;
@@ -62,6 +72,7 @@ export function openCard(id, opts = {}) {
   const moreHtml = plateHtml(c) + relatedHtml;
   const body = cardMarkup(id, `<div class="result-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
+    <button class="btn" type="button" id="cardCopyLink">复制链接</button>
   </div>`, moreHtml);
   /* 未拥有的卡只留一条「定向兑换」：市场里买现成卡是随机价，这里花三倍价买任意一张。
      以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
@@ -84,6 +95,22 @@ export function openCard(id, opts = {}) {
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none' }); };
+  const copyBtn = $('cardCopyLink');
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      const url = cardShareUrl(c.id);
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(url);
+          toast('已复制卡片链接');
+        } else {
+          toast('复制失败，请手动复制地址栏');
+        }
+      } catch {
+        toast('复制失败，请手动复制地址栏');
+      }
+    };
+  }
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
     b.onclick = () => openCard(b.dataset.rel);
   });

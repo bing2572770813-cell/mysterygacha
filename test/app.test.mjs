@@ -730,3 +730,46 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('卡片详情：复制链接按钮写入剪贴板并提示，剪贴板不可用时平稳降级', async () => {
+  reset();
+  const prevHref = globalThis.location.href;
+  const prevClipboard = globalThis.navigator.clipboard;
+  globalThis.location.href = 'https://example.com/mysterygacha/index.html#binder';
+
+  let copied = '';
+  globalThis.navigator.clipboard = {
+    writeText: async text => { copied = text; },
+  };
+  assert.equal(openCard(sampleCardId), true);
+  assert.match(els.get('dialogBody').innerHTML, /id="cardCopyLink"/);
+  await els.get('cardCopyLink').onclick();
+  assert.equal(copied, `https://example.com/mysterygacha/index.html#card/${encodeURIComponent(sampleCardId)}`);
+  assert.equal(els.get('toast').textContent, '已复制卡片链接');
+
+  // 剪贴板写入失败时给出提示而不抛错
+  globalThis.navigator.clipboard = {
+    writeText: async () => { throw new Error('denied'); },
+  };
+  await els.get('cardCopyLink').onclick();
+  assert.equal(els.get('toast').textContent, '复制失败，请手动复制地址栏');
+
+  document.getElementById('dialog').close();
+  globalThis.location.href = prevHref;
+  globalThis.navigator.clipboard = prevClipboard;
+  reset();
+});
+
+test('manifest.webmanifest：包含独立模式、主题色、192/512 图标与核心视图快捷方式', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, '#f7f5ef');
+  assert.equal(manifest.background_color, '#f7f5ef');
+  assert.ok(Array.isArray(manifest.icons));
+  assert.ok(manifest.icons.some(i => i.sizes === '192x192' && i.type === 'image/png'));
+  assert.ok(manifest.icons.some(i => i.sizes === '512x512' && i.type === 'image/png'));
+  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
+  assert.ok(manifest.shortcuts.some(s => String(s.url).includes('#binder')));
+  assert.ok(manifest.shortcuts.some(s => String(s.url).includes('#market')));
+});
+
