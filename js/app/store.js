@@ -1,6 +1,6 @@
 /* 存档与结算：星辰、经验、收录、委托、奖杯都在这里落地。
    视图只读这里写好的状态，不直接改 save 字段。 */
-import { ctx, STORE, SAVE_VERSION } from './ctx.js';
+import { ctx, STORE, BACKUP_STORE, SAVE_VERSION } from './ctx.js';
 import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
 import { toast } from './dom.js';
 import { sfx } from './sfx.js';
@@ -159,11 +159,15 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
   return sanitizeSave(cur, targetVersion);
 }
 
+export function migrateAndSanitizeSave(raw, opts = {}) {
+  return migrate(raw, { strict: true, ...opts });
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORE);
     if (!raw) return freshSave();
-    return migrate(JSON.parse(raw));
+    return migrateAndSanitizeSave(JSON.parse(raw));
   } catch { return freshSave(); }
 }
 
@@ -286,8 +290,30 @@ export function resetSave(next) {
   return applySave(migrate(next));
 }
 
-/* 导入存档：解析、校验版本、迁移并修补后原地写入并持久化；
-   格式无效或版本号高于当前支持版本时抛出明确错误，且不破坏现有存档。 */
+function writeBackup(snapshot) {
+  try {
+    localStorage.setItem(BACKUP_STORE, JSON.stringify(snapshot));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* 检查是否存在可恢复的导入前备份。 */
+export function hasBackup() {
+  try {
+    const raw = localStorage.getItem(BACKUP_STORE);
+    if (!raw) return false;
+    migrateAndSanitizeSave(JSON.parse(raw));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* 导入存档：先解析、校验版本、迁移并修补，通过后再把当前存档写入备份槽，
+   最后原地写入并持久化；格式无效或版本号高于当前支持版本时抛出明确错误，
+   既不破坏现有存档，也不覆盖上一次有效备份。 */
 export function importSave(raw, opts = {}) {
   let parsed = raw;
   if (typeof raw === 'string') {
@@ -297,8 +323,30 @@ export function importSave(raw, opts = {}) {
       throw new Error('存档格式无效，无法解析 JSON');
     }
   }
-  const migrated = migrate(parsed, { ...opts, strict: true });
+  const migrated = migrateAndSanitizeSave(parsed, opts);
+  if (ctx.save) writeBackup(ctx.save);
   applySave(migrated);
+  persist();
+  return ctx.save;
+}
+
+/* 从备份槽恢复导入前的存档：走迁移与字段修补后原地写入并持久化。 */
+export function restoreBackup(opts = {}) {
+  let raw;
+  try {
+    raw = localStorage.getItem(BACKUP_STORE);
+  } catch {
+    throw new Error('无法读取备份存档');
+  }
+  if (!raw) throw new Error('没有可恢复的备份存档');
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('备份存档已损坏');
+  }
+  const restored = migrateAndSanitizeSave(parsed, opts);
+  applySave(restored);
   persist();
   return ctx.save;
 }

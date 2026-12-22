@@ -129,7 +129,7 @@ window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
-const { ctx } = await import('../js/app/ctx.js');
+const { ctx, BACKUP_STORE } = await import('../js/app/ctx.js');
 ctx.pool = pool;
 ctx.data = data;
 ctx.plates = {};
@@ -728,5 +728,148 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
+  localStorage.removeItem(BACKUP_STORE);
   reset();
+});
+
+test('migrateAndSanitizeSave：支持旧版迁移、拒绝未来版本、清理未知卡与修补异常字段', () => {
+  const id = data.cards[0].id;
+  // 旧版（v0）迁移 + 未知卡裁剪 + 字段修补
+  const migrated = S.migrateAndSanitizeSave({
+    stardust: -100,
+    exp: 'oops',
+    pulls: 3.9,
+    cards: { [id]: 2.4, 'unknown-card-id': 9 },
+    fav: [id, 'unknown-card-id'],
+    pity: { sr: -1, ssr: 5, ur: 'bad', urSeen: true },
+    quests: { date: 123, items: 'not-array' },
+    milestones: [0.25, 'bad', NaN],
+    shelf: null,
+    free: { date: '2026-12-22', used: -2 },
+  });
+  assert.equal(migrated.v, 1);
+  assert.equal(migrated.stardust, 0);
+  assert.equal(migrated.exp, 0);
+  assert.equal(migrated.pulls, 3);
+  assert.deepEqual(migrated.cards, { [id]: 2 });
+  assert.deepEqual(migrated.fav, [id]);
+  assert.deepEqual(migrated.pity, { sr: 0, ssr: 5, ur: 0, urSeen: true });
+  assert.deepEqual(migrated.quests, { date: '', items: [] });
+  assert.deepEqual(migrated.milestones, [0.25]);
+  assert.deepEqual(migrated.shelf, { date: '', free: false });
+  assert.deepEqual(migrated.free, { date: '2026-12-22', used: 0 });
+
+  // 多步迁移链（v1 -> v2）
+  const stepped = S.migrateAndSanitizeSave(
+    { v: 1, stardust: 100, cards: { [id]: 1, 'removed': 2 } },
+    { targetVersion: 2, migrations: { ...S.MIGRATIONS, 1: s => ({ ...s, v: 2, stardust: s.stardust + 50 }) } },
+  );
+  assert.equal(stepped.v, 2);
+  assert.equal(stepped.stardust, 150);
+  assert.deepEqual(stepped.cards, { [id]: 1 });
+
+  // 拒绝未来版本与非法入参
+  assert.throws(() => S.migrateAndSanitizeSave({ v: 99, stardust: 500 }), /存档版本过新（v99）/);
+  assert.throws(() => S.migrateAndSanitizeSave(null), /存档格式无效/);
+  assert.throws(() => S.migrateAndSanitizeSave({ v: -1 }), /存档版本号无效/);
+  assert.throws(() => S.migrateAndSanitizeSave({ v: 1.5 }), /存档版本号无效/);
+});
+
+test('importSave / hasBackup / restoreBackup：导入前自动备份、失败不覆盖备份、恢复保持引用不变', () => {
+  localStorage.removeItem(BACKUP_STORE);
+  localStorage.removeItem('mystica-save-1');
+  reset();
+  const ref = ctx.save;
+  const id0 = data.cards[0].id;
+  const id1 = data.cards[1].id;
+
+  assert.equal(S.hasBackup(), false, '初始没有导入前备份');
+  assert.throws(() => S.restoreBackup(), /没有可恢复的备份存档/);
+
+  // 构造原始进度
+  S.collect(id0);
+  ctx.save.stardust = 500;
+  S.persist();
+
+  // 导入新存档：应把导入前的 500 星辰与 id0 写入 BACKUP_STORE
+  const incoming = { ...S.freshSave(), stardust: 900, cards: { [id1]: 2 } };
+  const afterImport = S.importSave(JSON.stringify(incoming));
+  assert.equal(afterImport, ref, 'importSave 保持 ctx.save 引用不变');
+  assert.equal(ctx.save.stardust, 900);
+  assert.deepEqual(ctx.save.cards, { [id1]: 2 });
+  assert.equal(S.hasBackup(), true, '导入后存在有效备份');
+
+  const rawBackup = JSON.parse(localStorage.getItem(BACKUP_STORE));
+  assert.equal(rawBackup.stardust, 500);
+  assert.equal(rawBackup.cards[id0], 1);
+
+  // 失败导入（坏 JSON / 未来版本）不得覆盖上一次有效备份，也不得改写 ctx.save
+  assert.throws(() => S.importSave('{bad json'), /无法解析 JSON/);
+  assert.throws(() => S.importSave(JSON.stringify({ v: 99, stardust: 1 })), /存档版本过新/);
+  assert.equal(ctx.save.stardust, 900);
+  assert.equal(JSON.parse(localStorage.getItem(BACKUP_STORE)).stardust, 500, '失败导入不覆盖有效备份');
+
+  // 一键恢复备份：原地还原为 500 星辰与 id0，并同步写回主存档
+  const afterRestore = S.restoreBackup();
+  assert.equal(afterRestore, ref, 'restoreBackup 保持 ctx.save 引用不变');
+  assert.equal(ctx.save.stardust, 500);
+  assert.deepEqual(ctx.save.cards, { [id0]: 1 });
+  assert.equal(JSON.parse(localStorage.getItem('mystica-save-1')).stardust, 500);
+
+  // localStorage 异常（如 ?nostore 或配额满）不破坏内存导入，且 hasBackup 安全返回 false
+  const origStorage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = {
+      getItem() { throw new Error('SecurityError'); },
+      setItem() { throw new Error('QuotaExceededError'); },
+      removeItem() { throw new Error('SecurityError'); },
+    };
+    assert.equal(S.hasBackup(), false);
+    const inMem = S.importSave(JSON.stringify({ ...S.freshSave(), stardust: 321 }));
+    assert.equal(inMem, ref);
+    assert.equal(ctx.save.stardust, 321);
+  } finally {
+    globalThis.localStorage = origStorage;
+    localStorage.removeItem(BACKUP_STORE);
+    localStorage.removeItem('mystica-save-1');
+    reset();
+  }
+});
+
+test('设置：存档数据弹窗在存在备份时渲染一键恢复按钮并可还原进度', async () => {
+  localStorage.removeItem(BACKUP_STORE);
+  reset();
+  const Settings = await import('../js/app/views/settings.js');
+  const id0 = data.cards[0].id;
+  S.collect(id0);
+  ctx.save.stardust = 444;
+
+  // 无备份时不渲染恢复按钮
+  Settings.openSaveData();
+  assert.doesNotMatch(els.get('dialogBody').innerHTML, /id="restoreBackup"/);
+
+  // 导入新存档后自动生成备份
+  els.get('saveBox').value = JSON.stringify({ ...S.freshSave(), stardust: 888 });
+  els.get('importSave').onclick();
+  assert.equal(ctx.save.stardust, 888);
+  assert.equal(S.hasBackup(), true);
+
+  // 再次打开存档弹窗时出现恢复按钮，点击后恢复 444 星辰并触发 renderAll
+  let rendered = 0;
+  const prevRenderAll = ctx.renderAll;
+  ctx.renderAll = () => { rendered++; };
+  try {
+    Settings.openSaveData();
+    assert.match(els.get('dialogBody').innerHTML, /id="restoreBackup"/);
+    els.get('restoreBackup').onclick();
+    assert.equal(ctx.save.stardust, 444);
+    assert.equal(ctx.save.cards[id0], 1);
+    assert.equal(rendered, 1);
+    assert.equal(els.get('toast').textContent, '已恢复导入前备份');
+  } finally {
+    ctx.renderAll = prevRenderAll;
+    localStorage.removeItem(BACKUP_STORE);
+    localStorage.removeItem('mystica-save-1');
+    reset();
+  }
 });

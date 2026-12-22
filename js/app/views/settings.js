@@ -2,7 +2,7 @@
 import { ctx } from './../ctx.js';
 import { $, toast, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { persist, resetSave, freshSave, importSave } from './../store.js';
+import { persist, resetSave, freshSave, importSave, hasBackup, restoreBackup } from './../store.js';
 import { FEATURES } from './../features.js';
 
 const Econ = window.MysticaEconomy;
@@ -87,14 +87,18 @@ function importSaveText(raw) {
     importSave(raw);
     renderAll(); $('dialog').close(); toast('已导入');
     return true;
-  } catch {
-    toast('存档无法识别');
+  } catch (err) {
+    const msg = err && typeof err.message === 'string' && err.message.includes('版本过新')
+      ? err.message
+      : '存档无法识别';
+    toast(msg);
     return false;
   }
 }
 
-/* 存档数据对话框：导出、导入、清空。 */
+/* 存档数据对话框：导出、导入、恢复备份、清空。 */
 export function openSaveData() {
+    const backupAvailable = hasBackup();
     openDialog('存档数据', `
       <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
       <textarea id="saveBox" spellcheck="false"></textarea>
@@ -103,6 +107,7 @@ export function openSaveData() {
         <button class="btn" id="exportFile" type="button">下载文件</button>
         <button class="btn" id="importSave" type="button">导入这份数据</button>
         <button class="btn" id="importFileBtn" type="button">从文件导入</button>
+        ${backupAvailable ? '<button class="btn" id="restoreBackup" type="button">恢复导入前备份</button>' : ''}
         <button class="btn" id="clearSave" type="button">清除数据</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>`);
@@ -138,6 +143,16 @@ export function openSaveData() {
         fileInput.value = '';
       }
     };
+    if (backupAvailable) {
+      $('restoreBackup').onclick = () => {
+        try {
+          restoreBackup();
+          renderAll(); $('dialog').close(); toast('已恢复导入前备份');
+        } catch {
+          toast('备份恢复失败');
+        }
+      };
+    }
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {
         resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
