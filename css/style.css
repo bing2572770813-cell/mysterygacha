@@ -34,7 +34,7 @@ html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh; color: var(--ink); font: 15px/1.6 var(--sans);
   background: var(--paper);
-  padding-bottom: 92px;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
 }
 /* 方格纸 */
@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wallet-mini span { font-size: 10px; letter-spacing: .18em; color: var(--faint); }
 .wallet-mini b { display: inline-block; min-width: 3ch; text-align: right; font-size: 15px; color: var(--gold); font-variant-numeric: tabular-nums; }
 
-.hero { position: relative; z-index: 2; padding: 44px 20px 8px; text-align: center; }
+.hero { position: relative; z-index: 2; padding: 24px 20px 4px; text-align: center; }
 .hero h1 {
   font-family: var(--sans); font-weight: 800; letter-spacing: .02em;
   font-size: clamp(34px, 10.5vw, 52px); line-height: 1.1; color: var(--ink);
@@ -78,9 +78,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: linear-gradient(100deg, #8f6a24, #d9b96c 55%, #a8823c);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.hero .tag { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); letter-spacing: .04em; }
+.hero .tag { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); letter-spacing: .04em; }
 
-.level-line { display: flex; align-items: center; gap: 8px; max-width: 320px; margin: 12px auto 0; }
+.level-line { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 320px; margin: 12px auto 0; }
 .lv-badge {
   flex: 0 0 auto; height: 20px; padding: 0 8px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 1px;
@@ -88,14 +88,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: inset 0 1px 0 #fff; font-variant-numeric: tabular-nums;
 }
 .lv-badge::before { content: "Lv."; font-size: 9px; opacity: .85; }
-.level-bar { flex: 1; height: 4px; background: #e6e0d3; border-radius: 99px; overflow: hidden; }
+.level-bar { flex: 1 1 80px; min-width: 80px; height: 4px; background: #e6e0d3; border-radius: 99px; overflow: hidden; }
 .level-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--violet), var(--gold-2)); transition: width .4s var(--ease); }
-.level-text { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.level-text { flex: 0 0 auto; white-space: nowrap; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
 body:not([data-view="home"]) .hero { display: none; }
-body:not([data-view="home"]) .wallet-mini { position: static; margin: 0 0 0 auto; display: none; }
+body:not([data-view="home"]) .view-title { padding-right: 116px; }
 
-main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 0 18px 30px; }
+main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 0 18px 36px; }
 .view { display: none; }
 .view.is-active { display: block; animation: view-in .3s var(--ease); }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -109,10 +109,10 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .link-inline { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .link-inline:hover { color: var(--ink); }
 .tier-note { margin: -2px 0 10px; font-size: 11px; letter-spacing: .02em; color: var(--faint); }
-.lede { margin: 8px auto 0; max-width: 30em; text-align: center; font-size: 13px; line-height: 1.75; color: var(--ink-soft); }
+.lede { margin: 4px auto 0; max-width: 30em; text-align: center; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
 
 /* ── 卡包舞台 ── */
-.stage { position: relative; height: 392px; display: grid; place-items: center; margin-top: 2px; }
+.stage { position: relative; height: 344px; display: grid; place-items: center; margin-top: 0; }
 #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .5; }
 .halo {
   position: absolute; width: min(340px, 90vw); height: min(340px, 90vw); border-radius: 50%;
@@ -159,7 +159,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
   text-shadow: 0 1px 3px #1a1140aa;
 }
 .pack-shadow {
-  position: absolute; bottom: 44px; width: 210px; height: 26px; border-radius: 50%;
+  position: absolute; bottom: 22px; width: 210px; height: 26px; border-radius: 50%;
   background: radial-gradient(ellipse at center, #4a3d7059 0%, transparent 70%);
   filter: blur(7px);
 }
@@ -421,7 +421,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 
 /* ── 底部导航 ── */
 .dock {
-  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30;
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30;
   display: flex; gap: 2px; padding: 5px;
   background: #ffffffd9; border: 1px solid #fff; border-radius: 999px;
   box-shadow: 0 16px 30px -22px #4a423099, inset 0 1px 0 #fff;
@@ -433,7 +433,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 }
 .dock-btn.is-active { background: #2b2450; color: #f6f1ff; }
 
-.foot { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 18px 26px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 10.5px; color: var(--faint); }
+.foot { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 8px 18px 32px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 10.5px; color: var(--faint); }
 .link {
   display: inline-flex; align-items: center; min-height: 44px;
   padding: 8px 12px; border-radius: 999px; border: 1px solid #fff; background: #ffffffcc;
@@ -473,8 +473,9 @@ dialog::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
 .toast[hidden] { display: none; }
 
 @media (max-width: 520px) {
-  .hero { padding-top: 36px; }
-  .stage { height: 356px; }
+  .hero { padding-top: 32px; }
+  .stage { height: 316px; }
+  .pack-shadow { bottom: 18px; }
   .pouch { width: 190px; height: 258px; }
   .dock-btn { padding: 10px 10px; font-size: 11.5px; }
   .ten-grid { grid-template-columns: repeat(4, 1fr); }
@@ -741,8 +742,8 @@ main:focus { outline: none; }
 
 /* ── 首屏：只留一个动作 ── */
 .tear-btn {
-  display: block; width: 100%; max-width: 300px; margin: 20px auto 0;
-  padding: 15px 0; font-size: 16px; letter-spacing: .28em; text-indent: .28em;
+  display: block; width: 100%; max-width: 300px; margin: 0 auto;
+  padding: 12px 0; font-size: 16px; letter-spacing: .28em; text-indent: .28em;
 }
 .archive-tools { display: grid; gap: 10px; margin: 4px 0 14px; }
 .archive-tools .recent-wrap { margin-top: 2px; }
@@ -754,7 +755,7 @@ main:focus { outline: none; }
   letter-spacing: .12em; color: #73654a;
 }
 
-.home-action { display: flex; justify-content: center; margin-top: 18px; }
+.home-action { display: flex; justify-content: center; margin-top: 14px; }
 
 /* 著录度与经典序列 */
 /* 卡面真图：原版图版的尺寸由高度决定，不裁切 */
@@ -793,10 +794,11 @@ main:focus { outline: none; }
 
 /* 首次进入提示 */
 .first-hint {
-  max-width: 320px; margin: 14px auto 0; padding: 11px 14px; border-radius: 14px;
+  max-width: 320px; margin: 10px auto 0; padding: 9px 14px; border-radius: 14px;
   background: #fffdf8; border: 1px solid #ece2cf; box-shadow: 0 10px 20px -20px #4a423099;
   font-size: 12px; color: #574a63; display: flex; gap: 10px; align-items: center; justify-content: space-between;
 }
+.first-hint p { margin: 0; }
 .first-hint b { color: #2b2450; }
 .first-hint .btn { flex: 0 0 auto; min-height: 36px; min-width: 44px; padding: 6px 12px; font-size: 11.5px; border-radius: 8px; }
 
