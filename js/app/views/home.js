@@ -30,12 +30,22 @@ export function renderHome() {
   // 套装包
   // 进度概览
   const st = stats();
-  $('homeStats').innerHTML = [
+  const statItems = [
     ['收录', st.unique + '/' + pool.size],
     ['成套', st.setsDone + '/' + pool.sets.length],
     ...(FEATURES.synth ? [['合成', st.synths]] : []),
     ['奖杯', save.achieved.length + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
-  ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
+  ];
+  $('homeStats').replaceChildren(...statItems.map(([k, v]) => {
+    const row = document.createElement('div');
+    row.className = 'stat';
+    const label = document.createElement('span');
+    label.textContent = String(k);
+    const val = document.createElement('b');
+    val.textContent = String(v);
+    row.append(label, val);
+    return row;
+  }));
 
   // 最近收录
   const owned = Object.keys(save.cards);

@@ -1,6 +1,6 @@
 /* 集市：每日货架、六小时轮换、卡包售卖、保底提示。 */
 import { ctx } from './../ctx.js';
-import { $, fmt, toast } from './../dom.js';
+import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
@@ -13,10 +13,6 @@ const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 let rotateTimer = 0;
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 const GLYPH_FONT = '"Mystica Egypt","Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva",var(--serif)';
 
@@ -271,14 +267,14 @@ export function renderMarket() {
       };
     }),
   ];
-
   $('shop').innerHTML = tiles.map(t => {
-    const lack = Math.max(0, t.cost - save.stardust);
+    const cost = Number(t.cost) || 0;
+    const lack = Math.max(0, cost - save.stardust);
     const disabled = lack > 0;
-    const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${t.cost} 星辰，还差 ${lack} 星辰`)}"` : '';
+    const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
     const btnLabel = disabled
-      ? `${t.cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
-      : `${t.cost} 星辰`;
+      ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
+      : `${cost} 星辰`;
     return `<div class="pack-tile" title="${esc(t.tip)}" style="display:flex;flex-direction:column;align-items:center;border-top:2px solid ${t.theme.accent}44">
       <div class="tile-mark" aria-hidden="true" style="background:${t.theme.bg};box-shadow:0 10px 16px -12px ${t.theme.shadow},inset 0 1px 0 #ffffff5c">${t.emblem}</div>
       <p class="tile-name" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
@@ -286,7 +282,6 @@ export function renderMarket() {
       <button class="btn tile-btn" data-buy="${esc(t.key)}" type="button" style="margin-top:auto"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
     </div>`;
   }).join('');
-
   $('shop').querySelectorAll('[data-buy]').forEach(b => {
     b.onclick = () => {
       const key = b.dataset.buy;
