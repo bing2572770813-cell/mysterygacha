@@ -1,6 +1,6 @@
 /* 抽卡：撕包演出 → 结算 → 结果层。纯逻辑在 core/draw.js，这边只管表现与落账。 */
 import { ctx } from './ctx.js';
-import { $, toast, openModal, closeModal, getModalTrigger, showTopLayer, hideTopLayer } from './dom.js';
+import { $, toast, announce, openModal, closeModal, getModalTrigger, showTopLayer, hideTopLayer } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
 import { oddsOf } from './entries.js';
@@ -95,14 +95,14 @@ export function setMissing(set) {
 }
 
 export function pityLine() {
-  const left = Draw.pityLeft(Econ, save.pity);
+  const left = Draw.pityLeft(Econ, ctx.save.pity);
   return `保底：<b>${left.sr}</b> 抽内必出 SR 以上 · <b>${left.ssr}</b> 抽内必出 SSR 以上 · <b>${left.ur}</b> 抽内必出 UR`;
 }
 
 export function drawAndShow(kind, cost, opts = {}) {
   // 免费抽不限次数：不做运营式节流
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
+  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  ctx.save.stardust -= cost;
   if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
   const [res] = applyDraw(kind, 1);
   checkTrophies();
@@ -111,8 +111,8 @@ export function drawAndShow(kind, cost, opts = {}) {
 }
 
 export function tenPull(cost, opts = {}) {
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
-  save.stardust -= cost;
+  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  ctx.save.stardust -= cost;
   const out = applyDraw('base', Econ.TEN);
   checkTrophies();
   persist(); showTen(out, opts);       // 同上
@@ -218,6 +218,7 @@ export function showResult(res, opts = {}) {
     hideCeremonyUi();
     pstate.revealing = false;
     openModal(ov, { trigger });
+    announce(`抽卡结果：${c.rarity} ${c.name_cn}`);
   }
 
   // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
@@ -226,6 +227,7 @@ export function showResult(res, opts = {}) {
     tl.at(0, () => celebrate(c.rarity))
       .at(640, () => {
         openModal(ov, { trigger });
+        announce(`抽卡结果：${c.rarity} ${c.name_cn}`);
         if (pstate.revealing && !$('skipCeremony').hidden) mountSkip(true);
         if (!$('cutin').hidden) showTopLayer($('cutin'));
       })
@@ -260,6 +262,7 @@ function showTen(list, opts = {}) {
     ? opts.trigger
     : (typeof document !== 'undefined' ? document.activeElement : null);
   openModal('tenOverlay', { trigger });
+  announce(`十连 · 新收录 ${news} 张，重复 ${10 - news} 张，拆成 ${dust} 星辰`);
   $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
   $('tenGrid').querySelectorAll('[data-card]').forEach(btn => {
     btn.onclick = () => {

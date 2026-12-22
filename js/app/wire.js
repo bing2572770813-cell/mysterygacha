@@ -16,7 +16,30 @@ const data = ctx.data;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
+function isReducedMotion() {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  return Boolean(
+    (mq && mq.matches)
+    || (document.body && document.body.classList.contains('reduce-motion'))
+    || (document.documentElement && (document.documentElement.classList.contains('reduce-motion') || document.documentElement.dataset.reduceMotion === 'true')),
+  );
+}
+
+function patchMiniCardA11y() {
+  if (Face && typeof Face.miniCard === 'function' && !Face.miniCard.__a11yWrapped) {
+    const origMiniCard = Face.miniCard;
+    const wrapped = function (card, state) {
+      return String(origMiniCard.call(this, card, state))
+        .replace(/\s+aria-label="[^"]*"/, '')
+        .replace('<span class="mini-face">', '<span class="mini-face" aria-hidden="true">');
+    };
+    wrapped.__a11yWrapped = true;
+    Face.miniCard = wrapped;
+  }
+}
+
 export function bindEvents() {
+  patchMiniCardA11y();
   $('dialogClose').onclick = () => closeDialog();
   $('openData').onclick = openSaveData;
   $('openAbout').onclick = () => openSettings();
@@ -26,6 +49,7 @@ export function bindEvents() {
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
     stage.addEventListener('pointermove', e => {
+      if (isReducedMotion()) { pack3d.setTilt(0, 0); return; }
       const r = stage.getBoundingClientRect();
       pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
     });
@@ -50,10 +74,13 @@ export function bindEvents() {
   $('binderEmpty').hidden = true;
   $('search').oninput = () => { bstate.page = 0; renderBinder(); };
   $('skipCeremony').onclick = e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); };
-  $('resultOverlay').onclick = e => {
-    if (e.target !== $('resultOverlay')) return;
+  const closeResult = () => {
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
     closeModal('resultOverlay');
+  };
+  $('resultOverlay').onclick = e => {
+    if (e.target !== $('resultOverlay')) return;
+    closeResult();
   };
   $('resultOverlay').addEventListener('cancel', e => {
     if (pstate.revealing && pstate.ceremony) {
