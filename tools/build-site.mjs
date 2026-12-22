@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, rea
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
+import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
 
 const DIST = fromRoot('dist');
 
@@ -127,7 +128,11 @@ if (existsSync(setsDir)) {
 }
 
 // 托管配置放到站点根：/dist/_headers
+// 同时从 deploy/_headers 的 /* 段派生 HTML <meta> 回退（GitHub Pages 会忽略 _headers）
 const headersSrc = join(ROOT, 'deploy/_headers');
+const globalHeaders = readGlobalHeaders(headersSrc);
+const metaCsp = deriveMetaCsp(globalHeaders['Content-Security-Policy'] || '');
+const metaReferrer = globalHeaders['Referrer-Policy'] || '';
 if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
 
 // 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
@@ -236,6 +241,8 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   for (const [k, v] of Object.entries(tokens)) {
     if (html.includes(k)) { html = html.split(k).join(String(v)); changed = true; }
   }
+  const withMeta = injectSecurityMeta(html, { csp: metaCsp, referrerPolicy: metaReferrer });
+  if (withMeta !== html) { html = withMeta; changed = true; }
   if (changed) writeFileSync(p, html);
 }
 

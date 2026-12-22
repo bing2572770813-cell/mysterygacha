@@ -3,7 +3,7 @@
 // 用法：node tools/check-offline.mjs
 import { existsSync } from 'node:fs';
 import { fromRoot } from './lib/common.mjs';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
 const DIST = fromRoot('dist');
 const PORT = 8891;
@@ -30,7 +30,7 @@ page.on('pageerror', e => errors.push(String(e)));
 try {
   // 第一次：注册 SW
   await page.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica, { timeout: 15000 });
   const reg = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return 'unsupported';
     const r = await navigator.serviceWorker.ready;
@@ -40,7 +40,7 @@ try {
 
   // 第二次：刷新，应当由 SW 接管
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica, { timeout: 15000 });
   await page.waitForTimeout(800);
   const stats = await page.evaluate(() => {
     const res = performance.getEntriesByType('resource');
@@ -76,7 +76,7 @@ try {
   // 第三次：断网刷新，仍应打开
   await context.setOffline(true);
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 10000 }).catch(() => {});
+  await waitFor(page, () => window.__mystica, { timeout: 10000 }).catch(() => {});
   const offlinePool = await page.evaluate(() => String(window.__mystica?.pool?.size || '')).catch(() => '—');
   const offlineCount = await page.evaluate(() => (document.getElementById('sanctuaryCount')?.textContent || '').trim()).catch(() => '');
   const offlineBooted = await page.evaluate(() => !!window.__mystica).catch(() => false);
