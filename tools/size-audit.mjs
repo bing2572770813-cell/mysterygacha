@@ -44,10 +44,11 @@ const addDir = (dir, group, skipRel = null) => {
 const LAZY_SCRIPTS = new Set(['js/ui/audio.js']);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
-const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json'];
+const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
 if (!indexInlined) entryFiles.push('data/index.json');
 for (const f of entryFiles) {
-  add(join(DIST, f), f.startsWith('data/') ? '卡池数据' : '页面与入口');
+  const group = f.startsWith('data/') ? '卡池数据' : (f === 'img/cards/manifest.json' ? '清单' : '页面与入口');
+  add(join(DIST, f), group);
 }
 add(join(DIST, 'js/lib.js'), '脚本');
 addDir(join(DIST, 'js/core'), '脚本');
