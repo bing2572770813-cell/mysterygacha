@@ -31,6 +31,10 @@ node tools/build-site.mjs   # 组装 dist/
 
 第一次部署需要在仓库 Settings → Pages 里把来源设为 GitHub Actions。
 
+由于 GitHub Pages 会忽略 `_headers` 文件，`build-site.mjs` 会以 `deploy/_headers` 为单一来源，在构建时向 5 个 HTML 页面（`index.html`、`about.html`、`privacy.html`、`sources.html`、`404.html`）的 `<head>` 注入 `<meta http-equiv="Content-Security-Policy">`（自动剔除 `<meta>` 不支持的 `frame-ancestors` 等指令）与 `<meta name="referrer" content="strict-origin-when-cross-origin">` 作为浏览器端回退。
+
+> 注意：仅限 HTTP 响应头的安全策略（`X-Frame-Options`、`frame-ancestors`、`X-Content-Type-Options`、`Permissions-Policy`、`Cross-Origin-Opener-Policy`、`Cross-Origin-Resource-Policy`）无法通过 HTML `<meta>` 标签在 GitHub Pages 上生效；如需完整 HTTP 安全头强制执行，请使用支持 `_headers` 的托管平台（如 Cloudflare Pages）或在前端接入反向代理。
+
 ### 验证版本产物与溯源（`v*` Tag）
 
 ```bash
