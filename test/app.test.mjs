@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,9 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -610,6 +612,7 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
     'art-bad-js': { file: 'javascript:alert(1)' },
     'art-bad-proto': { file: '//evil.example/a.png' },
     'art-good': { file: 'img/cards/test.webp', thumb: 'img/thumbs/test.webp' },
+    'art-v2': { file: 'img/cards/test2.webp', thumb: 'img/thumbs/test2.webp', v: 2 },
   };
   const badJsHtml = Face.face({ id: 'art-bad-js', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
   assert.ok(!badJsHtml.includes('javascript:'));
@@ -617,6 +620,10 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
   assert.ok(!badProtoHtml.includes('//evil.example'));
   const goodHtml = Face.face({ id: 'art-good', name_cn: 'Good', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
   assert.ok(goodHtml.includes('src="img/thumbs/test.webp"'));
+  const v2ThumbHtml = Face.face({ id: 'art-v2', name_cn: 'V2', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
+  assert.ok(v2ThumbHtml.includes('src="img/thumbs/test2.webp?v=2"'));
+  const v2FullHtml = Face.face({ id: 'art-v2', name_cn: 'V2', glyph: '✧', number: '1', rarity: 'N' }, { size: 220 });
+  assert.ok(v2FullHtml.includes('src="img/cards/test2.webp?v=2"'));
   delete window.__cardArt;
 });
 
@@ -729,4 +736,75 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
+});
+
+test('主页：renderHome 同步十连按钮费用、可负担状态与保底条', async () => {
+  reset();
+  const { renderHome } = await import('../js/app/views/home.js');
+  const { pityLine, tenPull } = await import('../js/app/pull.js');
+
+  // 新档默认 220 星辰 >= 100，十连按钮可负担
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '220');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>10<\/b>.*SR.*<b>50<\/b>.*SSR.*<b>50<\/b>.*UR/);
+
+  // 星辰不足 100 时按钮呈弱化状态但仍可点击触发提示且不扣星辰
+  ctx.save.stardust = 40;
+  ctx.save.pity = { sr: 3, ssr: 12, ur: 12, urSeen: false };
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '40');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), true);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), 'true');
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰 · 缺 ${Econ.TEN_PULL_COST - 40}`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>7<\/b>.*SR.*<b>38<\/b>.*SSR.*<b>38<\/b>.*UR/);
+
+  const ok = tenPull(Econ.TEN_PULL_COST);
+  assert.equal(ok, false);
+  assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
+  assert.equal(els.get('toast').textContent, '星辰不够');
+
+  // 领取宝箱补足星辰后 renderAll 立即恢复十连可负担状态，并与市场保底条同步
+  ctx.save.chestReady = 1;
+  ctx.save.chestValue = 80;
+  renderHome();
+  els.get('chestBtn').onclick();
+  assert.equal(ctx.save.stardust, 120);
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+
+  R.go('market');
+  assert.ok(
+    els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
+    '主页与市场保底条保持同步'
+  );
+  R.go('home');
+  reset();
+});
+
+test('boot.slimRuntimeManifests：解码紧凑清单 (_c: 1) 并兼容未压缩对象清单', async () => {
+  const { slimRuntimeManifests } = await import('../js/app/boot.js');
+  window.__cardArt = {
+    _c: 1,
+    ids: ['a', 'b', 'c'],
+    noThumb: ['b'],
+    v2: ['b', 'c'],
+  };
+  slimRuntimeManifests();
+  assert.deepEqual(window.__cardArt.a, { file: 'img/cards/a.webp', thumb: 'img/thumbs/a.webp', v: undefined });
+  assert.deepEqual(window.__cardArt.b, { file: 'img/cards/b.webp', thumb: '', v: 2 });
+  assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 2 });
+
+  // 未压缩开发态清单兼容
+  window.__cardArt = {
+    x: { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2, artist: 'Ignored' },
+  };
+  slimRuntimeManifests();
+  assert.deepEqual(window.__cardArt.x, { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2 });
+  delete window.__cardArt;
 });

@@ -1,21 +1,14 @@
 // 产物体检：按类别统计 dist 体积、估算 gzip、检查关键页面指标。
 // 用法：node tools/report.mjs
-import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
-import { join, extname, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { statSync, readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { fromRoot, walkFiles } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 if (!existsSync(DIST)) { console.error('先跑 node tools/build-site.mjs'); process.exit(1); }
 
-const files = [];
-(function walk(d) {
-  for (const n of readdirSync(d)) {
-    const p = join(d, n);
-    if (statSync(p).isDirectory()) walk(p); else files.push(p);
-  }
-})(DIST);
+const files = walkFiles(DIST);
 
 const kind = p => {
   const e = extname(p);
@@ -23,7 +16,8 @@ const kind = p => {
   if (e === '.css') return 'CSS';
   if (e === '.js') return 'JS';
   if (e === '.json') return '数据';
-  if (e === '.ttf') return '字体';
+  if (e === '.ttf' || e === '.woff2') return '字体';
+  if (e === '.webp' || e === '.png' || e === '.jpg' || e === '.jpeg' || e === '.svg') return '图像';
   return '其他';
 };
 
@@ -95,16 +89,16 @@ for (const [name, fg, bg] of pairs) {
   console.log(`  ${ok ? '✔' : '✖'} ${name.padEnd(6, ' ')} ${r.toFixed(2)}`);
 }
 
-// 首屏预算
-const first = ['index.html', 'css/style.css', 'js/game.js', 'js/core/pool.js', 'js/core/economy.js',
-  'js/core/synth.js', 'js/core/trophy.js', 'js/core/quests.js', 'js/ui/face.js', 'js/ui/pack3d.js',
-  'js/ui/timeline.js', 'js/ui/cardback.js', 'data/index.json'];
+// 首屏预算（含合并后的 js/lib.js、ESM js/app/* 与单文件卡池 data/pool.json）
+const first = ['index.html', 'css/style.css', 'js/game.js', 'js/lib.js', 'data/pool.json'];
 let firstRaw = 0;
 for (const f of first) { const p = join(DIST, f); if (existsSync(p)) firstRaw += statSync(p).size; }
-const fontDir = join(DIST, 'fonts/sub');
+for (const dir of ['js/core', 'js/ui', 'js/app']) {
+  for (const p of walkFiles(join(DIST, dir))) firstRaw += statSync(p).size;
+}
 let fontRaw = 0;
-for (const n of readdirSync(fontDir)) fontRaw += statSync(join(fontDir, n)).size;
-console.log(`\n首屏（文档+脚本+样式+索引+字体）：${((firstRaw + fontRaw) / 1024).toFixed(0)}KB，预算 1200KB`);
+for (const p of walkFiles(join(DIST, 'fonts/sub'))) fontRaw += statSync(p).size;
+console.log(`\n首屏（文档+脚本+样式+卡池+字体）：${((firstRaw + fontRaw) / 1024).toFixed(0)}KB，预算 1200KB`);
 if (firstRaw + fontRaw > 1200 * 1024) { bad++; console.log('  ✖ 超出首屏预算'); } else console.log('  ✔ 在预算内');
 
 process.exit(bad ? 1 : 0);
