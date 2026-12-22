@@ -1,4 +1,4 @@
-:root { --ink:#241d2a; --muted:#675e56; --faint:#6e655c; --gold:#7e5f23; --paper:#f7f5ef; --violet:#6b4ec8; }
+@import url("./tokens.css");
 * { box-sizing: border-box; }
 body {
   margin: 0; padding: 48px 20px 80px; background: var(--paper); color: var(--ink);

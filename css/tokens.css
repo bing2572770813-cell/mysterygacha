@@ -1,0 +1,20 @@
+/* ── 共享色彩令牌：方格纸 + 墨 + 印金 + 稀有度（WCAG 2.2 AA） ── */
+:root {
+  --paper: #f7f5ef;
+  --paper-2: #fdfbf6;
+  --grid: #4a42301a;
+  --ink: #1f1a17;
+  --ink-soft: #4a423b;
+  --muted: #665e57;
+  --faint: #6e6559;
+  --gold: #7c5f24;
+  --gold-2: #c9a856;
+  --violet: #6b4ec8;
+  --violet-2: #9a7bff;
+  --line: #e3ddd1;
+  --n: #6b6559;
+  --r: #2f62b5;
+  --sr: #6b42be;
+  --ssr: #8f600b;
+  --ur: #9f3e84;
+}

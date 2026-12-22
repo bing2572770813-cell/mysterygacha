@@ -1,3 +1,4 @@
+@import url("./tokens.css");
 @font-face { font-family: "Mystica Egypt"; src: url("../fonts/sub/NotoSansEgyptianHieroglyphs-Regular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Mystica Hebrew"; src: url("../fonts/sub/NotoSansHebrew.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Mystica Deva"; src: url("../fonts/sub/NotoSansDevanagari.woff2") format("woff2"); font-display: swap; }
@@ -5,25 +6,8 @@
 @font-face { font-family: "Mystica Sym1"; src: url("../fonts/sub/NotoSansSymbols-Regular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Mystica Sym2"; src: url("../fonts/sub/NotoSansSymbols2-Regular.woff2") format("woff2"); font-display: swap; }
 
-/* ── 令牌：方格纸 + 墨 + 印金 ── */
+/* ── 字体与动效令牌（色彩令牌见 tokens.css） ── */
 :root {
-  --paper: #f7f5ef;
-  --paper-2: #fdfbf6;
-  --grid: #4a42301a;
-  --ink: #1f1a17;
-  --ink-soft: #4a423b;
-  --muted: #675e56;
-  --faint: #6b6258;
-  --gold: #7e5f23;
-  --gold-2: #c9a856;
-  --violet: #6b4ec8;
-  --violet-2: #9a7bff;
-  --line: #e3ddd1;
-  --n: #6e685c;
-  --r: #3262b3;
-  --sr: #6f45c2;
-  --ssr: #8c610e;
-  --ur: #9e3e82;
   --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
   --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --ease: cubic-bezier(.2,.8,.2,1);
@@ -75,7 +59,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .hero h1 em {
   font-style: normal;
-  background: linear-gradient(100deg, #8f6a24, #d9b96c 55%, #a8823c);
+  background: linear-gradient(100deg, #7a5818, #9c7420 55%, #86611e);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero .tag { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); letter-spacing: .04em; }
@@ -176,8 +160,8 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 }
 .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -14px #4a423099, inset 0 1px 0 #fff; }
 .btn small { display: block; font-size: 10px; color: var(--faint); margin-top: 1px; }
-.btn.primary { background: linear-gradient(135deg, #6e4fd4, #553cb3); border-color: #ffffff59; color: #fff; box-shadow: 0 14px 26px -16px #553cb3aa, inset 0 1px 0 #ffffff4d; }
-.btn.primary small { color: #f5efff; }
+.btn.primary { background: linear-gradient(135deg, #6649c9, #553cb3); border-color: #ffffff59; color: #fff; box-shadow: 0 14px 26px -16px #553cb3aa, inset 0 1px 0 #ffffff4d; }
+.btn.primary small { color: #f5f0ff; }
 .btn.tiny { flex: 0 0 auto; min-height: 36px; min-width: 44px; padding: 6px 12px; font-size: 11.5px; border-radius: 8px; }
 .btn:disabled {
   background: #f2ecdf; border-color: #e3d8c4; color: #6e655c;
@@ -314,13 +298,16 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .mini-face .seal-num { display: none; }
 .mini-name { font-size: 10.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-tier { font-size: 9px; letter-spacing: .16em; color: var(--faint); }
-.mini.is-locked { opacity: .65; filter: grayscale(.7); }
 .mini.is-fav::after { content: "★"; position: absolute; top: 4px; right: 5px; font-size: 9px; color: var(--gold); }
 .mini.is-fresh::before { content: ""; position: absolute; top: 6px; left: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--violet); }
 .mini.r-UR { box-shadow: 0 8px 16px -16px #a13c8b99, 0 0 0 1.5px #d9a9ce, inset 0 1px 0 #fff; background: linear-gradient(160deg, #fffdfa, #fbf1e4); }
 .mini.r-SSR { box-shadow: 0 8px 16px -16px #a8781f99, 0 0 0 1.5px #e0c584, inset 0 1px 0 #fff; }
 .mini.r-SR { box-shadow: 0 8px 16px -16px #5a3aa066, 0 0 0 1px #cbb8ef, inset 0 1px 0 #fff; }
 .mini.r-R { box-shadow: 0 8px 16px -16px #2f5fa866, 0 0 0 1px #bacdea, inset 0 1px 0 #fff; }
+.mini.is-locked { background: #f4efe4; border-style: dashed; border-color: #d6ccb8; box-shadow: none; }
+.mini.is-locked .mini-face { opacity: .52; filter: grayscale(.7); }
+.mini.is-locked .mini-name { color: #5e564e; }
+.mini.is-locked .mini-tier { color: #6b635a; }
 
 /* ── 图鉴：标签页 + 稀有度药丸 ── */
 .tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
@@ -752,7 +739,7 @@ main:focus { outline: none; }
 .card-no {
   position: absolute; top: 16px; right: 64px; z-index: 2;
   font: 500 10px/1 "SF Mono", ui-monospace, Menlo, monospace;
-  letter-spacing: .12em; color: #73654a;
+  letter-spacing: .12em; color: #6e6045;
 }
 
 .home-action { display: flex; justify-content: center; margin-top: 14px; }
@@ -804,7 +791,7 @@ main:focus { outline: none; }
 
 .basis-box { margin-top: 14px; padding: 11px 13px; border-radius: 12px; background: #f7f2e6; border: 1px solid #ebe0c9; font-size: 12px; }
 .basis-box p { margin: 2px 0; }
-.basis-title { font-size: 10.5px; letter-spacing: .1em; color: #785e2e; }
+.basis-title { font-size: 10.5px; letter-spacing: .1em; color: var(--gold); }
 
 .mat.is-link { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .mat.is-link:hover { color: var(--ink); }
@@ -870,7 +857,7 @@ dialog { max-width: calc(100vw - 16px); }
 .mini .glyph { max-height: none; }
 .mini .glyph-text { font-size: clamp(30px, 4.4vw, 40px); }
 .mini .seal { max-width: 100%; }
-.mini.is-locked .glyph, .mini .glyph.is-locked { opacity: .55; }
+.mini .glyph.is-locked { opacity: .55; }
 .mini .mini-name { font-size: 11px; letter-spacing: .02em; }
 
 /* 有真图的卡：图自己定高度，不受方形字框限制 */

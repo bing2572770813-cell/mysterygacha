@@ -38,7 +38,7 @@ const walk = (dir, group) => {
   }
 };
 
-for (const f of ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']) {
+for (const f of ['index.html', 'css/tokens.css', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']) {
   add(join(DIST, f), f.startsWith('data/') ? '卡池数据' : '页面与入口');
 }
 walk(join(DIST, 'js/core'), '脚本');

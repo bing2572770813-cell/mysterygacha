@@ -48,7 +48,7 @@ steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: s
 // 产物检查
 const DIST = join(ROOT, 'dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
-  'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
+  'css/tokens.css', 'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
