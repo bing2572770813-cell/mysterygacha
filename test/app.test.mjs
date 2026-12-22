@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,9 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -692,20 +694,92 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
   Binder.bstate.sort = '';
 });
 
-test('设置：弱化动效从 localStorage 恢复并在切换时持久化', async () => {
-  localStorage.setItem('mystica-reduce-motion', '1');
+test('设置：弱化动效通过 motion.js 与 save.reduceMotion 同步并更新 aria-pressed', async () => {
+  reset();
+  let mqMatches = false;
+  const mqListeners = [];
+  globalThis.matchMedia = () => ({
+    get matches() { return mqMatches; },
+    addEventListener(ev, fn) { if (ev === 'change') mqListeners.push(fn); },
+    removeEventListener(ev, fn) {
+      const i = mqListeners.indexOf(fn);
+      if (i >= 0) mqListeners.splice(i, 1);
+    },
+  });
+  const Motion = await import('../js/app/motion.js');
   const Settings = await import('../js/app/views/settings.js');
-  assert.equal(document.body.classList.contains('reduce-motion'), true, '模块加载时应恢复 reduce-motion');
+  const seen = [];
+  const unsub = Motion.subscribe(v => seen.push(v));
 
-  Settings.openSettings();
-  assert.match(els.get('dialogBody').innerHTML, /id="setMotion"[^>]*>开</);
-  els.get('setMotion').onclick();
+  assert.equal(ctx.save.reduceMotion, null, '新档默认跟随系统');
+  Motion.initMotion();
+  assert.equal(Motion.isReduced(), false);
+  assert.equal(Motion.scrollBehavior(), 'smooth');
   assert.equal(document.body.classList.contains('reduce-motion'), false);
-  assert.equal(localStorage.getItem('mystica-reduce-motion'), '0');
-  els.get('setMotion').onclick();
+
+  // OS prefers-reduced-motion 变更时，无显式覆盖应实时跟随
+  mqMatches = true;
+  for (const fn of mqListeners) fn({ matches: true });
+  assert.equal(Motion.isReduced(), true);
+  assert.equal(Motion.scrollBehavior(), 'auto');
   assert.equal(document.body.classList.contains('reduce-motion'), true);
-  assert.equal(localStorage.getItem('mystica-reduce-motion'), '1');
-  localStorage.removeItem('mystica-reduce-motion');
+  assert.equal(document.body.classList.contains('allow-motion'), false);
+  assert.deepEqual(seen, [true]);
+
+  // 在设置弹窗里关闭弱化动效：写入 save.reduceMotion = false 并加 body.allow-motion
+  Settings.openSettings();
+  assert.match(els.get('dialogBody').innerHTML, /id="setMotion"[^>]*aria-pressed="true"[^>]*>开</);
+  els.get('setMotion').onclick();
+  assert.equal(ctx.save.reduceMotion, false);
+  assert.equal(Motion.isReduced(), false);
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+  assert.equal(document.body.classList.contains('allow-motion'), true);
+  assert.equal(els.get('setMotion').getAttribute('aria-pressed'), 'false');
+  assert.equal(JSON.parse(localStorage.getItem('mystica-save-1')).reduceMotion, false);
+
+  // 再次开启：写入 save.reduceMotion = true
+  els.get('setMotion').onclick();
+  assert.equal(ctx.save.reduceMotion, true);
+  assert.equal(Motion.isReduced(), true);
+  assert.equal(document.body.classList.contains('reduce-motion'), true);
+  assert.equal(document.body.classList.contains('allow-motion'), false);
+  assert.equal(els.get('setMotion').getAttribute('aria-pressed'), 'true');
+  assert.equal(JSON.parse(localStorage.getItem('mystica-save-1')).reduceMotion, true);
+
+  // 显式开启时，系统关闭 reduced-motion 不应覆盖用户选择
+  mqMatches = false;
+  for (const fn of mqListeners) fn({ matches: false });
+  assert.equal(Motion.isReduced(), true);
+
+  // 路由切换在弱化动效下使用 behavior: 'auto'
+  const scrolls = [];
+  const origScrollTo = globalThis.scrollTo;
+  globalThis.scrollTo = opts => scrolls.push(opts);
+  R.go('binder', { force: true });
+  assert.equal(scrolls.at(-1)?.behavior, 'auto');
+
+  // 清除存档后 syncFromSave 恢复系统默认（当前 mqMatches = false）
+  Settings.openSaveData();
+  els.get('clearSave').onclick();
+  els.get('clearSave').onclick();
+  assert.equal(ctx.save.reduceMotion, null);
+  assert.equal(Motion.isReduced(), false);
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+  R.go('home', { force: true });
+  assert.equal(scrolls.at(-1)?.behavior, 'smooth');
+
+  globalThis.scrollTo = origScrollTo;
+  unsub();
+  delete globalThis.matchMedia;
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('存档规范化：reduceMotion 仅保留布尔值，非法值归为 null', () => {
+  assert.equal(S.migrate({ v: 1, reduceMotion: true }).reduceMotion, true);
+  assert.equal(S.migrate({ v: 1, reduceMotion: false }).reduceMotion, false);
+  assert.equal(S.migrate({ v: 1, reduceMotion: 'yes' }).reduceMotion, null);
+  assert.equal(S.migrate({ v: 1 }).reduceMotion, null);
 });
 
 test('设置：存档数据支持从 JSON 文件导入并提示结果', async () => {

@@ -3,6 +3,7 @@ import { ctx } from './ctx.js';
 import { $, toast } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
+import { isReduced, subscribe } from './motion.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 import { saveCardImage, saveTenImage } from './share.js';
@@ -22,10 +23,13 @@ export const pack3d = (function initPack() {
     const cv = $('pack3d');
     if (new URLSearchParams(location.search).has('nogl')) return { ok: false }; // 便于验证兜底
     if (!cv || !window.MysticaPack3D) return { ok: false };
-    const p = window.MysticaPack3D.create(cv);
+    const p = window.MysticaPack3D.create(cv, { reducedMotion: isReduced() });
     if (p.ok) {
       $('pouch').classList.add('has-3d');
       $('pouch').dataset.gl = 'ok';
+      if (typeof p.setReducedMotion === 'function') {
+        subscribe(reduced => p.setReducedMotion(reduced));
+      }
     }
     return p;
   } catch (e) { return { ok: false }; }
@@ -44,6 +48,15 @@ export function tearAndDraw() {
   if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
   const stage = document.querySelector('.stage');
   if (!stage) { drawAndShow('base', 0); return; }
+  if (isReduced()) {
+    sfx.tear();
+    if (pack3d.ok) {
+      pack3d.tear(() => drawAndShow('base', 0));
+      return;
+    }
+    drawAndShow('base', 0);
+    return;
+  }
   tearing = true;
   sfx.tear();
   if (fxBurst) fxBurst();
@@ -169,7 +182,7 @@ export function showResult(res) {
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
   const idx = pool.TIERS.indexOf(c.rarity);
-  const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
+  const slow = isReduced() || lowPower;
   const big = idx >= 3 && !slow;
   const flip = () => { const w = $('flipWrap'); if (w) w.classList.add('is-front'); };
 
@@ -183,7 +196,7 @@ export function showResult(res) {
   }
 
   // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
-  const tl = window.MysticaTimeline.create();
+  const tl = window.MysticaTimeline.create({ reducedMotion: slow });
   if (big) {
     tl.at(0, () => celebrate(c.rarity))
       .at(640, () => { ov.hidden = false; })

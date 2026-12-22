@@ -592,27 +592,50 @@ body.shake-ur { animation: shake-ur .5s ease-out; }
   60% { transform: translate(-2px, -1px) }
   80% { transform: translate(2px, 1px) }
 }
-/* ── 减弱动效（系统偏好 + 设置开关） ── */
+/* ── 减弱动效（系统偏好 + 设置开关；显式 allow-motion 可恢复动效） ── */
 @media (prefers-reduced-motion: reduce) {
-  .stage.is-tearing .pouch, .stage.is-tearing .pouch-crimp.top,
-  .stage.is-tearing .pouch-mark, .stage.is-tearing .pouch-label,
-  .overlay::before, .overlay.tier-UR::after,
-  .overlay.tier-SSR .result, .overlay.tier-UR .result,
-  .view.is-active, .result, .ten,
-  .card.r-UR::after, .card.r-UR .card-frame::before, .card.r-UR .card-frame::after,
-  .cutin.show, .cutin i, .cutin b, body.shake-ur { animation: none !important; }
-  .pouch, .btn, .mini, .card::before, .flip-back, .flip-front,
-  .level-bar i, .trophy-bar i, .quest-bar i, .ms-bar i, .skip-link { transition: none !important; }
+  body:not(.allow-motion) .stage.is-tearing .pouch,
+  body:not(.allow-motion) .stage.is-tearing .pouch-crimp.top,
+  body:not(.allow-motion) .stage.is-tearing .pouch-mark,
+  body:not(.allow-motion) .stage.is-tearing .pouch-label,
+  body:not(.allow-motion) .pouch.is-open,
+  body:not(.allow-motion) .overlay::before,
+  body:not(.allow-motion) .overlay.tier-UR::after,
+  body:not(.allow-motion) .overlay.tier-SSR .result,
+  body:not(.allow-motion) .overlay.tier-UR .result,
+  body:not(.allow-motion) .view.is-active,
+  body:not(.allow-motion) .result,
+  body:not(.allow-motion) .ten,
+  body:not(.allow-motion) .card.r-UR::after,
+  body:not(.allow-motion) .card.r-UR .card-frame::before,
+  body:not(.allow-motion) .card.r-UR .card-frame::after,
+  body:not(.allow-motion) .cutin.show,
+  body:not(.allow-motion) .cutin i,
+  body:not(.allow-motion) .cutin b,
+  body:not(.allow-motion).shake-ur { animation: none !important; }
+  body:not(.allow-motion) .pouch,
+  body:not(.allow-motion) .pouch.is-open,
+  body:not(.allow-motion) .btn,
+  body:not(.allow-motion) .mini,
+  body:not(.allow-motion) .card::before,
+  body:not(.allow-motion) .flip-back,
+  body:not(.allow-motion) .flip-front,
+  body:not(.allow-motion) .level-bar i,
+  body:not(.allow-motion) .trophy-bar i,
+  body:not(.allow-motion) .quest-bar i,
+  body:not(.allow-motion) .ms-bar i,
+  body:not(.allow-motion) .skip-link { transition: none !important; }
 }
 body.reduce-motion .stage.is-tearing .pouch, body.reduce-motion .stage.is-tearing .pouch-crimp.top,
 body.reduce-motion .stage.is-tearing .pouch-mark, body.reduce-motion .stage.is-tearing .pouch-label,
+body.reduce-motion .pouch.is-open,
 body.reduce-motion .overlay::before, body.reduce-motion .overlay.tier-UR::after,
 body.reduce-motion .overlay.tier-SSR .result, body.reduce-motion .overlay.tier-UR .result,
 body.reduce-motion .view.is-active, body.reduce-motion .result, body.reduce-motion .ten,
 body.reduce-motion .card.r-UR::after, body.reduce-motion .card.r-UR .card-frame::before, body.reduce-motion .card.r-UR .card-frame::after,
 body.reduce-motion .cutin.show, body.reduce-motion .cutin i, body.reduce-motion .cutin b,
 body.reduce-motion.shake-ur { animation: none !important; }
-body.reduce-motion .pouch, body.reduce-motion .btn, body.reduce-motion .mini,
+body.reduce-motion .pouch, body.reduce-motion .pouch.is-open, body.reduce-motion .btn, body.reduce-motion .mini,
 body.reduce-motion .card::before, body.reduce-motion .flip-back, body.reduce-motion .flip-front,
 body.reduce-motion .level-bar i, body.reduce-motion .trophy-bar i,
 body.reduce-motion .quest-bar i, body.reduce-motion .ms-bar i,

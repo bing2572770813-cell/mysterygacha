@@ -3,6 +3,7 @@ import { ctx } from './../ctx.js';
 import { $, esc } from './../dom.js';
 import { entryScore, hayOf } from './../entries.js';
 import { openCard } from './../card.js';
+import { scrollBehavior } from './../motion.js';
 import { FEATURES } from './../features.js';
 
 const Face = window.MysticaFace;
@@ -73,7 +74,7 @@ function renderPager(pages) {
       bstate.page += b.dataset.page === 'next' ? 1 : -1;
       if (bstate.page < 0) bstate.page = 0;
       renderBinder();
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      window.scrollTo({ top: 120, behavior: scrollBehavior() });
     };
   });
 }

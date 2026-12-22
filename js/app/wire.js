@@ -2,6 +2,7 @@
 import { ctx, STORE } from './ctx.js';
 import { $ } from './dom.js';
 import { persist, collect, questTrack, levelState } from './store.js';
+import { isReduced, subscribe } from './motion.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
 import { go } from './router.js';
@@ -26,10 +27,14 @@ export function bindEvents() {
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
     stage.addEventListener('pointermove', e => {
+      if (isReduced()) return;
       const r = stage.getBoundingClientRect();
       pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
     });
-    stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
+    stage.addEventListener('pointerleave', () => {
+      if (isReduced()) return;
+      pack3d.setTilt(0, 0);
+    });
   }
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
@@ -75,8 +80,6 @@ export function startStars() {
     if (!cv) return;
     const g = cv.getContext('2d');
     if (!g) return;
-    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
     let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {
       const r = cv.getBoundingClientRect();
@@ -136,10 +139,7 @@ export function startStars() {
     };
     resize();
     addEventListener('resize', () => { resize(); if (isReduced()) drawFrame(false); });
-    if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    }
+    subscribe(syncMotion);
     syncMotion();
   })();
 }

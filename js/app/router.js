@@ -2,6 +2,7 @@
 import { ctx } from './ctx.js';
 import { $ } from './dom.js';
 import { FEATURES } from './features.js';
+import { scrollBehavior } from './motion.js';
 import { openCard } from './card.js';
 import { renderHome } from './views/home.js';
 import { renderBinder } from './views/binder.js';
@@ -114,7 +115,7 @@ function applyView(next, { scroll = true } = {}) {
   }
   renderAll();
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }
 }
 

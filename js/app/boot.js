@@ -1,6 +1,7 @@
 /* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
 import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
+import { initMotion } from './motion.js';
 import { initRouter } from './router.js';
 import { fillFilters } from './views/binder.js';
 import { renderSound, renderHint } from './views/settings.js';
@@ -10,6 +11,7 @@ const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 
 export function boot() {
   document.body.dataset.view = 'home';
+  initMotion();
   bindEvents();
   mark('b-bind');
   renderSound();

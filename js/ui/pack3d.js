@@ -146,7 +146,7 @@
     return { pos, idx };
   }
 
-  function create(canvas) {
+  function create(canvas, opts = {}) {
     if (!canvas || typeof canvas.getContext !== 'function') return { ok: false };
     let gl = null;
     try {
@@ -229,7 +229,8 @@
     let inView = true;
 
     const mql = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let reducedMotion = !!(mql && mql.matches);
+    let externalMotionControl = typeof opts.reducedMotion === 'boolean';
+    let reducedMotion = externalMotionControl ? opts.reducedMotion : !!(mql && mql.matches);
 
     function isActive() {
       return alive && ready && !contextLost && pageVisible && inView;
@@ -275,10 +276,10 @@
       }
 
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(uTime, elapsed);
+      gl.uniform1f(uTime, reducedMotion ? 0 : elapsed);
       const idleX = reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12;
       const idleY = reducedMotion ? 0 : Math.cos(elapsed * 0.7) * 0.10;
-      gl.uniform2f(uTilt, tiltX + idleX, tiltY + idleY);
+      gl.uniform2f(uTilt, reducedMotion ? 0 : tiltX + idleX, reducedMotion ? 0 : tiltY + idleY);
       gl.uniform1f(uTear, tear);
       gl.uniform1f(uScale, scale);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
@@ -384,16 +385,27 @@
       syncActivity();
     }
 
-    function onMotionChange(e) {
-      reducedMotion = !!(e && e.matches);
-      if (reducedMotion && !tearing) {
+    function applyReducedMotion(next) {
+      reducedMotion = !!next;
+      if (reducedMotion) {
         stopLoop();
+        tiltX = 0;
+        tiltY = 0;
         wantX = 0;
         wantY = 0;
-        if (isActive()) drawFrame(0);
+        if (tearing || tearDone) flushTearDone();
+        if (isActive()) {
+          resize();
+          drawFrame(0);
+        }
       } else {
         syncActivity();
       }
+    }
+
+    function onMotionChange(e) {
+      if (externalMotionControl) return;
+      applyReducedMotion(!!(e && e.matches));
     }
 
     canvas.addEventListener('webglcontextlost', handleContextLost, false);
@@ -431,6 +443,10 @@
 
     return {
       get ok() { return alive && ready && !contextLost; },
+      setReducedMotion(reduced) {
+        externalMotionControl = true;
+        applyReducedMotion(!!reduced);
+      },
       setTilt(x, y) {
         if (!isActive() || reducedMotion) return;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -440,6 +456,10 @@
       tear(done) {
         if (!alive || !ready || contextLost) {
           if (done) done();
+          return;
+        }
+        if (reducedMotion) {
+          if (typeof done === 'function') done();
           return;
         }
         if (tearing) return;
