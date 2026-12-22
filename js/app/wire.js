@@ -1,6 +1,6 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $, announce } from './dom.js';
+import { $, announce, toast } from './dom.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
@@ -18,7 +18,7 @@ const renderAll = () => ctx.renderAll();
 
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [role="button"], [role="link"], [role="tab"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
-const BG_LANDMARK_SEL = 'header.hero, main#main, nav.dock, footer.foot, aside.wallet-mini';
+const BG_LANDMARK_SEL = 'header.hero, main#main, nav.dock, footer.foot, aside.wallet-mini, button.astral-seal';
 
 function isReducedMotion() {
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -62,8 +62,56 @@ function patchMiniCardA11y() {
   }
 }
 
+let astrolabeMod = null;
+function initAstralSeal() {
+  const btn = $('astralTrigger');
+  if (!btn) return;
+  const cycle = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000) % 29.53058867 + 29.53058867) % 29.53058867;
+  const phase = cycle / 29.53058867;
+  const phases = ['朔月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
+  const pName = phases[Math.floor(((phase + 1 / 16) % 1) * 8)] || '星盘';
+  const planets = ['♄土星', '♃木星', '♂火星', '☉太阳', '♀金星', '☿水星', '☽月亮'];
+  const dayRuler = [3, 6, 2, 5, 1, 4, 0][new Date().getDay()] ?? 3;
+  const planetTxt = planets[(dayRuler + ((new Date().getHours() - 6 + 24) % 24)) % 7];
+  const illum = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  const rx = Math.abs(1 - 2 * illum) * 8;
+  const wax = phase < 0.5;
+  const s1 = wax ? 1 : 0;
+  const s2 = illum > 0.5 ? (wax ? 1 : 0) : (wax ? 0 : 1);
+  const mEl = $('astralMiniMoon');
+  if (mEl) {
+    mEl.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#181426" stroke="#d9b45a" stroke-width="1.1"/><path d="M10 2 A8 8 0 0 ${s1} 10 18 A${rx.toFixed(2)} 8 0 0 ${s2} 10 2 Z" fill="#f5deb0"/></svg>`;
+  }
+  const phEl = $('astralMiniPhase');
+  if (phEl) phEl.textContent = pName;
+  const plEl = $('astralMiniPlanet');
+  if (plEl) plEl.textContent = planetTxt;
+}
+
+async function launchAstrolabe(restoreEl) {
+  try {
+    if (!astrolabeMod) astrolabeMod = await import('../ui/astrolabe.js');
+    astrolabeMod.openAstrolabe({
+      pool,
+      save,
+      isMuted: () => !ctx.save.sound,
+      onOpenCard: id => openCard(id),
+      onDrawWithOmen: reading => {
+        if (reading && reading.title) toast(`承星象启包 · ${reading.relation}`);
+        tearAndDraw();
+      },
+      restoreEl: restoreEl || $('astralTrigger'),
+    });
+  } catch {
+    toast('星盘载入失败');
+  }
+}
+
 export function bindEvents() {
   patchMiniCardA11y();
+  initAstralSeal();
+  const astralBtn = $('astralTrigger');
+  if (astralBtn) astralBtn.onclick = () => launchAstrolabe(astralBtn);
   $('dialogClose').onclick = () => $('dialog').close();
   $('openData').onclick = openSaveData;
   $('openAbout').onclick = () => openSettings();
@@ -259,9 +307,20 @@ export function bindEvents() {
       && !interactive
       && !activeModal
       && ctx.view === 'home'
+      && !(astrolabeMod && astrolabeMod.isAstrolabeOpen())
     ) {
       e.preventDefault();
       tearAndDraw();
+    } else if (
+      (e.key === 'a' || e.key === 'A')
+      && !e.altKey && !e.ctrlKey && !e.metaKey
+      && !interactive
+      && !activeModal
+      && ctx.view === 'home'
+      && !(astrolabeMod && astrolabeMod.isAstrolabeOpen())
+    ) {
+      e.preventDefault();
+      launchAstrolabe($('astralTrigger'));
     }
   });
 }
@@ -479,6 +538,7 @@ export function bootDevHooks() {
       }
       else if (act === 'trophy') go('trophy');
       else if (act === 'market') go('market');
+      else if (act === 'astrolabe') launchAstrolabe($('astralTrigger'));
     }, 200);
   }
   
