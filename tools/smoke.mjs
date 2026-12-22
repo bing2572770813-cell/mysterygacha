@@ -1,7 +1,7 @@
 // 部署形态检查：对 dist/ 起的静态服务做 HTTP 层校验（不依赖浏览器）。
 // 用法：node tools/smoke.mjs [--url https://...]（给 --url 就检查线上，不起本地服务）
-// 浏览器层的交互检查见 deploy/README.md 的「交互冒烟」小节。
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { arg, fromRoot, walkFiles } from './lib/common.mjs';
@@ -60,101 +60,154 @@ async function main() {
     return { status: r.status, headers: r.headers, text: r.buf.toString('utf8'), len: r.buf.length };
   };
 
-  const home = await get('/');
-  check('首页 200 且含标题', home.status === 200 && home.text.includes('符号抽卡'), `${home.text.length}B`);
+  try {
+    const home = await get('/');
+    check('首页 200 且含标题', home.status === 200 && home.text.includes('符号抽卡'), `${home.text.length}B`);
 
-  /* 首屏加速靠两处注入，注错了不报错、只是悄悄变慢，所以在这里盯一眼 */
-  const preloads = (home.text.match(/<link rel="modulepreload"/g) || []).length;
-  const inlineIdx = home.text.includes('<script id="poolIndex"');
-  check('预载与内联索引已注入', preloads >= 15 && inlineIdx, `${preloads} 个预载${inlineIdx ? '' : '，没有内联索引'}`);
+    /* 首屏加速靠两处注入，注错了不报错、只是悄悄变慢，所以在这里盯一眼 */
+    const preloads = (home.text.match(/<link rel="modulepreload"/g) || []).length;
+    const inlineIdx = home.text.includes('<script id="poolIndex"');
+    check('预载与内联索引已注入', preloads >= 15 && inlineIdx, `${preloads} 个预载${inlineIdx ? '' : '，没有内联索引'}`);
 
-  const idx = await get('/data/index.json');
-  let index = null;
-  try { index = JSON.parse(idx.text); } catch {}
-  const shards = index ? Object.values(index.shards || {}) : [];
-  const poolFile = index && index.poolFile ? [index.poolFile] : [];
-  check('索引可解析', !!index && (shards.length === 21 || poolFile.length === 1), poolFile.length ? '单文件卡池' : `${shards.length} 个分片`);
+    const idx = await get('/data/index.json');
+    let index = null;
+    try { index = JSON.parse(idx.text); } catch {}
+    const shards = index ? Object.values(index.shards || {}) : [];
+    const poolFile = index && index.poolFile ? [index.poolFile] : [];
+    check('索引可解析', !!index && (shards.length === 21 || poolFile.length === 1), poolFile.length ? '单文件卡池' : `${shards.length} 个分片`);
 
-  let bad = [];
-  for (const u of [...shards, ...poolFile]) {
-    const r = await httpGet(`${base}/${u}`);
-    if (r.status !== 200) bad.push(u);
-  }
-  check('卡池文件全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
+    let bad = [];
+    for (const u of [...shards, ...poolFile]) {
+      const r = await httpGet(`${base}/${u}`);
+      if (r.status !== 200) bad.push(u);
+    }
+    check('卡池文件全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
 
-  /* 发布态卡池是列式的，这里按同样规则数一遍张数，防止格式漂移 */
-  if (poolFile.length) {
-    const raw = await get('/' + poolFile[0]);
-    let n = -1;
-    try {
-      const d = JSON.parse(raw.text);
-      n = Array.isArray(d) ? d.length : (d.col ? d.col[d.keys[0]].length : -1);
-    } catch { n = -1; }
-    check('卡池数据可解析且有 800 张', n === 800, `${n} 张`);
-  }
+    /* 发布态卡池是列式的，这里按同样规则数一遍张数，防止格式漂移 */
+    if (poolFile.length) {
+      const raw = await get('/' + poolFile[0]);
+      let n = -1;
+      try {
+        const d = JSON.parse(raw.text);
+        n = Array.isArray(d) ? d.length : (d.col ? d.col[d.keys[0]].length : -1);
+      } catch { n = -1; }
+      check('卡池数据可解析且有 800 张', n === 800, `${n} 张`);
+    }
 
-  // 本地 serve.mjs 只回 404 状态码，不会拿 404.html 渲染缺失路径；
-  // Cloudflare Pages / GitHub Pages 才会。这里只验状态码 + 那页本身可访问。
-  const notFound = await get('/no-such-page');
-  const custom404 = await get('/404.html');
-  check('404 语义与自定义页', notFound.status === 404 && custom404.status === 200 && custom404.text.includes('这里没有档案'));
+    // 本地 serve.mjs 只回 404 状态码，不会拿 404.html 渲染缺失路径；
+    // Cloudflare Pages / GitHub Pages 才会。这里只验状态码 + 那页本身可访问。
+    const notFound = await get('/no-such-page');
+    const custom404 = await get('/404.html');
+    check('404 语义与自定义页', notFound.status === 404 && custom404.status === 200 && custom404.text.includes('这里没有档案'));
 
-  for (const [p, hint] of [['/css/style.css', 'body'], ['/css/page.css', 'main'], ['/js/game.js', 'MysticaPool'], ['/js/lib.js', 'MysticaPool'], ['/about.html', '关于'], ['/sources.html', '数据来源'], ['/privacy.html', '隐私说明'], ['/fonts/OFL.txt', 'SIL Open Font License']]) {
-    const r = await get(p);
-    check(`${p} 200`, r.status === 200 && r.text.includes(hint), `${r.text.length}B`);
-  }
+    for (const [p, hint] of [
+      ['/css/style.css', 'body'],
+      ['/css/page.css', 'main'],
+      ['/js/game.js', 'MysticaPool'],
+      ['/js/lib.js', 'MysticaPool'],
+      ['/about.html', '关于'],
+      ['/sources.html', '数据来源'],
+      ['/privacy.html', '隐私说明'],
+      ['/fonts/OFL.txt', 'SIL Open Font License'],
+    ]) {
+      const r = await get(p);
+      check(`${p} 200`, r.status === 200 && r.text.includes(hint), `${r.text.length}B`);
+    }
 
-  const robots = await get('/robots.txt');
-  check('robots.txt 存在', robots.status === 200 && robots.text.includes('User-agent'));
+    const robots = await get('/robots.txt');
+    check('robots.txt 存在', robots.status === 200 && robots.text.includes('User-agent'));
 
-  const headers = await get('/_headers');
-  check('_headers 随 dist 分发', headers.status === 200 && headers.text.includes('Content-Security-Policy'));
+    const headers = await get('/_headers');
+    check('_headers 随 dist 分发', headers.status === 200 && headers.text.includes('Content-Security-Policy'));
 
-  /* 5 个静态 HTML 页都必须带 meta CSP（剔除 frame-ancestors）与 meta referrer；
-     本地 serve.mjs 还应附带 _headers 里的 HTTP 安全头。 */
-  const htmlPages = ['/index.html', '/about.html', '/privacy.html', '/sources.html', '/404.html'];
-  const metaIssues = [];
-  const httpHeaderIssues = [];
-  for (const p of htmlPages) {
-    const r = await get(p);
-    const cspMatch = r.text.match(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*content\s*=\s*"([^"]+)"[^>]*>/i);
-    const refMatch = r.text.match(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i);
-    if (!cspMatch) metaIssues.push(`${p}: 缺 meta CSP`);
-    else if (/\bframe-ancestors\b/i.test(cspMatch[1])) metaIssues.push(`${p}: meta CSP 含 frame-ancestors`);
-    else if (!cspMatch[1].includes("script-src 'self'") || !cspMatch[1].includes("object-src 'none'")) metaIssues.push(`${p}: meta CSP 缺关键指令`);
-    if (!refMatch) metaIssues.push(`${p}: 缺 meta referrer`);
+    /* 5 个静态 HTML 页都必须：
+       1. 带 meta CSP（剔除 frame-ancestors）与 meta referrer；
+       2. 无残留 {{...}} 占位符；
+       3. 含完整语义地标与跳到主内容链接；
+       4. 所有站内 href / src 链接与资源全部返回 200。 */
+    const htmlPages = ['/index.html', '/about.html', '/privacy.html', '/sources.html', '/404.html'];
+    const metaIssues = [];
+    const httpHeaderIssues = [];
+    const placeholderIssues = [];
+    const landmarkIssues = [];
+    const internalRefs = new Set();
 
-    if (!EXTERNAL) {
-      for (const h of ['content-security-policy', 'referrer-policy', 'x-frame-options', 'x-content-type-options']) {
-        if (!r.headers[h]) httpHeaderIssues.push(`${p}: 缺 HTTP ${h}`);
+    for (const p of htmlPages) {
+      const r = await get(p);
+      const cspMatch = r.text.match(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*content\s*=\s*"([^"]+)"[^>]*>/i);
+      const refMatch = r.text.match(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i);
+      if (!cspMatch) metaIssues.push(`${p}: 缺 meta CSP`);
+      else if (/\bframe-ancestors\b/i.test(cspMatch[1])) metaIssues.push(`${p}: meta CSP 含 frame-ancestors`);
+      else if (!cspMatch[1].includes("script-src 'self'") || !cspMatch[1].includes("object-src 'none'")) metaIssues.push(`${p}: meta CSP 缺关键指令`);
+      if (!refMatch) metaIssues.push(`${p}: 缺 meta referrer`);
+
+      const leftover = r.text.match(/\{\{[a-zA-Z0-9_]+\}\}/g);
+      if (leftover) placeholderIssues.push(`${p}: ${[...new Set(leftover)].join(',')}`);
+
+      for (const tag of ['<header', '<nav', '<main', '<footer', 'class="skip-link"']) {
+        if (!r.text.includes(tag)) landmarkIssues.push(`${p}: 缺 ${tag}`);
+      }
+
+      for (const m of r.text.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+        const ref = m[1].trim();
+        if (!ref || ref.startsWith('#') || /^(?:https?:|data:|mailto:|javascript:|tel:)/i.test(ref)) continue;
+        const clean = '/' + ref.split('#')[0].split('?')[0].replace(/^\//, '');
+        if (clean !== '/') internalRefs.add(clean);
+      }
+
+      if (!EXTERNAL) {
+        for (const h of ['content-security-policy', 'referrer-policy', 'x-frame-options', 'x-content-type-options']) {
+          if (!r.headers[h]) httpHeaderIssues.push(`${p}: 缺 HTTP ${h}`);
+        }
       }
     }
+
+    check('5 个 HTML 页均注入 meta CSP 与 referrer', metaIssues.length === 0, metaIssues.slice(0, 3).join('；') || '5/5 ok');
+    check('5 个 HTML 页无未替换模板占位符', placeholderIssues.length === 0, placeholderIssues.slice(0, 3).join('；') || '5/5 ok');
+    check('5 个 HTML 页语义地标与跳链齐全', landmarkIssues.length === 0, landmarkIssues.slice(0, 3).join('；') || '5/5 ok');
+
+    const brokenLinks = [];
+    for (const ref of [...internalRefs].sort()) {
+      const r = await httpGet(base + ref);
+      if (r.status !== 200) brokenLinks.push(`${ref} (${r.status})`);
+    }
+    check('5 个 HTML 页所有站内链接与资源 200', brokenLinks.length === 0,
+      brokenLinks.length ? brokenLinks.slice(0, 4).join('；') : `${internalRefs.size} 条全部 200`);
+
+    if (!EXTERNAL) {
+      check('本地服务返回 HTTP 安全头', httpHeaderIssues.length === 0, httpHeaderIssues.slice(0, 3).join('；') || '5/5 ok');
+    }
+
+    // 校验全部子集字体 WOFF2 均可下载且非空
+    const fontNames = existsSync(join(DIST, 'fonts/sub'))
+      ? readdirSync(join(DIST, 'fonts/sub')).filter(n => n.endsWith('.woff2')).sort()
+      : ['NotoSansDevanagari.woff2', 'NotoSansEgyptianHieroglyphs-Regular.woff2', 'NotoSansHebrew.woff2', 'NotoSansRunic-Regular.woff2', 'NotoSansSymbols-Regular.woff2', 'NotoSansSymbols2-Regular.woff2'];
+    let fontBytes = 0;
+    const badFonts = [];
+    for (const fn of fontNames) {
+      const r = await httpGet(`${base}/fonts/sub/${fn}`);
+      if (r.status !== 200 || r.buf.length < 100) badFonts.push(`${fn}(${r.status}/${r.buf.length}B)`);
+      else fontBytes += r.buf.length;
+    }
+    check(`全部 ${fontNames.length} 支子集字体可下载`, badFonts.length === 0 && fontNames.length === 6,
+      badFonts.length ? badFonts.join(', ') : `${fontNames.length} 支，合计 ${(fontBytes / 1024).toFixed(1)}KB`);
+
+    const sw = await get('/sw.js');
+    const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
+    check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
+
+    // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）
+    if (!EXTERNAL) {
+      const files = walkFiles(DIST);
+      check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
+    }
+  } finally {
+    if (server) server.stop();
   }
-  check('5 个 HTML 页均注入 meta CSP 与 referrer', metaIssues.length === 0, metaIssues.slice(0, 3).join('；') || '5/5 ok');
-  if (!EXTERNAL) {
-    check('本地服务返回 HTTP 安全头', httpHeaderIssues.length === 0, httpHeaderIssues.slice(0, 3).join('；') || '5/5 ok');
-  }
 
-  const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
-  check('子集字体可下载', font.status === 200, `${font.buf.length}B`);
-
-  const sw = await get('/sw.js');
-  const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
-  check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
-
-  // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）；仅本地校验 dist 目录时检查
-  if (!EXTERNAL) {
-    const files = walkFiles(DIST);
-    check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
-  }
-
-  if (server) server.stop();
   const failed = checks.filter(c => !c.ok).length;
   log(failed ? `\n${failed} 项失败` : `\n全部通过（${checks.length} 项）`);
   process.exit(failed ? 1 : 0);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
-
-
-
