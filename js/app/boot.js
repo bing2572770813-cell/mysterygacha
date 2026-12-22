@@ -1,7 +1,7 @@
 /* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
 import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
-import { renderAll } from './router.js';
+import { initRouter } from './router.js';
 import { fillFilters } from './views/binder.js';
 import { renderSound, renderHint } from './views/settings.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
@@ -17,7 +17,7 @@ export function boot() {
   ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   fillFilters();
   mark('b-filters');
-  renderAll();
+  initRouter();
   mark('b-render');
   startStars();
   mark('b-stars');

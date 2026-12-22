@@ -53,8 +53,9 @@ export function toggleFav(id) {
   toast(save.fav.includes(id) ? '已收藏' : '已取消');
 }
 
-export function openCard(id) {
+export function openCard(id, opts = {}) {
   const c = pool.card(id);
+  if (!c) return false;
   const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
   const relatedHtml = related.length
     ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${r.id}">${r.name_cn}</button>`).join('、')}</p>` : '';
@@ -73,13 +74,20 @@ export function openCard(id) {
          <p><button class="btn" type="button" id="targetBuy">收下</button></p>
        </div>`
     : '';
+  const dlg = $('dialog');
+  if (dlg && dlg.open) {
+    if (ctx.closeCardSilently) ctx.closeCardSilently();
+    else dlg.close();
+  }
   openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml);
+  if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
-  $('cardFav').onclick = () => { toggleFav(id); $('dialog').close(); openCard(id); };
+  $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none' }); };
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
     b.onclick = () => openCard(b.dataset.rel);
   });
+  return true;
 }
 
 // ── 对话框 ──
