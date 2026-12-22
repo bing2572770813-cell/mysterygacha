@@ -104,7 +104,9 @@ function applyView(next, { scroll = true } = {}) {
   if (typeof document !== 'undefined') {
     if (document.body && document.body.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {
-      document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
+      document.querySelectorAll('.view').forEach(v => {
+        v.classList.toggle('is-active', v.id === 'view-' + next);
+      });
       document.querySelectorAll('.dock-btn').forEach(b => {
         const on = b.dataset.view === next;
         b.classList.toggle('is-active', on);

@@ -1,0 +1,23 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        files: ^tools/.*\.py$
+      - id: ruff-format
+        args: [--check]
+        files: ^tools/.*\.py$
+
+  - repo: local
+    hooks:
+      - id: biome-check
+        name: biome check (lint + format)
+        entry: npx --no-install biome check --no-errors-on-unmatched
+        language: system
+        files: ^(js/.*\.js|tools/.*\.mjs|test/.*\.mjs|css/.*\.css|sw\.js)$
+      - id: lint-imports
+        name: lint-imports (module wiring & cycles)
+        entry: node tools/lint-imports.mjs
+        language: system
+        files: ^js/.*\.js$
+        pass_filenames: false

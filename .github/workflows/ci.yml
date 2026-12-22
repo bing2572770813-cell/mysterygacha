@@ -14,6 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+      - name: 安装固定版本开发依赖（Biome / Ruff）
+        run: |
+          npm ci
+          pipx install --force ruff==0.17.6
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: 代码规范检查（Biome + Ruff + 模块接线）
+        run: npm run lint
+      - name: 代码格式检查（Biome + Ruff）
+        run: npm run format:check
       - name: 回归（构建 + 接线 + 单测 + 审计 + 体积 + dist）
         run: npm run check
       - name: 部署形态冒烟

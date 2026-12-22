@@ -336,7 +336,9 @@ function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
     }
   }
   if (line && lines.length < maxLines) lines.push(line);
-  lines.forEach((l, idx) => x.fillText(l, x0, y0 + idx * lineH));
+  lines.forEach((l, idx) => {
+    x.fillText(l, x0, y0 + idx * lineH);
+  });
   return y0 + Math.max(1, lines.length) * lineH;
 }
 

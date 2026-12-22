@@ -112,7 +112,10 @@ for (const c of stats.cards) {
   if (String(c.glyph).startsWith('svg:')) e.rec++; else e.real++;
   bySys.set(c.system, e);
 }
-const lv = stats.cards.reduce((a, c) => (a[c.citeLevel] = (a[c.citeLevel] || 0) + 1, a), {});
+const lv = stats.cards.reduce((a, c) => {
+  a[c.citeLevel] = (a[c.citeLevel] || 0) + 1;
+  return a;
+}, {});
 const total = stats.cards.length;
 const pct = n => `${Math.round((n / total) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;

@@ -80,7 +80,10 @@
       }
       let v = rng() * total;
       for (let t = floor; t < TIER_COUNT; t++) {
-        if (w[t] > 0 && (v -= w[t]) < 0) return t;
+        if (w[t] > 0) {
+          v -= w[t];
+          if (v < 0) return t;
+        }
       }
       for (let t = TIER_COUNT - 1; t >= 0; t--) if (w[t] > 0) return t;
       return 0;

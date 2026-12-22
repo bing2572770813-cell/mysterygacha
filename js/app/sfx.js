@@ -44,5 +44,9 @@ export const sfx = {
   coin: () => tone(880, 0.08, 'square', 0.03),
   buy: () => { tone(660, 0.08, 'triangle', 0.04); setTimeout(() => tone(880, 0.1, 'triangle', 0.035), 70); },
   trophy: () => { tone(523, 0.1, 'sine', 0.05); setTimeout(() => tone(784, 0.16, 'sine', 0.045), 90); },
-  complete: () => { [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.045), i * 110)); },
+  complete: () => {
+    [523, 659, 784].forEach((f, i) => {
+      setTimeout(() => tone(f, 0.16, 'sine', 0.045), i * 110);
+    });
+  },
 };

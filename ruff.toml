@@ -1,0 +1,16 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = [
+  "dist",
+  "node_modules",
+  "data",
+  "_tmp",
+  "shots",
+]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "BLE"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

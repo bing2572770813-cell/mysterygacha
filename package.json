@@ -8,7 +8,9 @@
     "test": "node --test test/core.test.mjs test/app.test.mjs",
     "audit": "node tools/audit.mjs",
     "report": "node tools/report.mjs",
-    "lint": "node tools/lint-imports.mjs",
+    "lint": "biome lint . && ruff check . && node tools/lint-imports.mjs",
+    "format:check": "biome format . && ruff format --check .",
+    "format": "biome format --write . && ruff format .",
     "size": "node tools/size-audit.mjs",
     "smoke": "node tools/smoke.mjs",
     "check": "node tools/regression.mjs",
@@ -22,10 +24,8 @@
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && node tools/serve.mjs --port 8899",
     "deploy": "node tools/build-site.mjs && git add -A && git commit -m deploy || true && git push origin main && gh workflow run deploy"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
 }
-
-
-
-
-

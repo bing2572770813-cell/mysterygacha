@@ -5,7 +5,6 @@
 import os
 import sys
 
-from fontTools.ttLib import TTFont
 from fontTools.ttLib.woff2 import compress
 
 HERE = os.path.dirname(os.path.abspath(__file__))

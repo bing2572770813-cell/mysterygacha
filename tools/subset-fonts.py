@@ -11,7 +11,6 @@
 不保留 ASCII（UI 文本走系统中文字体）。
 """
 import json
-import os
 import sys
 from pathlib import Path
 
