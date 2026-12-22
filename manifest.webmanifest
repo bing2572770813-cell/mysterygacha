@@ -1,8 +1,10 @@
 {
+  "id": "./",
   "name": "符号抽卡",
   "short_name": "符号抽卡",
   "description": "古今中外神秘学符号抽卡收集。抽一张符号，看看它想说什么，收进图鉴。",
   "lang": "zh-CN",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,7 +1,6 @@
 /* DOM 小工具与气泡提示。无依赖，谁都能引。 */
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-export const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
 export const fmt = n => n.toLocaleString('zh-CN');
 
 let toastTimer = 0;
@@ -34,6 +33,7 @@ export function announce(text) {
 
 export function toast(text) {
   const t = $('toast');
+  if (!t) return;
   t.setAttribute('role', 'status');
   t.setAttribute('aria-live', 'polite');
   t.textContent = text; t.hidden = false;
@@ -87,9 +87,5 @@ export function openDialog(title, html) {
   if (closeBtn && typeof closeBtn.focus === 'function') {
     try { closeBtn.focus({ preventScroll: true }); } catch {}
   }
-}
-export function closeDialog() {
-  const dlg = $('dialog');
-  if (dlg && dlg.open) dlg.close();
 }
 

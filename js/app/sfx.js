@@ -1,27 +1,29 @@
 /* 极简音效：WebAudio 合成，不加载任何音频文件。 */
 import { ctx } from './ctx.js';
 
-const pool = ctx.pool;
-
 let audioCtx = null, audioPending = false;
 /* 音频上下文创建要几十毫秒，放到空闲时做；第一次发声若还没就绪就静默，不拖慢交互 */
 function ensureAudio() {
   if (audioCtx || audioPending) return audioCtx;
+  const AudioCtx = typeof window !== 'undefined' ? window.AudioContext : undefined;
+  if (typeof AudioCtx !== 'function') return null;
   audioPending = true;
   const make = () => {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; }
+    try { audioCtx = new AudioCtx(); } catch { audioCtx = null; }
     audioPending = false;
   };
-  if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 });
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(make, { timeout: 2000 });
   else setTimeout(make, 400);
   return audioCtx;
 }
 function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
-  if (!ctx.save.sound) return;
+  if (!ctx.save || !ctx.save.sound) return;
   const ac = audioCtx || ensureAudio();
   if (!ac) return;
   try {
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state === 'suspended' && typeof ac.resume === 'function') {
+      Promise.resolve(ac.resume()).catch(() => {});
+    }
     const o = ac.createOscillator();
     const v = ac.createGain();
     o.type = type; o.frequency.value = freq;
@@ -35,7 +37,7 @@ function tone(freq, dur = 0.12, type = 'sine', gain = 0.05, slideTo = null) {
 export const sfx = {
   tear: () => { tone(220, 0.18, 'triangle', 0.05, 90); },
   reveal: tier => {
-    const idx = pool.TIERS.indexOf(tier);
+    const idx = ctx.pool ? ctx.pool.TIERS.indexOf(tier) : 0;
     const base = [330, 392, 494, 587, 698][Math.max(0, idx)];
     tone(base, 0.16, 'sine', 0.045);
     if (idx >= 3) setTimeout(() => tone(base * 1.5, 0.22, 'sine', 0.04), 90);

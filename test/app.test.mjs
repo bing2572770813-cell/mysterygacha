@@ -808,3 +808,340 @@ test('boot.slimRuntimeManifests：解码紧凑清单 (_c: 1) 并兼容未压缩�
   assert.deepEqual(window.__cardArt.x, { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2 });
   delete window.__cardArt;
 });
+
+/* ── Domain 3 加固测试：自愈存储、配额降级、单次批量落盘、wire/sfx、Share Studio 2x、离线 PWA ── */
+
+test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进度，且不覆盖未来版本存档', () => {
+  const id0 = data.cards[0].id;
+  const id1 = data.cards[1].id;
+
+  // 1. 损坏 JSON：自动恢复默认新档并回写合法 JSON
+  localStorage.setItem('mystica-save-1', '{corrupted json');
+  const healed = S.initSave();
+  assert.equal(healed.v, 1);
+  assert.equal(healed.stardust, 220);
+  const rewritten = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(rewritten.v, 1);
+  assert.equal(rewritten.stardust, 220);
+
+  // 2. 部分损坏的合法 JSON：保留有效卡与设置，修复 NaN/负数/重复委托/非法类型
+  const partial = {
+    v: 1,
+    stardust: 450,
+    exp: NaN,
+    pulls: -7,
+    cards: { [id0]: 3, [id1]: -2, 'ghost-card': 9 },
+    fav: [id0, 'ghost-card', 123, id0],
+    pity: { sr: -1, ssr: 9.7, ur: 'bad', urSeen: true },
+    quests: {
+      date: '2026-12-22',
+      items: [
+        { id: 'draw5', progress: 4.9, claimed: false },
+        { id: 'draw5', progress: 1, claimed: true },
+        { id: '', progress: 2 },
+        null,
+      ],
+    },
+    sound: false,
+    achieved: ['first', '', 'first', 99],
+  };
+  localStorage.setItem('mystica-save-1', JSON.stringify(partial));
+  const repaired = S.initSave();
+  assert.equal(repaired.stardust, 450, '保留有效星辰');
+  assert.equal(repaired.exp, 0, 'NaN 经验归零');
+  assert.equal(repaired.pulls, 0, '负数抽数归零');
+  assert.deepEqual(repaired.cards, { [id0]: 3 }, '保留有效卡，丢弃负数与无效卡');
+  assert.deepEqual(repaired.fav, [id0]);
+  assert.deepEqual(repaired.pity, { sr: 0, ssr: 9, ur: 0, urSeen: true });
+  assert.deepEqual(repaired.quests.items, [{ id: 'draw5', progress: 4, claimed: false }], '去重并修复委托');
+  assert.equal(repaired.sound, false, '保留有效音效设置');
+  assert.deepEqual(repaired.achieved, ['first']);
+
+  // 3. 未来版本存档（v99）：内存安全回落新档，但绝不覆盖 localStorage 里的未来存档
+  const futureRaw = JSON.stringify({ v: 99, stardust: 88888 });
+  localStorage.setItem('mystica-save-1', futureRaw);
+  const futureFallback = S.initSave();
+  assert.equal(futureFallback.v, 1);
+  assert.equal(futureFallback.stardust, 220);
+  assert.equal(localStorage.getItem('mystica-save-1'), futureRaw, '不得覆盖未来版本存档');
+
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('存储降级：QuotaExceededError 与 SecurityError 时内存降级且零未捕获异常', () => {
+  reset();
+  const origLS = globalThis.localStorage;
+  try {
+    // QuotaExceededError：写盘失败时不抛错，内存状态与 ctx.rev 仍正常推进
+    globalThis.localStorage = {
+      getItem: k => origLS.getItem(k),
+      setItem: () => { throw new DOMException('quota exceeded', 'QuotaExceededError'); },
+      removeItem: k => origLS.removeItem(k),
+    };
+    const revBefore = ctx.rev;
+    S.collect(data.cards[0].id);
+    assert.doesNotThrow(() => S.persist());
+    assert.ok(ctx.rev > revBefore);
+    assert.equal(S.storageStatus().ok, false);
+    assert.equal(S.storageStatus().error, 'QuotaExceededError');
+    assert.equal(ctx.save.cards[data.cards[0].id], 1, '内存中仍保留已收录卡片');
+
+    // SecurityError（隐私模式禁用 localStorage）：读写均不抛错
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+    });
+    const memSave = S.initSave();
+    assert.equal(memSave.stardust, 220);
+    assert.equal(S.storageStatus().ok, false);
+    assert.equal(S.storageStatus().error, 'SecurityError');
+    S.collect(data.cards[1].id);
+    assert.doesNotThrow(() => S.persist());
+    assert.equal(ctx.save.cards[data.cards[1].id], 1);
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: origLS,
+    });
+    S.initSave();
+    reset();
+  }
+});
+
+test('原子批量落盘：单抽与十连各自严格触发且仅触发 1 次 localStorage.setItem', async () => {
+  reset();
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { drawAndShow, tenPull } = await import('../js/app/pull.js');
+
+  S.ensureQuests();
+  ctx.save.stardust = 500;
+  S.persist();
+
+  const origSetItem = globalThis.localStorage.setItem;
+  let writeCount = 0;
+  globalThis.localStorage.setItem = (k, v) => {
+    if (k === 'mystica-save-1') writeCount++;
+    return origSetItem(k, v);
+  };
+
+  try {
+    // 单抽（含收录、委托计数、经验、奖杯判定）
+    writeCount = 0;
+    const ok1 = drawAndShow('base', 0);
+    assert.equal(ok1, true);
+    await Promise.resolve(); // 等待微任务队列排空，确认不会有二次补写
+    assert.equal(writeCount, 1, '单抽必须恰好写入 localStorage 1 次');
+
+    // 十连（10 张卡 + 多次委托/经验/奖杯判定）
+    writeCount = 0;
+    const ok10 = tenPull(Econ.TEN_PULL_COST);
+    assert.equal(ok10, true);
+    await Promise.resolve();
+    assert.equal(writeCount, 1, '十连必须恰好写入 localStorage 1 次');
+    assert.equal(ctx.save.pulls, 11);
+  } finally {
+    globalThis.localStorage.setItem = origSetItem;
+    reset();
+  }
+});
+
+test('sfx.js 回归：已移除 webkitAudioContext 且无 AudioContext 或 resume 拒绝时不抛错', async () => {
+  const sfxSrc = readFileSync(new URL('../js/app/sfx.js', import.meta.url), 'utf8');
+  assert.equal(sfxSrc.includes('webkitAudioContext'), false, '不得保留已废弃的 webkitAudioContext');
+
+  const { sfx } = await import('../js/app/sfx.js');
+  const origAudioContext = globalThis.AudioContext;
+  try {
+    // 1. 无 AudioContext（无头/受限环境）：静默不抛错
+    delete globalThis.AudioContext;
+    assert.doesNotThrow(() => {
+      sfx.tear();
+      sfx.reveal('UR');
+      sfx.coin();
+      sfx.buy();
+      sfx.trophy();
+      sfx.complete();
+    });
+
+    // 2. AudioContext.resume() 返回 rejected Promise：不应产生未处理拒绝
+    let unhandled = 0;
+    const onUnhandled = () => { unhandled++; };
+    process.on('unhandledRejection', onUnhandled);
+    const origRIC = globalThis.requestIdleCallback;
+    globalThis.requestIdleCallback = fn => fn();
+    globalThis.AudioContext = class FakeAudioContext {
+      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
+      resume() { return Promise.reject(new Error('autoplay blocked')); }
+      createOscillator() {
+        return {
+          type: 'sine',
+          frequency: { value: 0, exponentialRampToValueAtTime() {} },
+          connect() {},
+          start() {},
+          stop() {},
+        };
+      }
+      createGain() {
+        return {
+          gain: { value: 0, exponentialRampToValueAtTime() {} },
+          connect() {},
+        };
+      }
+    };
+    try {
+      sfx.coin();
+      sfx.coin();
+      await new Promise(r => setTimeout(r, 20));
+      assert.equal(unhandled, 0, 'ac.resume() 拒绝不得产生 unhandledRejection');
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      globalThis.requestIdleCallback = origRIC;
+    }
+  } finally {
+    if (origAudioContext === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = origAudioContext;
+  }
+});
+
+test('wire.js 回归：无重复 dialog 分支且 bootDevHooks 在非本地域名静默返回', async () => {
+  const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
+  assert.equal(/act === ['"]dialog['"]/.test(wireSrc), false, '应移除冗余的 act=dialog 分支');
+  assert.match(wireSrc, /fetch\(['"]\/perf['"][^\n]*\)\.catch\(/, '/perf 上报必须捕获 Promise 拒绝');
+
+  const { bootDevHooks } = await import('../js/app/wire.js');
+  const origHost = globalThis.location.hostname;
+  const origProto = globalThis.location.protocol;
+  try {
+    globalThis.location.hostname = 'example.com';
+    globalThis.location.protocol = 'https:';
+    assert.doesNotThrow(() => bootDevHooks());
+  } finally {
+    globalThis.location.hostname = origHost;
+    globalThis.location.protocol = origProto;
+  }
+});
+
+test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜底与 <150ms 导出耗时', async () => {
+  const { renderCardImage, renderTenImage } = await import('../js/app/share.js');
+  const origCreateElement = document.createElement;
+  const origImage = globalThis.Image;
+  const createdCanvases = [];
+  let taintNext = false;
+
+  const makeMockCanvas = () => {
+    const ops = [];
+    let tainted = false;
+    const mockCtx = {
+      save() { ops.push('save'); },
+      restore() { ops.push('restore'); },
+      scale(sx, sy) { ops.push(['scale', sx, sy]); },
+      beginPath() {},
+      closePath() {},
+      moveTo() {},
+      lineTo() {},
+      arc() {},
+      arcTo() {},
+      clip() {},
+      fill() {},
+      stroke() {},
+      fillRect() {},
+      fillText() {},
+      measureText: t => ({ width: String(t || '').length * 8 }),
+      createLinearGradient: () => ({ addColorStop() {} }),
+      createRadialGradient: () => ({ addColorStop() {} }),
+      drawImage() { if (taintNext) tainted = true; },
+    };
+    const cv = {
+      width: 0,
+      height: 0,
+      ops,
+      getContext: () => mockCtx,
+      toDataURL: () => {
+        if (tainted) throw new DOMException('Tainted canvases may not be exported', 'SecurityError');
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+      },
+    };
+    createdCanvases.push(cv);
+    return cv;
+  };
+
+  document.createElement = tag => (tag === 'canvas' ? makeMockCanvas() : origCreateElement(tag));
+  try {
+    // 1. 单卡 2x HiDPI 与导出延迟 < 150ms
+    const t0 = performance.now();
+    const singleUrl = await renderCardImage(sampleCardId);
+    const singleMs = performance.now() - t0;
+    assert.ok(singleUrl.startsWith('data:image/png;base64,'));
+    const singleCv = createdCanvases.at(-1);
+    assert.equal(singleCv.width, 1040, '单卡 2x 宽度 520*2');
+    assert.equal(singleCv.height, 1640, '单卡 2x 高度 820*2');
+    assert.deepEqual(singleCv.ops[0], ['scale', 2, 2], '应调用 2x scale');
+    assert.ok(singleMs < 150, `单卡导出耗时应 <150ms，实测 ${singleMs.toFixed(1)}ms`);
+
+    // 2. 十连 2x HiDPI 与导出延迟 < 150ms
+    const list10 = data.cards.slice(0, 10).map((c, idx) => ({ id: c.id, isNew: idx < 3, dust: 0 }));
+    const t1 = performance.now();
+    const tenUrl = await renderTenImage(list10);
+    const tenMs = performance.now() - t1;
+    assert.ok(tenUrl.startsWith('data:image/png;base64,'));
+    const tenCv = createdCanvases.at(-1);
+    assert.equal(tenCv.width, 2160, '十连 2x 宽度 1080*2');
+    assert.equal(tenCv.height, 1520, '十连 2x 高度 760*2');
+    assert.deepEqual(tenCv.ops[0], ['scale', 2, 2]);
+    assert.ok(tenMs < 150, `十连导出耗时应 <150ms，实测 ${tenMs.toFixed(1)}ms`);
+
+    // 3. 脏画布 / 跨域图安全兜底：首次 toDataURL 抛 SecurityError 时自动降级重绘并成功导出
+    window.__cardArt = { [sampleCardId]: { file: 'https://cdn.example.com/art.webp' } };
+    let sawCrossOrigin = null;
+    globalThis.Image = class MockImage {
+      set src(v) {
+        sawCrossOrigin = this.crossOrigin || null;
+        this.naturalWidth = 400;
+        this.naturalHeight = 600;
+        queueMicrotask(() => this.onload && this.onload());
+      }
+    };
+    taintNext = true;
+    const recoveredUrl = await renderCardImage(sampleCardId);
+    assert.equal(sawCrossOrigin, 'anonymous', '跨域图片应设置 crossOrigin=anonymous');
+    assert.ok(recoveredUrl.startsWith('data:image/png;base64,'), '脏画布应自动回落安全重绘并导出 PNG');
+  } finally {
+    taintNext = false;
+    delete window.__cardArt;
+    document.createElement = origCreateElement;
+    if (origImage === undefined) delete globalThis.Image;
+    else globalThis.Image = origImage;
+  }
+});
+
+test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘汰，manifest.webmanifest 完整有效', () => {
+  const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(swSrc, /const V = '__VERSION__';/, 'sw.js 必须保留 __VERSION__ 注入占位');
+  assert.match(swSrc, /CACHE_PREFIX\s*=\s*'mystica-'/);
+  assert.match(swSrc, /caches\.delete\(k\)/, 'activate 阶段必须淘汰旧缓存');
+
+  const shellMatch = swSrc.match(/const SHELL = \[([\s\S]*?)\];/);
+  assert.ok(shellMatch, 'sw.js 应声明 SHELL 预缓存列表');
+  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL 不应包含重复项');
+  for (const route of ['./', 'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html']) {
+    assert.ok(shellItems.includes(route), `SHELL 必须预缓存路由 ${route}`);
+  }
+  for (const asset of ['manifest.webmanifest', 'css/style.css', 'css/page.css', 'js/lib.js', 'js/game.js', 'data/pool.json']) {
+    assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心资产 ${asset}`);
+  }
+
+  // 验证 manifest.webmanifest 合法且图标齐全
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(manifest.start_url, './index.html');
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2);
+  for (const icon of manifest.icons) {
+    assert.ok(icon.src && icon.sizes && icon.type, '每个图标需具备 src/sizes/type');
+    assert.ok(readFileSync(new URL('../' + icon.src, import.meta.url)).length > 0, `图标文件存在：${icon.src}`);
+  }
+});
+
