@@ -45,7 +45,7 @@
     // 卡包 → 该包允许的档位（true 表示该包能出这一档）
     function packPresent(kind) {
       const present = TIERS.map(() => false);
-      if (kind === 'base') return present.fill(true);
+      if (kind === 'base' || kind === 'unowned') return present.fill(true);
       if (kind === 'rare') { for (let t = RARE_FLOOR; t < TIER_COUNT; t++) present[t] = true; return present; }
       let ids = [];
       if (kind.startsWith('set:')) ids = setById.get(kind.slice(4))?.ids || [];
@@ -55,7 +55,7 @@
     }
 
     function cardsOf(kind) {
-      if (kind === 'base') return [...cards.keys()];
+      if (kind === 'base' || kind === 'unowned') return [...cards.keys()];
       if (kind === 'rare') return byTier.slice(RARE_FLOOR).flat();
       if (kind.startsWith('set:')) return setById.get(kind.slice(4))?.ids || [];
       if (kind.startsWith('element:')) return byElement.get(kind.slice(8)) || [];

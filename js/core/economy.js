@@ -26,8 +26,8 @@
   const TEN_PULL_COST = 100;
   const TEN = 10;
 
-  // 商店：随机十连 100、稀有包 250、成套包按张数、指定卡按档位
-  const SHOP = Object.freeze({ random: 100, rare: 250, card: Object.freeze([20, 50, 150, 400, 1200]) });
+  // 商店：随机十连 100、稀有包 250、未收录包 600、成套包按张数、指定卡按档位
+  const SHOP = Object.freeze({ random: 100, rare: 250, unowned: 600, card: Object.freeze([20, 50, 150, 400, 1200]) });
 
   /* 成套包按张数定价：套越大越贵。定价只在这里定义，界面不得另写一套。 */
   function setPackCost(size) {

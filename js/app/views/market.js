@@ -20,6 +20,7 @@ const GLYPH_FONT = '"Mystica Egypt","Mystica Runic","Mystica Sym2","Mystica Sym1
 const PACK_THEMES = {
   ten: { bg: 'linear-gradient(165deg,#7460d8,#4d3aa8 55%,#7c5ac8)', shadow: '#4d3aa8cc', accent: '#6b4ec8' },
   rare: { bg: 'linear-gradient(165deg,#4b79cf,#2c529c 55%,#5b7dd4)', shadow: '#2c529ccc', accent: '#3f73c9' },
+  unowned: { bg: 'linear-gradient(165deg,#2f7887,#1c505e 55%,#3b8a99)', shadow: '#1c505ecc', accent: '#2f7887' },
   'set-runes': { bg: 'linear-gradient(165deg,#4a6484,#334a66 55%,#536f91)', shadow: '#334a66cc', accent: '#4a6484' },
   'set-hexagrams': { bg: 'linear-gradient(165deg,#3d6b66,#274d49 55%,#477a74)', shadow: '#274d49cc', accent: '#3d6b66' },
   'set-metals': { bg: 'linear-gradient(165deg,#9c7830,#75561b 55%,#ab8438)', shadow: '#75561bcc', accent: '#9c7830' },
@@ -231,6 +232,25 @@ export function renderMarket() {
       tip: '十连 · 第 10 抽保底 SR 以上',
       cost: Econ.TEN_PULL_COST,
     },
+    ...(FEATURES.unownedPack ? [(() => {
+      const ownedCount = Object.keys(save.cards).length;
+      const remaining = Math.max(0, pool.size - ownedCount);
+      const complete = remaining === 0;
+      return {
+        key: 'unowned',
+        theme: packTheme('unowned'),
+        emblem: '<span style="font-size:20px;line-height:1">❖</span>',
+        name: '未收录包',
+        subHtml: complete
+          ? '<span style="color:var(--gold);font-weight:600">全图鉴已齐</span>'
+          : `必出未收录 · 优先 SR+<br><span style="font-variant-numeric:tabular-nums">缺 ${remaining} 张</span>`,
+        tip: complete
+          ? `未收录包 · 图鉴已收齐（${ownedCount}/${pool.size}），无需购买`
+          : `未收录包 · 必出 1 张未收录符号（优先 SR/SSR/UR，当前缺 ${remaining} 张）`,
+        cost: Econ.SHOP.unowned,
+        complete,
+      };
+    })()] : []),
     ...(FEATURES.rarePack ? [{
       key: 'rare',
       theme: packTheme('rare'),
@@ -269,12 +289,17 @@ export function renderMarket() {
   ];
   $('shop').innerHTML = tiles.map(t => {
     const cost = Number(t.cost) || 0;
+    const complete = !!t.complete;
     const lack = Math.max(0, cost - save.stardust);
-    const disabled = lack > 0;
-    const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
-    const btnLabel = disabled
-      ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
-      : `${cost} 星辰`;
+    const disabled = complete || lack > 0;
+    const btnTip = complete
+      ? ` title="${esc(`图鉴已全部收齐（${pool.size}/${pool.size}）`)}"`
+      : (disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '');
+    const btnLabel = complete
+      ? '已全齐'
+      : (disabled
+        ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
+        : `${cost} 星辰`);
     return `<div class="pack-tile" title="${esc(t.tip)}" style="display:flex;flex-direction:column;align-items:center;border-top:2px solid ${t.theme.accent}44">
       <div class="tile-mark" aria-hidden="true" style="background:${t.theme.bg};box-shadow:0 10px 16px -12px ${t.theme.shadow},inset 0 1px 0 #ffffff5c">${t.emblem}</div>
       <p class="tile-name" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
@@ -287,6 +312,7 @@ export function renderMarket() {
       const key = b.dataset.buy;
       let ok = false;
       if (key === 'ten') ok = tenPull(Econ.TEN_PULL_COST);
+      else if (key === 'unowned') ok = drawAndShow('unowned', Econ.SHOP.unowned);
       else if (key === 'rare') ok = drawAndShow('rare', Econ.SHOP.rare);
       else {
         const s = pool.set(key.slice(4));

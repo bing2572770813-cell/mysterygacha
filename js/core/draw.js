@@ -32,7 +32,7 @@
   ]);
 
   function tierUnownedChance(tierIndex, ownedRatio, floor) {
-    if (floor >= 3 && tierIndex === 3) return 1;
+    if ((floor >= 3 && tierIndex === 3) || (floor >= 4 && tierIndex === 4)) return 1;
     const cfg = TIER_BIAS[tierIndex];
     if (!cfg || ownedRatio < cfg.start) return 0;
     const span = 1 - cfg.start;
@@ -40,9 +40,38 @@
     return cfg.max * t;
   }
 
+  /* 未收录包选卡：优先从仍有缺卡的高档（SR/SSR/UR，受保底 floor 约束）按等级权重选一档，
+     再在该档未收录卡中均匀抽取；高档全齐则退回未收录的 R/N；图鉴已全齐时返回 null。 */
+  function pickUnowned(pool, owned, odds, floor, rng) {
+    const seen = owned || {};
+    const missingByTier = pool.byTier.map(ids => ids.filter(id => !seen[id]));
+    const pickFromTiers = tiers => {
+      const avail = tiers.filter(t => missingByTier[t] && missingByTier[t].length > 0);
+      if (!avail.length) return null;
+      const weights = avail.map(t => (odds && odds[t] > 0 ? odds[t] : 1));
+      const total = weights.reduce((a, b) => a + b, 0);
+      let v = rng() * total;
+      let chosen = avail[avail.length - 1];
+      for (let i = 0; i < avail.length; i++) {
+        if ((v -= weights[i]) < 0) { chosen = avail[i]; break; }
+      }
+      const list = missingByTier[chosen];
+      return list[Math.floor(rng() * list.length)];
+    };
+    if (floor >= 3) {
+      const highFloor = [];
+      for (let t = floor; t < pool.byTier.length; t++) highFloor.push(t);
+      const hit = pickFromTiers(highFloor);
+      if (hit) return hit;
+    }
+    const highHit = pickFromTiers([2, 3, 4]);
+    if (highHit) return highHit;
+    return pickFromTiers([1, 0]);
+  }
+
   /* 取出某包中属于指定档位的全部卡 id（base/rare 直接复用 byTier 避免重复分配）。 */
   function tierCandidates(pool, kind, tierIndex) {
-    if (kind === 'base' || kind === 'rare') return pool.byTier[tierIndex] || [];
+    if (kind === 'base' || kind === 'rare' || kind === 'unowned') return pool.byTier[tierIndex] || [];
     return pool.cardsOf(kind).filter(cid => pool.tierIndex(cid) === tierIndex);
   }
 
@@ -63,7 +92,8 @@
   }
 
   /* 跑 count 连。十连时第 10 抽强制 SR+；成套包在差 1–2 张时逐抽补缺；
-     长尾阶段在同档同包内按进度偏置未收录卡，SSR/UR 保底命中时优先给未收录卡。
+     未收录包必出未收录卡（优先 SR/SSR/UR）；长尾阶段在同档同包内按进度偏置未收录卡，
+     SSR/UR 保底命中时必给该档未收录卡。
      返回每抽的 { id, tierIndex, floor, pityHit } 与结算后的保底状态（不修改入参）。 */
   function run(pool, econ, opts) {
     const count = opts.count || 1;
@@ -75,9 +105,12 @@
     for (let i = 0; i < count; i++) {
       const forced = seen ? setPity(pool, seen, opts.kind, opts.rng) : null;
       const floor = Math.max(floors[i], econ.advancePity(pity));
-      let id = forced || pool.draw(opts.kind, odds, floor, opts.rng);
+      const unownedPick = !forced && opts.kind === 'unowned'
+        ? pickUnowned(pool, seen, odds, floor, opts.rng)
+        : null;
+      let id = forced || unownedPick || pool.draw(opts.kind, odds, floor, opts.rng);
       const tierIndex = pool.tierIndex(id);
-      if (!forced && seen) {
+      if (!forced && !unownedPick && seen) {
         id = maybePickUnowned(pool, opts.kind, id, tierIndex, floor, seen, opts.rng);
       }
       if (seen) seen[id] = (seen[id] || 0) + 1;
@@ -96,5 +129,5 @@
     };
   }
 
-  return { run, setPity, pityLeft, tierUnownedChance };
+  return { run, setPity, pityLeft, tierUnownedChance, pickUnowned };
 });

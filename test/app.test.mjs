@@ -730,3 +730,69 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('保底文案：明确公示 SSR / UR 保底防重复规则', async () => {
+  reset();
+  const Pull = await import('../js/app/pull.js');
+  const line = Pull.pityLine();
+  assert.match(line, /SR 以上/);
+  assert.match(line, /SSR 以上/);
+  assert.match(line, /UR/);
+  assert.match(line, /未收录/);
+});
+
+test('未收录包：扣星辰必给未收录卡，满图鉴 800/800 时禁用并拒绝购买', async () => {
+  reset();
+  window.MysticaTimeline = {
+    create() {
+      const api = { at() { return api; }, onEnd() { return api; }, run() {}, skip() {} };
+      return api;
+    },
+  };
+  const Market = await import('../js/app/views/market.js');
+  const Pull = await import('../js/app/pull.js');
+
+  // 留出 1 张未收录卡，验证购买扣费并准确获得该卡
+  const missing = data.cards[data.cards.length - 1];
+  for (const c of data.cards) if (c.id !== missing.id) ctx.save.cards[c.id] = 1;
+  ctx.save.stardust = Econ.SHOP.unowned + 50;
+  Market.renderMarket();
+  assert.match(els.get('shop').innerHTML, /data-buy="unowned"/);
+  assert.match(els.get('shop').innerHTML, /未收录包/);
+
+  const ok = Pull.drawAndShow('unowned', Econ.SHOP.unowned);
+  assert.equal(ok, true);
+  assert.equal(ctx.save.cards[missing.id], 1, '应获得唯一未收录卡');
+  assert.ok(ctx.save.stardust >= 50, '应扣除未收录包星辰并加上新收录奖励');
+
+  // 800/800 全齐后：按钮禁用并显示已全齐，直接调用 drawAndShow 也拒绝扣费
+  const dustFull = ctx.save.stardust;
+  Market.renderMarket();
+  const shopHtml = els.get('shop').innerHTML;
+  assert.match(shopHtml, /全图鉴已齐/);
+  assert.match(shopHtml, /data-buy="unowned"[^>]*disabled[^>]*>已全齐</);
+  const blocked = Pull.drawAndShow('unowned', Econ.SHOP.unowned);
+  assert.equal(blocked, false);
+  assert.equal(ctx.save.stardust, dustFull, '全齐后不得扣星辰');
+  reset();
+});
+
+test('旧存档兼容：保留 achieved 并在下次检查时自动结算新增长尾奖杯', () => {
+  reset();
+  const legacy = {
+    v: 1,
+    stardust: 300,
+    pulls: 2500,
+    cards: Object.fromEntries(data.cards.slice(0, 200).map(c => [c.id, 1])),
+    achieved: ['first', 'ten', 'hundred'],
+  };
+  S.resetSave(legacy);
+  assert.equal(ctx.save.v, 1);
+  const newly = S.checkTrophies().map(t => t.id);
+  assert.ok(newly.includes('collect200'));
+  assert.ok(newly.includes('pulls500'));
+  assert.ok(newly.includes('pulls1000'));
+  assert.ok(newly.includes('pulls2500'));
+  assert.ok(!newly.includes('first'), '已达成旧奖杯不重复发放');
+  reset();
+});

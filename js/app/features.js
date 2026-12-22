@@ -4,6 +4,7 @@
 export const FEATURES = Object.freeze({
   synth: false,
   rarePack: false,
+  unownedPack: true,
   rotateShelf: false,
   craftSort: false,
 });

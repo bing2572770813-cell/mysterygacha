@@ -353,3 +353,52 @@ test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵
   assert.deepEqual(Trophy.progress(c800, { unique: 420 }), { cur: 420, need: 800, done: false });
   assert.deepEqual(Trophy.progress(c800, { unique: 800 }), { cur: 800, need: 800, done: true });
 });
+
+test('UR 保底命中时若仍有未收录 UR 必给未收录 UR', () => {
+  assert.equal(Draw.tierUnownedChance(4, 0.1, 4), 1);
+  const urs = pool.byTier[4];
+  const missing = urs[urs.length - 1];
+  const owned = {};
+  for (const id of urs) if (id !== missing) owned[id] = 1;
+  const pity = freshPity();
+  pity.urSeen = true;
+  pity.ur = Econ.PITY.ur - 1;
+  // rng 落在已拥有的第 0 张 UR 上，但 UR 保底必须改出唯一未收录的 UR
+  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: seqRng(0.0, 0.0, 0.5), owned });
+  assert.equal(res.pulls[0].tierIndex, 4);
+  assert.equal(res.pulls[0].id, missing, 'UR 保底应必给未收录 UR');
+  assert.equal(owned[missing], undefined, '入参 owned 不应被改写');
+});
+
+test('未收录包：定价居中高档，必出未收录卡并优先 SR/SSR/UR，高档齐后退回 R/N', () => {
+  assert.ok(Number.isInteger(Econ.SHOP.unowned) && Econ.SHOP.unowned >= 400, '未收录包应有较高星辰定价');
+
+  // 仅缺 1 张 SSR 和多张 N：应优先出未收录 SSR
+  const ssrs = pool.byTier[3];
+  const missingSsr = ssrs[ssrs.length - 1];
+  const ownedHigh = {};
+  for (const t of [2, 3, 4]) {
+    for (const id of pool.byTier[t]) if (id !== missingSsr) ownedHigh[id] = 1;
+  }
+  const before = JSON.stringify(ownedHigh);
+  const res1 = Draw.run(pool, Econ, { kind: 'unowned', count: 1, level: 1, pity: freshPity(), rng: seqRng(0.2, 0.3), owned: ownedHigh });
+  assert.equal(res1.pulls[0].id, missingSsr, '有未收录 SR/SSR/UR 时应优先命中');
+  assert.equal(JSON.stringify(ownedHigh), before, '未收录包不应改写入参 owned');
+
+  // 所有 SR/SSR/UR 都已收录，仅缺 1 张 N：应退回并必出该未收录 N
+  const ns = pool.byTier[0];
+  const missingN = ns[ns.length - 1];
+  const ownedAlmostAll = {};
+  for (const c of data.cards) if (c.id !== missingN) ownedAlmostAll[c.id] = 1;
+  const res2 = Draw.run(pool, Econ, { kind: 'unowned', count: 1, level: 1, pity: freshPity(), rng: seqRng(0.5, 0.5), owned: ownedAlmostAll });
+  assert.equal(res2.pulls[0].id, missingN, '高档已全齐时应退回未收录 R/N');
+});
+
+test('长尾奖杯覆盖 1000/2500 抽与 10 套里程碑', () => {
+  const ids = Trophy.TROPHIES.map(t => t.id);
+  for (const id of ['pulls500', 'pulls1000', 'pulls2500', 'set10', 'set21', 'collect200', 'collect400', 'collect600', 'collect800']) {
+    assert.ok(ids.includes(id), `缺少里程碑奖杯 ${id}`);
+  }
+  const got = Trophy.evaluate({ pulls: 2500, unique: 800, ur: 28, setsDone: 10, synths: 0, level: 30, favorites: 1 }, ['first', 'ten', 'hundred'], ['synth1', 'synth5']).map(t => t.id);
+  assert.ok(got.includes('pulls1000') && got.includes('pulls2500') && got.includes('set10'));
+});

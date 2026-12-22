@@ -270,7 +270,9 @@ export function todayKey() {
 
 /* 首屏：卡池就位后建存档，并把引用放进 ctx。 */
 export function initSave() {
-  ctx.save = load();
+  const loaded = load();
+  if (ctx.save) return applySave(loaded);
+  ctx.save = loaded;
   return ctx.save;
 }
 
