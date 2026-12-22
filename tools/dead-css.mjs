@@ -2,24 +2,13 @@
 // 只从「规则头」抽类名/ID（跳过 url(...) 之类），再去 HTML 与 JS 里找引用；
 // 动态拼出来的类名（r-${rarity}、tier-${x}）按前缀放过，所以结果是候选而非结论。
 // 用法：node tools/dead-css.mjs
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fromRoot, ROOT, walkFiles } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-
-function walk(dir, ext, out = []) {
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n);
-    if (statSync(p).isDirectory()) walk(p, ext, out);
-    else if (ext.some(e => n.endsWith(e))) out.push(p);
-  }
-  return out;
-}
-
-const css = readFileSync(join(ROOT, 'css/style.css'), 'utf8');
+const css = readFileSync(fromRoot('css/style.css'), 'utf8');
 const sources = [
-  ...walk(join(ROOT, 'js'), ['.js']),
+  ...walkFiles(fromRoot('js'), { ext: '.js' }),
   ...readdirSync(ROOT)
     .filter(n => n.endsWith('.html'))
     .map(n => join(ROOT, n)),

@@ -3,12 +3,10 @@
 // 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/perf-budget.mjs
 import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fromRoot } from './lib/common.mjs';
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const PORT = 8893;
 
 /* CI 机器抖动大，允许用倍数放宽（默认 1.0） */

@@ -1,17 +1,14 @@
 // 界面自检：真浏览器把首屏、抽卡、图鉴、工坊、奖杯、集市、详情对话框各走一遍。
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
+import { arg, fromRoot } from './lib/common.mjs';
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 import { readFileSync as readSrc } from 'node:fs';
 
 /* 自检跟着发布开关走：功能关着就断言它确实隐藏，开着再跑它自己的用例 */
-const FLAGS = readSrc('js/app/features.js', 'utf8');
+const FLAGS = readSrc(fromRoot('js/app/features.js'), 'utf8');
 const ON = k => new RegExp(k + '\\s*:\\s*true').test(FLAGS);
 
-const arg = (n, d) => {
-  const i = process.argv.indexOf(n);
-  return i > 0 ? process.argv[i + 1] : d;
-};
 const PORT = 8898;
 
 const exe = needBrowser('界面自检');
@@ -174,7 +171,7 @@ try {
   check('每日货架 3 张', shelf === 3, `${shelf} 张`);
   const tiles = await page.locator('#shop .pack-tile').count();
   const rareTiles = await page.locator('#shop .pack-tile', { hasText: '稀有包' }).count();
-  check('卡包售卖格已渲染', tiles >= (ON('rarePack') ? 18 : 18), `${tiles} 个`);
+  check('卡包售卖格已渲染', tiles >= 18, `${tiles} 个`);
   check(
     ON('rarePack') ? '稀有包有售卖格' : '稀有包关着时不出现',
     ON('rarePack') ? rareTiles === 1 : rareTiles === 0,

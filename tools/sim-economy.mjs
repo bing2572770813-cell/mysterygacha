@@ -1,9 +1,5 @@
 // 经济实测：模拟 30 天日常，比较「无限免费抽」与「每日 5 次免费」两种规则的星辰收支。
 // 用法：node tools/sim-economy.mjs
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const Econ = require('../js/core/economy.js');
-
 const DAYS = 30;
 const FREE_PER_DAY = 5;
 const DUST = { N: 1, R: 2, SR: 5, SSR: 20, UR: 100 };
@@ -15,7 +11,7 @@ function drawsPerDay(mode) {
   return mode === 'unlimited' ? 30 : FREE_PER_DAY;
 }
 
-function dayIncome(mode, owned) {
+function dayIncome(mode) {
   const n = drawsPerDay(mode);
   let stardust = 0;
   let newCards = 0;
@@ -41,15 +37,13 @@ function dayIncome(mode, owned) {
 
 function run(mode) {
   let wallet = 0,
-    owned = 0,
-    days = [];
+    owned = 0;
   for (let d = 0; d < DAYS; d++) {
-    const { stardust, newCards } = dayIncome(mode, owned);
+    const { stardust, newCards } = dayIncome(mode);
     wallet += stardust;
     owned += newCards;
-    days.push(wallet);
   }
-  return { wallet, owned, days };
+  return { wallet, owned };
 }
 
 console.log(`30 天模拟（每日免费抽 ${FREE_PER_DAY} 次 vs 当前无限，按每日 30 抽估计）`);

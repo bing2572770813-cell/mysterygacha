@@ -12,15 +12,15 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { isTruthyEnv, ROOT } from './common.mjs';
 
-export const ROOT = dirname(fileURLToPath(import.meta.url)) + '/../..';
+export { ROOT };
 
 /* 跳过：退出码 2 是「环境缺失」，1 才是「检查失败」 */
 export function skip(what, why) {
   const msg = `跳过 ${what}：${why}`;
-  if (process.env.MYSTICA_REQUIRE_BROWSER) {
+  if (isTruthyEnv('MYSTICA_REQUIRE_BROWSER')) {
     console.error(`${msg}（MYSTICA_REQUIRE_BROWSER=1，跳过视为失败）`);
     process.exit(1);
   }
@@ -37,13 +37,14 @@ export function findChrome() {
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
   ].filter(Boolean);
   return candidates.find(p => existsSync(p)) || null;
 }
 
 /* 明确要浏览器：返回可执行文件路径；缺了什么就按跳过处理 */
 export function needBrowser(what) {
-  if (process.env.MYSTICA_NO_BROWSER) skip(what, '按 MYSTICA_NO_BROWSER 当作没有浏览器');
+  if (isTruthyEnv('MYSTICA_NO_BROWSER')) skip(what, '按 MYSTICA_NO_BROWSER 当作没有浏览器');
   const exe = findChrome();
   if (!exe) skip(what, '没找到浏览器（用 MYSTICA_CHROME 指一个 chrome）');
   return exe;

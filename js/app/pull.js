@@ -105,17 +105,17 @@ export function setMissing(set) {
 }
 
 export function pityLine() {
-  const left = Draw.pityLeft(Econ, save.pity);
+  const left = Draw.pityLeft(Econ, ctx.save.pity);
   return `保底：<b>${left.sr}</b> 抽内必出 SR 以上 · <b>${left.ssr}</b> 抽内必出 SSR 以上 · <b>${left.ur}</b> 抽内必出 UR`;
 }
 
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
-  if (cost > save.stardust) {
+  if (cost > ctx.save.stardust) {
     toast('星辰不够');
     return false;
   }
-  save.stardust -= cost;
+  ctx.save.stardust -= cost;
   if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
   const [res] = applyDraw(kind, 1);
   checkTrophies();
@@ -125,11 +125,11 @@ export function drawAndShow(kind, cost) {
 }
 
 export function tenPull(cost) {
-  if (cost > save.stardust) {
+  if (cost > ctx.save.stardust) {
     toast('星辰不够');
     return false;
   }
-  save.stardust -= cost;
+  ctx.save.stardust -= cost;
   const out = applyDraw('base', Econ.TEN);
   checkTrophies();
   persist();

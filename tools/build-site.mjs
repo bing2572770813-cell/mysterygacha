@@ -11,10 +11,9 @@ import {
 } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 
 if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
@@ -46,8 +45,6 @@ const items = [
   'img/cards',
   'img/thumbs',
 ];
-let bytes = 0,
-  files = 0;
 
 /* 自己递归复制：这台机器上 node 的 fs.cpSync 复制目录会直接崩进程（0xC0000409），
    单文件 copyFileSync 正常，所以按文件走。 */
@@ -76,34 +73,34 @@ const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
   for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json'))) {
     const p = join(setsDir, f);
-    const arr = JSON.parse(readFileSync(p, 'utf8'));
+    const arr = readJSON(p);
     const slim = arr.map(c => {
       const o = { ...c };
       for (const k of RUNTIME_DROP) delete o[k];
       return o;
     });
-    writeFileSync(p, JSON.stringify(slim));
+    writeJSON(p, slim);
   }
 
   /* 发布形态把 21 个分片合成一个 pool.json：启动时本来就要全量，
      分片只会多出 20 次往返。构建目录里仍保留分片，方便按套查看。 */
   const idxPath = join(DIST, 'data/index.json');
-  const index = JSON.parse(readFileSync(idxPath, 'utf8'));
-  const files = Object.values(index.shards || {});
+  const index = readJSON(idxPath);
+  const shardFiles = Object.values(index.shards || {});
   const cards = [];
-  for (const rel of files) {
+  for (const rel of shardFiles) {
     const p = join(DIST, rel);
-    if (existsSync(p)) cards.push(...JSON.parse(readFileSync(p, 'utf8')));
+    if (existsSync(p)) cards.push(...readJSON(p));
   }
   /* 列式存放：800 张卡字段名重复八百遍太贵，键只写一次，值按字段排成数组。
      体积减半，JSON.parse 的输入也小一半；运行时由 game.js 还原成对象数组。 */
   const keys = [...new Set(cards.flatMap(c => Object.keys(c)))];
   const col = {};
   for (const k of keys) col[k] = cards.map(c => (c[k] === undefined ? null : c[k]));
-  writeFileSync(join(DIST, 'data/pool.json'), JSON.stringify({ v: 1, keys, col }));
+  writeJSON(join(DIST, 'data/pool.json'), { v: 1, keys, col });
   index.shards = {};
   index.poolFile = 'data/pool.json';
-  writeFileSync(idxPath, JSON.stringify(index));
+  writeJSON(idxPath, index);
   for (const f of readdirSync(setsDir)) rmSync(join(setsDir, f), { force: true });
   rmSync(setsDir, { recursive: true, force: true });
 }
@@ -112,15 +109,10 @@ if (existsSync(setsDir)) {
    任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
 {
   const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
-  const texts = [];
-  (function collect(dir) {
-    for (const n of readdirSync(dir).sort()) {
-      const p = join(dir, n);
-      const st = statSync(p);
-      if (st.isDirectory()) collect(p);
-      else if (TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase())) texts.push(p);
-    }
-  })(DIST);
+  const texts = walkFiles(DIST, {
+    sort: true,
+    filter: p => TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase()),
+  });
   const hash = createHash('sha1');
   for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
   const version = hash.digest('hex').slice(0, 8);
@@ -140,7 +132,7 @@ const headersSrc = join(ROOT, 'deploy/_headers');
 if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
 
 // 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
-const stats = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
+const stats = readJSON(fromRoot('data/cards.json'));
 const uniq = k => new Set(stats.cards.map(c => c[k])).size;
 const bySys = new Map();
 for (const c of stats.cards) {
@@ -156,7 +148,7 @@ const lv = stats.cards.reduce((a, c) => {
 const total = stats.cards.length;
 const pct = n => `${Math.round((n / total) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;
-const NOTES = JSON.parse(readFileSync(join(ROOT, 'tools/src/system-notes.json'), 'utf8'));
+const NOTES = readJSON(fromRoot('tools/src/system-notes.json'));
 const LVNAME = { entry: '条目级', volume: '卷级', book: '仅书名' };
 const basisTable = Object.entries(NOTES)
   .filter(([k]) => !k.startsWith('_'))
@@ -172,8 +164,7 @@ const glyphTable = [...bySys.entries()]
       `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`,
   )
   .join('\n');
-const platesPath = join(ROOT, 'img/plates/plates.json');
-const PLATES = existsSync(platesPath) ? JSON.parse(readFileSync(platesPath, 'utf8')) : {};
+const PLATES = readJSON(fromRoot('img/plates/plates.json'), {});
 const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const plateTable = Object.entries(PLATES)
   .map(
@@ -181,26 +172,14 @@ const plateTable = Object.entries(PLATES)
       `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`,
   )
   .join('\n');
-const ART = existsSync(join(ROOT, 'img/cards/manifest.json'))
-  ? JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8'))
-  : {};
+const ART = readJSON(fromRoot('img/cards/manifest.json'), {});
 const artCount = new Map();
 for (const c of stats.cards) if (ART[c.id]) artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
-const setNameOf = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const artTable = [...new Set(stats.cards.map(c => c.set))]
   .map(id => {
-    const total = stats.cards.filter(c => c.set === id).length;
+    const setTotal = stats.cards.filter(c => c.set === id).length;
     const art = artCount.get(id) || 0;
-    return `<tr><td>${setNameOf(id)}</td><td>${art} / ${total}</td><td>${art === 0 ? '无逐卡原图' : art === total ? '全部使用原图' : '部分使用原图'}</td></tr>`;
-  })
-  .join('\n');
-
-const artCredits = Object.entries(ART)
-  .map(([id, a]) => {
-    const c = stats.cards.find(x => x.id === id);
-    const name = c ? c.name_cn : id;
-    const who = (a.artist || '').replace(/[<>]/g, '');
-    return `<tr><td>${name}</td><td>${a.title}${who ? '<br><span class="meta">' + who + '</span>' : ''}</td><td><a href="${a.page}" rel="noopener">${a.license}</a></td></tr>`;
+    return `<tr><td>${setName(id)}</td><td>${art} / ${setTotal}</td><td>${art === 0 ? '无逐卡原图' : art === setTotal ? '全部使用原图' : '部分使用原图'}</td></tr>`;
   })
   .join('\n');
 
@@ -209,8 +188,9 @@ const artCredits = Object.entries(ART)
 const indexPath = join(DIST, 'data/index.json');
 let inlineIndex = '';
 if (existsSync(indexPath)) {
-  const full = JSON.parse(readFileSync(indexPath, 'utf8'));
-  const { notes, arts, ...slim } = full;
+  const slim = readJSON(indexPath);
+  delete slim.notes;
+  delete slim.arts;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
@@ -218,35 +198,33 @@ if (existsSync(indexPath)) {
 
 /* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
    这里把清单摊平，首屏一次并发取完。 */
-const moduleFiles = [];
-(function collectJs(dir, prefix) {
-  if (!existsSync(dir)) return;
-  for (const n of readdirSync(dir).sort()) {
-    const p = join(dir, n);
-    const st = statSync(p);
-    if (st.isDirectory()) collectJs(p, prefix + n + '/');
-    else if (n.endsWith('.js')) moduleFiles.push(prefix + n);
-  }
-})(join(DIST, 'js'), 'js/');
-const modulePreload = moduleFiles
-  .filter(f => f.startsWith('js/app/')) // core/ui 是普通脚本，预载会重复下载
+const modulePreload = walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
+  .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
   .map(f => `<link rel="modulepreload" href="${f}">`)
   .join('\n');
 
-/* 11 个普通脚本（core/ui）在发布态合成一个文件：少 10 次往返。
-   它们都是自执行、往 window 上挂名字的写法，按原顺序拼接即可。 */
+/* 普通脚本（core/ui）在发布态合成一个文件：少多次往返。
+   它们都是自执行、往 window 上挂名字的写法，按原顺序拼接即可；
+   若存在共享底层工具 js/core/prng.js 且未显式写在 index.html 中，则前置并入 lib.js。 */
 {
   const htmlPath = join(DIST, 'index.html');
   let html = readFileSync(htmlPath, 'utf8');
   const tags = [...html.matchAll(/<script src="(js\/(?:core|ui)\/[^"]+)"><\/script>\r?\n?/g)];
   if (tags.length > 1 && process.env.MYSTICA_NO_MERGE !== '1') {
-    const parts = tags.map(m => readFileSync(join(DIST, m[1]), 'utf8'));
+    const mergePaths = tags.map(m => m[1]);
+    const prngRel = 'js/core/prng.js';
+    if (existsSync(join(DIST, prngRel)) && !mergePaths.includes(prngRel)) {
+      mergePaths.unshift(prngRel);
+    }
+    const parts = mergePaths.map(rel => readFileSync(join(DIST, rel), 'utf8'));
     writeFileSync(join(DIST, 'js/lib.js'), parts.join('\n;\n'));
     /* 先把第一个标签换成合并后的，再把剩下的删掉 */
     html = html.replace(tags[0][0], `<script src="js/lib.js"></script>\n`);
     html = html.replace(/<script src="js\/(?:core|ui)\/[^"]+"><\/script>\r?\n?/g, '');
     writeFileSync(htmlPath, html);
-    for (const m of tags) rmSync(join(DIST, m[1]), { force: true });
+    for (const rel of mergePaths) rmSync(join(DIST, rel), { force: true });
+    // synth.js 仅保留供单测引用，运行时不加载，不随 dist 分发
+    rmSync(join(DIST, 'js/core/synth.js'), { force: true });
     for (const dir of ['js/core', 'js/ui']) {
       const d = join(DIST, dir);
       if (existsSync(d) && readdirSync(d).length === 0) rmSync(d, { recursive: true, force: true });
@@ -281,16 +259,5 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   if (changed) writeFileSync(p, html);
 }
 
-function walk(dir) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walk(p);
-    else {
-      bytes += st.size;
-      files++;
-    }
-  }
-}
-walk(DIST);
+const { files, bytes } = dirStats(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);

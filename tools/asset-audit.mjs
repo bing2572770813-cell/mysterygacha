@@ -1,20 +1,15 @@
 // 图像资产体检：卡面图、缩略图、体系图版三份资产与卡池、清单是否互相对得上。
 // 之前踩过的坑：加了卡面图但忘了生成缩略图 → 图鉴悄悄退回 480px 原图，慢而不报错。
 // 用法：node tools/asset-audit.mjs
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { fromRoot as p, readJSON } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const p = (...a) => join(ROOT, ...a);
 const problems = [];
 
-const cards = JSON.parse(readFileSync(p('data/cards.json'), 'utf8')).cards;
+const cards = readJSON(p('data/cards.json')).cards;
 const cardIds = new Set(cards.map(c => c.id));
-const manifest = JSON.parse(readFileSync(p('img/cards/manifest.json'), 'utf8'));
-const plates = existsSync(p('img/plates/plates.json'))
-  ? JSON.parse(readFileSync(p('img/plates/plates.json'), 'utf8'))
-  : {};
+const manifest = readJSON(p('img/cards/manifest.json'));
+const plates = readJSON(p('img/plates/plates.json'), {});
 
 const size = f => (existsSync(f) ? statSync(f).size : -1);
 const list = dir => (existsSync(dir) ? readdirSync(dir).filter(n => n.endsWith('.webp')) : []);
