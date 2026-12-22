@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  
+  <defs>
+    <radialGradient id="mlead-paper" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#e9e1cf"/>
+      <stop offset="68%" stop-color="#d7ccb4"/>
+      <stop offset="100%" stop-color="#b4a68b"/>
+    </radialGradient>
+    <radialGradient id="mlead-vignette" cx="50%" cy="50%" r="65%">
+      <stop offset="55%" stop-color="#3a2818" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3a2818" stop-opacity="0.28"/>
+    </radialGradient>
+    <pattern id="mlead-laid" width="24" height="5" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2.5" x2="24" y2="2.5" stroke="#7d6342" stroke-width="0.35" stroke-opacity="0.18"/>
+      <line x1="12" y1="0" x2="12" y2="5" stroke="#7d6342" stroke-width="0.45" stroke-opacity="0.14"/>
+    </pattern>
+    <pattern id="mlead-h-fine" width="6" height="3.2" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="1.6" x2="6" y2="1.6" stroke="#26201b" stroke-width="0.55" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="mlead-hatch-45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#1c1814" stroke-width="0.6" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="mlead-hatch-m45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#1c1814" stroke-width="0.6" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="mlead-cross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M-1,1 L1,-1 M4,6 L6,4" stroke="#1c1814" stroke-width="0.55" stroke-opacity="0.52"/>
+      <path d="M0,0 L5,5 M-1,4 L1,6 M4,-1 L6,1" stroke="#1c1814" stroke-width="0.45" stroke-opacity="0.38"/>
+    </pattern>
+    <pattern id="mlead-cross-dense" width="3.8" height="3.8" patternUnits="userSpaceOnUse">
+      <path d="M0,3.8 L3.8,0" stroke="#1c1814" stroke-width="0.6" stroke-opacity="0.65"/>
+      <path d="M0,0 L3.8,3.8" stroke="#1c1814" stroke-width="0.5" stroke-opacity="0.52"/>
+    </pattern>
+    <pattern id="mlead-stipple" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.5" r="0.45" fill="#1c1814" fill-opacity="0.45"/>
+      <circle cx="4.3" cy="2.8" r="0.38" fill="#1c1814" fill-opacity="0.38"/>
+      <circle cx="2.5" cy="4.9" r="0.42" fill="#1c1814" fill-opacity="0.4"/>
+    </pattern>
+    <clipPath id="mlead-inner-clip">
+      <rect x="20" y="34" width="200" height="252"/>
+    </clipPath>
+  </defs>
+  <rect width="240" height="340" fill="url(#mlead-paper)"/>
+  <rect width="240" height="340" fill="url(#mlead-laid)"/>
+  
+  <g clip-path="url(#mlead-inner-clip)">
+    <!-- Heavy brooding Nigredo stone vault -->
+    <rect x="20" y="34" width="200" height="252" fill="#5e554c" fill-opacity="0.38"/>
+    <rect x="20" y="34" width="200" height="252" fill="url(#mlead-cross-dense)" opacity="0.62"/>
+    <g><line x1="20" y1="38" x2="220" y2="38" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="24" y1="38" x2="24" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="66" y1="38" x2="66" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="108" y1="38" x2="108" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="150" y1="38" x2="150" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="192" y1="38" x2="192" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="62" x2="220" y2="62" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="42" y1="62" x2="42" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="84" y1="62" x2="84" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="126" y1="62" x2="126" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="168" y1="62" x2="168" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="210" y1="62" x2="210" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="86" x2="220" y2="86" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="24" y1="86" x2="24" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="66" y1="86" x2="66" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="108" y1="86" x2="108" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="150" y1="86" x2="150" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="192" y1="86" x2="192" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="110" x2="220" y2="110" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="42" y1="110" x2="42" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="84" y1="110" x2="84" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="126" y1="110" x2="126" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="168" y1="110" x2="168" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="210" y1="110" x2="210" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="134" x2="220" y2="134" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="24" y1="134" x2="24" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="66" y1="134" x2="66" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="108" y1="134" x2="108" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="150" y1="134" x2="150" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="192" y1="134" x2="192" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="158" x2="220" y2="158" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="42" y1="158" x2="42" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="84" y1="158" x2="84" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="126" y1="158" x2="126" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="168" y1="158" x2="168" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="210" y1="158" x2="210" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="182" x2="220" y2="182" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="24" y1="182" x2="24" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="66" y1="182" x2="66" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="108" y1="182" x2="108" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="150" y1="182" x2="150" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="192" y1="182" x2="192" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="206" x2="220" y2="206" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="42" y1="206" x2="42" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="84" y1="206" x2="84" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="126" y1="206" x2="126" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="168" y1="206" x2="168" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="210" y1="206" x2="210" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="230" x2="220" y2="230" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="24" y1="230" x2="24" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="66" y1="230" x2="66" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="108" y1="230" x2="108" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="150" y1="230" x2="150" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="192" y1="230" x2="192" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="20" y1="254" x2="220" y2="254" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.45"/><line x1="42" y1="254" x2="42" y2="278" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="84" y1="254" x2="84" y2="278" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="126" y1="254" x2="126" y2="278" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="168" y1="254" x2="168" y2="278" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/><line x1="210" y1="254" x2="210" y2="278" stroke="#261f1a" stroke-width="0.5" stroke-opacity="0.4"/></g>
+
+    <!-- Recessed Dark Crypt Archway -->
+    <path d="M40,286 L40,126 A80,74 0 0,1 200,126 L200,286 Z" fill="#2c2622" stroke="#14100d" stroke-width="1.5"/>
+    <path d="M48,286 L48,128 A72,66 0 0,1 192,128 L192,286 Z" fill="#cfc5b2" stroke="#14100d" stroke-width="1.1"/>
+    <path d="M48,286 L48,128 A72,66 0 0,1 192,128 L192,286 Z" fill="url(#mlead-h-fine)" opacity="0.58"/>
+
+    <!-- Saturnian Scythe crossed behind Hourglass -->
+    <g>
+      <!-- Curved sweeping iron scythe blade -->
+      <path d="M168,94 C132,64 78,66 52,102 C82,84 128,84 162,108 Z"
+            fill="#888c8f" stroke="#14100d" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M168,94 C132,64 78,66 52,102 C82,84 128,84 162,108 Z"
+            fill="url(#mlead-hatch-45)" opacity="0.55"/>
+      <path d="M58,98 C86,78 130,78 164,102" fill="none" stroke="#ece6d8" stroke-width="0.8"/>
+      <!-- Wooden snath (handle) -->
+      <path d="M164,96 Q156,162 174,252" fill="none" stroke="#14100d" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M164,96 Q156,162 174,252" fill="none" stroke="#7c6348" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+
+    <!-- Massive Antique Saturnian Hourglass (Center Focal Subject) -->
+    <g>
+      <!-- Top & bottom turned lead/ebony caps -->
+      <rect x="82" y="102" width="76" height="8" rx="1.5" fill="#4f4d4b" stroke="#14100d" stroke-width="1.25"/>
+      <rect x="86" y="110" width="68" height="4.5" fill="#706d6a" stroke="#14100d" stroke-width="0.9"/>
+      <rect x="82" y="218" width="76" height="8" rx="1.5" fill="#4f4d4b" stroke="#14100d" stroke-width="1.25"/>
+      <rect x="86" y="213.5" width="68" height="4.5" fill="#706d6a" stroke="#14100d" stroke-width="0.9"/>
+      <!-- Twin bronze/lead side pillars -->
+      <rect x="88" y="114.5" width="4.5" height="99" fill="#6d6a66" stroke="#14100d" stroke-width="0.9"/>
+      <rect x="147.5" y="114.5" width="4.5" height="99" fill="#6d6a66" stroke="#14100d" stroke-width="0.9"/>
+
+      <!-- Glass bulbs -->
+      <path d="M96,115 C96,144 114,158 118,164 C114,170 96,184 96,213 L144,213 C144,184 126,170 122,164 C126,158 144,144 144,115 Z"
+            fill="#ebe4d3" fill-opacity="0.86" stroke="#14100d" stroke-width="1.2"/>
+      <!-- Upper lead-ash sand -->
+      <path d="M101,134 Q120,138 139,134 C135,148 124,158 120,162 C116,158 105,148 101,134 Z"
+            fill="#56524e" stroke="#14100d" stroke-width="0.7"/>
+      <!-- Trickling vertical grain stream -->
+      <line x1="120" y1="163" x2="120" y2="196" stroke="#2c2825" stroke-width="1.1" stroke-dasharray="1.5,1.2"/>
+      <!-- Lower accumulated leaden sand mound with faint golden seed inside -->
+      <path d="M97,212 Q120,184 143,212 Z" fill="#4a4642" stroke="#14100d" stroke-width="0.8"/>
+      <path d="M97,212 Q120,184 143,212 Z" fill="url(#mlead-stipple)"/>
+      <!-- Hidden spark of gold inside lead (all gold was once lead) -->
+      <circle cx="120" cy="204" r="3.4" fill="#d4a03c" stroke="#14100d" stroke-width="0.7"/>
+      <!-- Glass specular highlight -->
+      <path d="M102,122 Q103,140 112,152" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+      <path d="M102,206 Q103,188 112,176" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+    </g>
+
+    <!-- Heavy Cracked Stone Sarcophagus Plinth & Saturn Glyph (♄) -->
+    <g>
+      <rect x="44" y="226" width="152" height="58" fill="#8b847a" stroke="#14100d" stroke-width="1.35"/>
+      <rect x="44" y="226" width="152" height="58" fill="url(#mlead-cross)" opacity="0.48"/>
+      <!-- Engraved stone crack -->
+      <path d="M62,226 L68,242 L61,254 L70,270" fill="none" stroke="#14100d" stroke-width="0.9"/>
+      <!-- Recessed stone cartouche with Saturn Glyph (♄) -->
+      <rect x="92" y="234" width="56" height="42" fill="#d9d1c1" stroke="#14100d" stroke-width="1.1"/>
+      <path d="M114,240 L114,267 M108,246 L122,246 M114,254 C122,248 129,252 127,260 C125,266 122,268 128,270"
+            fill="none" stroke="#1a1614" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Hanging Plumb-Bob on Left -->
+      <line x1="68" y1="126" x2="68" y2="196" stroke="#14100d" stroke-width="0.9"/>
+      <polygon points="68,214 61,196 75,196" fill="#636669" stroke="#14100d" stroke-width="1.1"/>
+      <line x1="68" y1="196" x2="68" y2="213" stroke="#d8d4cc" stroke-width="0.6"/>
+    </g>
+  </g>
+    <g class="foxing" opacity="0.55">
+    <circle cx="204.9" cy="153.8" r="0.86" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="222.9" cy="198.3" r="0.97" fill="#8a6239" fill-opacity="0.29"/>
+    <circle cx="52.4" cy="109.0" r="0.44" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="66.7" cy="285.0" r="1.24" fill="#8a6239" fill-opacity="0.32"/>
+    <circle cx="83.8" cy="309.0" r="0.65" fill="#8a6239" fill-opacity="0.32"/>
+    <circle cx="119.9" cy="221.2" r="0.97" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="127.7" cy="12.3" r="0.71" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="155.2" cy="240.9" r="0.75" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="22.7" cy="211.5" r="1.07" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="102.5" cy="243.0" r="0.52" fill="#8a6239" fill-opacity="0.25"/>
+    <circle cx="199.6" cy="263.3" r="0.69" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="79.2" cy="324.1" r="0.73" fill="#8a6239" fill-opacity="0.36"/>
+    <circle cx="167.0" cy="142.2" r="0.67" fill="#8a6239" fill-opacity="0.34"/>
+    <circle cx="191.3" cy="97.9" r="0.5" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="65.9" cy="262.8" r="0.56" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="98.3" cy="126.9" r="1.03" fill="#8a6239" fill-opacity="0.22"/>
+    <circle cx="200.3" cy="22.5" r="1.12" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="65.8" cy="327.9" r="0.84" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="206.9" cy="252.1" r="1.16" fill="#8a6239" fill-opacity="0.3"/>
+    <circle cx="147.6" cy="201.9" r="1.21" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="158.2" cy="166.4" r="0.9" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="32.4" cy="245.1" r="1.3" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="231.9" cy="23.0" r="0.49" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="105.7" cy="265.8" r="0.48" fill="#8a6239" fill-opacity="0.14"/>
+    <circle cx="44.7" cy="18.9" r="1.06" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="211.4" cy="315.5" r="0.47" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="163.5" cy="217.4" r="0.92" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="45.1" cy="100.5" r="0.98" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="214.3" cy="16.4" r="1.16" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="11.6" cy="263.3" r="1.24" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="45.4" cy="244.7" r="0.63" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="93.2" cy="255.5" r="1.25" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="147.5" cy="254.9" r="0.81" fill="#8a6239" fill-opacity="0.29"/>
+    <circle cx="71.3" cy="311.9" r="1.19" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="147.1" cy="87.0" r="0.66" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="220.6" cy="150.9" r="1.16" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="219.5" cy="9.9" r="0.85" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="120.1" cy="114.4" r="0.92" fill="#8a6239" fill-opacity="0.28"/>
+    <circle cx="221.5" cy="109.1" r="0.58" fill="#8a6239" fill-opacity="0.22"/>
+    <circle cx="69.6" cy="286.3" r="0.51" fill="#8a6239" fill-opacity="0.3"/>
+    <circle cx="230.6" cy="239.6" r="1.19" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="168.1" cy="26.6" r="1.09" fill="#8a6239" fill-opacity="0.22"/>
+    <circle cx="138.7" cy="243.4" r="0.64" fill="#8a6239" fill-opacity="0.14"/>
+    <circle cx="153.5" cy="138.8" r="1.04" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="40.9" cy="172.0" r="0.73" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="41.4" cy="316.8" r="1.2" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="139.4" cy="298.0" r="0.43" fill="#8a6239" fill-opacity="0.29"/>
+    <circle cx="26.2" cy="16.3" r="0.91" fill="#8a6239" fill-opacity="0.22"/>
+  </g>
+  <rect width="240" height="340" fill="url(#mlead-vignette)" pointer-events="none"/>
+  
+  <!-- Archival Copperplate Frame -->
+  <g class="plate-frame">
+    <!-- Outer plate border -->
+    <rect x="8" y="8" width="224" height="324" fill="none" stroke="#1d140e" stroke-width="1.6"/>
+    <rect x="11.5" y="11.5" width="217" height="317" fill="none" stroke="#1d140e" stroke-width="0.65"/>
+    <rect x="14" y="14" width="212" height="312" fill="none" stroke="#4a3728" stroke-width="0.4" stroke-dasharray="2,1.5"/>
+
+    <!-- Top plate number cleanly in upper-right margin -->
+    <text x="220" y="19.5" text-anchor="end" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="5.8" font-style="italic"
+          fill="#3d2d20">TAB. VII</text>
+    <!-- Top inscription band -->
+    <line x1="20" y1="25.5" x2="66.1" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <line x1="173.9" y1="25.5" x2="220" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <text x="120" y="28.2" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="7.4" font-weight="bold"
+          letter-spacing="0.85" fill="#1d140e">NIGREDO · SATURNUS</text>
+
+    <!-- Inner plate picture frame -->
+    <rect x="20" y="34" width="200" height="252" fill="none" stroke="#1d140e" stroke-width="1.2"/>
+    <rect x="22" y="36" width="196" height="248" fill="none" stroke="#3a291c" stroke-width="0.45"/>
+
+    <!-- Corner engraved miter flourishes & rivets -->
+    <path d="M20,42 L28,34 M220,42 L212,34 M20,278 L28,286 M220,278 L212,286"
+          stroke="#1d140e" stroke-width="0.7"/>
+    <circle cx="20" cy="34" r="2.6" fill="#3e3b38" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="34" r="2.6" fill="#3e3b38" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="286" r="2.6" fill="#3e3b38" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="286" r="2.6" fill="#3e3b38" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="20" cy="286" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="286" r="0.8" fill="#efe4cb"/>
+
+    <!-- Bottom engraved ribbon cartouche -->
+    <g transform="translate(0, 294)">
+      <!-- Left & right swallowtail ribbon ends -->
+      <polygon points="24,5 39,5 39,21 24,21 29,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <polygon points="216,5 201,5 201,21 216,21 211,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <line x1="27" y1="9" x2="37" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="29" y1="13" x2="37" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="27" y1="17" x2="37" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="9" x2="213" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="13" x2="211" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="17" x2="213" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <!-- Ribbon fold shadows -->
+      <polygon points="36,21 43,21 43,24" fill="#3a291c"/>
+      <polygon points="204,21 197,21 197,24" fill="#3a291c"/>
+      <!-- Main cartouche plaque -->
+      <rect x="37" y="2" width="166" height="22" fill="#f4ead3" stroke="#1d140e" stroke-width="1.15"/>
+      <rect x="39.5" y="4.5" width="161" height="17" fill="none" stroke="#524c46" stroke-width="0.7"/>
+      <text x="120" y="16.0" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="9.0" font-weight="bold"
+            letter-spacing="1.0" fill="#19110c">PLUMBUM · SATURNUS</text>
+    </g>
+  </g>
+</svg>

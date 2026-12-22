@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  
+  <defs>
+    <radialGradient id="miron-paper" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#efe4d2"/>
+      <stop offset="68%" stop-color="#dfd0b8"/>
+      <stop offset="100%" stop-color="#bfa98b"/>
+    </radialGradient>
+    <radialGradient id="miron-vignette" cx="50%" cy="50%" r="65%">
+      <stop offset="55%" stop-color="#3a2818" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3a2818" stop-opacity="0.28"/>
+    </radialGradient>
+    <pattern id="miron-laid" width="24" height="5" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2.5" x2="24" y2="2.5" stroke="#7d6342" stroke-width="0.35" stroke-opacity="0.18"/>
+      <line x1="12" y1="0" x2="12" y2="5" stroke="#7d6342" stroke-width="0.45" stroke-opacity="0.14"/>
+    </pattern>
+    <pattern id="miron-h-fine" width="6" height="3.2" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="1.6" x2="6" y2="1.6" stroke="#261d18" stroke-width="0.55" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="miron-hatch-45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#1c1511" stroke-width="0.6" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="miron-hatch-m45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#1c1511" stroke-width="0.6" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="miron-cross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M-1,1 L1,-1 M4,6 L6,4" stroke="#1c1511" stroke-width="0.55" stroke-opacity="0.52"/>
+      <path d="M0,0 L5,5 M-1,4 L1,6 M4,-1 L6,1" stroke="#1c1511" stroke-width="0.45" stroke-opacity="0.38"/>
+    </pattern>
+    <pattern id="miron-cross-dense" width="3.8" height="3.8" patternUnits="userSpaceOnUse">
+      <path d="M0,3.8 L3.8,0" stroke="#1c1511" stroke-width="0.6" stroke-opacity="0.65"/>
+      <path d="M0,0 L3.8,3.8" stroke="#1c1511" stroke-width="0.5" stroke-opacity="0.52"/>
+    </pattern>
+    <pattern id="miron-stipple" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.5" r="0.45" fill="#1c1511" fill-opacity="0.45"/>
+      <circle cx="4.3" cy="2.8" r="0.38" fill="#1c1511" fill-opacity="0.38"/>
+      <circle cx="2.5" cy="4.9" r="0.42" fill="#1c1511" fill-opacity="0.4"/>
+    </pattern>
+    <clipPath id="miron-inner-clip">
+      <rect x="20" y="34" width="200" height="252"/>
+    </clipPath>
+  </defs>
+  <rect width="240" height="340" fill="url(#miron-paper)"/>
+  <rect width="240" height="340" fill="url(#miron-laid)"/>
+  
+  <g clip-path="url(#miron-inner-clip)">
+    <!-- Smoky cross-hatched iron forge interior -->
+    <rect x="20" y="34" width="200" height="252" fill="#524640" fill-opacity="0.34"/>
+    <rect x="20" y="34" width="200" height="252" fill="url(#miron-cross-dense)" opacity="0.58"/>
+
+    <!-- Crimson forge glow behind anvil & shield -->
+    <radialGradient id="miron-ember" cx="50%" cy="68%" r="55%">
+      <stop offset="0%" stop-color="#c94626" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#7c281c" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#221814" stop-opacity="0"/>
+    </radialGradient>
+    <rect x="20" y="34" width="200" height="252" fill="url(#miron-ember)"/>
+
+    <!-- Flying forge sparks -->
+    <g><line x1="173.9" y1="214.1" x2="175.1" y2="207.5" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="150.8" y1="68.6" x2="151.8" y2="64.4" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="188.6" y1="152.8" x2="193.2" y2="148.4" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="178.9" y1="63.4" x2="173.2" y2="58.9" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="84.3" y1="81.7" x2="88.8" y2="78.7" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="45.6" y1="177.9" x2="47.0" y2="168.5" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="87.9" y1="194.1" x2="95.0" y2="186.0" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="79.9" y1="144.2" x2="79.9" y2="139.7" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="75.2" y1="134.9" x2="72.1" y2="129.1" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="92.4" y1="208.8" x2="93.3" y2="202.3" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="139.5" y1="178.2" x2="143.7" y2="172.3" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="104.5" y1="94.5" x2="106.9" y2="88.3" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="156.5" y1="133.8" x2="160.4" y2="130.5" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="104.3" y1="117.3" x2="102.8" y2="113.1" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="100.2" y1="60.9" x2="102.6" y2="56.3" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="150.4" y1="197.2" x2="143.6" y2="189.9" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="186.4" y1="157.1" x2="189.8" y2="153.6" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="195.5" y1="130.2" x2="196.8" y2="125.0" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="83.0" y1="53.2" x2="81.1" y2="48.8" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="46.2" y1="52.6" x2="51.7" y2="49.4" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="93.2" y1="181.4" x2="92.6" y2="177.3" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="167.5" y1="181.5" x2="167.0" y2="176.3" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="186.0" y1="183.0" x2="189.8" y2="176.1" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="184.4" y1="82.7" x2="187.6" y2="79.6" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="148.4" y1="138.5" x2="147.3" y2="128.7" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="97.6" y1="76.3" x2="96.9" y2="70.6" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="185.5" y1="171.6" x2="181.4" y2="164.5" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="52.5" y1="104.2" x2="51.5" y2="98.6" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="193.7" y1="98.7" x2="199.7" y2="93.6" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="144.5" y1="165.9" x2="143.9" y2="155.2" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="161.7" y1="204.3" x2="156.5" y2="195.1" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="117.6" y1="100.7" x2="114.4" y2="96.8" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="111.7" y1="205.8" x2="112.4" y2="197.8" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/><line x1="107.2" y1="221.1" x2="109.0" y2="217.1" stroke="#2a1812" stroke-width="0.95" stroke-linecap="round"/><line x1="56.2" y1="143.9" x2="50.4" y2="139.4" stroke="#e89e38" stroke-width="0.95" stroke-linecap="round"/><line x1="73.8" y1="181.2" x2="67.1" y2="175.1" stroke="#d95826" stroke-width="0.95" stroke-linecap="round"/></g>
+
+    <!-- Diagonal Martial Spear piercing upward-right (forming Mars ♂ with shield) -->
+    <g>
+      <!-- Spear shaft passing behind shield -->
+      <line x1="48" y1="196" x2="188" y2="56" stroke="#16100c" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="48" y1="196" x2="188" y2="56" stroke="#8c7a68" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Broad Leaf-Shaped Iron Spearhead -->
+      <polygon points="198,46 168,58 178,66 186,76" fill="#9ea3a6" stroke="#16100c" stroke-width="1.3" stroke-linejoin="round"/>
+      <polygon points="198,46 178,66 186,76" fill="#5f6468"/>
+      <line x1="176" y1="68" x2="196" y2="48" stroke="#f0ebe0" stroke-width="0.8"/>
+      <!-- Spear butt-cap -->
+      <polygon points="44,200 54,194 50,190" fill="#6f7478" stroke="#16100c" stroke-width="0.9"/>
+    </g>
+
+    <!-- Heavy Riveted Iron Buckler Shield (Mars Circle) -->
+    <g>
+      <circle cx="108" cy="136" r="44" fill="#6d7276" stroke="#14100d" stroke-width="1.6"/>
+      <circle cx="108" cy="136" r="44" fill="url(#miron-cross)" opacity="0.55"/>
+      <circle cx="108" cy="136" r="33" fill="#8d9194" stroke="#14100d" stroke-width="1.15"/>
+      <!-- Crimson martial quadrant cross on shield -->
+      <path d="M108,103 A33,33 0 0,1 141,136 L108,136 Z" fill="#9c3224" fill-opacity="0.78" stroke="#14100d" stroke-width="0.8"/>
+      <path d="M108,169 A33,33 0 0,1 75,136 L108,136 Z" fill="#9c3224" fill-opacity="0.78" stroke="#14100d" stroke-width="0.8"/>
+      <!-- Central spiked iron shield boss (umbo) -->
+      <circle cx="108" cy="136" r="13" fill="#b4b7b8" stroke="#14100d" stroke-width="1.3"/>
+      <circle cx="108" cy="136" r="13" fill="url(#miron-hatch-45)" opacity="0.45"/>
+      <circle cx="108" cy="136" r="4.5" fill="#2c2420" stroke="#14100d" stroke-width="0.9"/>
+      <circle cx="106.5" cy="134.5" r="1.4" fill="#f0eae0"/>
+      <g><circle cx="145.0" cy="136.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="140.0" cy="154.5" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="126.5" cy="168.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="108.0" cy="173.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="89.5" cy="168.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="76.0" cy="154.5" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="71.0" cy="136.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="76.0" cy="117.5" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="89.5" cy="104.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="108.0" cy="99.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="126.5" cy="104.0" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/><circle cx="140.0" cy="117.5" r="2.0" fill="#d4cab8" stroke="#18120e" stroke-width="0.7"/></g>
+    </g>
+
+    <!-- Heavy Forged Smithing Anvil & Glowing Hearth Bed (Lower Foreground) -->
+    <g>
+      <!-- Forge stone hearth base -->
+      <rect x="20" y="256" width="200" height="30" fill="#3a2c24" stroke="#14100d" stroke-width="1.1"/>
+      <rect x="20" y="256" width="200" height="30" fill="url(#miron-cross)"/>
+      <!-- Glowing red-hot iron bar / embers beneath anvil -->
+      <path d="M36,256 Q62,240 84,256 M156,256 Q178,240 204,256" fill="#d45526" stroke="#14100d" stroke-width="0.8"/>
+      <!-- Anvil silhouette -->
+      <path d="M54,216 L168,216 L196,222 L166,232 L152,232 L144,248 L164,258 L76,258 L96,248 L88,232 L72,232 L54,224 Z"
+            fill="#56595c" stroke="#14100d" stroke-width="1.45" stroke-linejoin="round"/>
+      <path d="M54,216 L168,216 L196,222 L166,232 L152,232 L144,248 L164,258 L76,258 L96,248 L88,232 L72,232 L54,224 Z"
+            fill="url(#miron-cross-dense)" opacity="0.5"/>
+      <!-- Anvil top steel face highlight -->
+      <polygon points="56,216 168,216 164,221 58,221" fill="#c2c6c8" stroke="#14100d" stroke-width="0.8"/>
+      <!-- Blacksmith Hammer resting across anvil -->
+      <line x1="128" y1="215" x2="176" y2="196" stroke="#14100d" stroke-width="4.2" stroke-linecap="round"/>
+      <line x1="128" y1="215" x2="176" y2="196" stroke="#a67c52" stroke-width="2.0" stroke-linecap="round"/>
+      <rect x="114" y="201" width="22" height="12" rx="1.5" transform="rotate(-22 125 207)"
+            fill="#7b8084" stroke="#14100d" stroke-width="1.15"/>
+    </g>
+  </g>
+    <g class="foxing" opacity="0.55">
+    <circle cx="225.8" cy="58.1" r="1.32" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="20.9" cy="72.9" r="0.73" fill="#8a6239" fill-opacity="0.28"/>
+    <circle cx="15.7" cy="255.4" r="1.13" fill="#8a6239" fill-opacity="0.25"/>
+    <circle cx="32.2" cy="277.4" r="1.23" fill="#8a6239" fill-opacity="0.19"/>
+    <circle cx="230.8" cy="301.4" r="0.44" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="207.4" cy="80.1" r="0.54" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="167.3" cy="88.0" r="0.5" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="61.0" cy="225.8" r="1.24" fill="#8a6239" fill-opacity="0.28"/>
+    <circle cx="20.6" cy="104.0" r="0.7" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="61.4" cy="324.6" r="0.73" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="16.4" cy="265.3" r="1.17" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="111.7" cy="218.0" r="0.83" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="178.5" cy="39.0" r="1.2" fill="#8a6239" fill-opacity="0.34"/>
+    <circle cx="22.4" cy="240.5" r="1.2" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="12.5" cy="131.2" r="1.2" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="221.7" cy="102.8" r="1.25" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="103.6" cy="281.9" r="1.01" fill="#8a6239" fill-opacity="0.25"/>
+    <circle cx="69.0" cy="280.3" r="1.25" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="217.1" cy="29.6" r="0.74" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="180.4" cy="159.4" r="0.55" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="177.5" cy="104.2" r="1.02" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="40.6" cy="234.2" r="0.74" fill="#8a6239" fill-opacity="0.19"/>
+    <circle cx="9.8" cy="29.2" r="0.72" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="139.6" cy="166.2" r="0.42" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="194.3" cy="303.6" r="1.02" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="224.2" cy="244.7" r="0.41" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="198.9" cy="112.9" r="1.26" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="112.8" cy="205.4" r="1.02" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="23.5" cy="27.2" r="0.61" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="168.8" cy="148.7" r="1.21" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="39.0" cy="269.0" r="0.81" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="28.6" cy="76.8" r="0.73" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="172.3" cy="235.1" r="1.25" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="149.6" cy="255.4" r="1.32" fill="#8a6239" fill-opacity="0.35"/>
+    <circle cx="115.3" cy="31.9" r="1.33" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="121.9" cy="331.0" r="1.31" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="202.8" cy="43.6" r="0.66" fill="#8a6239" fill-opacity="0.29"/>
+    <circle cx="135.7" cy="287.3" r="1.24" fill="#8a6239" fill-opacity="0.35"/>
+    <circle cx="155.5" cy="19.1" r="1.1" fill="#8a6239" fill-opacity="0.29"/>
+    <circle cx="167.2" cy="130.9" r="0.76" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="17.8" cy="300.5" r="0.76" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="128.6" cy="67.0" r="1.13" fill="#8a6239" fill-opacity="0.19"/>
+    <circle cx="195.4" cy="121.5" r="0.85" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="111.5" cy="66.7" r="1.28" fill="#8a6239" fill-opacity="0.27"/>
+    <circle cx="86.0" cy="301.3" r="0.86" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="161.5" cy="296.4" r="1.33" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="15.2" cy="85.5" r="0.8" fill="#8a6239" fill-opacity="0.12"/>
+    <circle cx="132.3" cy="142.0" r="0.9" fill="#8a6239" fill-opacity="0.18"/>
+  </g>
+  <rect width="240" height="340" fill="url(#miron-vignette)" pointer-events="none"/>
+  
+  <!-- Archival Copperplate Frame -->
+  <g class="plate-frame">
+    <!-- Outer plate border -->
+    <rect x="8" y="8" width="224" height="324" fill="none" stroke="#1d140e" stroke-width="1.6"/>
+    <rect x="11.5" y="11.5" width="217" height="317" fill="none" stroke="#1d140e" stroke-width="0.65"/>
+    <rect x="14" y="14" width="212" height="312" fill="none" stroke="#4a3728" stroke-width="0.4" stroke-dasharray="2,1.5"/>
+
+    <!-- Top plate number cleanly in upper-right margin -->
+    <text x="220" y="19.5" text-anchor="end" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="5.8" font-style="italic"
+          fill="#3d2d20">TAB. V</text>
+    <!-- Top inscription band -->
+    <line x1="20" y1="25.5" x2="63.6" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <line x1="176.4" y1="25.5" x2="220" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <text x="120" y="28.2" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="7.4" font-weight="bold"
+          letter-spacing="0.85" fill="#1d140e">VIS MARTIS · FERRUM</text>
+
+    <!-- Inner plate picture frame -->
+    <rect x="20" y="34" width="200" height="252" fill="none" stroke="#1d140e" stroke-width="1.2"/>
+    <rect x="22" y="36" width="196" height="248" fill="none" stroke="#3a291c" stroke-width="0.45"/>
+
+    <!-- Corner engraved miter flourishes & rivets -->
+    <path d="M20,42 L28,34 M220,42 L212,34 M20,278 L28,286 M220,278 L212,286"
+          stroke="#1d140e" stroke-width="0.7"/>
+    <circle cx="20" cy="34" r="2.6" fill="#8c2e22" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="34" r="2.6" fill="#8c2e22" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="286" r="2.6" fill="#8c2e22" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="286" r="2.6" fill="#8c2e22" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="20" cy="286" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="286" r="0.8" fill="#efe4cb"/>
+
+    <!-- Bottom engraved ribbon cartouche -->
+    <g transform="translate(0, 294)">
+      <!-- Left & right swallowtail ribbon ends -->
+      <polygon points="24,5 39,5 39,21 24,21 29,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <polygon points="216,5 201,5 201,21 216,21 211,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <line x1="27" y1="9" x2="37" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="29" y1="13" x2="37" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="27" y1="17" x2="37" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="9" x2="213" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="13" x2="211" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="17" x2="213" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <!-- Ribbon fold shadows -->
+      <polygon points="36,21 43,21 43,24" fill="#3a291c"/>
+      <polygon points="204,21 197,21 197,24" fill="#3a291c"/>
+      <!-- Main cartouche plaque -->
+      <rect x="37" y="2" width="166" height="22" fill="#f4ead3" stroke="#1d140e" stroke-width="1.15"/>
+      <rect x="39.5" y="4.5" width="161" height="17" fill="none" stroke="#943224" stroke-width="0.7"/>
+      <text x="120" y="16.0" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="9.0" font-weight="bold"
+            letter-spacing="1.0" fill="#19110c">FERRUM · MARS</text>
+    </g>
+  </g>
+</svg>

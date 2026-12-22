@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  
+  <defs>
+    <radialGradient id="mquick-paper" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#f2ebd8"/>
+      <stop offset="68%" stop-color="#e2d7bc"/>
+      <stop offset="100%" stop-color="#c4b594"/>
+    </radialGradient>
+    <radialGradient id="mquick-vignette" cx="50%" cy="50%" r="65%">
+      <stop offset="55%" stop-color="#3a2818" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3a2818" stop-opacity="0.28"/>
+    </radialGradient>
+    <pattern id="mquick-laid" width="24" height="5" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="2.5" x2="24" y2="2.5" stroke="#7d6342" stroke-width="0.35" stroke-opacity="0.18"/>
+      <line x1="12" y1="0" x2="12" y2="5" stroke="#7d6342" stroke-width="0.45" stroke-opacity="0.14"/>
+    </pattern>
+    <pattern id="mquick-h-fine" width="6" height="3.2" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="1.6" x2="6" y2="1.6" stroke="#34302a" stroke-width="0.55" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="mquick-hatch-45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#26221e" stroke-width="0.6" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="mquick-hatch-m45" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
+      <line x1="0" y1="2.25" x2="4.5" y2="2.25" stroke="#26221e" stroke-width="0.6" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="mquick-cross" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0,5 L5,0 M-1,1 L1,-1 M4,6 L6,4" stroke="#26221e" stroke-width="0.55" stroke-opacity="0.52"/>
+      <path d="M0,0 L5,5 M-1,4 L1,6 M4,-1 L6,1" stroke="#26221e" stroke-width="0.45" stroke-opacity="0.38"/>
+    </pattern>
+    <pattern id="mquick-cross-dense" width="3.8" height="3.8" patternUnits="userSpaceOnUse">
+      <path d="M0,3.8 L3.8,0" stroke="#26221e" stroke-width="0.6" stroke-opacity="0.65"/>
+      <path d="M0,0 L3.8,3.8" stroke="#26221e" stroke-width="0.5" stroke-opacity="0.52"/>
+    </pattern>
+    <pattern id="mquick-stipple" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.5" r="0.45" fill="#26221e" fill-opacity="0.45"/>
+      <circle cx="4.3" cy="2.8" r="0.38" fill="#26221e" fill-opacity="0.38"/>
+      <circle cx="2.5" cy="4.9" r="0.42" fill="#26221e" fill-opacity="0.4"/>
+    </pattern>
+    <clipPath id="mquick-inner-clip">
+      <rect x="20" y="34" width="200" height="252"/>
+    </clipPath>
+  </defs>
+  <rect width="240" height="340" fill="url(#mquick-paper)"/>
+  <rect width="240" height="340" fill="url(#mquick-laid)"/>
+  
+  <g clip-path="url(#mquick-inner-clip)">
+    <!-- Diagonal burin workshop background -->
+    <rect x="20" y="34" width="200" height="196" fill="#dfd5be"/>
+    <rect x="20" y="34" width="200" height="196" fill="url(#mquick-hatch-45)" opacity="0.58"/>
+    <!-- Alchemical bench shelf -->
+    <rect x="20" y="230" width="200" height="56" fill="#bfa782" stroke="#1c1510" stroke-width="1.1"/>
+    <rect x="20" y="230" width="200" height="56" fill="url(#mquick-h-fine)" opacity="0.65"/>
+    <line x1="20" y1="238" x2="220" y2="238" stroke="#1c1510" stroke-width="0.8"/>
+
+    <!-- Billowing engraved vapor clouds flanking the alembic -->
+    <g fill="#f1ead8" stroke="#2c221a" stroke-width="0.85">
+      <path d="M26,112 Q34,96 48,100 Q58,88 74,98 Q84,104 76,118 Q62,126 42,122 Q24,122 26,112 Z"/>
+      <path d="M214,112 Q206,96 192,100 Q182,88 166,98 Q156,104 164,118 Q178,126 198,122 Q216,122 214,112 Z"/>
+    </g>
+    <path d="M32,115 Q52,120 72,113" fill="none" stroke="#5a4938" stroke-width="0.55"/>
+    <path d="M168,113 Q188,120 208,115" fill="none" stroke="#5a4938" stroke-width="0.55"/>
+
+    <!-- Twin Receiving Glass Phials on Left & Right -->
+    <g>
+      <!-- Left phial -->
+      <path d="M44,218 L44,232 Q34,242 36,256 Q38,266 50,266 Q62,266 64,256 Q66,242 56,232 L56,218 Z"
+            fill="#d6dfe2" fill-opacity="0.72" stroke="#1a1d20" stroke-width="1.05"/>
+      <path d="M38,252 Q50,256 62,252 Q61,264 50,264 Q39,264 38,252 Z" fill="#8f9ca4" stroke="#1a1d20" stroke-width="0.7"/>
+      <ellipse cx="50" cy="218" rx="7" ry="2.2" fill="#eef2f4" stroke="#1a1d20" stroke-width="0.85"/>
+      <!-- Right phial -->
+      <path d="M184,218 L184,232 Q174,242 176,256 Q178,266 190,266 Q202,266 204,256 Q206,242 196,232 L196,218 Z"
+            fill="#d6dfe2" fill-opacity="0.72" stroke="#1a1d20" stroke-width="1.05"/>
+      <path d="M178,252 Q190,256 202,252 Q201,264 190,264 Q179,264 178,252 Z" fill="#8f9ca4" stroke="#1a1d20" stroke-width="0.7"/>
+      <ellipse cx="190" cy="218" rx="7" ry="2.2" fill="#eef2f4" stroke="#1a1d20" stroke-width="0.85"/>
+    </g>
+
+    <!-- Curved Glass Condenser Tubes dripping quicksilver into twin phials -->
+    <path d="M104,174 C76,174 52,188 50,217" fill="none" stroke="#1a1d20" stroke-width="3.4"/>
+    <path d="M104,174 C76,174 52,188 50,217" fill="none" stroke="#e4ecef" stroke-width="1.8"/>
+    <path d="M136,174 C164,174 188,188 190,217" fill="none" stroke="#1a1d20" stroke-width="3.4"/>
+    <path d="M136,174 C164,174 188,188 190,217" fill="none" stroke="#e4ecef" stroke-width="1.8"/>
+
+    <!-- Central Bulbous Glass Alembic filled with Liquid Quicksilver -->
+    <g>
+      <circle cx="120" cy="212" r="34" fill="#d9e2e6" fill-opacity="0.78" stroke="#1a1d20" stroke-width="1.35"/>
+      <!-- Pooled liquid mercury in lower half -->
+      <path d="M88,216 Q120,224 152,216 A33,33 0 0,1 88,216 Z" fill="#88959e" stroke="#1a1d20" stroke-width="0.9"/>
+      <path d="M88,216 Q120,224 152,216 A33,33 0 0,1 88,216 Z" fill="url(#mquick-cross)" opacity="0.5"/>
+      <!-- Meniscus specular highlight -->
+      <ellipse cx="120" cy="216" rx="31" ry="4.5" fill="#cfd8de" stroke="#1a1d20" stroke-width="0.8"/>
+      <path d="M98,200 A25,25 0 0,1 114,184" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+      <!-- Alembic neck -->
+      <rect x="108" y="160" width="24" height="22" fill="#d9e2e6" fill-opacity="0.8" stroke="#1a1d20" stroke-width="1.15"/>
+      <ellipse cx="120" cy="160" rx="13" ry="3.5" fill="#eef4f7" stroke="#1a1d20" stroke-width="1.0"/>
+    </g>
+
+    <!-- Winged Hermetic Mercury Emblem (☿) rising from the Alembic -->
+    <g>
+      <!-- Left & Right Engraved Wings -->
+      <path d="M107,88 C84,66 56,58 38,66 C48,78 60,86 74,90 C62,92 52,96 46,102 C66,104 86,100 107,96 Z"
+            fill="#ebe2cc" stroke="#1c1510" stroke-width="1.1"/>
+      <path d="M107,88 C84,66 56,58 38,66 C48,78 60,86 74,90 C62,92 52,96 46,102 C66,104 86,100 107,96 Z"
+            fill="url(#mquick-hatch-m45)" opacity="0.55"/>
+      <path d="M104,90 Q78,76 47,70 M104,92 Q78,84 56,82 M104,94 Q78,92 58,95" fill="none" stroke="#2c221a" stroke-width="0.65"/>
+      <path d="M133,88 C156,66 184,58 202,66 C192,78 180,86 166,90 C178,92 188,96 194,102 C174,104 154,100 133,96 Z"
+            fill="#ebe2cc" stroke="#1c1510" stroke-width="1.1"/>
+      <path d="M133,88 C156,66 184,58 202,66 C192,78 180,86 166,90 C178,92 188,96 194,102 C174,104 154,100 133,96 Z"
+            fill="url(#mquick-hatch-45)" opacity="0.55"/>
+      <path d="M136,90 Q162,76 193,70 M136,92 Q162,84 184,82 M136,94 Q162,92 182,95" fill="none" stroke="#2c221a" stroke-width="0.65"/>
+
+      <!-- Central Staff & Cross of Mercury (☿) -->
+      <line x1="120" y1="108" x2="120" y2="162" stroke="#1a1d20" stroke-width="3.2"/>
+      <line x1="120" y1="108" x2="120" y2="162" stroke="#c89e4c" stroke-width="1.4"/>
+      <line x1="104" y1="138" x2="136" y2="138" stroke="#1a1d20" stroke-width="3.0"/>
+      <line x1="104" y1="138" x2="136" y2="138" stroke="#c89e4c" stroke-width="1.2"/>
+
+      <!-- Twin Intertwined Serpents around lower staff -->
+      <path d="M120,160 C104,152 104,142 120,134 C136,126 136,118 120,112"
+            fill="none" stroke="#1a1d20" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M120,160 C104,152 104,142 120,134 C136,126 136,118 120,112"
+            fill="none" stroke="#4f7478" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M120,160 C136,152 136,142 120,134 C104,126 104,118 120,112"
+            fill="none" stroke="#1a1d20" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M120,160 C136,152 136,142 120,134 C104,126 104,118 120,112"
+            fill="none" stroke="#b5883b" stroke-width="1.6" stroke-linecap="round"/>
+
+      <!-- Crowned Mercury Circle & Crescent Horns (☿) -->
+      <circle cx="120" cy="91" r="17" fill="#c7d0d6" stroke="#1a1d20" stroke-width="1.6"/>
+      <circle cx="120" cy="91" r="12.5" fill="#eef3f5" stroke="#1a1d20" stroke-width="0.9"/>
+      <circle cx="120" cy="91" r="12.5" fill="url(#mquick-stipple)"/>
+      <!-- Mercury crescent horns above circle -->
+      <path d="M104,64 A17,15 0 0,0 136,64" fill="none" stroke="#1a1d20" stroke-width="3.0" stroke-linecap="round"/>
+      <path d="M104,64 A17,15 0 0,0 136,64" fill="none" stroke="#dce4e8" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Scattered Quicksilver Droplets on Bench -->
+    <g><circle cx="88" cy="224" r="3.2" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="87.0" cy="223.0" r="1.0" fill="#ffffff"/><circle cx="82" cy="236" r="2.5" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="81.2" cy="235.2" r="0.8" fill="#ffffff"/><circle cx="94" cy="240" r="2.0" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="93.4" cy="239.4" r="0.6" fill="#ffffff"/><circle cx="152" cy="224" r="3.2" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="151.0" cy="223.0" r="1.0" fill="#ffffff"/><circle cx="158" cy="236" r="2.5" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="157.2" cy="235.2" r="0.8" fill="#ffffff"/><circle cx="146" cy="240" r="2.0" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="145.4" cy="239.4" r="0.6" fill="#ffffff"/><circle cx="120" cy="248" r="4.0" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="118.8" cy="246.8" r="1.3" fill="#ffffff"/><circle cx="108" cy="254" r="2.4" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="107.3" cy="253.3" r="0.8" fill="#ffffff"/><circle cx="132" cy="254" r="2.4" fill="#c6ced2" stroke="#1a1d20" stroke-width="0.8"/><circle cx="131.3" cy="253.3" r="0.8" fill="#ffffff"/></g>
+  </g>
+    <g class="foxing" opacity="0.55">
+    <circle cx="175.1" cy="171.4" r="0.43" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="117.1" cy="317.3" r="0.93" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="166.7" cy="23.9" r="0.65" fill="#8a6239" fill-opacity="0.16"/>
+    <circle cx="138.9" cy="209.7" r="0.97" fill="#8a6239" fill-opacity="0.24"/>
+    <circle cx="163.7" cy="311.7" r="1.18" fill="#8a6239" fill-opacity="0.28"/>
+    <circle cx="211.6" cy="169.9" r="0.78" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="125.8" cy="19.5" r="0.63" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="93.4" cy="256.2" r="1.18" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="101.0" cy="171.8" r="1.21" fill="#8a6239" fill-opacity="0.3"/>
+    <circle cx="179.8" cy="120.1" r="0.96" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="93.1" cy="227.9" r="0.49" fill="#8a6239" fill-opacity="0.31"/>
+    <circle cx="172.5" cy="302.0" r="0.48" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="141.7" cy="193.1" r="0.85" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="34.5" cy="298.5" r="1.06" fill="#8a6239" fill-opacity="0.15"/>
+    <circle cx="49.5" cy="76.1" r="1.26" fill="#8a6239" fill-opacity="0.19"/>
+    <circle cx="101.5" cy="161.6" r="0.41" fill="#8a6239" fill-opacity="0.33"/>
+    <circle cx="98.9" cy="266.5" r="0.58" fill="#8a6239" fill-opacity="0.25"/>
+    <circle cx="141.7" cy="280.8" r="1.32" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="174.6" cy="285.2" r="0.71" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="131.5" cy="35.0" r="0.7" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="192.3" cy="156.3" r="0.6" fill="#8a6239" fill-opacity="0.21"/>
+    <circle cx="117.6" cy="216.1" r="0.72" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="27.3" cy="143.6" r="1.24" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="92.4" cy="209.6" r="1.33" fill="#8a6239" fill-opacity="0.35"/>
+    <circle cx="132.9" cy="184.7" r="0.79" fill="#8a6239" fill-opacity="0.19"/>
+    <circle cx="97.1" cy="154.4" r="0.53" fill="#8a6239" fill-opacity="0.2"/>
+    <circle cx="204.4" cy="228.3" r="0.87" fill="#8a6239" fill-opacity="0.27"/>
+    <circle cx="228.7" cy="96.0" r="0.78" fill="#8a6239" fill-opacity="0.3"/>
+    <circle cx="76.0" cy="242.4" r="0.96" fill="#8a6239" fill-opacity="0.22"/>
+    <circle cx="216.0" cy="14.7" r="0.84" fill="#8a6239" fill-opacity="0.32"/>
+    <circle cx="75.3" cy="189.8" r="0.62" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="172.5" cy="68.9" r="0.93" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="202.8" cy="44.0" r="1.03" fill="#8a6239" fill-opacity="0.31"/>
+    <circle cx="157.7" cy="291.9" r="0.77" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="194.2" cy="125.7" r="0.93" fill="#8a6239" fill-opacity="0.25"/>
+    <circle cx="73.3" cy="88.5" r="1.16" fill="#8a6239" fill-opacity="0.13"/>
+    <circle cx="166.7" cy="267.0" r="0.72" fill="#8a6239" fill-opacity="0.31"/>
+    <circle cx="98.0" cy="30.5" r="1.21" fill="#8a6239" fill-opacity="0.27"/>
+    <circle cx="51.4" cy="54.0" r="1.18" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="178.1" cy="293.4" r="0.88" fill="#8a6239" fill-opacity="0.35"/>
+    <circle cx="127.4" cy="110.4" r="0.5" fill="#8a6239" fill-opacity="0.26"/>
+    <circle cx="54.2" cy="132.8" r="0.67" fill="#8a6239" fill-opacity="0.17"/>
+    <circle cx="23.5" cy="161.3" r="0.66" fill="#8a6239" fill-opacity="0.12"/>
+    <circle cx="212.0" cy="102.2" r="1.33" fill="#8a6239" fill-opacity="0.27"/>
+    <circle cx="32.9" cy="221.2" r="0.7" fill="#8a6239" fill-opacity="0.27"/>
+    <circle cx="130.4" cy="319.7" r="1.12" fill="#8a6239" fill-opacity="0.18"/>
+    <circle cx="117.4" cy="177.9" r="0.95" fill="#8a6239" fill-opacity="0.23"/>
+    <circle cx="187.7" cy="28.2" r="0.44" fill="#8a6239" fill-opacity="0.13"/>
+  </g>
+  <rect width="240" height="340" fill="url(#mquick-vignette)" pointer-events="none"/>
+  
+  <!-- Archival Copperplate Frame -->
+  <g class="plate-frame">
+    <!-- Outer plate border -->
+    <rect x="8" y="8" width="224" height="324" fill="none" stroke="#1d140e" stroke-width="1.6"/>
+    <rect x="11.5" y="11.5" width="217" height="317" fill="none" stroke="#1d140e" stroke-width="0.65"/>
+    <rect x="14" y="14" width="212" height="312" fill="none" stroke="#4a3728" stroke-width="0.4" stroke-dasharray="2,1.5"/>
+
+    <!-- Top plate number cleanly in upper-right margin -->
+    <text x="220" y="19.5" text-anchor="end" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="5.8" font-style="italic"
+          fill="#3d2d20">TAB. III</text>
+    <!-- Top inscription band -->
+    <line x1="20" y1="25.5" x2="42.0" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <line x1="198.0" y1="25.5" x2="220" y2="25.5" stroke="#2c1f15" stroke-width="0.55"/>
+    <text x="120" y="28.2" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="7.4" font-weight="bold"
+          letter-spacing="0.85" fill="#1d140e">SPIRITUS VOLATILIS · MERCURIUS</text>
+
+    <!-- Inner plate picture frame -->
+    <rect x="20" y="34" width="200" height="252" fill="none" stroke="#1d140e" stroke-width="1.2"/>
+    <rect x="22" y="36" width="196" height="248" fill="none" stroke="#3a291c" stroke-width="0.45"/>
+
+    <!-- Corner engraved miter flourishes & rivets -->
+    <path d="M20,42 L28,34 M220,42 L212,34 M20,278 L28,286 M220,278 L212,286"
+          stroke="#1d140e" stroke-width="0.7"/>
+    <circle cx="20" cy="34" r="2.6" fill="#4b6f74" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="34" r="2.6" fill="#4b6f74" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="286" r="2.6" fill="#4b6f74" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="220" cy="286" r="2.6" fill="#4b6f74" stroke="#1d140e" stroke-width="0.8"/>
+    <circle cx="20" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="34" r="0.8" fill="#efe4cb"/>
+    <circle cx="20" cy="286" r="0.8" fill="#efe4cb"/>
+    <circle cx="220" cy="286" r="0.8" fill="#efe4cb"/>
+
+    <!-- Bottom engraved ribbon cartouche -->
+    <g transform="translate(0, 294)">
+      <!-- Left & right swallowtail ribbon ends -->
+      <polygon points="24,5 39,5 39,21 24,21 29,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <polygon points="216,5 201,5 201,21 216,21 211,13" fill="#dfd0b0" stroke="#1d140e" stroke-width="0.75"/>
+      <line x1="27" y1="9" x2="37" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="29" y1="13" x2="37" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="27" y1="17" x2="37" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="9" x2="213" y2="9" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="13" x2="211" y2="13" stroke="#4a3728" stroke-width="0.4"/>
+      <line x1="203" y1="17" x2="213" y2="17" stroke="#4a3728" stroke-width="0.4"/>
+      <!-- Ribbon fold shadows -->
+      <polygon points="36,21 43,21 43,24" fill="#3a291c"/>
+      <polygon points="204,21 197,21 197,24" fill="#3a291c"/>
+      <!-- Main cartouche plaque -->
+      <rect x="37" y="2" width="166" height="22" fill="#f4ead3" stroke="#1d140e" stroke-width="1.15"/>
+      <rect x="39.5" y="4.5" width="161" height="17" fill="none" stroke="#4b6f74" stroke-width="0.7"/>
+      <text x="120" y="16.0" text-anchor="middle" font-family="'FreeSerif', 'Liberation Serif', Georgia, serif" font-size="8.0" font-weight="bold"
+            letter-spacing="0.65" fill="#19110c">HYDRARGYRUM · MERCURIUS</text>
+    </g>
+  </g>
+</svg>
