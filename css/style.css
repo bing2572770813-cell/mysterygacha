@@ -218,7 +218,12 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
      但每次弹出都要全屏模糊一次：抽卡 48→24ms、十连 96→80ms */
   background: #f7f5efee;
 }
-.overlay[hidden] { display: none; }
+dialog.overlay {
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; border: 0; border-radius: 0; box-shadow: none; color: var(--ink);
+}
+dialog.overlay:not([open]), .overlay[hidden] { display: none; }
+dialog.overlay::backdrop { background: transparent; backdrop-filter: none; }
 .result, .ten { width: 100%; max-width: 440px; margin: auto; animation: pop .32s var(--ease); }
 @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98) } to { opacity: 1; transform: none } }
 
@@ -293,7 +298,9 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .chip { font-size: 10.5px; padding: 3px 9px; border-radius: 99px; background: #ffffffc7; border: 1px solid #fff; color: #5d5266; box-shadow: inset 0 1px 0 #fff; }
 .chip b { color: var(--gold); font-weight: 600; }
 .source { margin: 12px 0 0; font-size: 10.5px; color: var(--faint); line-height: 1.6; }
-.result-actions { display: flex; gap: 10px; margin-top: 14px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.result-actions .btn { flex: 1 1 76px; }
+.result-actions .btn.primary { flex: 1.35 1 108px; }
 
 /* ── 十连 ── */
 .ten h2 { margin: 0 0 14px; text-align: center; font-size: 14px; letter-spacing: .16em; color: var(--ink-soft); font-weight: 600; }
@@ -443,12 +450,12 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .foot-note { flex: 1 1 100%; line-height: 1.7; }
 
 /* ── 对话框 / 提示 ── */
-dialog {
+dialog:not(.overlay) {
   border: 1px solid #fff; border-radius: 18px; padding: 0; width: min(560px, 92vw);
   background: linear-gradient(168deg, var(--paper-2), #f1ece1); color: var(--ink);
   box-shadow: 0 30px 60px -24px #4a423099;
 }
-dialog::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
+dialog:not(.overlay)::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 15px 17px; border-bottom: 1px solid #c9bda63d; }
 .dialog-head h2 { font-size: 15px; letter-spacing: .06em; font-weight: 700; }
 .x {
@@ -470,6 +477,7 @@ dialog::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
   background: #fffdf8f2; color: var(--ink); border: 1px solid #fff;
   box-shadow: 0 18px 32px -22px #4a423099; backdrop-filter: blur(8px);
 }
+.toast[popover] { margin: 0; inset: auto auto 84px 50%; }
 .toast[hidden] { display: none; }
 
 @media (max-width: 520px) {
@@ -558,6 +566,7 @@ dialog::backdrop { background: #2b245055; backdrop-filter: blur(6px); }
 
 /* ── SSR / UR 全屏演出 ── */
 .cutin { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+.cutin[popover] { width: 100%; height: 100%; margin: 0; border: 0; padding: 0; background: transparent; overflow: hidden; }
 .cutin[hidden] { display: none; }
 .cutin.show { animation: cutin-fade 1.6s ease-out both; }
 @keyframes cutin-fade { 0% { opacity: 0 } 12% { opacity: 1 } 78% { opacity: 1 } 100% { opacity: 0 } }
@@ -834,7 +843,7 @@ main:focus { outline: none; }
 }
 
 /* 弹窗在窄屏不得被卡面内容撑开：允许收缩，横向溢出裁掉 */
-dialog { max-width: calc(100vw - 16px); }
+dialog:not(.overlay) { max-width: calc(100vw - 16px); }
 .dialog-body { overflow-x: hidden; }
 #dialog .card { max-width: 100%; }
 #dialog .card > *, #dialog .card-face > *, #dialog .result-actions > * { min-width: 0; max-width: 100%; }

@@ -59,7 +59,7 @@ try {
 
   // 单抽
   await page.click('#drawOne');
-  await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
+  await page.waitForSelector('#resultOverlay[open]', { timeout: 8000 });
   const cardName = await page.textContent('.flip-front .card-name');
   check('单抽出卡并显示卡名', !!cardName, cardName || '');
 
@@ -74,7 +74,7 @@ try {
   // 十连（市场里的卡包格）
   await page.click('.dock-btn[data-view="market"]');
   await page.click('[data-buy="ten"]');
-  await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#tenOverlay[open]', { timeout: 10000 });
   const tenCards = await page.locator('#tenGrid [data-card]').count();
   check('十连出 10 张', tenCards === 10, `${tenCards} 张`);
   await page.keyboard.press('Escape');

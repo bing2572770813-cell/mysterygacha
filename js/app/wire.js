@@ -1,6 +1,6 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $ } from './dom.js';
+import { $, closeModal, closeDialog, getModalTrigger } from './dom.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
@@ -17,7 +17,7 @@ const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 export function bindEvents() {
-  $('dialogClose').onclick = () => $('dialog').close();
+  $('dialogClose').onclick = () => closeDialog();
   $('openData').onclick = openSaveData;
   $('openAbout').onclick = () => openSettings();
   const helpBtn = $('openHelp');
@@ -31,12 +31,17 @@ export function bindEvents() {
     });
     stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
   }
-  $('pouch').onclick = () => tearAndDraw();
-  $('drawOne').onclick = () => tearAndDraw();
-  const dt = $('drawTen'); if (dt) dt.onclick = () => tenPull(Econ.TEN_PULL_COST);
-  $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
-  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
-  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
+  $('pouch').onclick = e => tearAndDraw(e.currentTarget);
+  $('drawOne').onclick = e => tearAndDraw(e.currentTarget);
+  const dt = $('drawTen'); if (dt) dt.onclick = e => tenPull(Econ.TEN_PULL_COST, { trigger: e.currentTarget });
+  $('tenClose').onclick = () => closeModal('tenOverlay');
+  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) closeModal('tenOverlay'); };
+  $('tenOverlay').addEventListener('close', () => renderAll());
+  $('tenAgain').onclick = () => {
+    const trig = getModalTrigger('tenOverlay');
+    closeModal('tenOverlay', { restoreFocus: false });
+    tenPull(Econ.TEN_PULL_COST, { trigger: trig });
+  };
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
   ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
   $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
@@ -48,23 +53,21 @@ export function bindEvents() {
   $('resultOverlay').onclick = e => {
     if (e.target !== $('resultOverlay')) return;
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
-    $('resultOverlay').hidden = true;
-    renderAll();
+    closeModal('resultOverlay');
   };
-  
-  // 键盘：空格撕包
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
-      if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
-      if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; renderAll(); }
-      else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; renderAll(); }
-    }
-    const tag = (e.target.tagName || '').toLowerCase();
-    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
-    if (e.code === 'Space' && !typing && !$('dialog').open && $('resultOverlay').hidden && $('tenOverlay').hidden && ctx.view === 'home') {
+  $('resultOverlay').addEventListener('cancel', e => {
+    if (pstate.revealing && pstate.ceremony) {
       e.preventDefault();
-      tearAndDraw();
+      pstate.ceremony.skip();
+    }
+  });
+  $('resultOverlay').addEventListener('close', () => renderAll());
+
+  // 演出打开结果弹窗前的 Esc 跳过（结果弹窗打开后由原生 cancel 事件接管）
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('resultOverlay').open && pstate.revealing && pstate.ceremony) {
+      e.preventDefault();
+      pstate.ceremony.skip();
     }
   });
 }
@@ -202,7 +205,7 @@ export function bootDevHooks() {
         const t2 = performance.now();
         for (let i = 0; i < 20; i++) openCard(data.cards[i].id);
         out.card20 = Math.round(performance.now() - t2);
-        $('dialog').close();
+        closeDialog({ restoreFocus: false });
         const t3 = performance.now();
         showResult({ id: data.cards[0].id, isNew: true, dust: 0, tier: 1 });
         out.result = Math.round(performance.now() - t3);
@@ -211,7 +214,7 @@ export function bootDevHooks() {
         out.sortBinder = Math.round(performance.now() - t4);
         bstate.sort = '';
         const t5 = performance.now();
-        tenPull(0); $('tenOverlay').hidden = true;
+        tenPull(0); closeModal('tenOverlay', { restoreFocus: false });
         out.ten = Math.round(performance.now() - t5);
         { const a = performance.now(); applyDraw('base', 10); out.tenApply = Math.round(performance.now() - a); }
         { const a = performance.now(); persist(); out.persist1 = Math.round(performance.now() - a); }
@@ -262,7 +265,7 @@ export function bootDevHooks() {
       } else if (act === 'flow') {
         drawAndShow('base', 0);
         setTimeout(() => {
-          $('resultOverlay').hidden = true;
+          closeModal('resultOverlay', { restoreFocus: false });
           tenPull(Econ.TEN_PULL_COST);
           setTimeout(() => {
             const s = save;

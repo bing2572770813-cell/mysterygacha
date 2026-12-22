@@ -124,7 +124,7 @@ async function interactions() {
 
   const draw = await worstOf(async () => {
     await page.click('#pouch');
-    await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
+    await page.waitForSelector('#resultOverlay[open]', { timeout: 8000 });
   });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1800);
@@ -144,7 +144,7 @@ async function interactions() {
   const ten = await worstOf(async () => {
     await page.click('.dock-btn[data-view="market"]');
     await page.click('[data-buy="ten"]');
-    await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
+    await page.waitForSelector('#tenOverlay[open]', { timeout: 8000 });
   });
 
   const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));

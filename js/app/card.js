@@ -46,9 +46,13 @@ export function toggleFav(id) {
   const i = save.fav.indexOf(id);
   if (i >= 0) save.fav.splice(i, 1); else { save.fav.push(id); questTrack('fav'); }
   persist(); renderAll();
-  if (!$('resultOverlay').hidden) {
+  if ($('resultOverlay').open) {
     const btn = $('resultBody').querySelector('[data-fav]');
-    if (btn) btn.textContent = save.fav.includes(id) ? '取消收藏' : '收藏';
+    if (btn) {
+      const on = save.fav.includes(id);
+      btn.textContent = on ? '取消收藏' : '收藏';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
   }
   toast(save.fav.includes(id) ? '已收藏' : '已取消');
 }
@@ -60,8 +64,9 @@ export function openCard(id, opts = {}) {
   const relatedHtml = related.length
     ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${r.id}">${r.name_cn}</button>`).join('、')}</p>` : '';
   const moreHtml = plateHtml(c) + relatedHtml;
+  const favOn = save.fav.includes(id);
   const body = cardMarkup(id, `<div class="result-actions">
-    <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
+    <button class="btn" type="button" id="cardFav" aria-pressed="${favOn ? 'true' : 'false'}">${favOn ? '取消收藏' : '收藏'}</button>
   </div>`, moreHtml);
   /* 未拥有的卡只留一条「定向兑换」：市场里买现成卡是随机价，这里花三倍价买任意一张。
      以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
@@ -75,15 +80,20 @@ export function openCard(id, opts = {}) {
        </div>`
     : '';
   const dlg = $('dialog');
-  if (dlg && dlg.open) {
-    if (ctx.closeCardSilently) ctx.closeCardSilently();
-    else dlg.close();
-  }
-  openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml);
+  const alreadyOpen = !!(dlg && dlg.open);
+  openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml, alreadyOpen ? { focus: '#dialogClose' } : {});
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   const tbuy = $('targetBuy');
-  if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
-  $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none' }); };
+  if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); closeDialog(); };
+  $('cardFav').onclick = () => {
+    toggleFav(id);
+    const btn = $('cardFav');
+    if (btn) {
+      const on = save.fav.includes(id);
+      btn.textContent = on ? '取消收藏' : '收藏';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
     b.onclick = () => openCard(b.dataset.rel);
   });

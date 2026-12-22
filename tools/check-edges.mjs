@@ -62,13 +62,13 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await p2.keyboard.press('Escape');
   await p2.waitForTimeout(900);
   const afterSkip = await p2.evaluate(() => ({
-    hidden: document.getElementById('resultOverlay').hidden,
+    open: document.getElementById('resultOverlay').open,
     name: document.querySelector('#resultBody .card-name')?.textContent || '',
   }));
   await p2.keyboard.press('Escape');
   await p2.waitForTimeout(300);
-  const closed = await p2.evaluate(() => document.getElementById('resultOverlay').hidden);
-  check('演出中按 Esc 先跳过演出', cutinShown && afterSkip.hidden === false && !!afterSkip.name,
+  const closed = await p2.evaluate(() => !document.getElementById('resultOverlay').open);
+  check('演出中按 Esc 先跳过演出', cutinShown && afterSkip.open === true && !!afterSkip.name,
     `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`);
   check('再按一次才关掉结果层', closed === true && errs2.length === 0, `关闭 ${closed}，错误 ${errs2.length}`);
   await p2.close();
@@ -76,18 +76,18 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
 
 /* 4. 十连开着时按 Esc 关闭，且不重复计数 */
 {
-  await page.evaluate(() => { document.getElementById('resultOverlay').hidden = true; });
+  await page.evaluate(() => { const el = document.getElementById('resultOverlay'); if (el && el.open) el.close(); });
   await page.click('.dock-btn[data-view="market"]');
   await page.click('[data-buy="ten"]');
-  await page.waitForSelector('#tenOverlay:not([hidden])');
+  await page.waitForSelector('#tenOverlay[open]');
   const before = await page.evaluate(() => window.__mystica.save().pulls);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({
     pulls: window.__mystica.save().pulls,
-    hidden: document.getElementById('tenOverlay').hidden,
+    open: document.getElementById('tenOverlay').open,
   }));
-  check('十连按 Esc 关闭且计数不变', after.hidden === true && after.pulls === before, JSON.stringify(after));
+  check('十连按 Esc 关闭且计数不变', after.open === false && after.pulls === before, JSON.stringify(after));
 }
 
 /* 7. 没有 Service Worker（老浏览器 / 策略禁用）：照常玩 */
@@ -104,7 +104,7 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await p5.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   const before = await p5.evaluate(() => window.__mystica.save().pulls);
   await p5.click('#pouch');
-  await p5.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  await p5.waitForSelector('#resultOverlay[open]', { timeout: 8000 }).catch(() => {});
   const after = await p5.evaluate(() => ({
     pulls: window.__mystica.save().pulls,
     banner: [...document.querySelectorAll('body > pre')].some(p => p.textContent.includes('加载失败')),
@@ -154,7 +154,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p3.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   const before = await p3.evaluate(() => window.__mystica.save().pulls);
   await p3.click('#pouch');
-  await p3.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  await p3.waitForSelector('#resultOverlay[open]', { timeout: 8000 }).catch(() => {});
   const after = await p3.evaluate(() => ({
     pulls: window.__mystica.save().pulls,
     name: document.querySelector('#resultBody .card-name')?.textContent || '',
@@ -185,7 +185,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p4.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   const before = await p4.evaluate(() => window.__mystica.save().pulls);
   await p4.click('#pouch');
-  await p4.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
+  await p4.waitForSelector('#resultOverlay[open]', { timeout: 8000 }).catch(() => {});
   const after = await p4.evaluate(() => window.__mystica.save().pulls);
   check('存储写满时仍能继续抽卡', after === before + 1 && errs4.length === 0,
     `pulls ${before}→${after}，错误 ${errs4.length}`);
@@ -258,7 +258,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
 
   // 9a. 单卡分享图
   await p7.click('#drawOne');
-  await p7.waitForSelector('#resultOverlay:not([hidden])', { timeout: 10000 });
+  await p7.waitForSelector('#resultOverlay[open]', { timeout: 10000 });
   await p7.waitForSelector('#resultBody [data-share]', { state: 'visible', timeout: 5000 });
   await p7.click('#resultBody [data-fav]'); // 顺手收藏一张，供后面存档往返一并校验
   await p7.evaluate(() => { window.__shareCapture = null; });
@@ -277,7 +277,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   // 9b. 十连分享图
   await p7.click('.dock-btn[data-view="market"]');
   await p7.click('[data-buy="ten"]');
-  await p7.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
+  await p7.waitForSelector('#tenOverlay[open]', { timeout: 10000 });
   await p7.evaluate(() => { window.__shareCapture = null; });
   await p7.click('#tenShare');
   await p7.waitForFunction(() => !!window.__shareCapture, null, { timeout: 10000 });

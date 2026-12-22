@@ -164,11 +164,11 @@
   <span class="foot-note">符号取自公共领域文献与 Unicode 字形 · 卡面符印为程序自绘</span>
 </footer>
 
-<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" hidden>
+<dialog class="overlay" id="resultOverlay" aria-label="抽卡结果">
   <div class="result" id="resultBody"></div>
-</div>
+</dialog>
 
-<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-label="十连结果" hidden>
+<dialog class="overlay" id="tenOverlay" aria-labelledby="tenTitle">
   <div class="ten">
     <h2 id="tenTitle">十连</h2>
     <p class="ten-summary" id="tenSummary"></p>
@@ -179,17 +179,17 @@
       <button class="btn primary" id="tenAgain" type="button">再来十连<small>100 星辰</small></button>
     </div>
   </div>
-</div>
+</dialog>
 
-<dialog id="dialog">
+<dialog id="dialog" aria-labelledby="dialogTitle">
   <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="x" id="dialogClose" type="button" aria-label="关闭">×</button></div>
   <div class="dialog-body" id="dialogBody"></div>
 </dialog>
 
-<div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
+<div class="cutin" id="cutin" popover="manual" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
 <button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" popover="manual" hidden></div>
 
 <script src="js/core/pool.js"></script>
 <script src="js/core/economy.js"></script>

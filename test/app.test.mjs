@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,11 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    focus() { globalThis.document.activeElement = el; },
+    contains(node) { return node === el || el.children.includes(node); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -728,5 +732,65 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
+  reset();
+});
+
+test('弹窗辅助：openModal / closeModal 追踪触发器并在关闭时还原焦点', async () => {
+  const { openModal, closeModal, getModalTrigger } = await import('../js/app/dom.js');
+  const trigger = fakeEl('drawOne');
+  trigger.hidden = false;
+  const dlg = els.get('resultOverlay') || (els.set('resultOverlay', fakeEl('resultOverlay')), els.get('resultOverlay'));
+  trigger.focus();
+  assert.equal(document.activeElement, trigger);
+
+  openModal('resultOverlay');
+  assert.equal(dlg.open, true);
+  assert.equal(getModalTrigger('resultOverlay'), trigger);
+
+  const inner = fakeEl('resultClose');
+  inner.focus();
+  assert.equal(document.activeElement, inner);
+
+  closeModal('resultOverlay');
+  assert.equal(dlg.open, false);
+  assert.equal(document.activeElement, trigger, '关闭后应将焦点还原到触发按钮');
+
+  // restoreFocus: false 时不覆盖当前焦点
+  openModal('resultOverlay', { trigger });
+  inner.focus();
+  closeModal('resultOverlay', { restoreFocus: false });
+  assert.equal(dlg.open, false);
+  assert.equal(document.activeElement, inner, 'restoreFocus: false 时不应抢回焦点');
+});
+
+test('卡片详情：点击 #cardFav 原地更新文案与 aria-pressed 且不关闭 #dialog', () => {
+  reset();
+  const dlg = document.getElementById('dialog');
+  if (dlg.open) dlg.close();
+  let closeCalls = 0;
+  const origClose = dlg.close;
+  dlg.close = () => { closeCalls++; origClose(); };
+
+  openCard(sampleCardId, { history: 'none' });
+  assert.equal(dlg.open, true);
+  const favBtn = document.getElementById('cardFav');
+  favBtn.focus();
+  assert.equal(document.activeElement, favBtn);
+
+  favBtn.onclick();
+  assert.equal(closeCalls, 0, '切换收藏不应关闭 #dialog');
+  assert.equal(dlg.open, true);
+  assert.equal(favBtn.textContent, '取消收藏');
+  assert.equal(favBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.activeElement, favBtn, '焦点应停留在 #cardFav');
+
+  favBtn.onclick();
+  assert.equal(closeCalls, 0);
+  assert.equal(favBtn.textContent, '收藏');
+  assert.equal(favBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(document.activeElement, favBtn);
+
+  dlg.close = origClose;
+  dlg.close();
   reset();
 });

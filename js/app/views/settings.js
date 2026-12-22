@@ -1,6 +1,6 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
 import { ctx } from './../ctx.js';
-import { $, toast, openDialog } from './../dom.js';
+import { $, toast, openDialog, closeDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
@@ -85,7 +85,7 @@ export function openHelp() {
 function importSaveText(raw) {
   try {
     importSave(raw);
-    renderAll(); $('dialog').close(); toast('已导入');
+    renderAll(); closeDialog(); toast('已导入');
     return true;
   } catch {
     toast('存档无法识别');
@@ -140,7 +140,7 @@ export function openSaveData() {
     };
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
+        resetSave(freshSave()); persist(); renderAll(); closeDialog(); toast('已清空');
       } else {
         $('clearSave').dataset.armed = '1';
         $('clearSave').textContent = '再点一次确认';
