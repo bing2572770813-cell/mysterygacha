@@ -168,7 +168,62 @@ function load() {
   } catch { return freshSave(); }
 }
 
-export const persist = () => { ctx.rev++; try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {} };
+let batchDepth = 0;
+let persistDirty = false;
+let microtaskScheduled = false;
+
+function writeSaveNow() {
+  persistDirty = false;
+  ctx.rev++;
+  try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {}
+}
+
+export function flushPersist() {
+  if (!persistDirty) return;
+  writeSaveNow();
+}
+
+function schedulePersist() {
+  persistDirty = true;
+  if (batchDepth > 0 || microtaskScheduled) return;
+  microtaskScheduled = true;
+  const run = () => {
+    microtaskScheduled = false;
+    if (batchDepth === 0 && persistDirty) writeSaveNow();
+  };
+  if (typeof queueMicrotask === 'function') queueMicrotask(run);
+  else Promise.resolve().then(run);
+}
+
+export function beginBatch() {
+  batchDepth++;
+}
+
+export function endBatch() {
+  if (batchDepth > 0) batchDepth--;
+  if (batchDepth === 0 && persistDirty) writeSaveNow();
+}
+
+export function batch(fn) {
+  beginBatch();
+  try {
+    return fn();
+  } finally {
+    endBatch();
+  }
+}
+
+export const persist = () => {
+  if (batchDepth > 0) {
+    persistDirty = true;
+    return;
+  }
+  writeSaveNow();
+};
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', flushPersist);
+}
 
 export function levelState() {
   const ls = Econ.levelFromExp(ctx.save.exp);
@@ -219,10 +274,14 @@ export function collect(id) {
 /* 一切「获得一张卡」的统一出口：收录、收录委托、奖杯、存档一次到位。
    抽卡另有经验与保底结算，用 collect 后再自行收尾。 */
 export function grantCard(id) {
-  const res = collect(id);
-  if (res.isNew) questTrack('collect');
-  checkTrophies();
-  persist(); ctx.renderAll();
+  let res;
+  batch(() => {
+    res = collect(id);
+    if (res.isNew) questTrack('collect');
+    checkTrophies();
+    persist();
+  });
+  ctx.renderAll();
   return res;
 }
 
@@ -250,7 +309,7 @@ export function ensureQuests() {
 }
 
 export function questTrack(type, n = 1) {
-  if (Quests.progress(ctx.save.quests.items, type, n)) persist();
+  if (Quests.progress(ctx.save.quests.items, type, n)) schedulePersist();
 }
 
 export function claimQuest(id) {
