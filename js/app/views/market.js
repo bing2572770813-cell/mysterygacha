@@ -140,7 +140,7 @@ function renderRotateShelf() {
   const el4 = $('rotateShelf');
   if (!el4) return;
   const ids = rotateCards();
-  el4.innerHTML = ids.map(id => {
+  el4.innerHTML = ids.map((id, i) => {
     const c = pool.card(id);
     const price = Econ.cardPrice(pool.tierIndex(id));
     const owned = !!save.cards[id];
@@ -148,10 +148,12 @@ function renderRotateShelf() {
     const disabled = owned || lack > 0;
     const label = owned ? '已拥有' : (lack > 0 ? `星辰不足（缺 ${lack}）` : `${price} 星辰`);
     const tip = lack > 0 && !owned ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
+    const nameId = `rot-name-${i}`;
+    const btnId = `rot-btn-${i}`;
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:6px"><b id="${nameId}" title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
       <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-rot="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+      <button class="btn" id="${btnId}" type="button" data-rot="${esc(id)}" aria-labelledby="${nameId} ${btnId}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
     </div>`;
   }).join('');
   el4.querySelectorAll('[data-rot]').forEach(b => {
@@ -196,10 +198,12 @@ export function renderMarket() {
         ? '今日已领'
         : (lack > 0 ? `星辰不足（缺 ${lack}）` : (price ? `用 ${price} 星辰兑换` : '免费领取')));
     const tip = lack > 0 && !owned && !freeUsed ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
+    const nameId = `shelf-name-${i}`;
+    const btnId = `shelf-btn-${i}`;
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:6px"><b id="${nameId}" title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
       <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+      <button class="btn" id="${btnId}" type="button" data-shelf="${esc(id)}" aria-labelledby="${nameId} ${btnId}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
     </div>`;
   }).join('');
   $('shelf').querySelectorAll('[data-shelf]').forEach(b => {
@@ -267,7 +271,7 @@ export function renderMarket() {
       };
     }),
   ];
-  $('shop').innerHTML = tiles.map(t => {
+  $('shop').innerHTML = tiles.map((t, i) => {
     const cost = Number(t.cost) || 0;
     const lack = Math.max(0, cost - save.stardust);
     const disabled = lack > 0;
@@ -275,11 +279,13 @@ export function renderMarket() {
     const btnLabel = disabled
       ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
       : `${cost} 星辰`;
+    const nameId = `pack-name-${i}`;
+    const btnId = `pack-btn-${i}`;
     return `<div class="pack-tile" title="${esc(t.tip)}" style="display:flex;flex-direction:column;align-items:center;border-top:2px solid ${t.theme.accent}44">
       <div class="tile-mark" aria-hidden="true" style="background:${t.theme.bg};box-shadow:0 10px 16px -12px ${t.theme.shadow},inset 0 1px 0 #ffffff5c">${t.emblem}</div>
-      <p class="tile-name" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
+      <p class="tile-name" id="${nameId}" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
       <p class="tile-sub" style="margin:2px 0 8px;line-height:1.35">${t.subHtml}</p>
-      <button class="btn tile-btn" data-buy="${esc(t.key)}" type="button" style="margin-top:auto"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+      <button class="btn tile-btn" id="${btnId}" data-buy="${esc(t.key)}" type="button" aria-labelledby="${nameId} ${btnId}" style="margin-top:auto"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
     </div>`;
   }).join('');
   $('shop').querySelectorAll('[data-buy]').forEach(b => {

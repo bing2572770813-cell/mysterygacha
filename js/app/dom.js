@@ -4,14 +4,31 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;
 export const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
 export const fmt = n => n.toLocaleString('zh-CN');
 
+export function setPressed(node, pressed, className) {
+  if (!node) return;
+  const on = !!pressed;
+  if (className && node.classList) node.classList.toggle(className, on);
+  if (typeof node.setAttribute === 'function') node.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+export function setTabState(node, selected) {
+  if (!node) return;
+  const on = !!selected;
+  if (node.classList) node.classList.toggle('is-on', on);
+  if (typeof node.setAttribute === 'function') node.setAttribute('aria-selected', on ? 'true' : 'false');
+}
+
 let toastTimer = 0;
 export function toast(text) {
   const t = $('toast');
-  t.setAttribute('role', 'status');
-  t.setAttribute('aria-live', 'polite');
-  t.textContent = text; t.hidden = false;
+  if (!t) return;
+  t.textContent = text;
+  if (t.classList) t.classList.add('is-open');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => {
+    if (t.classList) t.classList.remove('is-open');
+    t.textContent = '';
+  }, 1800);
 }
 
 export function openDialog(title, html) {

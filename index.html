@@ -49,7 +49,7 @@
       <canvas id="fx" aria-hidden="true"></canvas>
       <div class="halo" aria-hidden="true"></div>
       <div class="pack-shadow" aria-hidden="true"></div>
-      <button class="pouch" id="pouch" type="button" aria-label="点击撕开卡包">
+      <button class="pouch" id="pouch" type="button" aria-label="卡包，点击撕开卡包">
         <canvas class="pouch-canvas" id="pack3d" aria-hidden="true"></canvas>
         <span class="pouch-crimp top" aria-hidden="true"></span>
         <span class="pouch-crimp bottom" aria-hidden="true"></span>
@@ -74,10 +74,10 @@
   <section id="view-binder" class="view">
     <h2 class="view-title">图鉴</h2>
     <p class="view-lede">按地区与文化体系分册浏览全部 800 张符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
-    <div class="tabs">
-      <button class="tab is-on" id="tabAll" type="button">全部</button>
-      <button class="tab" id="tabFav" type="button">已收藏</button>
-      <button class="tab" id="tabSys" type="button">按体系</button>
+    <div class="tabs" role="tablist" aria-label="图鉴视图">
+      <button class="tab is-on" id="tabAll" type="button" role="tab" aria-selected="true">全部</button>
+      <button class="tab" id="tabFav" type="button" role="tab" aria-selected="false">已收藏</button>
+      <button class="tab" id="tabSys" type="button" role="tab" aria-selected="false">按体系</button>
     </div>
     <div class="volumes" id="volumeRow"></div>
     <p class="binder-progress" id="binderStats"></p>
@@ -89,7 +89,7 @@
       <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
       <select id="sortBy" aria-label="排序方式"></select>
     </div>
-    <p class="binder-count" id="binderCount"></p>
+    <p class="binder-count" id="binderCount" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="grid" id="binderGrid"></div>
     <div class="empty" id="binderEmpty" hidden>暂无卡片</div>
     <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
@@ -146,7 +146,7 @@
 </main>
 
 <nav class="dock" aria-label="主导航">
-  <button class="dock-btn is-active" data-view="home" type="button">主页</button>
+  <button class="dock-btn is-active" data-view="home" type="button" aria-current="page">主页</button>
   <button class="dock-btn" data-view="binder" type="button">图鉴</button>
   <button class="dock-btn" data-view="archive" type="button">进度</button>
   <button class="dock-btn" data-view="trophy" type="button">奖杯</button>
@@ -189,7 +189,7 @@
 <div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
 <button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="js/core/pool.js"></script>
 <script src="js/core/economy.js"></script>

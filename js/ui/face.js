@@ -126,10 +126,14 @@
     const fav = state.fav ? ' is-fav' : '';
     const fresh = state.fresh ? ' is-fresh' : '';
     const rarityClass = safeClassToken(card.rarity);
-    return `<button class="mini r-${rarityClass}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${escapeAttr(card.id)}" type="button" aria-label="${escapeAttr(card.name_cn)}">
-      <span class="mini-face">${face(card, { size: 96 })}</span>
+    const status = [];
+    if (!owned) status.push('未收录');
+    if (state.fav) status.push('已收藏');
+    const srStatus = status.length ? `<span class="sr-only"> ${status.join(' ')}</span>` : '';
+    return `<button class="mini r-${rarityClass}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${escapeAttr(card.id)}" type="button">
+      <span class="mini-face" aria-hidden="true">${face(card, { size: 96 })}</span>
       <span class="mini-name">${owned ? escapeAttr(card.name_cn) : '？？'}</span>
-      <span class="mini-tier">${escapeAttr(card.rarity)}</span>
+      <span class="mini-tier">${escapeAttr(card.rarity)}</span>${srStatus}
     </button>`;
   }
 

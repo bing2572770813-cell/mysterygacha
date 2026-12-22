@@ -1,6 +1,6 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
 import { ctx } from './../ctx.js';
-import { $, toast, openDialog } from './../dom.js';
+import { $, toast, openDialog, setPressed } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
@@ -38,7 +38,7 @@ export function renderHint() {
 export function renderSound() {
   const b = $('soundToggle');
   b.textContent = save.sound ? '音效 开' : '音效 关';
-  b.setAttribute('aria-pressed', save.sound ? 'true' : 'false');
+  setPressed(b, save.sound);
 }
 $('soundToggle').onclick = () => {
   save.sound = !save.sound;
@@ -48,15 +48,27 @@ $('soundToggle').onclick = () => {
 };
 
 export function openSettings() {
+  const motionOn = document.body.classList.contains('reduce-motion');
   openDialog('设置', `
-    <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
-    <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
+    <div class="set-row"><span id="setSoundLabel">音效</span><button class="btn tiny" id="setSound" type="button" aria-labelledby="setSoundLabel setSound" aria-pressed="${save.sound ? 'true' : 'false'}">${save.sound ? '开' : '关'}</button></div>
+    <div class="set-row"><span id="setMotionLabel">弱化动效</span><button class="btn tiny" id="setMotion" type="button" aria-labelledby="setMotionLabel setMotion" aria-pressed="${motionOn ? 'true' : 'false'}">${motionOn ? '开' : '关'}</button></div>
     <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
-  $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
-  $('setMotion').onclick = () => {
+  const soundBtn = $('setSound');
+  const motionBtn = $('setMotion');
+  setPressed(soundBtn, save.sound);
+  setPressed(motionBtn, motionOn);
+  soundBtn.onclick = () => {
+    save.sound = !save.sound;
+    persist();
+    renderSound();
+    soundBtn.textContent = save.sound ? '开' : '关';
+    setPressed(soundBtn, save.sound);
+  };
+  motionBtn.onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     writeMotionPref(on);
-    $('setMotion').textContent = on ? '开' : '关';
+    motionBtn.textContent = on ? '开' : '关';
+    setPressed(motionBtn, on);
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
   };
 }
@@ -97,6 +109,7 @@ function importSaveText(raw) {
 export function openSaveData() {
     openDialog('存档数据', `
       <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
+      <label class="save-label" for="saveBox">存档数据（JSON）</label>
       <textarea id="saveBox" spellcheck="false"></textarea>
       <div class="row">
         <button class="btn" id="exportCopy" type="button">导出并复制</button>

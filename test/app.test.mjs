@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,9 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -729,4 +731,117 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
+});
+
+test('a11y：dom.js 共享 ARIA 状态助手与静态 toast 行为', async () => {
+  const { setPressed, setTabState, toast } = await import('../js/app/dom.js');
+  const btn = fakeEl('sampleBtn');
+  setPressed(btn, true, 'is-on');
+  assert.equal(btn.getAttribute('aria-pressed'), 'true');
+  assert.equal(btn.classList.contains('is-on'), true);
+  setPressed(btn, false, 'is-on');
+  assert.equal(btn.getAttribute('aria-pressed'), 'false');
+  assert.equal(btn.classList.contains('is-on'), false);
+
+  const tab = fakeEl('sampleTab');
+  setTabState(tab, true);
+  assert.equal(tab.getAttribute('aria-selected'), 'true');
+  assert.equal(tab.classList.contains('is-on'), true);
+  setTabState(tab, false);
+  assert.equal(tab.getAttribute('aria-selected'), 'false');
+  assert.equal(tab.classList.contains('is-on'), false);
+
+  const toastEl = els.get('toast');
+  toastEl.removeAttribute('role');
+  toastEl.removeAttribute('aria-live');
+  toast('已复制');
+  assert.equal(toastEl.textContent, '已复制');
+  assert.equal(toastEl.classList.contains('is-open'), true);
+  assert.equal(toastEl.getAttribute('role'), null, '不动态注入 role，依赖 HTML 静态属性');
+  assert.equal(toastEl.getAttribute('aria-live'), null, '不动态注入 aria-live，依赖 HTML 静态属性');
+});
+
+test('a11y：miniCard 移除覆盖性 aria-label，隐藏装饰卡面并输出 sr-only 状态且不泄露未收录卡名', () => {
+  require('../js/ui/face.js');
+  const Face = window.MysticaFace;
+  const sample = { id: 'c1', name_cn: '秘密符号', glyph: '✧', number: '1', rarity: 'SSR' };
+
+  const lockedHtml = Face.miniCard(sample, { owned: false, fav: false });
+  assert.ok(!lockedHtml.includes('aria-label='), '不应设置覆盖性 aria-label');
+  assert.ok(lockedHtml.includes('class="mini-face" aria-hidden="true"'));
+  assert.ok(lockedHtml.includes('<span class="mini-name">？？</span>'));
+  assert.ok(lockedHtml.includes('<span class="mini-tier">SSR</span>'));
+  assert.ok(lockedHtml.includes('<span class="sr-only"> 未收录</span>'));
+  assert.ok(!lockedHtml.includes('秘密符号'), '未收录卡片不应泄露卡名');
+
+  const favHtml = Face.miniCard(sample, { owned: true, fav: true });
+  assert.ok(!favHtml.includes('aria-label='));
+  assert.ok(favHtml.includes('<span class="mini-name">秘密符号</span>'));
+  assert.ok(favHtml.includes('<span class="sr-only"> 已收藏</span>'));
+});
+
+test('a11y：index.html 静态 ARIA、标签名匹配与 live region 属性齐全', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="pouch"[^>]*aria-label="卡包，点击撕开卡包"/);
+  assert.match(html, /class="tabs"[^>]*role="tablist"/);
+  assert.match(html, /id="tabAll"[^>]*role="tab"[^>]*aria-selected="true"/);
+  assert.match(html, /id="tabFav"[^>]*role="tab"[^>]*aria-selected="false"/);
+  assert.match(html, /id="tabSys"[^>]*role="tab"[^>]*aria-selected="false"/);
+  assert.match(html, /id="binderCount"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
+  assert.match(html, /data-view="home"[^>]*aria-current="page"/);
+  assert.match(html, /id="toast"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
+  assert.doesNotMatch(html, /id="toast"[^>]*\bhidden\b/);
+});
+
+test('a11y：图鉴标签页与筛选按钮同步 aria-selected 和 aria-pressed', () => {
+  reset();
+  Binder.bstate.tab = 'fav';
+  Binder.bstate.tier = 'UR';
+  Binder.bstate.volume = 'cn';
+  Binder.renderBinder();
+
+  assert.equal(els.get('tabAll').getAttribute('aria-selected'), 'false');
+  assert.equal(els.get('tabFav').getAttribute('aria-selected'), 'true');
+  assert.equal(els.get('tabSys').getAttribute('aria-selected'), 'false');
+  assert.match(els.get('volumeRow').innerHTML, /data-vol="cn"[^>]*aria-pressed="true"/);
+  assert.match(els.get('volumeRow').innerHTML, /data-vol=""[^>]*aria-pressed="false"/);
+  assert.match(els.get('tierPills').innerHTML, /data-tier="UR"[^>]*aria-pressed="true"/);
+  assert.match(els.get('tierPills').innerHTML, /data-tier=""[^>]*aria-pressed="false"/);
+
+  Binder.bstate.tab = 'all';
+  Binder.bstate.tier = '';
+  Binder.bstate.volume = '';
+});
+
+test('a11y：设置开关暴露 aria-labelledby/aria-pressed，存档文本框配有 label', async () => {
+  reset();
+  const Settings = await import('../js/app/views/settings.js');
+  Settings.openSettings();
+  const bodyHtml = els.get('dialogBody').innerHTML;
+  assert.match(bodyHtml, /id="setSoundLabel"/);
+  assert.match(bodyHtml, /id="setSound"[^>]*aria-labelledby="setSoundLabel setSound"/);
+  assert.match(bodyHtml, /id="setMotionLabel"/);
+  assert.match(bodyHtml, /id="setMotion"[^>]*aria-labelledby="setMotionLabel setMotion"/);
+  assert.equal(els.get('setSound').getAttribute('aria-pressed'), ctx.save.sound ? 'true' : 'false');
+  const beforeSound = ctx.save.sound;
+  els.get('setSound').onclick();
+  assert.equal(els.get('setSound').getAttribute('aria-pressed'), !beforeSound ? 'true' : 'false');
+  els.get('setSound').onclick();
+
+  Settings.openSaveData();
+  assert.match(els.get('dialogBody').innerHTML, /<label[^>]*for="saveBox"[^>]*>/);
+});
+
+test('a11y：市场与进度页的重复操作按钮通过 aria-labelledby 关联条目名称', async () => {
+  reset();
+  const Market = await import('../js/app/views/market.js');
+  const Archive = await import('../js/app/views/archive.js');
+  Market.renderMarket();
+  Archive.renderArchive();
+
+  assert.match(els.get('shelf').innerHTML, /aria-labelledby="shelf-name-0 shelf-btn-0"/);
+  assert.match(els.get('shop').innerHTML, /aria-labelledby="pack-name-0 pack-btn-0"/);
+  assert.match(els.get('milestoneList').innerHTML, /aria-labelledby="ms-name-0 ms-btn-0"/);
+  assert.match(els.get('questList').innerHTML, /aria-labelledby="quest-name-0 quest-btn-0"/);
+  assert.match(els.get('setList').innerHTML, /aria-labelledby="set-name-0 set-btn-0"/);
 });

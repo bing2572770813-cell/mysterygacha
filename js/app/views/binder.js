@@ -1,6 +1,6 @@
 /* 图鉴：分册、档位、筛选、搜索、翻页。 */
 import { ctx } from './../ctx.js';
-import { $, esc } from './../dom.js';
+import { $, esc, setPressed, setTabState } from './../dom.js';
 import { entryScore, hayOf } from './../entries.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
@@ -93,10 +93,12 @@ function renderVolumes() {
   el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
     const [a, b] = count(id);
     const title = titleOf(id);
-    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${esc(id)}" type="button"${title ? ` title="${esc(title)}"` : ''}>
+    const on = bstate.volume === id;
+    return `<button class="volume${on ? ' is-on' : ''}" data-vol="${esc(id)}" type="button" aria-pressed="${on ? 'true' : 'false'}"${title ? ` title="${esc(title)}"` : ''}>
       <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
   }).join('');
   el3.querySelectorAll('[data-vol]').forEach(b => {
+    setPressed(b, bstate.volume === b.dataset.vol, 'is-on');
     b.onclick = () => { bstate.volume = b.dataset.vol; bstate.page = 0; renderBinder(); };
   });
 }
@@ -109,9 +111,13 @@ function renderTierPills() {
   if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
   $('tierPills').innerHTML = items
-    .map(([v, label]) => `<button class="rarity-pill r-${esc(v || 'all')}${bstate.tier === v ? ' is-on' : ''}" data-tier="${esc(v)}" type="button"><i></i>${esc(label)}</button>`)
+    .map(([v, label]) => {
+      const on = bstate.tier === v;
+      return `<button class="rarity-pill r-${esc(v || 'all')}${on ? ' is-on' : ''}" data-tier="${esc(v)}" type="button" aria-pressed="${on ? 'true' : 'false'}"><i></i>${esc(label)}</button>`;
+    })
     .join('');
   $('tierPills').querySelectorAll('[data-tier]').forEach(b => {
+    setPressed(b, bstate.tier === b.dataset.tier, 'is-on');
     b.onclick = () => { bstate.tier = b.dataset.tier; bstate.page = 0; renderBinder(); };
   });
 }
@@ -186,9 +192,9 @@ export function renderBinder() {
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
   renderVolumes();
   renderTierPills();
-  $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
-  $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
-  $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
+  setTabState($('tabAll'), bstate.tab === 'all');
+  setTabState($('tabFav'), bstate.tab === 'fav');
+  setTabState($('tabSys'), bstate.tab === 'sys');
   $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
   const grid = $('binderGrid');
   const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
