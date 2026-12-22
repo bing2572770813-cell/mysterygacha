@@ -106,118 +106,399 @@
 
   function compile(gl, type, src) {
     const sh = gl.createShader(type);
+    if (!sh) return null;
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
       console.warn('shader', gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh);
       return null;
     }
     return sh;
   }
 
-  function create(canvas) {
-    const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
-    if (!gl) { console.warn('no-webgl'); return { ok: false }; }
-    const vs = compile(gl, gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-    if (!vs || !fs) return { ok: false };
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.warn('link', gl.getProgramInfoLog(prog));
-      return { ok: false };
-    }
-    gl.useProgram(prog);
-
-    // 网格
-    const NX = 40, NY = 56;
-    const pos = [];
-    const idx = [];
+  // 静态网格数据：全模块复用，context 恢复时无需重新计算
+  const NX = 40, NY = 56;
+  let MESH_POS = null;
+  let MESH_IDX = null;
+  function getMesh() {
+    if (MESH_POS && MESH_IDX) return { pos: MESH_POS, idx: MESH_IDX };
+    const pos = new Float32Array((NX + 1) * (NY + 1) * 2);
+    let p = 0;
     for (let j = 0; j <= NY; j++) {
+      const y = (j / NY) * 2 - 1;
       for (let i = 0; i <= NX; i++) {
-        pos.push((i / NX) * 2 - 1, (j / NY) * 2 - 1);
+        pos[p++] = (i / NX) * 2 - 1;
+        pos[p++] = y;
       }
     }
+    const idx = new Uint16Array(NX * NY * 6);
+    let k = 0;
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const a = j * (NX + 1) + i;
-        idx.push(a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1);
+        idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + NX + 1;
+        idx[k++] = a + 1; idx[k++] = a + NX + 2; idx[k++] = a + NX + 1;
       }
     }
-    const vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
-    const ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    MESH_POS = pos;
+    MESH_IDX = idx;
+    return { pos, idx };
+  }
 
-    const aPos = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-    const uTime = gl.getUniformLocation(prog, 'uTime');
-    const uTilt = gl.getUniformLocation(prog, 'uTilt');
-    const uTear = gl.getUniformLocation(prog, 'uTear');
-    const uScale = gl.getUniformLocation(prog, 'uScale');
-
-    gl.clearColor(0, 0, 0, 0);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-    let tear = 0, scale = 1, tiltX = 0, tiltY = 0, wantX = 0, wantY = 0;
-    let raf = 0, t0 = performance.now(), alive = true;
-    let tearing = false;
-
-    function resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const r = canvas.getBoundingClientRect();
-      const w = Math.max(1, Math.round(r.width * dpr));
-      const h = Math.max(1, Math.round(r.height * dpr));
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, canvas.width, canvas.height);
+  function create(canvas) {
+    if (!canvas || typeof canvas.getContext !== 'function') return { ok: false };
+    let gl = null;
+    try {
+      const attrs = { antialias: true, alpha: true, premultipliedAlpha: false };
+      gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
+    } catch (e) {
+      return { ok: false };
+    }
+    if (!gl || (gl.isContextLost && gl.isContextLost())) {
+      console.warn('no-webgl');
+      return { ok: false };
     }
 
-    function frame(now) {
-      if (!alive) return;
-      resize();
-      const t = (now - t0) / 1000;
-      tiltX += (wantX - tiltX) * 0.08;
-      tiltY += (wantY - tiltY) * 0.08;
+    const { pos, idx } = getMesh();
+    const pouch = (canvas.closest && canvas.closest('.pouch')) || canvas.parentElement || null;
+
+    let vs = null, fs = null, prog = null, vbo = null, ibo = null;
+    let uTime = null, uTilt = null, uTear = null, uScale = null;
+    let ready = false;
+    let contextLost = false;
+    let alive = true;
+
+    function disposeGL() {
+      if (!gl || (gl.isContextLost && gl.isContextLost())) return;
+      if (vbo) gl.deleteBuffer(vbo);
+      if (ibo) gl.deleteBuffer(ibo);
+      if (prog) gl.deleteProgram(prog);
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      vbo = ibo = prog = vs = fs = null;
+    }
+
+    function initGL() {
+      if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
+      vs = compile(gl, gl.VERTEX_SHADER, VERT);
+      fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+      if (!vs || !fs) { disposeGL(); return false; }
+      prog = gl.createProgram();
+      if (!prog) { disposeGL(); return false; }
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.warn('link', gl.getProgramInfoLog(prog));
+        disposeGL();
+        return false;
+      }
+      gl.useProgram(prog);
+
+      vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+      ibo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+
+      const aPos = gl.getAttribLocation(prog, 'aPos');
+      if (aPos < 0) { disposeGL(); return false; }
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      uTime = gl.getUniformLocation(prog, 'uTime');
+      uTilt = gl.getUniformLocation(prog, 'uTilt');
+      uTear = gl.getUniformLocation(prog, 'uTear');
+      uScale = gl.getUniformLocation(prog, 'uScale');
+
+      gl.clearColor(0, 0, 0, 0);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      return true;
+    }
+
+    if (!initGL()) return { ok: false };
+    ready = true;
+
+    let tear = 0, scale = 1, tiltX = 0, tiltY = 0, wantX = 0, wantY = 0;
+    let raf = 0, elapsed = 0, lastNow = 0;
+    let tearing = false, tearTimer = 0, tearDone = null;
+    let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
+    let inView = true;
+
+    const mql = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    let reducedMotion = !!(mql && mql.matches);
+
+    function isActive() {
+      return alive && ready && !contextLost && pageVisible && inView;
+    }
+
+    function stopLoop() {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      lastNow = 0;
+    }
+
+    function resize() {
+      if (!alive || !ready || contextLost) return false;
+      const r = canvas.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return false;
+      const dpr = Math.min(2, root.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(r.width * dpr));
+      const h = Math.max(1, Math.round(r.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      return true;
+    }
+
+    function drawFrame(dt) {
+      if (!alive || !ready || contextLost) return;
+      if (gl.isContextLost && gl.isContextLost()) {
+        handleContextLost();
+        return;
+      }
+      const step = dt > 0 ? dt * 60 : 1;
+      const lerp = 1 - Math.pow(0.92, step);
+      tiltX += (wantX - tiltX) * lerp;
+      tiltY += (wantY - tiltY) * lerp;
 
       if (tearing) {
-        tear = Math.min(1, tear + 0.045);
-        if (tear > 0.55) scale = Math.max(0.55, scale - 0.02);
+        tear = Math.min(1, tear + 0.045 * step);
+        if (tear > 0.55) scale = Math.max(0.55, scale - 0.02 * step);
       }
 
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(uTime, t);
-      gl.uniform2f(uTilt, tiltX + Math.sin(t * 0.9) * 0.12, tiltY + Math.cos(t * 0.7) * 0.10);
+      gl.uniform1f(uTime, elapsed);
+      const idleX = reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12;
+      const idleY = reducedMotion ? 0 : Math.cos(elapsed * 0.7) * 0.10;
+      gl.uniform2f(uTilt, tiltX + idleX, tiltY + idleY);
       gl.uniform1f(uTear, tear);
       gl.uniform1f(uScale, scale);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
-      if (!(tearing && tear >= 1 && scale <= 0.56)) raf = requestAnimationFrame(frame);
     }
+
+    function frame(now) {
+      raf = 0;
+      if (!isActive()) { lastNow = 0; return; }
+      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
+      lastNow = now;
+      if (!reducedMotion) elapsed += dt;
+
+      drawFrame(dt);
+
+      const tearFinished = tearing && tear >= 1 && scale <= 0.56;
+      if (!tearFinished && (!reducedMotion || tearing)) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        lastNow = 0;
+      }
+    }
+
+    function startLoop() {
+      if (!isActive()) return;
+      if (reducedMotion && !tearing) {
+        drawFrame(0);
+        return;
+      }
+      if (!raf) {
+        lastNow = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    function syncActivity() {
+      if (isActive()) {
+        resize();
+        startLoop();
+      } else {
+        stopLoop();
+        wantX = 0;
+        wantY = 0;
+      }
+    }
+
+    function flushTearDone() {
+      if (tearTimer) {
+        clearTimeout(tearTimer);
+        tearTimer = 0;
+      }
+      const cb = tearDone;
+      tearDone = null;
+      tearing = false;
+      tear = 0;
+      scale = 1;
+      if (cb) cb();
+    }
+
+    function handleContextLost(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (contextLost) return;
+      contextLost = true;
+      ready = false;
+      stopLoop();
+      if (pouch) {
+        pouch.classList.remove('has-3d');
+        pouch.dataset.gl = 'lost';
+      }
+      if (tearing || tearDone) flushTearDone();
+    }
+
+    function handleContextRestored() {
+      if (!alive) return;
+      if (initGL()) {
+        contextLost = false;
+        ready = true;
+        tearing = false;
+        tear = 0;
+        scale = 1;
+        if (pouch) {
+          pouch.classList.add('has-3d');
+          pouch.dataset.gl = 'ok';
+        }
+        resize();
+        startLoop();
+      } else {
+        contextLost = true;
+        ready = false;
+        if (pouch) {
+          pouch.classList.remove('has-3d');
+          pouch.dataset.gl = 'fallback';
+        }
+      }
+    }
+
+    function onResize() {
+      if (!isActive()) return;
+      if (resize() && reducedMotion && !tearing) drawFrame(0);
+    }
+
+    function onVisibilityChange() {
+      pageVisible = !document.hidden;
+      syncActivity();
+    }
+
+    function onMotionChange(e) {
+      reducedMotion = !!(e && e.matches);
+      if (reducedMotion && !tearing) {
+        stopLoop();
+        wantX = 0;
+        wantY = 0;
+        if (isActive()) drawFrame(0);
+      } else {
+        syncActivity();
+      }
+    }
+
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+    root.addEventListener('resize', onResize, { passive: true });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+    if (mql) {
+      if (typeof mql.addEventListener === 'function') mql.addEventListener('change', onMotionChange);
+      else if (typeof mql.addListener === 'function') mql.addListener(onMotionChange);
+    }
+
+    let resizeObs = null;
+    if (typeof ResizeObserver === 'function') {
+      resizeObs = new ResizeObserver(onResize);
+      resizeObs.observe(canvas);
+    }
+
+    let interObs = null;
+    if (typeof IntersectionObserver === 'function') {
+      interObs = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.target === canvas) {
+            inView = entry.isIntersecting;
+            syncActivity();
+          }
+        }
+      });
+      interObs.observe(canvas);
+    }
+
     resize();
-    raf = requestAnimationFrame(frame);
+    startLoop();
 
     return {
-      ok: true,
-      setTilt(x, y) { wantX = Math.max(-1, Math.min(1, x)); wantY = Math.max(-1, Math.min(1, y)); },
+      get ok() { return alive && ready && !contextLost; },
+      setTilt(x, y) {
+        if (!isActive() || reducedMotion) return;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        wantX = Math.max(-1, Math.min(1, x));
+        wantY = Math.max(-1, Math.min(1, y));
+      },
       tear(done) {
+        if (!alive || !ready || contextLost) {
+          if (done) done();
+          return;
+        }
         if (tearing) return;
         tearing = true;
-        setTimeout(() => { if (done) done(); }, 420);
+        tearDone = typeof done === 'function' ? done : null;
+        startLoop();
+        clearTimeout(tearTimer);
+        tearTimer = setTimeout(() => {
+          tearTimer = 0;
+          const cb = tearDone;
+          tearDone = null;
+          if (cb) cb();
+        }, 420);
       },
       reset() {
-        tearing = false; tear = 0; scale = 1;
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(frame);
+        if (tearTimer) {
+          clearTimeout(tearTimer);
+          tearTimer = 0;
+        }
+        tearDone = null;
+        tearing = false;
+        tear = 0;
+        scale = 1;
+        stopLoop();
+        if (isActive()) {
+          resize();
+          startLoop();
+        }
       },
-      destroy() { alive = false; cancelAnimationFrame(raf); },
+      destroy() {
+        if (!alive) return;
+        alive = false;
+        ready = false;
+        stopLoop();
+        if (tearTimer) {
+          clearTimeout(tearTimer);
+          tearTimer = 0;
+        }
+        tearDone = null;
+        canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+        canvas.removeEventListener('webglcontextrestored', handleContextRestored, false);
+        root.removeEventListener('resize', onResize);
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+        }
+        if (mql) {
+          if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMotionChange);
+          else if (typeof mql.removeListener === 'function') mql.removeListener(onMotionChange);
+        }
+        if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
+        if (interObs) { interObs.disconnect(); interObs = null; }
+        disposeGL();
+        if (pouch) {
+          pouch.classList.remove('has-3d');
+          delete pouch.dataset.gl;
+        }
+      },
     };
   }
 
   root.MysticaPack3D = { create };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);

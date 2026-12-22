@@ -4,72 +4,514 @@ import { toast } from './dom.js';
 
 const pool = ctx.pool;
 
-async function renderCardImage(id) {
-  const c = pool.card(id);
-  const W = 520, H = 820;
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const x = cv.getContext('2d');
-  // 底：纸 + 细格
-  x.fillStyle = '#f7f5ef'; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(74,66,48,0.10)'; x.lineWidth = 1;
-  for (let i = 26; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
-  for (let j = 26; j < H; j += 26) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
-  // 卡纸
-  x.fillStyle = '#fffdf8';
-  x.strokeStyle = '#ece2cf'; x.lineWidth = 2;
-  const m = 28, top = 40;
-  const r = 18;
-  x.beginPath();
-  x.moveTo(m + r, top); x.arcTo(W - m, top, W - m, H - top, r);
-  x.arcTo(W - m, H - top, m, H - top, r); x.arcTo(m, H - top, m, top, r);
-  x.arcTo(m, top, W - m, top, r); x.closePath(); x.fill(); x.stroke();
-  // 顶行
-  x.fillStyle = '#7a7069'; x.font = '13px "PingFang SC","Microsoft YaHei",sans-serif';
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-  x.fillText(`${c.tradition} · ${c.system}`, m + 24, top + 40);
-  x.textAlign = 'right'; x.fillStyle = '#a89e95';
-  x.fillText(c.rarity, W - m - 24, top + 40);
-  // 字形
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  const gx = W / 2, gy = top + 250;
-  if (String(c.glyph).startsWith('svg:')) {
-    x.strokeStyle = '#c9bda6'; x.lineWidth = 1.4;
-    for (let k = 1; k <= 3; k++) { x.beginPath(); x.arc(gx, gy, 30 * k, 0, Math.PI * 2); x.stroke(); }
-    x.fillStyle = '#8a7a5c'; x.font = '28px sans-serif';
-    x.fillText(c.number !== '—' ? c.number : '✧', gx, gy);
-  } else {
-    x.fillStyle = '#241d2a';
-    x.font = '150px "Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva","Songti SC",serif';
-    x.fillText(c.glyph, gx, gy + 6);
-  }
-  // 名字与文案
-  x.fillStyle = '#241d2a'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-  x.font = '700 34px "PingFang SC","Microsoft YaHei",sans-serif';
-  x.fillText(c.name_cn, m + 24, top + 400);
-  x.fillStyle = '#a89e95'; x.font = '13px "PingFang SC",sans-serif';
-  x.fillText(c.name_orig, m + 24, top + 424);
-  x.fillStyle = '#4a3d55'; x.font = 'italic 17px "Songti SC",serif';
-  wrapText(x, '「' + c.flavor + '」', m + 24, top + 470, W - 2 * m - 48, 28);
-  x.fillStyle = '#574c60'; x.font = '14px "PingFang SC",sans-serif';
-  wrapText(x, c.meaning, m + 24, top + 530, W - 2 * m - 48, 24, 4);
-  // 底部来源
-  x.fillStyle = '#a89e95'; x.font = '11px "PingFang SC",sans-serif';
-  x.fillStyle = '#b8ab93'; x.font = '11px "PingFang SC",sans-serif';
-  x.fillText('符号抽卡 · mystica', m + 24, H - 46);
-  return cv.toDataURL('image/png');
+const SCALE = 2;
+const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif';
+const FONT_SERIF = '"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif';
+const GLYPH_FONTS = [
+  'Mystica Egypt',
+  'Mystica Runic',
+  'Mystica Sym2',
+  'Mystica Sym1',
+  'Mystica Hebrew',
+  'Mystica Deva',
+];
+const SYSTEM_FONT = {
+  埃及圣书体: 'Mystica Egypt',
+  老弗萨克: 'Mystica Runic',
+  卡巴拉质点: 'Mystica Hebrew',
+  脉轮与种子字: 'Mystica Deva',
+  炼金工序: 'Mystica Sym2',
+  易经六十四卦: 'Mystica Sym2',
+  七金属: 'Mystica Sym1',
+  中国图式: 'Mystica Sym1',
+  跨传统护符: 'Mystica Sym1',
+};
+
+const TIERS = {
+  N: { border: '#cfc6b4', badge: '#8d8779', glyph: '#1f1a17', seal: '#5b4a72', glow: 'rgba(74,66,48,0.12)' },
+  R: { border: '#8fb0e2', badge: '#3f73c9', glyph: '#2f5fa8', seal: '#3f5f96', glow: 'rgba(47,95,168,0.16)' },
+  SR: { border: '#b09ae6', badge: '#7d52d0', glyph: '#5b34a8', seal: '#5b3fa0', glow: 'rgba(90,58,160,0.18)' },
+  SSR: { border: '#dcb45e', badge: '#a8720e', glyph: '#9a6a10', seal: '#8a6216', glow: 'rgba(168,120,31,0.22)' },
+  UR: { border: '#d9a9ce', badge: '#b7559b', glyph: '#9a4585', seal: '#9a4585', glow: 'rgba(161,60,139,0.24)' },
+};
+
+const isSvgGlyph = g => String(g || '').startsWith('svg:');
+const tierOf = r => TIERS[r] || TIERS.N;
+
+function primaryGlyphFont(card) {
+  if (SYSTEM_FONT[card.system]) return SYSTEM_FONT[card.system];
+  const cp = String(card.glyph || '').codePointAt(0) || 0;
+  if (cp >= 0x13000 && cp <= 0x1342f) return 'Mystica Egypt';
+  if (cp >= 0x16a0 && cp <= 0x16ff) return 'Mystica Runic';
+  if (cp >= 0x0590 && cp <= 0x05ff) return 'Mystica Hebrew';
+  if (cp >= 0x0900 && cp <= 0x097f) return 'Mystica Deva';
+  if ((cp >= 0x1f700 && cp <= 0x1f77f) || (cp >= 0x4dc0 && cp <= 0x4dff)) return 'Mystica Sym2';
+  if (cp >= 0x2600 && cp <= 0x26ff) return 'Mystica Sym1';
+  return null;
 }
 
-function wrapText(ctx, text, x0, y0, maxW, lineH, maxLines = 99) {
-  const chars = [...String(text)];
-  let line = '', lines = 0, y = y0;
-  for (const ch of chars) {
-    if (ctx.measureText(line + ch).width > maxW && line) {
-      ctx.fillText(line, x0, y); line = ch; y += lineH; lines++;
-      if (lines >= maxLines) return;
-    } else line += ch;
+function glyphFontStack(card) {
+  const first = primaryGlyphFont(card);
+  const ordered = first ? [first, ...GLYPH_FONTS.filter(f => f !== first)] : GLYPH_FONTS;
+  return `${ordered.map(f => `"${f}"`).join(',')},${FONT_SERIF}`;
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise(resolve => setTimeout(resolve, ms))]);
+}
+
+async function ensureFonts(cards) {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  try {
+    const loads = [];
+    const seen = new Set();
+    for (const c of cards) {
+      if (!c || isSvgGlyph(c.glyph)) continue;
+      const fam = primaryGlyphFont(c);
+      const ch = String(c.glyph || '');
+      if (fam && ch && !seen.has(fam + '|' + ch)) {
+        seen.add(fam + '|' + ch);
+        loads.push(document.fonts.load(`64px "${fam}"`, ch).catch(() => {}));
+      }
+    }
+    await withTimeout(Promise.allSettled([...loads, document.fonts.ready]), 1800);
+  } catch {}
+}
+
+function loadImage(src, timeoutMs = 4000) {
+  if (!src || typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise(resolve => {
+    const img = new Image();
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    img.decoding = 'async';
+    img.onload = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null);
+    img.onerror = () => finish(null);
+    img.src = src;
+  });
+}
+
+async function loadCardArt(card, preferThumb = false) {
+  const art = typeof window !== 'undefined' && window.__cardArt && window.__cardArt[card.id];
+  if (!art) return null;
+  const primary = preferThumb ? (art.thumb || art.file) : (art.file || art.thumb);
+  const secondary = preferThumb ? art.file : art.thumb;
+  const img = await loadImage(primary);
+  if (img) return img;
+  if (secondary && secondary !== primary) return loadImage(secondary);
+  return null;
+}
+
+async function rasterizeSvgSeal(card, size, color) {
+  const face = typeof window !== 'undefined' && window.MysticaFace;
+  if (!face || typeof face.sealSvg !== 'function') return null;
+  let svg = face.sealSvg(card, { size });
+  if (!svg || !svg.includes('<svg')) return null;
+  if (!/xmlns=/.test(svg)) {
+    svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   }
-  if (line) ctx.fillText(line, x0, y);
+  svg = svg.replace(/currentColor/g, color);
+  if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    try {
+      return await loadImage(url, 2500);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 2500);
+}
+
+async function resolveCardVisual(card, { preferThumb = false, svgSize = 440 } = {}) {
+  const img = await loadCardArt(card, preferThumb);
+  if (img) return { kind: 'img', img };
+  if (isSvgGlyph(card.glyph)) {
+    const sealImg = await rasterizeSvgSeal(card, svgSize, tierOf(card.rarity).seal);
+    if (sealImg) return { kind: 'svg', img: sealImg };
+    return { kind: 'svg-fallback' };
+  }
+  return { kind: 'glyph' };
+}
+
+function roundRectPath(x, rx, ry, rw, rh, rad) {
+  const r = Math.min(rad, rw / 2, rh / 2);
+  x.beginPath();
+  x.moveTo(rx + r, ry);
+  x.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
+  x.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
+  x.arcTo(rx, ry + rh, rx, ry, r);
+  x.arcTo(rx, ry, rx + rw, ry, r);
+  x.closePath();
+}
+
+function drawPaperBg(x, W, H, gridAlpha = 0.09) {
+  x.fillStyle = '#f7f5ef';
+  x.fillRect(0, 0, W, H);
+  // 柔和纸面光晕
+  const g1 = x.createRadialGradient(W * 0.5, -H * 0.05, 0, W * 0.5, -H * 0.05, W * 0.85);
+  g1.addColorStop(0, 'rgba(255,248,230,0.85)');
+  g1.addColorStop(1, 'rgba(255,248,230,0)');
+  x.fillStyle = g1;
+  x.fillRect(0, 0, W, H);
+
+  const g2 = x.createRadialGradient(W, H, 0, W, H, W * 0.7);
+  g2.addColorStop(0, 'rgba(238,242,255,0.75)');
+  g2.addColorStop(1, 'rgba(238,242,255,0)');
+  x.fillStyle = g2;
+  x.fillRect(0, 0, W, H);
+
+  // 方格纸细线
+  x.strokeStyle = `rgba(74,66,48,${gridAlpha})`;
+  x.lineWidth = 1;
+  for (let i = 26; i < W; i += 26) {
+    x.beginPath(); x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, H); x.stroke();
+  }
+  for (let j = 26; j < H; j += 26) {
+    x.beginPath(); x.moveTo(0, j + 0.5); x.lineTo(W, j + 0.5); x.stroke();
+  }
+}
+
+function drawContainedImage(x, img, bx, by, bw, bh, { radius = 8, borderColor = 'rgba(205,191,164,0.55)', shadow = true } = {}) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const scale = Math.min(bw / iw, bh / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  const dx = bx + (bw - dw) / 2;
+  const dy = by + (bh - dh) / 2;
+
+  x.save();
+  if (shadow) {
+    x.shadowColor = 'rgba(42,33,24,0.22)';
+    x.shadowBlur = 16;
+    x.shadowOffsetY = 6;
+    roundRectPath(x, dx, dy, dw, dh, radius);
+    x.fillStyle = '#f6f1e6';
+    x.fill();
+  }
+  x.restore();
+
+  x.save();
+  roundRectPath(x, dx, dy, dw, dh, radius);
+  x.clip();
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, dx, dy, dw, dh);
+  x.restore();
+
+  if (borderColor) {
+    x.save();
+    roundRectPath(x, dx, dy, dw, dh, radius);
+    x.strokeStyle = borderColor;
+    x.lineWidth = 1;
+    x.stroke();
+    x.restore();
+  }
+}
+
+function drawFallbackSeal(x, cx, cy, r, color, label) {
+  x.save();
+  x.strokeStyle = color;
+  x.globalAlpha = 0.55;
+  x.lineWidth = 1.4;
+  for (let k = 1; k <= 3; k++) {
+    x.beginPath();
+    x.arc(cx, cy, (r * k) / 3, 0, Math.PI * 2);
+    x.stroke();
+  }
+  if (label) {
+    x.globalAlpha = 0.85;
+    x.fillStyle = color;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${Math.max(16, Math.round(r * 0.32))}px ${FONT_SERIF}`;
+    x.fillText(label, cx, cy);
+  }
+  x.restore();
+}
+
+function drawGlyphText(x, card, cx, cy, fontSize) {
+  const tier = tierOf(card.rarity);
+  x.save();
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = `${fontSize}px ${glyphFontStack(card)}`;
+  if (card.rarity === 'UR') {
+    const grad = x.createLinearGradient(cx - fontSize * 0.55, cy - fontSize * 0.4, cx + fontSize * 0.55, cy + fontSize * 0.4);
+    grad.addColorStop(0, '#d7549a');
+    grad.addColorStop(0.3, '#c8892a');
+    grad.addColorStop(0.55, '#1f9d6b');
+    grad.addColorStop(0.76, '#2f7fd8');
+    grad.addColorStop(1, '#8a5bd0');
+    x.fillStyle = grad;
+  } else {
+    x.fillStyle = tier.glyph;
+  }
+  x.fillText(card.glyph, cx, cy);
+  x.restore();
+}
+
+function drawFaceVisual(x, card, visual, bx, by, bw, bh, opts = {}) {
+  const tier = tierOf(card.rarity);
+  if (visual.kind === 'img') {
+    drawContainedImage(x, visual.img, bx, by, bw, bh, {
+      radius: opts.imgRadius ?? 8,
+      borderColor: card.rarity === 'UR' ? 'rgba(217,169,206,0.7)' : 'rgba(205,191,164,0.55)',
+      shadow: opts.imgShadow !== false,
+    });
+    return;
+  }
+  if (visual.kind === 'svg') {
+    const pad = opts.svgPad ?? 6;
+    const size = Math.min(bw - pad * 2, bh - pad * 2);
+    const dx = bx + (bw - size) / 2;
+    const dy = by + (bh - size) / 2;
+    x.save();
+    x.globalAlpha = 0.95;
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(visual.img, dx, dy, size, size);
+    x.restore();
+    if (opts.showSealNum && card.number && card.number !== '—') {
+      x.save();
+      x.fillStyle = '#86672a';
+      x.textAlign = 'right';
+      x.textBaseline = 'alphabetic';
+      x.font = `600 12px ${FONT_SANS}`;
+      x.fillText(String(card.number), bx + bw - 2, by + bh - 2);
+      x.restore();
+    }
+    return;
+  }
+  if (visual.kind === 'svg-fallback') {
+    const r = Math.min(bw, bh) * 0.4;
+    drawFallbackSeal(x, bx + bw / 2, by + bh / 2, r, tier.seal, opts.showSealNum && card.number !== '—' ? card.number : '✧');
+    return;
+  }
+  const fontSize = opts.glyphSize || Math.round(Math.min(bw, bh) * 0.56);
+  drawGlyphText(x, card, bx + bw / 2, by + bh / 2 + fontSize * 0.04, fontSize);
+}
+
+function fitText(x, text, maxW) {
+  const s = String(text || '');
+  if (x.measureText(s).width <= maxW) return s;
+  const chars = [...s];
+  let out = '';
+  for (const ch of chars) {
+    if (x.measureText(out + ch + '…').width > maxW) break;
+    out += ch;
+  }
+  return out ? out + '…' : '…';
+}
+
+function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
+  const chars = [...String(text || '')];
+  const lines = [];
+  let line = '';
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === '\n') {
+      lines.push(line);
+      line = '';
+      if (lines.length >= maxLines) break;
+      continue;
+    }
+    if (x.measureText(line + ch).width > maxW && line) {
+      if (lines.length + 1 >= maxLines) {
+        lines.push(fitText(x, line + ch, maxW));
+        line = '';
+        break;
+      }
+      lines.push(line);
+      line = ch;
+    } else {
+      line += ch;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  lines.forEach((l, idx) => x.fillText(l, x0, y0 + idx * lineH));
+  return y0 + Math.max(1, lines.length) * lineH;
+}
+
+export async function renderCardImage(id) {
+  const c = pool.card(id);
+  const tier = tierOf(c.rarity);
+  const W = 520, H = 820;
+  const cv = document.createElement('canvas');
+  cv.width = W * SCALE;
+  cv.height = H * SCALE;
+  const x = cv.getContext('2d');
+  x.scale(SCALE, SCALE);
+
+  const [visual] = await Promise.all([
+    resolveCardVisual(c, { preferThumb: false, svgSize: 440 }),
+    ensureFonts([c]),
+  ]);
+
+  // 底：方格纸 + 柔和光晕
+  drawPaperBg(x, W, H, 0.09);
+
+  // 卡纸主体
+  const m = 28, top = 34, cw = W - m * 2, ch = H - top * 2;
+  x.save();
+  x.shadowColor = tier.glow;
+  x.shadowBlur = 28;
+  x.shadowOffsetY = 12;
+  roundRectPath(x, m, top, cw, ch, 18);
+  const cardGrad = x.createLinearGradient(m, top, m + cw, top + ch);
+  if (c.rarity === 'UR') {
+    cardGrad.addColorStop(0, '#fffdfa');
+    cardGrad.addColorStop(0.45, '#fbf2e2');
+    cardGrad.addColorStop(1, '#f4ecff');
+  } else {
+    cardGrad.addColorStop(0, '#fdfbf6');
+    cardGrad.addColorStop(1, '#f1ece1');
+  }
+  x.fillStyle = cardGrad;
+  x.fill();
+  x.restore();
+
+  roundRectPath(x, m, top, cw, ch, 18);
+  x.strokeStyle = tier.border;
+  x.lineWidth = c.rarity === 'SSR' || c.rarity === 'UR' ? 2.2 : 1.6;
+  x.stroke();
+
+  // 内高光边
+  roundRectPath(x, m + 1.5, top + 1.5, cw - 3, ch - 3, 16.5);
+  x.strokeStyle = 'rgba(255,255,255,0.75)';
+  x.lineWidth = 1;
+  x.stroke();
+
+  const px = m + 24;
+  const innerW = cw - 48;
+
+  // 顶行：传统 · 体系 + 稀有度徽章
+  const badgeText = String(c.rarity || 'N');
+  x.font = `700 11.5px ${FONT_SANS}`;
+  const badgeW = Math.max(40, x.measureText(badgeText).width + 20);
+  const badgeH = 24;
+  const badgeX = m + cw - 24 - badgeW;
+  const badgeY = top + 20;
+
+  x.save();
+  x.shadowColor = 'rgba(74,66,48,0.14)';
+  x.shadowBlur = 4;
+  x.shadowOffsetY = 1;
+  roundRectPath(x, badgeX, badgeY, badgeW, badgeH, 12);
+  x.fillStyle = '#ffffff';
+  x.fill();
+  x.restore();
+
+  roundRectPath(x, badgeX, badgeY, badgeW, badgeH, 12);
+  x.strokeStyle = tier.border;
+  x.lineWidth = 1;
+  x.stroke();
+
+  x.fillStyle = tier.badge;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = `700 11.5px ${FONT_SANS}`;
+  x.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 0.5);
+
+  x.fillStyle = '#736a62';
+  x.textAlign = 'left';
+  x.textBaseline = 'middle';
+  x.font = `500 12.5px ${FONT_SANS}`;
+  x.fillText(fitText(x, `${c.tradition} · ${c.system}`, innerW - badgeW - 12), px, badgeY + badgeH / 2 + 0.5);
+
+  // 卡面画框
+  const fx = px, fy = top + 56, fw = innerW, fh = 328;
+  roundRectPath(x, fx, fy, fw, fh, 12);
+  const faceGrad = x.createLinearGradient(fx, fy, fx, fy + fh);
+  faceGrad.addColorStop(0, '#fffdf8');
+  faceGrad.addColorStop(1, '#f6efe1');
+  x.fillStyle = faceGrad;
+  x.fill();
+  x.strokeStyle = 'rgba(201,189,166,0.45)';
+  x.lineWidth = 1;
+  x.stroke();
+
+  // 画框四角细折线装饰
+  x.strokeStyle = 'rgba(201,189,166,0.65)';
+  x.lineWidth = 1.2;
+  const br = 12, bo = 8;
+  x.beginPath();
+  x.moveTo(fx + bo, fy + bo + br); x.lineTo(fx + bo, fy + bo); x.lineTo(fx + bo + br, fy + bo);
+  x.moveTo(fx + fw - bo - br, fy + fh - bo); x.lineTo(fx + fw - bo, fy + fh - bo); x.lineTo(fx + fw - bo, fy + fh - bo - br);
+  x.stroke();
+
+  // 绘制真图 / SVG 符印 / 系统字形
+  const artPad = visual.kind === 'img' ? 14 : 20;
+  drawFaceVisual(x, c, visual, fx + artPad, fy + artPad, fw - artPad * 2, fh - artPad * 2, {
+    imgRadius: 8,
+    imgShadow: true,
+    svgPad: 4,
+    showSealNum: true,
+    glyphSize: 156,
+  });
+
+  // 名称与原名
+  let y = fy + fh + 38;
+  x.textAlign = 'left';
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#1f1a17';
+  x.font = `800 30px ${FONT_SANS}`;
+  x.fillText(fitText(x, c.name_cn, innerW), px, y);
+
+  if (c.name_orig && c.name_orig !== '—') {
+    y += 22;
+    x.fillStyle = '#756c60';
+    x.font = `500 12.5px ${FONT_SANS}`;
+    x.fillText(fitText(x, c.name_orig, innerW), px, y);
+  }
+
+  // 引言文案
+  if (c.flavor) {
+    y += 32;
+    x.fillStyle = '#4a3d55';
+    x.font = `italic 15.5px ${FONT_SERIF}`;
+    y = wrapText(x, `「${c.flavor}」`, px, y, innerW, 24, 3);
+  }
+
+  // 分割线
+  y += 6;
+  x.strokeStyle = 'rgba(201,189,166,0.45)';
+  x.lineWidth = 1;
+  x.beginPath();
+  x.moveTo(px, y);
+  x.lineTo(px + innerW, y);
+  x.stroke();
+
+  // 释义（动态计算剩余行数，避免与底部水印重叠）
+  const footerY = top + ch - 22;
+  if (c.meaning) {
+    y += 24;
+    const lineH = 22;
+    const availLines = Math.max(1, Math.floor((footerY - 18 - y) / lineH) + 1);
+    x.fillStyle = '#574c60';
+    x.font = `400 13.5px ${FONT_SANS}`;
+    wrapText(x, c.meaning, px, y, innerW, lineH, Math.min(5, availLines));
+  }
+
+  // 底部水印
+  x.fillStyle = '#a89c86';
+  x.textAlign = 'left';
+  x.textBaseline = 'alphabetic';
+  x.font = `500 11px ${FONT_SANS}`;
+  x.fillText('符号抽卡 · MYSTICA', px, footerY);
+  if (c.era && c.era !== '—') {
+    x.textAlign = 'right';
+    x.fillText(fitText(x, c.era, innerW * 0.45), px + innerW, footerY);
+  }
+
+  return cv.toDataURL('image/png');
 }
 
 export async function saveCardImage(id) {
@@ -81,61 +523,132 @@ export async function saveCardImage(id) {
   toast('卡面已保存');
 }
 
-async function renderTenImage(list) {
+export async function renderTenImage(list) {
+  const items = list.slice(0, 10);
+  const cards = items.map(r => pool.card(r.id));
   const W = 1080, H = 760;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = W * SCALE;
+  cv.height = H * SCALE;
   const x = cv.getContext('2d');
-  x.fillStyle = '#f7f5ef'; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(74,66,48,0.08)'; x.lineWidth = 1;
-  for (let i = 26; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
-  for (let j = 26; j < H; j += 26) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
-  x.fillStyle = '#241d2a';
-  x.font = '700 34px "PingFang SC","Microsoft YaHei",sans-serif';
-  x.fillText('十连', 48, 66);
-  x.font = '15px "PingFang SC",sans-serif'; x.fillStyle = '#7a7069';
-  x.fillText(`新收录 ${list.filter(r => r.isNew).length} 张`, 130, 64);
+  x.scale(SCALE, SCALE);
 
-  const cols = 5, rows = 2, gap = 14;
-  const cw = (W - 48 * 2 - gap * (cols - 1)) / cols;
-  const ch = cw * 1.42;
-  const top = 100;
-  list.forEach((r, i) => {
-    const c = pool.card(r.id);
-    const cx = 48 + (i % cols) * (cw + gap);
+  const [visuals] = await Promise.all([
+    Promise.all(cards.map(c => resolveCardVisual(c, { preferThumb: true, svgSize: 240 }))),
+    ensureFonts(cards),
+  ]);
+
+  drawPaperBg(x, W, H, 0.08);
+
+  // 顶栏标题与统计
+  const padX = 48;
+  x.textAlign = 'left';
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#1f1a17';
+  x.font = `800 32px ${FONT_SANS}`;
+  x.fillText('十连', padX, 62);
+
+  const newCount = items.filter(r => r.isNew).length;
+  const urCount = cards.filter(c => c.rarity === 'UR').length;
+  const ssrCount = cards.filter(c => c.rarity === 'SSR').length;
+  const summaryParts = [`新收录 ${newCount} 张`];
+  if (urCount) summaryParts.push(`UR ×${urCount}`);
+  if (ssrCount) summaryParts.push(`SSR ×${ssrCount}`);
+  x.fillStyle = '#736a62';
+  x.font = `500 15px ${FONT_SANS}`;
+  x.fillText(summaryParts.join(' · '), padX + 78, 60);
+
+  const cols = 5, gap = 16;
+  const cw = (W - padX * 2 - gap * (cols - 1)) / cols;
+  const ch = 286;
+  const top = 92;
+
+  items.forEach((r, i) => {
+    const c = cards[i];
+    const visual = visuals[i];
+    const tier = tierOf(c.rarity);
+    const cx = padX + (i % cols) * (cw + gap);
     const cy = top + Math.floor(i / cols) * (ch + gap);
-    // 卡片底
-    x.fillStyle = '#fffdf8';
-    x.strokeStyle = '#e7dcc6'; x.lineWidth = 2;
-    const rad = 12;
-    x.beginPath();
-    x.moveTo(cx + rad, cy); x.arcTo(cx + cw, cy, cx + cw, cy + ch, rad);
-    x.arcTo(cx + cw, cy + ch, cx, cy + ch, rad); x.arcTo(cx, cy + ch, cx, cy, rad);
-    x.arcTo(cx, cy, cx + cw, cy, rad); x.closePath(); x.fill(); x.stroke();
-    // 稀有度描边
-    const tierColor = { N: '#c9bda6', R: '#8fb0e2', SR: '#b09ae6', SSR: '#dcb45e', UR: '#d9a9ce' }[c.rarity];
-    x.strokeStyle = tierColor; x.lineWidth = 3; x.stroke();
-    // 字形
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    const gx = cx + cw / 2, gy = cy + ch * 0.42;
-    if (String(c.glyph).startsWith('svg:')) {
-      x.strokeStyle = tierColor; x.lineWidth = 1.6;
-      for (let k = 1; k <= 2; k++) { x.beginPath(); x.arc(gx, gy, 12 * k + 6, 0, Math.PI * 2); x.stroke(); }
+
+    // 卡片底 + 阴影
+    x.save();
+    x.shadowColor = tier.glow;
+    x.shadowBlur = 14;
+    x.shadowOffsetY = 5;
+    roundRectPath(x, cx, cy, cw, ch, 14);
+    if (c.rarity === 'UR') {
+      const ug = x.createLinearGradient(cx, cy, cx + cw, cy + ch);
+      ug.addColorStop(0, '#fffdfa');
+      ug.addColorStop(0.5, '#fbf1e4');
+      ug.addColorStop(1, '#f4ecff');
+      x.fillStyle = ug;
     } else {
-      x.fillStyle = '#241d2a';
-      x.font = `${Math.round(cw * 0.42)}px "Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva","Songti SC",serif`;
-      x.fillText(c.glyph, gx, gy);
+      x.fillStyle = '#fffdf8';
     }
-    // 名字与稀有度
-    x.fillStyle = '#241d2a'; x.textAlign = 'center';
-    x.font = '600 20px "PingFang SC",sans-serif';
-    const name = c.name_cn.length > 6 ? c.name_cn.slice(0, 6) + '…' : c.name_cn;
-    x.fillText(name, cx + cw / 2, cy + ch - 46);
-    x.fillStyle = tierColor; x.font = '600 13px "PingFang SC",sans-serif';
-    x.fillText(c.rarity, cx + cw / 2, cy + ch - 22);
+    x.fill();
+    x.restore();
+
+    roundRectPath(x, cx, cy, cw, ch, 14);
+    x.strokeStyle = tier.border;
+    x.lineWidth = c.rarity === 'SSR' || c.rarity === 'UR' ? 2.2 : 1.5;
+    x.stroke();
+
+    // 内部卡面框
+    const fp = 10;
+    const fx = cx + fp, fy = cy + fp, fw = cw - fp * 2, fh = ch - 76;
+    roundRectPath(x, fx, fy, fw, fh, 9);
+    const fg = x.createLinearGradient(fx, fy, fx, fy + fh);
+    fg.addColorStop(0, '#fffdf8');
+    fg.addColorStop(1, '#f6efe1');
+    x.fillStyle = fg;
+    x.fill();
+    x.strokeStyle = 'rgba(201,189,166,0.35)';
+    x.lineWidth = 1;
+    x.stroke();
+
+    // 真图缩略图 / SVG 符印 / 系统字形
+    const ap = visual.kind === 'img' ? 8 : 14;
+    drawFaceVisual(x, c, visual, fx + ap, fy + ap, fw - ap * 2, fh - ap * 2, {
+      imgRadius: 5,
+      imgShadow: true,
+      svgPad: 2,
+      showSealNum: false,
+      glyphSize: Math.round(cw * 0.42),
+    });
+
+    // NEW 标记
+    if (r.isNew) {
+      x.save();
+      roundRectPath(x, cx + 14, cy + 14, 34, 16, 8);
+      x.fillStyle = '#6b4ec8';
+      x.fill();
+      x.fillStyle = '#ffffff';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.font = `700 9.5px ${FONT_SANS}`;
+      x.fillText('NEW', cx + 31, cy + 22.5);
+      x.restore();
+    }
+
+    // 名称与稀有度
+    x.textAlign = 'center';
+    x.textBaseline = 'alphabetic';
+    x.fillStyle = '#1f1a17';
+    x.font = `700 17px ${FONT_SANS}`;
+    x.fillText(fitText(x, c.name_cn, cw - 20), cx + cw / 2, cy + ch - 36);
+
+    x.fillStyle = tier.badge;
+    x.font = `700 11.5px ${FONT_SANS}`;
+    x.fillText(`${c.rarity} · ${fitText(x, c.system, cw - 60)}`, cx + cw / 2, cy + ch - 16);
   });
-  x.textAlign = 'left'; x.fillStyle = '#b8ab93'; x.font = '13px "PingFang SC",sans-serif';
-  x.fillText('符号抽卡 · mystica', 48, H - 34);
+
+  // 底部水印
+  x.textAlign = 'left';
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#a89c86';
+  x.font = `500 12.5px ${FONT_SANS}`;
+  x.fillText('符号抽卡 · MYSTICA', padX, H - 28);
+
   return cv.toDataURL('image/png');
 }
 
@@ -147,5 +660,3 @@ export async function saveTenImage(list) {
   a.click();
   toast('十连图已保存');
 }
-
-

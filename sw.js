@@ -4,7 +4,7 @@
    版本一变缓存名就变，旧缓存在 activate 阶段清掉，不会串版本。 */
 const V = '__VERSION__';
 const CACHE = 'mystica-' + V;
-const SHELL = ['./', 'index.html', 'css/style.css', 'css/page.css', 'js/game.js'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/page.css', 'js/game.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -21,7 +21,7 @@ self.addEventListener('activate', e => {
   })());
 });
 
-const isAsset = p => /\/(js|css|data|fonts|img)\//.test(p);
+const isAsset = p => /\/(js|css|data|fonts|img)\//.test(p) || /\.webmanifest$/.test(p);
 
 self.addEventListener('fetch', e => {
   const req = e.request;

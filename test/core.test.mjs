@@ -277,3 +277,79 @@ test('定价单一来源：套装包按张数递增、稀有包与十连有明�
   assert.equal(Econ.cardPrice(0), 20);
   assert.equal(Econ.cardPrice(4), 1200);
 });
+
+test('档位防重复偏置：前期不介入、长尾递增、SSR 保底必给未收录卡', () => {
+  // 前期（收录比例低于阈值）完全不触发，保持早期抽卡节奏
+  assert.equal(Draw.tierUnownedChance(0, 0.2, 0), 0);
+  assert.equal(Draw.tierUnownedChance(3, 0.2, 0), 0);
+  assert.equal(Draw.tierUnownedChance(4, 0.5, 0), 0);
+  // SSR 保底触发（floor >= 3）时 100% 偏向未收录 SSR
+  assert.equal(Draw.tierUnownedChance(3, 0.1, 3), 1);
+  // 长尾阶段随收录率单调递增，且 SSR 偏置高于 N 与 UR
+  const ssrMid = Draw.tierUnownedChance(3, 0.6, 0);
+  const ssrLate = Draw.tierUnownedChance(3, 0.9, 0);
+  assert.ok(ssrMid > 0 && ssrLate > ssrMid, 'SSR 偏置应随进度递增');
+  assert.ok(ssrLate > Draw.tierUnownedChance(0, 0.9, 0), 'SSR 偏置应高于 N 档');
+  assert.ok(ssrLate > Draw.tierUnownedChance(4, 0.9, 0), 'SSR 偏置应高于 UR 档');
+});
+
+test('SSR 保底命中时若仅缺 1 张 SSR 必给该卡，且不误标成套保底', () => {
+  const ssrs = pool.byTier[3];
+  const missing = ssrs[ssrs.length - 1];
+  const owned = {};
+  for (const id of ssrs) if (id !== missing) owned[id] = 1;
+  const pity = freshPity();
+  pity.urSeen = true;
+  pity.ssr = Econ.PITY.ssr - 1;
+  // rng 前两个值选到 SSR 档（floor=3 时 SSR 权重远大于 UR）且落在已拥有的第 0 张 SSR 上
+  const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: seqRng(0.01, 0.0, 0.5), owned });
+  assert.equal(res.pulls[0].tierIndex, 3);
+  assert.equal(res.pulls[0].id, missing, 'SSR 保底应优先补齐未收录 SSR');
+  assert.equal(res.pulls[0].pityHit, false, 'pityHit 仅用于成套保底提示');
+  assert.equal(owned[missing], undefined, '入参 owned 不应被改写');
+});
+
+test('长尾偏置不跨包且十连不修改入参 owned', () => {
+  const set = pool.sets.find(s => s.ids.filter(id => pool.tier(id) === 'SSR').length >= 3);
+  assert.ok(set, '需要含至少 3 张 SSR 的套装');
+  const allowed = new Set(set.ids);
+  const setSsrs = set.ids.filter(id => pool.tier(id) === 'SSR');
+  const owned = {};
+  // 留出 3 张以上未收录以免触发 setPity（setPity 只在差 1–2 张时触发）
+  for (const id of setSsrs.slice(0, -1)) owned[id] = 1;
+  const before = JSON.stringify(owned);
+  const res = Draw.run(pool, Econ, {
+    kind: 'set:' + set.id, count: Econ.TEN, level: 30, pity: freshPity(), rng: Pool.rngFrom(2026), owned,
+  });
+  assert.equal(res.pulls.length, Econ.TEN);
+  for (const p of res.pulls) assert.ok(allowed.has(p.id), `偏置不应跨包：${p.id}`);
+  assert.equal(JSON.stringify(owned), before, '十连不应改写入参 owned');
+});
+
+test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵守开关排除', () => {
+  const ids = Trophy.TROPHIES.map(t => t.id);
+  assert.equal(new Set(ids).size, ids.length, '奖杯 id 重复');
+  for (const id of ['collect200', 'collect400', 'collect600', 'collect800', 'pulls500', 'pulls1500', 'pulls3000', 'set7', 'set14', 'set21', 'ur10', 'ur28', 'level25', 'level40']) {
+    assert.ok(ids.includes(id), `缺少长尾奖杯 ${id}`);
+  }
+  const mid = { pulls: 600, unique: 420, ur: 10, setsDone: 7, synths: 5, level: 25, favorites: 1 };
+  const got = Trophy.evaluate(mid, [], ['synth1', 'synth5']).map(t => t.id);
+  assert.ok(got.includes('collect200') && got.includes('collect400'));
+  assert.ok(!got.includes('collect600') && !got.includes('collect800'));
+  assert.ok(got.includes('pulls500') && !got.includes('pulls1500'));
+  assert.ok(got.includes('set7') && !got.includes('set14'));
+  assert.ok(got.includes('ur10') && !got.includes('ur28'));
+  assert.ok(got.includes('level25') && !got.includes('level40'));
+  assert.ok(!got.includes('synth1') && !got.includes('synth5'), '关闭的合成奖杯应被排除');
+
+  const full = { pulls: 3200, unique: 800, ur: 28, setsDone: 21, synths: 0, level: 40, favorites: 1 };
+  const gotFull = Trophy.evaluate(full, got, ['synth1', 'synth5']).map(t => t.id);
+  assert.ok(gotFull.includes('collect600') && gotFull.includes('collect800'));
+  assert.ok(gotFull.includes('pulls1500') && gotFull.includes('pulls3000'));
+  assert.ok(gotFull.includes('set14') && gotFull.includes('set21'));
+  assert.ok(gotFull.includes('ur28') && gotFull.includes('level40'));
+
+  const c800 = Trophy.TROPHIES.find(t => t.id === 'collect800');
+  assert.deepEqual(Trophy.progress(c800, { unique: 420 }), { cur: 420, need: 800, done: false });
+  assert.deepEqual(Trophy.progress(c800, { unique: 800 }), { cur: 800, need: 800, done: true });
+});

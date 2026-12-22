@@ -34,7 +34,7 @@
 
   /* 通用印章：同心圆 + 多边形 + 放射线 + 中心核。 */
   function legacySeal(id, opts = {}) {
-    const size = opts.size || 240;
+    const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 240;
     const rnd = rngFrom(hash(id));
     const c = size / 2;
     const layers = 3 + Math.floor(rnd() * 2);
@@ -82,25 +82,42 @@
     FACE_CACHE.set(key, html);
     return html;
   }
+  function safeImgUrl(url) {
+    const raw = String(url ?? '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('//')) return '';
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) {
+      return /^(?:https?:|blob:|data:image\/)/i.test(raw) ? raw : '';
+    }
+    return raw;
+  }
+
   function faceUncached(card, opts = {}) {
+    const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 0;
     const art = root.__cardArt && root.__cardArt[card.id];
-    if (art) {
+    const imgUrl = art ? safeImgUrl(size <= 128 && art.thumb ? art.thumb : art.file) : '';
+    if (art && imgUrl) {
       /* 格子里的卡面只有 96px 宽，用 180px 缩略图就够；详情页才取 480px 原图。
          一页图鉴 60 张，原图 3MB 左右，缩略图不到 0.5MB。 */
-      const small = (opts.size || 0) <= 128 && art.thumb;
       /* 慢网时图片要等，先把这张卡的符号垫在底下：图到了盖住它，没到也不至于一片空白 */
       const under = !isSvgGlyph(card.glyph) && String(card.glyph).length === 1
         ? `<span class="glyph-under" aria-hidden="true">${escapeAttr(card.glyph)}</span>` : '';
-      return `<div class="glyph glyph-img">${under}<img src="${escapeAttr(small ? art.thumb : art.file)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
+      return `<div class="glyph glyph-img">${under}<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
     }
     if (isSvgGlyph(card.glyph)) {
-      return `<div class="glyph glyph-svg">${sealSvg(card, { size: opts.size || 220 })}<span class="seal-num">${card.number !== '—' ? card.number : ''}</span></div>`;
+      const num = card.number !== '—' && card.number != null ? escapeAttr(card.number) : '';
+      return `<div class="glyph glyph-svg">${sealSvg(card, { size: size || 220 })}<span class="seal-num">${num}</span></div>`;
     }
-    return `<div class="glyph glyph-text" data-glyph="${escapeAttr(card.glyph)}">${card.glyph}</div>`;
+    const glyph = escapeAttr(card.glyph);
+    return `<div class="glyph glyph-text" data-glyph="${glyph}">${glyph}</div>`;
   }
 
   function escapeAttr(s) {
-    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function safeClassToken(s) {
+    return String(s ?? '').replace(/[^A-Za-z0-9_-]/g, '');
   }
 
   /* 迷你卡：图鉴 / 结果列表用 */
@@ -108,10 +125,11 @@
     const owned = state.owned !== false;
     const fav = state.fav ? ' is-fav' : '';
     const fresh = state.fresh ? ' is-fresh' : '';
-    return `<button class="mini r-${card.rarity}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${card.id}" type="button" aria-label="${escapeAttr(card.name_cn)}">
+    const rarityClass = safeClassToken(card.rarity);
+    return `<button class="mini r-${rarityClass}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${escapeAttr(card.id)}" type="button" aria-label="${escapeAttr(card.name_cn)}">
       <span class="mini-face">${face(card, { size: 96 })}</span>
-      <span class="mini-name">${owned ? card.name_cn : '？？'}</span>
-      <span class="mini-tier">${card.rarity}</span>
+      <span class="mini-name">${owned ? escapeAttr(card.name_cn) : '？？'}</span>
+      <span class="mini-tier">${escapeAttr(card.rarity)}</span>
     </button>`;
   }
 
