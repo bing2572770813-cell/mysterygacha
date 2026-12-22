@@ -109,7 +109,10 @@ function bindCardTilt(cardEl) {
 
   const applyFrame = () => {
     rafId = 0;
-    if (!active) return;
+    if (!active || isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
+      onLeave();
+      return;
+    }
     cardEl.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateZ(0)`;
     cardEl.style.setProperty('--sheen-x', `${sheenX.toFixed(1)}%`);
     cardEl.style.setProperty('--sheen-y', `${sheenY.toFixed(1)}%`);
@@ -117,7 +120,10 @@ function bindCardTilt(cardEl) {
   };
 
   const onMove = e => {
-    if (isReducedMotion()) return;
+    if (isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
+      if (active) onLeave();
+      return;
+    }
     const rect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
     if (!rect || !rect.width || !rect.height) return;
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -146,15 +152,25 @@ function bindCardTilt(cardEl) {
     cardEl.style.setProperty('--sheen-o', '0');
   };
 
+  const onVis = () => {
+    if (typeof document !== 'undefined' && document.hidden) onLeave();
+  };
+
   cardEl.addEventListener('pointermove', onMove, { passive: true });
   cardEl.addEventListener('pointerleave', onLeave);
   cardEl.addEventListener('pointercancel', onLeave);
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', onVis);
+  }
 
   return () => {
     onLeave();
     cardEl.removeEventListener('pointermove', onMove);
     cardEl.removeEventListener('pointerleave', onLeave);
     cardEl.removeEventListener('pointercancel', onLeave);
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', onVis);
+    }
   };
 }
 
@@ -321,7 +337,7 @@ async function copyText(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+  ta.className = 'sr-only';
   document.body.appendChild(ta);
   try {
     ta.select();

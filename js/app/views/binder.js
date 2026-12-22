@@ -99,9 +99,29 @@ function bindPagerDelegation(nav) {
   });
 }
 
+function bindHorizontalKeys(container, selector) {
+  if (!container || container.dataset.keysBound) return;
+  container.dataset.keysBound = '1';
+  container.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+    const items = [...container.querySelectorAll(selector)].filter(el => !el.disabled && !el.hidden);
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (idx < 0) return;
+    e.preventDefault();
+    let next = idx;
+    if (e.key === 'ArrowRight') next = (idx + 1) % items.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    items[next].focus();
+  });
+}
+
 function bindVolumeDelegation(el) {
   if (!el || el.dataset.delegated) return;
   el.dataset.delegated = '1';
+  bindHorizontalKeys(el, '[data-vol]');
   el.addEventListener('click', e => {
     const t = e.target;
     const btn = t && t.closest ? t.closest('[data-vol]') : null;
@@ -115,6 +135,7 @@ function bindVolumeDelegation(el) {
 function bindTierDelegation(el) {
   if (!el || el.dataset.delegated) return;
   el.dataset.delegated = '1';
+  bindHorizontalKeys(el, '[data-tier]');
   el.addEventListener('click', e => {
     const t = e.target;
     const btn = t && t.closest ? t.closest('[data-tier]') : null;
@@ -175,13 +196,27 @@ function ensureFilterControls() {
   const panel = $('binderFilterPanel');
   if (toggle && panel && !toggle.dataset.bound) {
     toggle.dataset.bound = '1';
-    toggle.onclick = () => {
-      const opening = panel.hidden;
+    const setOpen = opening => {
       panel.hidden = !opening;
       toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
       if (toggle.classList) toggle.classList.toggle('is-open', opening);
     };
+    toggle.onclick = () => setOpen(panel.hidden);
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        toggle.focus();
+      }
+    });
   }
+  const tabsRow = $('tabAll')?.parentElement;
+  if (tabsRow) bindHorizontalKeys(tabsRow, '.tab');
+  const dock = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+    ? document.querySelector('.dock')
+    : null;
+  if (dock) bindHorizontalKeys(dock, '.dock-btn');
   const resetBtn = $('filterReset');
   if (resetBtn && !resetBtn.dataset.bound) {
     resetBtn.dataset.bound = '1';
@@ -312,6 +347,13 @@ function renderBinderStats(ownedCount) {
 
 export function renderBinder() {
   const save = ctx.save;
+  const tabMap = { all: 'tabAll', fav: 'tabFav', sys: 'tabSys' };
+  for (const [k, id] of Object.entries(tabMap)) {
+    const el = $(id);
+    if (el && typeof el.setAttribute === 'function') {
+      el.setAttribute('aria-pressed', bstate.tab === k ? 'true' : 'false');
+    }
+  }
   const ownedCount = Object.keys(save.cards).length;
   renderBinderStats(ownedCount);
   const system = $('filterSystem').value;

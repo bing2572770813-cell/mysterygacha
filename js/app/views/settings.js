@@ -51,7 +51,7 @@ export function openSettings() {
   openDialog('设置', `
     <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
     <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
-    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
+    <p class="muted settings-note">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
   $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
@@ -72,7 +72,7 @@ export function openHelp() {
       <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
       <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
     </dl>
-    <p style="margin-top:12px"><b>数值</b></p>
+    <p class="settings-sub"><b>数值</b></p>
     <dl class="detail-grid">
       <dt>概率</dt><dd>Lv1：N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级移向上限（N 39 / SR 20 / SSR 8 / UR 3）</dd>
       <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>

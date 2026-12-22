@@ -288,15 +288,22 @@
     let lastFxCb = null;
     let synthToken = -1000;
     let parkedToken = 0;
+    let fxBurstUntil = 0;
+    let fxNeedInitialPaint = true;
 
     function isAmbientFxLoop(fn) {
       if (typeof fn !== 'function' || fn.name !== 'loop') return false;
       try { return String(fn).indexOf('drawFrame') !== -1; } catch { return false; }
     }
 
+    function shouldPauseFx() {
+      if (isStageHidden(document)) return true;
+      if (fxNeedInitialPaint) return false;
+      return Date.now() >= fxBurstUntil;
+    }
+
     function syncFxGate() {
-      const hidden = isStageHidden(document);
-      if (hidden) {
+      if (shouldPauseFx()) {
         if (activeFxId) {
           nativeCancelRAF(activeFxId);
           activeFxId = 0;
@@ -309,21 +316,33 @@
         lastFxCb = cb;
         activeFxId = nativeRAF(ts => {
           activeFxId = 0;
+          fxNeedInitialPaint = false;
           cb(ts);
         });
       }
     }
 
+    function wakeAmbientFx(ms) {
+      if (isStageHidden(document)) return;
+      if (ms > 0) {
+        fxBurstUntil = Math.max(fxBurstUntil, Date.now() + ms);
+      } else {
+        fxNeedInitialPaint = true;
+      }
+      syncFxGate();
+    }
+
     root.requestAnimationFrame = function gatedRAF(cb) {
       if (isAmbientFxLoop(cb)) {
         lastFxCb = cb;
-        if (isStageHidden(document)) {
+        if (shouldPauseFx()) {
           parkedFxCb = cb;
           parkedToken = --synthToken;
           return parkedToken;
         }
         activeFxId = nativeRAF(ts => {
           activeFxId = 0;
+          fxNeedInitialPaint = false;
           cb(ts);
         });
         return activeFxId;
@@ -345,11 +364,31 @@
       return nativeCancelRAF(id);
     };
 
-    document.addEventListener('visibilitychange', syncFxGate);
+    root.__mysticaWakeFx = wakeAmbientFx;
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) fxNeedInitialPaint = true;
+      syncFxGate();
+    });
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('resize', () => {
+        fxNeedInitialPaint = true;
+        syncFxGate();
+      }, { passive: true });
+    }
+    document.addEventListener('click', e => {
+      const t = e && e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('#pouch, #drawOne, #drawTen')
+        : null;
+      if (t) wakeAmbientFx(2200);
+    }, { capture: true, passive: true });
     if (typeof MutationObserver === 'function') {
       const watch = (el, attrs) => {
         if (!el) return;
-        new MutationObserver(syncFxGate).observe(el, { attributes: true, attributeFilter: attrs });
+        new MutationObserver(() => {
+          if (!isStageHidden(document)) fxNeedInitialPaint = true;
+          syncFxGate();
+        }).observe(el, { attributes: true, attributeFilter: attrs });
       };
       watch(document.body, ['class', 'data-view']);
       watch(document.getElementById('view-home'), ['class', 'hidden']);
@@ -358,7 +397,12 @@
       watch(document.getElementById('cutin'), ['hidden']);
       const dlg = document.getElementById('dialog');
       watch(dlg, ['open']);
-      if (dlg && typeof dlg.addEventListener === 'function') dlg.addEventListener('close', syncFxGate);
+      if (dlg && typeof dlg.addEventListener === 'function') {
+        dlg.addEventListener('close', () => {
+          fxNeedInitialPaint = true;
+          syncFxGate();
+        });
+      }
     }
   }
 
@@ -506,6 +550,20 @@
       return true;
     }
 
+    const EPS = 0.002;
+
+    function needsAnimation() {
+      const reduced = isReducedMotion();
+      if (tearing) {
+        if (reduced) return false;
+        return !(tear >= 1 && scale <= 0.60);
+      }
+      if (reduced) return false;
+      return Math.abs(wantX - tiltX) > EPS
+        || Math.abs(wantY - tiltY) > EPS
+        || Math.abs(wantTension - tension) > EPS;
+    }
+
     function drawFrame(dt) {
       if (!alive || !ready || contextLost) return;
       if (gl.isContextLost && gl.isContextLost()) {
@@ -514,10 +572,19 @@
       }
       const reduced = isReducedMotion();
       const step = dt > 0 ? dt * 60 : 1;
-      const lerp = 1 - Math.pow(0.90, step);
-      tiltX += (wantX - tiltX) * lerp;
-      tiltY += (wantY - tiltY) * lerp;
-      tension += (wantTension - tension) * (1 - Math.pow(0.80, step));
+      if (reduced) {
+        tiltX = 0;
+        tiltY = 0;
+        tension = 0;
+      } else {
+        const lerp = 1 - Math.pow(0.86, step);
+        tiltX += (wantX - tiltX) * lerp;
+        tiltY += (wantY - tiltY) * lerp;
+        tension += (wantTension - tension) * (1 - Math.pow(0.78, step));
+        if (Math.abs(wantX - tiltX) <= EPS) tiltX = wantX;
+        if (Math.abs(wantY - tiltY) <= EPS) tiltY = wantY;
+        if (Math.abs(wantTension - tension) <= EPS) tension = wantTension;
+      }
 
       if (tearing) {
         // 两段速度曲线：蓄力段利落，撕开段加速弹飞
@@ -528,9 +595,7 @@
 
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(uTime, elapsed);
-      const idleX = reduced ? 0 : Math.sin(elapsed * 0.9) * 0.11;
-      const idleY = reduced ? 0 : Math.cos(elapsed * 0.7) * 0.09;
-      gl.uniform2f(uTilt, (reduced ? 0 : tiltX) + idleX, (reduced ? 0 : tiltY) + idleY);
+      gl.uniform2f(uTilt, reduced ? 0 : tiltX, reduced ? 0 : tiltY);
       gl.uniform1f(uTear, reduced ? 0 : tear);
       gl.uniform1f(uScale, reduced ? 1 : scale);
       gl.uniform1f(uTension, reduced ? 0 : tension);
@@ -541,14 +606,13 @@
       raf = 0;
       if (!isActive()) { lastNow = 0; return; }
       const reduced = isReducedMotion();
-      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
+      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : (1 / 60);
       lastNow = now;
       if (!reduced) elapsed += dt;
 
       drawFrame(dt);
 
-      const tearFinished = tearing && tear >= 1 && scale <= 0.60;
-      if (!tearFinished && (!reduced || tearing)) {
+      if (needsAnimation()) {
         raf = requestAnimationFrame(frame);
       } else {
         lastNow = 0;
@@ -557,7 +621,8 @@
 
     function startLoop() {
       if (!isActive()) return;
-      if (isReducedMotion() && !tearing) {
+      if (!needsAnimation()) {
+        stopLoop();
         drawFrame(0);
         return;
       }
@@ -569,22 +634,25 @@
 
     function syncActivity() {
       if (isActive()) {
-        if (isReducedMotion() && !tearing) {
-          stopLoop();
-          wantX = 0;
-          wantY = 0;
-          wantTension = 0;
-          tension = 0;
-          resize();
-          drawFrame(0);
-        } else {
-          resize();
+        resize();
+        if (needsAnimation()) {
           startLoop();
+        } else {
+          stopLoop();
+          if (isReducedMotion()) {
+            wantX = 0;
+            wantY = 0;
+            wantTension = 0;
+            tension = 0;
+          }
+          drawFrame(0);
         }
       } else {
         stopLoop();
         wantX = 0;
         wantY = 0;
+        tiltX = 0;
+        tiltY = 0;
         wantTension = 0;
         tension = 0;
       }
@@ -645,7 +713,7 @@
 
     function onResize() {
       if (!isActive()) return;
-      if (resize() && isReducedMotion() && !tearing) drawFrame(0);
+      if (resize() && !raf) drawFrame(0);
     }
 
     function onVisibilityChange() {
@@ -661,12 +729,14 @@
       ensureAudioScript();
       if (!isActive() || isReducedMotion() || tearing) return;
       wantTension = 0.85;
+      startLoop();
       const audio = getAudio();
       if (audio && typeof audio.packTension === 'function') audio.packTension();
     }
 
     function onPouchRelease() {
       wantTension = 0;
+      if (isActive() && !isReducedMotion()) startLoop();
     }
 
     function onFirstGesture() {
@@ -746,9 +816,11 @@
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         wantX = Math.max(-1, Math.min(1, x));
         wantY = Math.max(-1, Math.min(1, y));
+        startLoop();
       },
       tear(done) {
         ensureAudioScript();
+        if (typeof root.__mysticaWakeFx === 'function') root.__mysticaWakeFx(2200);
         const audio = getAudio();
         if (audio && typeof audio.packTear === 'function') audio.packTear();
 
