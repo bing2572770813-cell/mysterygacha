@@ -14,6 +14,7 @@ const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? proces
 const PORT = Number(arg('--port', 8899));
 const DIR = normalize(join(ROOT, arg('--dir', 'dist')));
 const HTTP2 = process.argv.includes('--http2');
+const LOG_REQUESTS = process.argv.includes('--log-requests');
 const CERT = join(ROOT, '_tmp/tls/cert.pem');
 const KEY = join(ROOT, '_tmp/tls/key.pem');
 
@@ -50,6 +51,7 @@ function handle(req, res, h2) {
 
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { return write(400, { 'content-type': 'text/plain' }, 'bad request'); }
+  if (LOG_REQUESTS) process.stdout.write(`REQ ${url}\n`);
   let file = normalize(join(DIR, url === '/' ? 'index.html' : url));
   if (file !== DIR && !file.startsWith(DIR + sep)) return write(403, { 'content-type': 'text/plain' }, 'forbidden');
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');

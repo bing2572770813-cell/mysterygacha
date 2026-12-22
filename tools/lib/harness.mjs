@@ -67,13 +67,34 @@ function httpOnce(url) {
 }
 
 /* 起一份 serve.mjs：dir 相对项目根（'dist' 或 '.'），端口各自不同以免相撞 */
-export async function startServer({ dir = 'dist', port } = {}) {
-  const proc = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), '--port', String(port), '--dir', dir], {
-    cwd: ROOT, stdio: 'ignore',
+export async function startServer({ dir = 'dist', port, logRequests = false } = {}) {
+  const args = [join(ROOT, 'tools/serve.mjs'), '--port', String(port), '--dir', dir];
+  if (logRequests) args.push('--log-requests');
+  const proc = spawn(process.execPath, args, {
+    cwd: ROOT, stdio: logRequests ? ['ignore', 'pipe', 'ignore'] : 'ignore',
   });
+  const requests = [];
+  if (logRequests && proc.stdout) {
+    let buf = '';
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', chunk => {
+      buf += chunk;
+      let nl;
+      while ((nl = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line.startsWith('REQ ')) requests.push(line.slice(4));
+      }
+    });
+  }
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 60; i++) {
-    try { if (await httpOnce(base + '/index.html') === 200) return { base, stop: () => proc.kill() }; } catch {}
+    try {
+      if (await httpOnce(base + '/index.html') === 200) {
+        requests.length = 0;
+        return { base, stop: () => proc.kill(), requests, clearRequests: () => { requests.length = 0; } };
+      }
+    } catch {}
     await new Promise(r => setTimeout(r, 150));
   }
   proc.kill();

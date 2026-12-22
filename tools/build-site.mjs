@@ -73,32 +73,6 @@ if (existsSync(setsDir)) {
   rmSync(setsDir, { recursive: true, force: true });
 }
 
-/* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
-   任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
-{
-  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
-  const texts = [];
-  (function collect(dir) {
-    for (const n of readdirSync(dir).sort()) {
-      const p = join(dir, n);
-      const st = statSync(p);
-      if (st.isDirectory()) collect(p);
-      else if (TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase())) texts.push(p);
-    }
-  })(DIST);
-  const hash = createHash('sha1');
-  for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
-  const version = hash.digest('hex').slice(0, 8);
-
-  const swPath = join(DIST, 'sw.js');
-  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
-  else {
-    const sw = readFileSync(swPath, 'utf8');
-    if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
-    writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
-  }
-}
-
 // 托管配置放到站点根：/dist/_headers
 const headersSrc = join(ROOT, 'deploy/_headers');
 if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
@@ -224,6 +198,71 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
     if (html.includes(k)) { html = html.split(k).join(String(v)); changed = true; }
   }
   if (changed) writeFileSync(p, html);
+}
+
+/* Service Worker 预缓存清单与版本号：必须在 index 精简、lib 合并和 HTML 模板替换之后执行，
+   这样 SHELL 与最终产物一一对应，版本号也能覆盖所有最终文本产物（不含 sw.js 自身）。 */
+{
+  const swPath = join(DIST, 'sw.js');
+  const collectRel = (relDir, ext) => {
+    const out = [];
+    const base = join(DIST, relDir);
+    if (!existsSync(base)) return out;
+    (function walkRel(dir, prefix) {
+      for (const n of readdirSync(dir).sort()) {
+        const p = join(dir, n);
+        const st = statSync(p);
+        if (st.isDirectory()) walkRel(p, prefix + n + '/');
+        else if (!ext || n.toLowerCase().endsWith(ext)) out.push(prefix + n);
+      }
+    })(base, relDir + '/');
+    return out;
+  };
+
+  const shell = [
+    './',
+    'index.html',
+    'manifest.webmanifest',
+    'css/style.css',
+    'css/page.css',
+    'js/game.js',
+  ];
+  if (existsSync(join(DIST, 'js/lib.js'))) {
+    shell.push('js/lib.js');
+  } else {
+    shell.push(...collectRel('js/core', '.js'), ...collectRel('js/ui', '.js'));
+  }
+  for (const f of ['data/pool.json', 'img/cards/manifest.json', 'img/plates/plates.json']) {
+    if (existsSync(join(DIST, f))) shell.push(f);
+  }
+  shell.push(...collectRel('js/app', '.js'));
+  shell.push(...collectRel('fonts/sub', '.woff2'));
+
+  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
+  const texts = [];
+  (function collect(dir) {
+    for (const n of readdirSync(dir).sort()) {
+      const p = join(dir, n);
+      if (p === swPath) continue;
+      const st = statSync(p);
+      if (st.isDirectory()) collect(p);
+      else if (TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase())) texts.push(p);
+    }
+  })(DIST);
+  const hash = createHash('sha1');
+  for (const p of texts) hash.update(p.slice(DIST.length).replace(/\\/g, '/')).update(readFileSync(p));
+  const version = hash.digest('hex').slice(0, 8);
+
+  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
+  else {
+    let sw = readFileSync(swPath, 'utf8');
+    if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
+    if (!/\/\*__SHELL__\*\/\s*\[[^\]]*\]/.test(sw)) console.warn('sw.js 里没有 __SHELL__ 占位');
+    sw = sw
+      .replaceAll('__VERSION__', version)
+      .replace(/\/\*__SHELL__\*\/\s*\[[^\]]*\]/, JSON.stringify(shell));
+    writeFileSync(swPath, sw);
+  }
 }
 
 function walk(dir) {

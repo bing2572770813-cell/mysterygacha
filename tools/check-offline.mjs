@@ -15,7 +15,8 @@ const { chromium } = await loadChromium('离线自检');
 
 if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
 
-const { base, stop } = await startServer({ dir: 'dist', port: PORT });
+const { base, stop, requests, clearRequests } = await startServer({ dir: 'dist', port: PORT, logRequests: true });
+const ASSET_RE = /\/(js|css|data|fonts|img)\//;
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -30,7 +31,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 
 try {
-  // 第一次：注册 SW
+  // 第一次：注册 SW（不做额外的在线刷新，直接测首次访问后的离线启动）
   await page.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
   const reg = await page.evaluate(async () => {
@@ -40,7 +41,20 @@ try {
   });
   check('Service Worker 已激活', reg === 'active', reg);
 
-  // 第二次：刷新，应当由 SW 接管
+  // 直接断网刷新：验证仅凭首次访问 install 预缓存即可离线完整启动
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+  const offline = await page.evaluate(() => ({
+    controlled: !!navigator.serviceWorker.controller,
+    pool: document.getElementById('poolCount')?.textContent || '—',
+    booted: !!window.__mystica,
+  })).catch(e => ({ err: e.message }));
+  check('首次访问后直接断网可打开页面', offline.pool === '800' && offline.booted === true, `poolCount=${offline.pool} boot=${offline.booted}`);
+  await context.setOffline(false);
+
+  // 恢复网络后的二次刷新：应当由 SW 控制、静态资源命中缓存且零回源
+  clearRequests();
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
   await page.waitForTimeout(800);
@@ -54,8 +68,10 @@ try {
       pool: document.getElementById('poolCount').textContent,
     };
   });
+  const warmAssetHits = requests.filter(u => ASSET_RE.test(u));
   check('刷新后页面由 SW 控制', stats.controlled === true);
   check('静态资源命中缓存', stats.cached > 0, `${stats.cached}/${stats.total} 个请求来自缓存`);
+  check('二次刷新静态资源零回源', warmAssetHits.length === 0, warmAssetHits.length ? warmAssetHits.slice(0, 5).join(', ') : '0 次回源');
 
   /* 失败响应不能进缓存：请求一张不存在的缩略图（404）、一张正常的（200），
      看缓存里是否只留下后者。用页面里的 fetch 走 SW，不依赖路由拦截。 */
@@ -74,22 +90,6 @@ try {
   }).catch(e => ({ err: e.message }));
   check('非成功响应不进缓存', cached.missCached === false, `状态 ${cached.missStatus}，缓存 ${cached.missCached}`);
   check('正常响应进了缓存', cached.realCached === true, `状态 ${cached.realStatus}，缓存 ${cached.realCached}`);
-
-  // 第三次：断网刷新，仍应打开
-  await context.setOffline(true);
-  await page.reload({ waitUntil: 'load' });
-  const offline = await page.evaluate(async () => {
-    try {
-      window.__mystica = null;
-      await new Promise(r => setTimeout(r, 10));
-      return { title: document.title, pool: document.getElementById('poolCount').textContent };
-    } catch (e) { return { err: String(e) }; }
-  }).catch(e => ({ err: e.message }));
-  await page.waitForTimeout(2500);
-  const offlinePool = await page.evaluate(() => document.getElementById('poolCount').textContent).catch(() => '—');
-  const offlineBooted = await page.evaluate(() => !!window.__mystica).catch(() => false);
-  check('断网也能打开页面', offlinePool === '800' || offlineBooted, `poolCount=${offlinePool} boot=${offlineBooted}`);
-  await context.setOffline(false);
 
   check('运行期没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));
 } catch (e) {

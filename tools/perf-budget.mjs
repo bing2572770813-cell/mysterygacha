@@ -27,7 +27,8 @@ if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-s
 const { chromium } = await loadChromium('性能预算');
 
 /* 与线上一致的传输形态（gzip）：预算数字才有意义 */
-const { base, stop } = await startServer({ dir: 'dist', port: PORT });
+const { base, stop, requests, clearRequests } = await startServer({ dir: 'dist', port: PORT, logRequests: true });
+const ASSET_RE = /\/(js|css|data|fonts|img)\//;
 
 const browser = await chromium.launch({ executablePath: exe, headless: true });
 
@@ -81,6 +82,7 @@ async function warm() {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__mystica, null, { timeout: 30000 });
   const runs = [];
+  clearRequests();
   for (let i = 0; i < 3; i++) {
     const t0 = Date.now();
     await page.reload({ waitUntil: 'commit' });
@@ -91,10 +93,12 @@ async function warm() {
     }));
     runs.push(Date.now() - t0);
   }
+  await page.waitForTimeout(400);
+  const assetReqs = requests.filter(u => ASSET_RE.test(u));
   const ms = Math.round(runs.reduce((a, b) => a + b, 0) / runs.length);
   const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
   await context.close();
-  return { ms, runs, controlled };
+  return { ms, runs, controlled, assetReqs };
 }
 
 /* 交互延迟：按 Event Timing 取每次交互（同一 interactionId）的最长耗时，取其最大值。
@@ -177,6 +181,7 @@ try {
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));
+  check('二次加载静态资源零回源', w.assetReqs.length === 0, w.assetReqs.length ? w.assetReqs.slice(0, 5).join(', ') : '0 次回源');
   check('二次加载（缓存）', w.ms <= BUDGET.warmMs, `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`);
 } finally {
   await browser.close();
