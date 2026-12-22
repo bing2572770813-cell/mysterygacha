@@ -2,7 +2,7 @@
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
 import { arg, fromRoot } from './lib/common.mjs';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 import { readFileSync as readSrc } from 'node:fs';
 
 /* 自检跟着发布开关走：功能关着就断言它确实隐藏，开着再跑它自己的用例 */
@@ -35,7 +35,7 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.
 
 try {
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica && document.getElementById('poolCount')?.textContent !== '—', null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica && document.getElementById('poolCount')?.textContent !== '—', { timeout: 15000 });
 
   const poolCount = await page.textContent('#poolCount');
   check('首屏卡池规模已填', poolCount === '800', poolCount);
@@ -192,7 +192,7 @@ try {
     await c2.route('**/data/index.json', r => r.abort());
     await c2.route('**/data/cards.json', r => r.abort());   // 兜底用的整包也别让它救回来
     await p2.goto(base + '/index.html', { waitUntil: 'load' });
-    await p2.waitForFunction(() => document.title === '卡池加载失败', null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p2, () => document.title === '卡池加载失败', { timeout: 15000 }).catch(() => {});
     const fail = await p2.evaluate(() => ({
       title: document.title,
       shown: !document.getElementById('loadFail')?.hidden,
@@ -208,7 +208,7 @@ try {
     const p3 = await c3.newPage();
     await c3.route('**/img/cards/manifest.json', r => r.abort());
     await p3.goto(base + '/index.html', { waitUntil: 'load' });
-    await p3.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p3, () => window.__mystica, { timeout: 15000 }).catch(() => {});
     const ok = await p3.evaluate(() => ({
       booted: !!window.__mystica,
       pool: document.getElementById('poolCount').textContent,
@@ -236,7 +236,7 @@ try {
     });
 
     await p4.goto(base + '/index.html', { waitUntil: 'load' });
-    await p4.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+    await waitFor(p4, () => window.__mystica, { timeout: 15000 });
 
     const headMeta = await p4.evaluate(() => ({
       viewport: document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '',
@@ -263,13 +263,13 @@ try {
     check('切到市场更新 hash 为 #market', hMarket.hash === '#market' && hMarket.view === 'market', JSON.stringify(hMarket));
 
     await p4.reload({ waitUntil: 'load' });
-    await p4.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+    await waitFor(p4, () => window.__mystica, { timeout: 15000 });
     const afterReload = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
     check('刷新后停留在 #market 视图', afterReload.hash === '#market' && afterReload.view === 'market', JSON.stringify(afterReload));
 
     // 后退回到 #binder
     await p4.goBack();
-    await p4.waitForFunction(() => document.body.dataset.view === 'binder', null, { timeout: 5000 });
+    await waitFor(p4, () => document.body.dataset.view === 'binder', { timeout: 5000 });
     const afterBackBinder = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view }));
     check('后退返回 #binder 视图', afterBackBinder.hash === '#binder' && afterBackBinder.view === 'binder', JSON.stringify(afterBackBinder));
 
@@ -310,24 +310,26 @@ try {
 
       // 展开「更多」并点击关联卡
       await p4.click('#dialogBody .card-more summary');
+      await p4.evaluate(h => { window.__expectedHash = h; }, '#card/' + encodeURIComponent(pair.relId));
       await p4.click(`#dialogBody [data-rel="${pair.relId}"]`);
-      await p4.waitForFunction(expected => location.hash === expected, '#card/' + encodeURIComponent(pair.relId), { timeout: 5000 });
+      await waitFor(p4, () => location.hash === window.__expectedHash, { timeout: 5000 });
       const relHash = await p4.evaluate(() => location.hash);
       check('点击关联卡切换到新 #card/<id>', relHash === '#card/' + encodeURIComponent(pair.relId), relHash);
 
       // 后退：关联卡 → 原卡 → 关弹窗回 #binder → 回首页
+      await p4.evaluate(h => { window.__expectedHash = h; }, '#card/' + encodeURIComponent(pair.id));
       await p4.goBack();
-      await p4.waitForFunction(expected => location.hash === expected, '#card/' + encodeURIComponent(pair.id), { timeout: 5000 });
+      await waitFor(p4, () => location.hash === window.__expectedHash, { timeout: 5000 });
       const backToCard1 = await p4.evaluate(() => ({ hash: location.hash, open: document.getElementById('dialog').open }));
       check('后退从关联卡返回原卡片弹窗', backToCard1.hash === '#card/' + encodeURIComponent(pair.id) && backToCard1.open, JSON.stringify(backToCard1));
 
       await p4.goBack();
-      await p4.waitForFunction(() => !document.getElementById('dialog').open, null, { timeout: 5000 });
+      await waitFor(p4, () => !document.getElementById('dialog').open, { timeout: 5000 });
       const backToBinder = await p4.evaluate(() => ({ hash: location.hash, view: document.body.dataset.view, open: document.getElementById('dialog').open }));
       check('再后退关闭弹窗并回到 #binder', backToBinder.hash === '#binder' && backToBinder.view === 'binder' && !backToBinder.open, JSON.stringify(backToBinder));
 
       await p4.goBack();
-      await p4.waitForFunction(() => document.body.dataset.view === 'home', null, { timeout: 5000 });
+      await waitFor(p4, () => document.body.dataset.view === 'home', { timeout: 5000 });
       const backToHome = await p4.evaluate(() => ({ view: document.body.dataset.view }));
       check('继续后退返回主页而不退出页面', backToHome.view === 'home', JSON.stringify(backToHome));
 
@@ -337,7 +339,7 @@ try {
       pDirect.on('pageerror', e => errsDirect.push(String(e)));
       pDirect.on('console', m => { if (m.type() === 'error') errsDirect.push('console: ' + m.text()); });
       await pDirect.goto(base + '/index.html#card/' + encodeURIComponent(pair.id), { waitUntil: 'load' });
-      await pDirect.waitForFunction(() => window.__mystica && document.getElementById('dialog')?.open, null, { timeout: 15000 });
+      await waitFor(pDirect, () => window.__mystica && document.getElementById('dialog')?.open, { timeout: 15000 });
       const directState = await pDirect.evaluate(() => ({
         hash: location.hash,
         open: document.getElementById('dialog').open,
@@ -356,7 +358,7 @@ try {
       pBad.on('pageerror', e => errsBad.push(String(e)));
       pBad.on('console', m => { if (m.type() === 'error') errsBad.push('console: ' + m.text()); });
       await pBad.goto(base + '/index.html' + badHash, { waitUntil: 'load' });
-      await pBad.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+      await waitFor(pBad, () => window.__mystica, { timeout: 15000 });
       const fallbackState = await pBad.evaluate(() => ({
         hash: location.hash,
         view: document.body.dataset.view,

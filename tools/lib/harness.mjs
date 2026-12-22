@@ -67,6 +67,23 @@ function httpOnce(url) {
   });
 }
 
+/* 在严格 CSP（script-src 'self'，无 'unsafe-eval'）下，Playwright 的 page.waitForFunction
+   在 rAF 轮询时会调用页面内 eval() 而触发 EvalError；改用 Node 侧循环调用 page.evaluate
+   （走 CDP Runtime.callFunctionOn，不触发页面 eval），保持真实 CSP 强制生效。 */
+export async function waitFor(page, fn, { timeout = 20000, interval = 25 } = {}) {
+  const deadline = Date.now() + timeout;
+  while (true) {
+    try {
+      const val = await page.evaluate(fn);
+      if (val) return val;
+    } catch (e) {
+      if (!/Execution context was destroyed|Cannot find context/i.test(String(e?.message || e))) throw e;
+    }
+    if (Date.now() >= deadline) throw new Error(`waitFor timed out after ${timeout}ms`);
+    await page.waitForTimeout(interval);
+  }
+}
+
 /* 起一份 serve.mjs：dir 相对项目根（'dist' 或 '.'），端口各自不同以免相撞 */
 export async function startServer({ dir = 'dist', port } = {}) {
   const proc = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), '--port', String(port), '--dir', dir], {
