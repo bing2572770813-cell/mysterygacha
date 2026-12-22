@@ -33,10 +33,10 @@ export function bindEvents() {
   }
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
-  const dt = $('drawTen'); if (dt) dt.onclick = () => tenPull(Econ.TEN_PULL_COST);
+  const dt = $('drawTen'); if (dt) dt.onclick = () => { if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
   $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
   $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
-  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
+  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
   ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
   $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
