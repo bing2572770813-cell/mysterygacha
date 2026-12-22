@@ -7,13 +7,14 @@ import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 
 const DIST = fromRoot('dist');
-/* Wave 3 合并基线约 255 KB gzip（800/800 完整释义 pool.json 94 KB + 脚本 99 KB + 字体 37 KB + 页面与入口 21 KB + 清单 4 KB）；
+/* 合并基线约 223 KB gzip（卡池数据 78 KB + 脚本 100 KB + 页面与入口 26 KB + 字体 16 KB + 清单 4 KB；
+   Domain 4 将运行时注入 CSS 迁入 css/style.css 后页面与入口略增至 ~26 KB，总首屏较 Wave 3 255 KB 净降 32 KB）；
    默认总预算设 260 KB，同时对各分组设细分 gzip 预算，防止单一模块无意识膨胀；仍可通过 --budget 覆盖总预算。 */
 const BUDGET_KB = Number(arg('--budget', '260'));
 const GROUP_BUDGETS_KB = {
   '卡池数据': 100,
   '脚本': 105,
-  '页面与入口': 25,
+  '页面与入口': 28,
   '字体': 42,
   '清单': 8,
 };

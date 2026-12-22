@@ -187,14 +187,14 @@ async function runViewportSuite(vpName, viewport) {
     await page.keyboard.press('Escape');
     await waitFor(page, () => !document.getElementById('dialog')?.open, { timeout: 5000, label: 'card dialog close' });
 
-    // 进度（注：390px 下 .archive-tools 网格未设 min-width:0 会被 .recent 撑宽，属 css/style.css 既有布局）
+    // 进度
     await page.click('.dock-btn[data-view="archive"]');
     const setRows = await page.locator('#setList .set-row').count();
     const synthRemoved = await page.evaluate(() => !document.getElementById('synthBlock') && !document.getElementById('recipeList'));
     const quests = await page.locator('#questList .quest').count();
     const questNames = await page.locator('#questList .quest-name').allTextContents();
-    const archiveA11y = await auditA11y(page, { checkOverflow: vpName === 'desktop' });
-    check(`${tag} 进度页 21 体系/委托/无合成/地标`,
+    const archiveA11y = await auditA11y(page);
+    check(`${tag} 进度页 21 体系/委托/无合成/地标/零溢出`,
       setRows === 21 && synthRemoved && quests >= 1 && (ON('synth') || !questNames.some(n => n.includes('合成'))) && archiveA11y.ok,
       `sets=${setRows} quests=${quests} overflow=${archiveA11y.metrics.overflow}px`);
 

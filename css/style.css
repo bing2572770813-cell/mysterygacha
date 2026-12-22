@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .hero .tag { margin: 7px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .12em; }
 
-.level-line { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 320px; margin: 12px auto 0; }
+.level-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 320px; margin: 12px auto 0; }
 .lv-badge {
   flex: 0 0 auto; height: 20px; padding: 0 8px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 1px;
@@ -234,7 +234,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
 .stat { padding: 10px 4px 9px; text-align: center; background: #fdfbf6; }
 .stat span { display: block; font-size: 10px; letter-spacing: .14em; color: var(--faint); }
 .stat b { display: block; font-size: 14px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.recent-wrap { margin: 18px 0 0; }
+.recent-wrap { margin: 18px 0 0; min-width: 0; }
 .recent-title { margin: 0 0 8px; font-size: 10.5px; letter-spacing: .2em; color: var(--faint); }
 .recent { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .recent::-webkit-scrollbar { display: none; }
@@ -894,7 +894,7 @@ main:focus { outline: none; }
 }
 .ten-btn.is-unaffordable small { color: var(--muted); }
 .ten-btn.is-unaffordable:hover { transform: none; box-shadow: none; }
-.archive-tools { display: grid; gap: 10px; margin: 4px 0 14px; }
+.archive-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 4px 0 14px; min-width: 0; }
 .archive-tools .recent-wrap { margin-top: 2px; }
 
 /* ── 著录编号：档案感来自排版，不来自设定 ── */
