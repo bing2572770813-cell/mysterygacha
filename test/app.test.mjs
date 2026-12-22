@@ -32,6 +32,7 @@ const makeClassList = () => {
 };
 const fakeEl = (id = '') => {
   const listeners = new Map();
+  const attrs = new Map();
   const el = {
     id,
     textContent: '',
@@ -45,8 +46,9 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -731,6 +733,55 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   reset();
 });
 
+test('主页：renderHome 同步十连按钮费用、可负担状态与保底条', async () => {
+  reset();
+  const { renderHome } = await import('../js/app/views/home.js');
+  const { pityLine, tenPull } = await import('../js/app/pull.js');
+
+  // 新档默认 220 星辰 >= 100，十连按钮可负担
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '220');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>10<\/b>.*SR.*<b>50<\/b>.*SSR.*<b>50<\/b>.*UR/);
+
+  // 星辰不足 100 时按钮呈弱化状态但仍可点击触发提示且不扣星辰
+  ctx.save.stardust = 40;
+  ctx.save.pity = { sr: 3, ssr: 12, ur: 12, urSeen: false };
+  renderHome();
+  assert.equal(els.get('stardust').textContent, '40');
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), true);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), 'true');
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰 · 缺 ${Econ.TEN_PULL_COST - 40}`);
+  assert.equal(els.get('homePityLine').innerHTML, pityLine());
+  assert.match(els.get('homePityLine').innerHTML, /<b>7<\/b>.*SR.*<b>38<\/b>.*SSR.*<b>38<\/b>.*UR/);
+
+  const ok = tenPull(Econ.TEN_PULL_COST);
+  assert.equal(ok, false);
+  assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
+  assert.equal(els.get('toast').textContent, '星辰不够');
+
+  // 领取宝箱补足星辰后 renderAll 立即恢复十连可负担状态，并与市场保底条同步
+  ctx.save.chestReady = 1;
+  ctx.save.chestValue = 80;
+  renderHome();
+  els.get('chestBtn').onclick();
+  assert.equal(ctx.save.stardust, 120);
+  assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
+  assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
+  assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
+
+  R.go('market');
+  assert.ok(
+    els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
+    '主页与市场保底条保持同步'
+  );
+  R.go('home');
+  reset();
+});
+
 /* ── 首页画布生命周期协调、Pack3D 暂停/ResizeObserver 与星空控制器测试 ── */
 const Stage = await import('../js/app/stage.js');
 
@@ -883,7 +934,14 @@ test('MysticaPack3D：支持 pause/resume/renderOnce，稳态帧零布局读取�
 
   try {
     document.hidden = false;
+    document.body.dataset.view = 'home';
     document.body.classList.remove('reduce-motion');
+    const homeView = document.getElementById('view-home');
+    homeView.hidden = false;
+    homeView.classList.add('is-active');
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
     const ctrl = window.MysticaPack3D.create(fakeCanvas);
     assert.equal(ctrl.ok, true);
     assert.equal(typeof ctrl.pause, 'function');

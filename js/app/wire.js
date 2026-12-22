@@ -1,6 +1,6 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $ } from './dom.js';
+import { $, announce } from './dom.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
@@ -17,7 +17,54 @@ const data = ctx.data;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
+const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [role="button"], [role="link"], [role="tab"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+const BG_LANDMARK_SEL = 'header.hero, main#main, nav.dock, footer.foot, aside.wallet-mini';
+
+function isReducedMotion() {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  return Boolean(
+    (mq && mq.matches)
+    || (document.body && document.body.classList.contains('reduce-motion'))
+    || (document.documentElement && (document.documentElement.classList.contains('reduce-motion') || document.documentElement.dataset.reduceMotion === 'true')),
+  );
+}
+
+function getFocusables(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  return [...root.querySelectorAll(FOCUSABLE_SEL)].filter(el => {
+    if (el.hidden || el.disabled) return false;
+    if (el.closest && el.closest('[hidden], [aria-hidden="true"]')) return false;
+    if (typeof el.getClientRects === 'function') return el.getClientRects().length > 0;
+    return true;
+  });
+}
+
+function getActiveModal() {
+  const dlg = $('dialog');
+  if (dlg && dlg.open) return dlg;
+  const ten = $('tenOverlay');
+  if (ten && !ten.hidden) return ten;
+  const res = $('resultOverlay');
+  if (res && !res.hidden) return res;
+  return null;
+}
+
+function patchMiniCardA11y() {
+  if (Face && typeof Face.miniCard === 'function' && !Face.miniCard.__a11yWrapped) {
+    const origMiniCard = Face.miniCard;
+    const wrapped = function (card, state) {
+      return String(origMiniCard.call(this, card, state))
+        .replace(/\s+aria-label="[^"]*"/, '')
+        .replace('<span class="mini-face">', '<span class="mini-face" aria-hidden="true">');
+    };
+    wrapped.__a11yWrapped = true;
+    Face.miniCard = wrapped;
+  }
+}
+
 export function bindEvents() {
+  patchMiniCardA11y();
   $('dialogClose').onclick = () => $('dialog').close();
   $('openData').onclick = openSaveData;
   $('openAbout').onclick = () => openSettings();
@@ -27,6 +74,7 @@ export function bindEvents() {
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
     stage.addEventListener('pointermove', e => {
+      if (isReducedMotion()) { pack3d.setTilt(0, 0); return; }
       const r = stage.getBoundingClientRect();
       pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
     });
@@ -34,10 +82,10 @@ export function bindEvents() {
   }
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
-  const dt = $('drawTen'); if (dt) dt.onclick = () => tenPull(Econ.TEN_PULL_COST);
+  const dt = $('drawTen'); if (dt) dt.onclick = () => { if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
   $('tenClose').onclick = () => { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); };
   $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); } };
-  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; syncHomeStage(); tenPull(Econ.TEN_PULL_COST); };
+  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; syncHomeStage(); if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
   ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
   $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
@@ -46,25 +94,174 @@ export function bindEvents() {
   $('binderEmpty').hidden = true;
   $('search').oninput = () => { bstate.page = 0; renderBinder(); };
   $('skipCeremony').onclick = e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); };
-  $('resultOverlay').onclick = e => {
-    if (e.target !== $('resultOverlay')) return;
+  const closeResult = () => {
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
     $('resultOverlay').hidden = true;
     syncHomeStage();
     renderAll();
   };
-  
-  // 键盘：空格撕包
+  const rc = $('resultClose');
+  if (rc) rc.onclick = closeResult;
+  $('resultOverlay').onclick = e => {
+    if (e.target !== $('resultOverlay')) return;
+    closeResult();
+  };
+
+  /* 遮罩层焦点管理：打开时记录触发者、锁定背景并播报结果，关闭时还回焦点 */
+  let overlayTrigger = null;
+  let overlayTriggerSel = '';
+  let lastBgActive = null;
+  let lastBgActiveSel = '';
+  const describeTrigger = el => {
+    if (!el || typeof el.getAttribute !== 'function') return '';
+    if (el.id) return `#${CSS.escape(el.id)}`;
+    for (const attr of ['data-buy', 'data-card', 'data-shelf', 'data-view', 'data-quest', 'data-ms', 'data-claim']) {
+      const val = el.getAttribute(attr);
+      if (val) return `[${attr}="${CSS.escape(val)}"]`;
+    }
+    return '';
+  };
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t && t !== document.body && typeof t.closest === 'function' && !t.closest('.overlay') && !t.closest('dialog')) {
+      lastBgActive = t;
+      lastBgActiveSel = describeTrigger(t);
+    }
+  });
+  const syncBgInert = () => {
+    const anyOpen = !($('resultOverlay')?.hidden ?? true) || !($('tenOverlay')?.hidden ?? true);
+    document.querySelectorAll(BG_LANDMARK_SEL).forEach(el => {
+      if (anyOpen) {
+        el.setAttribute('aria-hidden', 'true');
+        el.inert = true;
+      } else {
+        el.removeAttribute('aria-hidden');
+        el.inert = false;
+      }
+    });
+    return anyOpen;
+  };
+  const focusOverlay = (ov, preferredId) => {
+    const pref = preferredId ? $(preferredId) : null;
+    if (pref && !pref.hidden && !pref.disabled && typeof pref.focus === 'function') {
+      try { pref.focus({ preventScroll: true }); return; } catch {}
+    }
+    const list = getFocusables(ov);
+    const target = list[0] || ov;
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); return; } catch {}
+    }
+  };
+  const restoreOverlayFocus = () => {
+    let target = overlayTrigger;
+    const sel = overlayTriggerSel;
+    overlayTrigger = null;
+    overlayTriggerSel = '';
+    if ((!target || !target.isConnected) && sel) {
+      try { target = document.querySelector(sel); } catch {}
+    }
+    if (target && target.isConnected && !target.closest('[hidden]') && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); return; } catch {}
+    }
+    const fallback = (ctx.view === 'home' && $('drawOne')) || $('main');
+    if (fallback && typeof fallback.focus === 'function') {
+      try { fallback.focus({ preventScroll: true }); } catch {}
+    }
+  };
+  if (typeof MutationObserver !== 'undefined') {
+    const watchOverlay = (id, preferredFocusId, onOpenAnnounce) => {
+      const ov = $(id);
+      if (!ov) return;
+      let wasHidden = ov.hidden;
+      new MutationObserver(() => {
+        const nowHidden = ov.hidden;
+        if (nowHidden === wasHidden) return;
+        wasHidden = nowHidden;
+        if (!nowHidden) {
+          const active = document.activeElement;
+          if (!overlayTrigger) {
+            if (active && active !== document.body && !active.closest('.overlay')) {
+              overlayTrigger = active;
+              overlayTriggerSel = describeTrigger(active);
+            } else if (lastBgActive || lastBgActiveSel) {
+              overlayTrigger = lastBgActive;
+              overlayTriggerSel = lastBgActiveSel;
+            }
+          }
+          syncBgInert();
+          requestAnimationFrame(() => {
+            if (!ov.hidden) {
+              focusOverlay(ov, preferredFocusId);
+              if (onOpenAnnounce) onOpenAnnounce();
+            }
+          });
+        } else {
+          const stillOpen = syncBgInert();
+          if (!stillOpen && !($('dialog') && $('dialog').open)) {
+            restoreOverlayFocus();
+          }
+        }
+      }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+    };
+    watchOverlay('resultOverlay', 'resultClose', () => {
+      const name = $('resultBody')?.querySelector('.card-name')?.textContent?.trim();
+      const tier = $('resultBody')?.querySelector('.tier-badge')?.textContent?.trim();
+      if (name) announce(`抽卡结果：${tier ? tier + ' ' : ''}${name}`);
+    });
+    watchOverlay('tenOverlay', 'tenClose', () => {
+      const title = $('tenTitle')?.textContent?.trim();
+      const sum = $('tenSummary')?.textContent?.trim();
+      if (title) announce([title, sum].filter(Boolean).join('，'));
+    });
+  }
+
+  // 键盘：焦点陷阱 + Escape 关闭 + 空白处空格撕包（不劫持按钮/链接等交互控件）
   document.addEventListener('keydown', e => {
+    const activeModal = getActiveModal();
+    if (e.key === 'Tab' && activeModal) {
+      const list = getFocusables(activeModal);
+      if (!list.length) {
+        e.preventDefault();
+        if (typeof activeModal.focus === 'function') activeModal.focus({ preventScroll: true });
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const cur = document.activeElement;
+      if (!activeModal.contains(cur)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus({ preventScroll: true });
+        return;
+      }
+      if (e.shiftKey && cur === first) {
+        e.preventDefault();
+        last.focus({ preventScroll: true });
+        return;
+      }
+      if (!e.shiftKey && cur === last) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+        return;
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
-      if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
-      if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); }
-      else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; syncHomeStage(); renderAll(); }
+      if (pstate.revealing && pstate.ceremony) { e.preventDefault(); pstate.ceremony.skip(); return; }
+      if (!$('tenOverlay').hidden) { e.preventDefault(); $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); return; }
+      if (!$('resultOverlay').hidden) { e.preventDefault(); $('resultOverlay').hidden = true; syncHomeStage(); renderAll(); return; }
     }
-    const tag = (e.target.tagName || '').toLowerCase();
-    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
-    if (e.code === 'Space' && !typing && !$('dialog').open && $('resultOverlay').hidden && $('tenOverlay').hidden && ctx.view === 'home') {
+    const target = e.target;
+    const tag = (target && target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || !!(target && target.isContentEditable);
+    const interactive = typing || Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
+    if (
+      e.code === 'Space'
+      && !e.altKey && !e.ctrlKey && !e.metaKey
+      && !interactive
+      && !activeModal
+      && ctx.view === 'home'
+    ) {
       e.preventDefault();
       tearAndDraw();
     }
