@@ -112,23 +112,38 @@ export function renderArchive() {
   if (!FEATURES.synth) return;
   const recipeList = $('recipeList');
   const inv = save.cards;
-  const craftable = pool.recipes.filter(r => Synth.check(inv, r, save.stardust).ok).length;
+  const summary = Synth.summarizeRecipes(inv, pool.recipes, save.stardust);
   const note = $('craftNote');
-  if (note) note.textContent = `配方 ${pool.recipes.length} 条，当前可合成 ${craftable} 条 · 合成会从图鉴里扣掉材料，只剩一张的材料会被直接消耗`;
-  recipeList.innerHTML = pool.recipes.map(r => {
+  if (note) note.textContent = `配方 ${summary.total} 条，当前可合成 ${summary.ready} 条 · 仅消耗多余副本，图鉴最后一张永久保留`;
+  recipeList.innerHTML = summary.items.map(({ recipe: r, status: st }) => {
     const out = pool.card(r.output);
+    const matMap = new Map(st.materials.map(m => [m.id, m]));
     const mats = r.inputs.map(id => {
       const c = pool.card(id);
-      const have = inv[id] || 0;
-      return `<span class="mat${have ? '' : ' lack is-link'}" data-card="${id}">${c ? c.name_cn : id}${have ? ' ×' + have : ''}</span>`;
+      const m = matMap.get(id);
+      const have = m ? m.owned : (inv[id] || 0);
+      const cls = !m || m.missing ? ' lack is-link' : (m.onlyLastCopy ? ' lack is-link' : '');
+      const label = !have ? '' : (m && m.onlyLastCopy ? ` ×${have} (仅1张)` : ` ×${have}`);
+      return `<span class="mat${cls}" data-card="${id}">${c ? c.name_cn : id}${label}</span>`;
     }).join('<span class="arrow">+</span>');
-    const ok = Synth.check(inv, r, save.stardust).ok;
+    let hint = '';
+    if (!st.ok) {
+      if (st.missing.length) {
+        hint = `缺 ${st.missing.map(m => (pool.card(m.id) || {}).name_cn || m.id).join('、')}`;
+      } else if (st.onlyLastCopy.length) {
+        hint = `需多余副本：${st.onlyLastCopy.map(m => (pool.card(m.id) || {}).name_cn || m.id).join('、')}（保留最后一张）`;
+      } else if (!st.stardustOk) {
+        hint = `星辰不足（还差 ${st.stardustShortfall}）`;
+      } else {
+        hint = st.reason;
+      }
+    }
     return `<div class="recipe">
       <div class="recipe-head"><span class="recipe-name">${r.name}</span><span class="recipe-cost">${r.cost ? r.cost + ' 星辰' : '免费'}</span></div>
-      <div class="recipe-body">${mats}<span class="arrow">→</span><span class="mat">${out.name_cn} (${out.rarity})</span></div>
+      <div class="recipe-body">${mats}<span class="arrow">→</span><span class="mat">${out.name_cn} (${out.rarity})${st.outputOwned ? ' · 已收录' : ''}</span></div>
       <div class="recipe-foot"><span class="muted">${r.desc}${
-        ok ? '' : `　<b class="lack-hint">缺 ${r.inputs.filter(id => !inv[id]).map(id => (pool.card(id) || {}).name_cn || id).join('、') || '星辰不足'}</b>`
-      }</span><button class="btn" type="button" data-craft="${r.id}" ${ok ? '' : 'disabled'}>合成</button></div>
+        st.ok ? '' : `　<b class="lack-hint">${hint}</b>`
+      }</span><button class="btn" type="button" data-craft="${r.id}" ${st.ok ? '' : 'disabled'}>合成</button></div>
     </div>`;
   }).join('');
   recipeList.querySelectorAll('[data-craft]').forEach(b => {
@@ -144,17 +159,10 @@ export function renderArchive() {
 
 function craft(recipeId) {
   const r = pool.recipes.find(x => x.id === recipeId);
-  const chk = Synth.check(save.cards, r, save.stardust);
-  if (!chk.ok) { toast(chk.reason); return; }
-  /* 只剩一张的材料会被吃出图鉴：动手前说清会失去哪几张，别等收藏数掉了才发现 */
-  const lastCopies = [...new Set(r.inputs)].filter(id => (save.cards[id] || 0) <= 1);
-  if (lastCopies.length) {
-    const names = lastCopies.map(id => (pool.card(id) || {}).name_cn || id).join('、');
-    if (!confirm(`${names} 你只有一张，合成后它们会从图鉴里消失。继续？`)) return;
-  }
-  const hadOutput = !!save.cards[r.output];
-  save.stardust -= r.cost || 0;
-  Synth.apply(save.cards, r);
+  const res = Synth.synthesize(save.cards, r, save.stardust);
+  if (!res.ok) { toast(res.reason); return; }
+  const hadOutput = res.outputOwned;
+  save.stardust -= res.cost;
   const out = pool.card(r.output);
   save.cards[r.output] = (save.cards[r.output] || 0) + 1;
   save.synths += 1;
