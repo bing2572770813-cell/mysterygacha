@@ -4,10 +4,7 @@
 // 用法：node tools/lint-imports.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { walkFiles } from './lib/fs.mjs';
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+import { fromRoot, ROOT, walkFiles } from './lib/common.mjs';
 
 /* 清掉注释、保留字符串字面量，避免注释里的示例代码触发误报 */
 function stripComments(src) {
@@ -53,7 +50,7 @@ function extractBraceKeys(src, openIdx) {
   return null;
 }
 
-const files = walkFiles(join(ROOT, 'js'), { exts: ['.js'] }).map(normalize).sort();
+const files = walkFiles(fromRoot('js'), { ext: '.js' }).map(normalize).sort();
 const rel = p => relative(ROOT, p).replace(/\\/g, '/');
 
 /* 收集每个文件的导出名与 Mystica* 全局定义 */

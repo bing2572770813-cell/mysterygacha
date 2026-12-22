@@ -2,21 +2,13 @@
 // 用法：node tools/smoke.mjs [--url https://...]（给 --url 就检查线上，不起本地服务）
 // 浏览器层的交互检查见 deploy/README.md 的「交互冒烟」小节。
 import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { walkFiles } from './lib/fs.mjs';
+import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 import { startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const PORT = 8897;
-
-const arg = (name, def) => {
-  const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : def;
-};
 const EXTERNAL = arg('--url', '');
 
 if (!existsSync(DIST)) {

@@ -2,11 +2,8 @@
 // 用法：node tools/regression.mjs
 import { execSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { dirTotals } from './lib/fs.mjs';
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+import { join } from 'node:path';
+import { dirStats, fromRoot, ROOT } from './lib/common.mjs';
 const steps = [];
 let failed = 0;
 
@@ -47,13 +44,13 @@ try {
 steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: statusLine });
 
 // 产物检查
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
-  'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
+  'css/style.css', 'js/game.js', 'js/lib.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
-const size = dirTotals(DIST);
+const size = existsSync(DIST) ? dirStats(DIST) : { files: 0, bytes: 0 };
 steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.files} 个文件 ${(size.bytes / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
 
 console.log('\n发版回归');

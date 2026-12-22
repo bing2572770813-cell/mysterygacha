@@ -3,15 +3,12 @@
 // 动态拼出来的类名（r-${rarity}、tier-${x}）按前缀放过，所以结果是候选而非结论。
 // 用法：node tools/dead-css.mjs
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { walkFiles } from './lib/fs.mjs';
+import { join } from 'node:path';
+import { fromRoot, ROOT, walkFiles } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-
-const css = readFileSync(join(ROOT, 'css/style.css'), 'utf8');
+const css = readFileSync(fromRoot('css/style.css'), 'utf8');
 const sources = [
-  ...walkFiles(join(ROOT, 'js'), { exts: ['.js'] }),
+  ...walkFiles(fromRoot('js'), { ext: '.js' }),
   ...readdirSync(ROOT).filter(n => n.endsWith('.html')).map(n => join(ROOT, n)),
 ].map(f => readFileSync(f, 'utf8')).join('\n');
 

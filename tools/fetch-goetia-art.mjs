@@ -1,20 +1,19 @@
 // 抓所罗门七十二柱封印：Commons 的 "Category:Sigils of demons" 里有 "NN-Name seal.png" 系列。
 // 按柱号对应，文件名必须含该柱名，否则不用。输出 png 到 img/cards/ 并合并 manifest.json。
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { COMMONS_API, downloadCommonsFile, fetchCommonsJson } from './lib/wikimedia.mjs';
+import { mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
+import { COMMONS_API, downloadFile, fetchImageInfo, fetchJSON, stripHtml } from './lib/wikimedia.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const OUT = join(ROOT, 'img/cards');
+const OUT = fromRoot('img/cards');
 const WIDTH = 480;
 const ACCEPT = /public domain|cc0/i;
 
-const cards = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8')).cards
+const cards = readJSON(fromRoot('data/cards.json')).cards
   .filter(c => c.set === 'set-goetia');
 
 const catUrl = `${COMMONS_API}?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=500&cmtitle=${encodeURIComponent('Category:Sigils of demons')}`;
-const listing = await fetchCommonsJson(catUrl, { tries: 6 });
+const listing = await fetchJSON(catUrl, { tries: 6 });
 const files = listing.query.categorymembers.map(m => m.title.replace(/^File:/, ''));
 
 /* NN-Name seal.png / NN-Name seal01.png：先按柱号归组，优先无编号后缀的那张 */
@@ -31,9 +30,8 @@ for (const f of files) {
 
 if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
 const manifestPath = join(OUT, 'manifest.json');
-const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+const manifest = readJSON(manifestPath, {});
 
-const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const stats = { ok: 0, have: 0, missing: [], license: [], mismatch: [] };
 
 for (const c of cards) {
@@ -45,31 +43,28 @@ for (const c of cards) {
   if (norm(hit.name) !== norm(c.name_orig)) { stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`); continue; }
   if (existsSync(dest) && manifest[c.id]) { stats.have++; continue; }
 
-  const url = `${COMMONS_API}?action=query&format=json&titles=${encodeURIComponent('File:' + hit.file)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
-  let j;
-  try { j = await fetchCommonsJson(url, { tries: 6 }); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
-  const page = Object.values(j.query.pages)[0];
-  const ii = page && page.imageinfo && page.imageinfo[0];
+  let ii;
+  try { ii = await fetchImageInfo(hit.file, { width: WIDTH, tries: 6 }); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
   if (!ii) { stats.missing.push(`${rank} ${c.name_orig} noimage`); continue; }
   const md = ii.extmetadata || {};
-  const license = strip(md.LicenseShortName && md.LicenseShortName.value);
+  const license = stripHtml(md.LicenseShortName && md.LicenseShortName.value);
   if (!ACCEPT.test(license)) { stats.license.push(`${rank} ${c.name_orig} — ${license}`); continue; }
 
   try {
-    if (!existsSync(dest)) await downloadCommonsFile(ii.thumburl, dest, { tries: 6 });
+    if (!existsSync(dest)) await downloadFile(ii.thumburl, dest, { tries: 6 });
   } catch { stats.missing.push(`${rank} ${c.name_orig} dl`); continue; }
 
   manifest[c.id] = {
     file: `img/cards/${c.id}.webp`,
     title: hit.file,
     license,
-    artist: strip(md.Artist && md.Artist.value),
+    artist: stripHtml(md.Artist && md.Artist.value),
     page: ii.descriptionurl,
   };
   stats.ok++;
 }
 
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+writeJSON(manifestPath, manifest, 2);
 console.log(`下载 ${stats.ok}，已有 ${stats.have}，清单共 ${Object.keys(manifest).length}`);
 if (stats.missing.length) console.log('缺：' + stats.missing.slice(0, 12).join(' / '));
 if (stats.mismatch.length) console.log('名字不符：' + stats.mismatch.slice(0, 8).join(' / '));
