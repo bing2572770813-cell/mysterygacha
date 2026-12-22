@@ -1,0 +1,218 @@
+{
+  "aim": {
+    "v": 4,
+    "file": "img/cards/aim.webp",
+    "title": "艾姆 (Aim · XXIII) — Lemegeton Tri-Crowned Flame Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/aim.webp"
+  },
+  "gaap": {
+    "v": 4,
+    "file": "img/cards/gaap.webp",
+    "title": "嘎普 (Gaap · XXXIII) — Lemegeton Armillary & Caduceus Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/gaap.webp"
+  },
+  "goetia-agares": {
+    "v": 4,
+    "file": "img/cards/goetia-agares.webp",
+    "title": "阿加雷斯 (Agares · II) — Lemegeton Verdigris Copper Seal Plate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/goetia-agares.webp"
+  },
+  "goetia-amon": {
+    "v": 4,
+    "file": "img/cards/goetia-amon.webp",
+    "title": "阿蒙 (Amon · VII) — Lemegeton Lunar-Silver Grimoire Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/goetia-amon.webp"
+  },
+  "goetia-barbatos": {
+    "v": 4,
+    "file": "img/cards/goetia-barbatos.webp",
+    "title": "巴巴托斯 (Barbatos · VIII) — Lemegeton Woodland Folio Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/goetia-barbatos.webp"
+  },
+  "goetia-seere": {
+    "v": 4,
+    "file": "img/cards/goetia-seere.webp",
+    "title": "西尔 (Seere · LXX) — Lemegeton Jovian Astrolabe Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/goetia-seere.webp"
+  },
+  "goetia-vassago": {
+    "v": 4,
+    "file": "img/cards/goetia-vassago.webp",
+    "title": "瓦沙克 (Vassago · III) — Lemegeton Hexagram Divination Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/goetia-vassago.webp"
+  },
+  "gremory": {
+    "v": 4,
+    "file": "img/cards/gremory.webp",
+    "title": "格莫瑞 (Gremory · LVI) — Lemegeton Rose-Copper Ducal Seal Plate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/gremory.webp"
+  },
+  "marchosias": {
+    "v": 4,
+    "file": "img/cards/marchosias.webp",
+    "title": "马可西亚斯 (Marchosias · XXXV) — Lemegeton Nocturnal Mezzotint Seal",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/marchosias.webp"
+  },
+  "orobas": {
+    "v": 4,
+    "file": "img/cards/orobas.webp",
+    "title": "欧若博司 (Orobas · LV) — Lemegeton Cartouche & Stallion Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/orobas.webp"
+  },
+  "purson": {
+    "v": 4,
+    "file": "img/cards/purson.webp",
+    "title": "普尔森 (Purson · XX) — Lemegeton Solar-Gold Regal Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/purson.webp"
+  },
+  "sitri": {
+    "v": 4,
+    "file": "img/cards/sitri.webp",
+    "title": "西迪 (Sitri · XII) — Lemegeton Alchemical Lozenge Copperplate",
+    "artist": "17th-Century Lemegeton Engraving Press (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/sitri.webp"
+  },
+  "tarot-cups-11": {
+    "v": 4,
+    "file": "img/cards/tarot-cups-11.webp",
+    "title": "圣杯侍从 (Page of Cups) — Silver Fish & Chalice Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-cups-11.webp"
+  },
+  "tarot-cups-12": {
+    "v": 4,
+    "file": "img/cards/tarot-cups-12.webp",
+    "title": "圣杯骑士 (Knight of Cups) — Venetian Cavalier Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-cups-12.webp"
+  },
+  "tarot-cups-14": {
+    "v": 4,
+    "file": "img/cards/tarot-cups-14.webp",
+    "title": "圣杯国王 (King of Cups) — Marseille & Renaissance Illuminated Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-cups-14.webp"
+  },
+  "tarot-pentacles-11": {
+    "v": 4,
+    "file": "img/cards/tarot-pentacles-11.webp",
+    "title": "星币侍从 (Page of Pentacles) — Meadow Scholar Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-pentacles-11.webp"
+  },
+  "tarot-pentacles-12": {
+    "v": 4,
+    "file": "img/cards/tarot-pentacles-12.webp",
+    "title": "星币骑士 (Knight of Pentacles) — Harvest Furrow Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-pentacles-12.webp"
+  },
+  "tarot-pentacles-13": {
+    "v": 4,
+    "file": "img/cards/tarot-pentacles-13.webp",
+    "title": "星币王后 (Queen of Pentacles) — Renaissance Botanical Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-pentacles-13.webp"
+  },
+  "tarot-swords-11": {
+    "v": 4,
+    "file": "img/cards/tarot-swords-11.webp",
+    "title": "宝剑侍从 (Page of Swords) — Windswept Crag Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-swords-11.webp"
+  },
+  "tarot-swords-12": {
+    "v": 4,
+    "file": "img/cards/tarot-swords-12.webp",
+    "title": "宝剑骑士 (Knight of Swords) — Gale-Charge Copper-Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-swords-12.webp"
+  },
+  "tarot-swords-13": {
+    "v": 4,
+    "file": "img/cards/tarot-swords-13.webp",
+    "title": "宝剑王后 (Queen of Swords) — Engraved Guilloché Tarot Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-swords-13.webp"
+  },
+  "tarot-wands-11": {
+    "v": 4,
+    "file": "img/cards/tarot-wands-11.webp",
+    "title": "权杖侍从 (Page of Wands) — Salamander Tunic & Pyramids Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-wands-11.webp"
+  },
+  "tarot-wands-12": {
+    "v": 4,
+    "file": "img/cards/tarot-wands-12.webp",
+    "title": "权杖骑士 (Knight of Wands) — Desert Charger Illuminated Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-wands-12.webp"
+  },
+  "tarot-wands-14": {
+    "v": 4,
+    "file": "img/cards/tarot-wands-14.webp",
+    "title": "权杖国王 (King of Wands) — Salamander & Solar Throne Woodcut Plate",
+    "artist": "Archival Tarot Woodcut Atelier (Batch 22)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tarot-wands-14.webp"
+  }
+}
