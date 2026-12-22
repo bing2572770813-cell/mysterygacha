@@ -1,10 +1,9 @@
-/* 集市：星辰钱包与多余重复卡回收、每日特惠货架、卡包筛选与成套保底提示。 */
+/* 集市：星辰钱包与多余重复卡回收、每日特惠货架（支持未收录刷新）、高阶星匣与保底共振、卡包筛选与成套保底提示。 */
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
-import { FEATURES } from './../features.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -13,17 +12,26 @@ const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
-let rotateTimer = 0;
 let packFilter = 'all';
 let salvageArmed = false;
 let salvageTimer = 0;
+
+const SHELF_REROLL_COST = 80;
+const VAULT_OFFERS = Object.freeze([
+  { id: 'vault-sr', name: '未收录 SR+ 星匣', minTier: 2, maxTier: 4, cost: 320, tag: '必出未收录 SR 及以上' },
+  { id: 'vault-ssr', name: '未收录 SSR 星匣', minTier: 3, maxTier: 3, cost: 900, tag: '必出未收录 SSR · 省 300' },
+  { id: 'vault-ur', name: '未收录 UR 星匣', minTier: 4, maxTier: 4, cost: 2400, tag: '必出未收录 UR · 省 1,200' },
+]);
+const PITY_BOOSTS = Object.freeze([
+  { id: 'boost-ssr', stat: 'ssr', name: 'SSR 保底共振', step: 10, cost: 200, desc: 'SSR 保底进度 +10 抽' },
+  { id: 'boost-ur', stat: 'ur', name: 'UR 至臻共振', step: 15, cost: 360, desc: 'UR 保底进度 +15 抽' },
+]);
 
 const GLYPH_FONT = '"Mystica Egypt","Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva",var(--serif)';
 
 /* 各套卡包的专属箔面配色：压暗饱和度以贴合方格纸与印金基调，同时保证浅金符印高对比可读。 */
 const PACK_THEMES = {
   ten: { bg: 'linear-gradient(165deg,#7460d8,#4d3aa8 55%,#7c5ac8)', shadow: '#4d3aa8cc', accent: '#6b4ec8' },
-  rare: { bg: 'linear-gradient(165deg,#4b79cf,#2c529c 55%,#5b7dd4)', shadow: '#2c529ccc', accent: '#3f73c9' },
   'set-runes': { bg: 'linear-gradient(165deg,#4a6484,#334a66 55%,#536f91)', shadow: '#334a66cc', accent: '#4a6484' },
   'set-hexagrams': { bg: 'linear-gradient(165deg,#3d6b66,#274d49 55%,#477a74)', shadow: '#274d49cc', accent: '#3d6b66' },
   'set-metals': { bg: 'linear-gradient(165deg,#9c7830,#75561b 55%,#ab8438)', shadow: '#75561bcc', accent: '#9c7830' },
@@ -197,67 +205,152 @@ function renderMarketBar(packSets) {
   }
 }
 
-function shelfCards() {
-  // 每天的货架固定：用日期做种子，从 R+ 卡里取三张
+function currentShelfReroll() {
+  const today = todayKey();
+  if (save.shelfRerollDate !== today) return 0;
+  const n = Math.floor(Number(save.shelfReroll) || 0);
+  return n > 0 ? n : 0;
+}
+
+function unownedInRange(minTier, maxTier) {
+  const out = [];
+  for (let t = minTier; t <= maxTier; t++) {
+    const list = pool.byTier[t] || [];
+    for (const id of list) {
+      if (!save.cards[id]) out.push(id);
+    }
+  }
+  return out;
+}
+
+function shelfCards(reroll = 0) {
+  // 每日初始货架按日期稳定生成；手动刷新（reroll > 0）时优先从未收录 R+ 卡中抽取
+  const key = reroll > 0 ? `${todayKey()}#${reroll}` : todayKey();
   let seed = 0;
-  for (const ch of todayKey()) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
+  for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
   const rnd = Pool.rngFrom(seed || 1);
-  const poolIds = pool.byTier.slice(1).flat();
+  const allRPlus = pool.byTier.slice(1).flat();
+  const primary = reroll > 0 ? allRPlus.filter(id => !save.cards[id]) : allRPlus;
   const picked = [];
-  while (picked.length < 3 && picked.length < poolIds.length) {
-    const id = poolIds[Math.floor(rnd() * poolIds.length)];
-    if (!picked.includes(id)) picked.push(id);
-  }
+  const takeFrom = list => {
+    let guard = list.length * 4 + 12;
+    while (picked.length < 3 && picked.length < list.length && guard-- > 0) {
+      const id = list[Math.floor(rnd() * list.length)];
+      if (!picked.includes(id)) picked.push(id);
+    }
+  };
+  takeFrom(primary);
+  if (picked.length < 3) takeFrom(allRPlus);
   return picked;
 }
 
-function rotateCards() {
-  const slot = Math.floor(Date.now() / (6 * 3600 * 1000));
-  const rnd = Pool.rngFrom(slot || 1);
-  const ids = pool.byTier.slice(2).flat();
-  const picked = [];
-  while (picked.length < 3 && picked.length < ids.length) {
-    const id = ids[Math.floor(rnd() * ids.length)];
-    if (!picked.includes(id)) picked.push(id);
-  }
-  return picked;
+function ensureLateGameVault() {
+  let box = $('lateGameVault');
+  if (box) return box;
+  const shelf = $('shelf');
+  if (!shelf || !shelf.parentNode) return null;
+  box = document.createElement('div');
+  box.id = 'lateGameVault';
+  box.style.cssText = 'margin:14px 0 6px';
+  shelf.parentNode.insertBefore(box, shelf.nextSibling);
+  return box;
 }
 
-function renderRotateShelf() {
-  const el4 = $('rotateShelf');
-  if (!el4) return;
-  const ids = rotateCards();
-  el4.innerHTML = ids.map(id => {
-    const c = pool.card(id);
-    const price = Econ.cardPrice(pool.tierIndex(id));
-    const owned = !!save.cards[id];
-    const lack = Math.max(0, price - save.stardust);
-    const disabled = owned || lack > 0;
-    const label = owned ? '已拥有' : (lack > 0 ? `星辰不足（缺 ${lack}）` : `${price} 星辰`);
-    const tip = lack > 0 && !owned ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
-    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
-      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-rot="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+function renderLateGameVault() {
+  const box = ensureLateGameVault();
+  if (!box) return;
+  const dust = save.stardust;
+  const pity = save.pity || Econ.newPity();
+  const ssrMax = Econ.PITY.ssr;
+  const urMax = Econ.urLimit(pity);
+  const leftSsr = Math.max(0, ssrMax - (Number(pity.ssr) || 0));
+  const leftUr = Math.max(0, urMax - (Number(pity.ur) || 0));
+
+  const vaultCardsHtml = VAULT_OFFERS.map(v => {
+    const missing = unownedInRange(v.minTier, v.maxTier);
+    const done = missing.length === 0;
+    const lack = Math.max(0, v.cost - dust);
+    const disabled = done || lack > 0;
+    const sub = done ? '该档已全收录' : `未收录剩余 ${missing.length} 张`;
+    const btnText = done ? '已全收录' : (lack > 0 ? `${fmt(v.cost)} 星辰（缺 ${fmt(lack)}）` : `开启 · ${fmt(v.cost)} 星辰`);
+    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid ${!disabled ? '#c9a85688' : '#ece2cf'}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+        <b style="font-size:12.5px;color:var(--ink)">${esc(v.name)}</b>
+        <span style="font-size:10px;color:var(--violet);font-weight:600;white-space:nowrap">${done ? '完结' : `剩 ${missing.length}`}</span>
+      </div>
+      <p style="margin:0;font-size:10.5px;color:var(--gold);font-weight:600;line-height:1.35">${esc(v.tag)}</p>
+      <p style="margin:-2px 0 2px;font-size:10.5px;color:var(--faint);line-height:1.35">${esc(sub)}</p>
+      <button class="btn${!disabled ? ' primary' : ''}" type="button" data-vault="${esc(v.id)}" style="margin-top:auto;min-height:38px;font-size:11.5px;padding:5px 10px" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
     </div>`;
   }).join('');
-  el4.querySelectorAll('[data-rot]').forEach(b => {
-    b.onclick = () => {
-      const id = b.dataset.rot;
-      const price = Econ.cardPrice(pool.tierIndex(id));
-      if (save.stardust < price) { toast('星辰不够'); return; }
-      save.stardust -= price;
+
+  const boostCardsHtml = PITY_BOOSTS.map(b => {
+    const isUr = b.stat === 'ur';
+    const left = isUr ? leftUr : leftSsr;
+    const cap = isUr ? urMax : ssrMax;
+    const cur = Math.max(0, cap - left);
+    const alreadyReady = left <= 1;
+    const lack = Math.max(0, b.cost - dust);
+    const disabled = alreadyReady || lack > 0;
+    const pct = cap > 0 ? Math.min(100, Math.round((cur / cap) * 100)) : 0;
+    const statusText = alreadyReady ? '下一抽必出保底' : `当前 ${cur}/${cap}（差 ${left} 抽）`;
+    const btnText = alreadyReady ? '下抽已保底' : (lack > 0 ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）` : `共振 · ${fmt(b.cost)} 星辰`);
+    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid ${!disabled ? '#8b6fd677' : '#ece2cf'}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+        <b style="font-size:12.5px;color:var(--ink)">${esc(b.name)}</b>
+        <span style="font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums">${esc(statusText)}</span>
+      </div>
+      <div style="width:100%;height:4px;background:#eee7d9;border-radius:99px;overflow:hidden" role="progressbar" aria-label="${esc(b.name)}进度" aria-valuenow="${cur}" aria-valuemin="0" aria-valuemax="${cap}"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--violet),var(--gold-2))"></i></div>
+      <p style="margin:0 0 2px;font-size:10.5px;color:var(--faint);line-height:1.35">${esc(b.desc)} · 最高直达下抽必出</p>
+      <button class="btn${!disabled ? ' primary' : ''}" type="button" data-boost="${esc(b.id)}" style="margin-top:auto;min-height:38px;font-size:11.5px;padding:5px 10px" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <p class="sec-title" style="margin-top:4px">高阶星匣与保底共振</p>
+    <p class="muted market-note" style="margin:0 0 10px">中后期星辰进阶去处：直接开启未收录高阶星匣，或为祭坛保底充能加速。</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin-bottom:8px">${vaultCardsHtml}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${boostCardsHtml}</div>`;
+
+  box.querySelectorAll('[data-vault]').forEach(btn => {
+    btn.onclick = () => {
+      const offer = VAULT_OFFERS.find(v => v.id === btn.dataset.vault);
+      if (!offer) return;
+      const missing = unownedInRange(offer.minTier, offer.maxTier);
+      if (!missing.length) { toast('该档位符号已全部收录'); return; }
+      if (save.stardust < offer.cost) { toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`); return; }
+      const pickedId = missing[Math.floor(Math.random() * missing.length)];
+      save.stardust -= offer.cost;
       questTrack('exchange');
-      grantCard(id);
-      toast(`入手「${pool.card(id).name_cn}」`);
+      grantCard(pickedId);
+      sfx.complete();
+      const card = pool.card(pickedId);
+      toast(`开启${offer.name} · 收录「${card.name_cn}」(${card.rarity})`);
     };
   });
-  const left = 6 * 3600 * 1000 - (Date.now() % (6 * 3600 * 1000));
-  const hh = Math.floor(left / 3600000), mm = Math.floor((left % 3600000) / 60000);
-  const t = $('rotateTimer');
-  if (t) t.textContent = `· ${hh} 小时 ${mm} 分后更换`;
-  clearTimeout(rotateTimer);
-  rotateTimer = setTimeout(renderRotateShelf, 60000);
+
+  box.querySelectorAll('[data-boost]').forEach(btn => {
+    btn.onclick = () => {
+      const boost = PITY_BOOSTS.find(b => b.id === btn.dataset.boost);
+      if (!boost) return;
+      if (!save.pity) save.pity = Econ.newPity();
+      const cap = boost.stat === 'ur' ? Econ.urLimit(save.pity) : Econ.PITY.ssr;
+      const cur = Number(save.pity[boost.stat]) || 0;
+      const maxTarget = Math.max(0, cap - 1);
+      if (cur >= maxTarget) { toast('下一抽已触发该档保底'); return; }
+      if (save.stardust < boost.cost) { toast(`星辰不足，还差 ${fmt(boost.cost - save.stardust)} 星辰`); return; }
+      const next = Math.min(maxTarget, cur + boost.step);
+      const delta = next - cur;
+      save.stardust -= boost.cost;
+      save.pity[boost.stat] = next;
+      questTrack('exchange');
+      sfx.buy();
+      persist();
+      renderAll();
+      const leftAfter = Math.max(1, cap - next);
+      toast(`${boost.name} · 保底推进 +${delta} 抽（还剩 ${leftAfter} 抽）`);
+    };
+  });
 }
 
 function ensurePackFilters() {
@@ -296,16 +389,47 @@ function renderPackFilters(counts) {
 }
 
 export function renderMarket() {
-  if (save.shelf.date !== todayKey()) {
-    save.shelf = { date: todayKey(), free: false };
+  const today = todayKey();
+  if (save.shelf.date !== today) {
+    save.shelf = { date: today, free: false };
+    save.shelfRerollDate = today;
+    save.shelfReroll = 0;
     persist();
   }
   const packSets = pool.sets.filter(s => s.ids.length >= 4);
   renderMarketBar(packSets);
 
-  const ids = shelfCards();
+  const reroll = currentShelfReroll();
+  const ids = shelfCards(reroll);
+  const unownedRPlus = unownedInRange(1, 4).length;
   const note = $('shelfNote');
-  if (note) note.textContent = `每日零点更换 · 货架价为图鉴定向兑换的 1/3 · 第一张免费领取（${save.shelf.free ? '今日已领' : '今日未领'}）`;
+  if (note) {
+    const canReroll = unownedRPlus > 0 && save.stardust >= SHELF_REROLL_COST;
+    const rerollLabel = unownedRPlus <= 0
+      ? 'R+ 已全收录'
+      : (save.stardust < SHELF_REROLL_COST
+        ? `换一批 · ${SHELF_REROLL_COST} 星辰（不足）`
+        : `换一批 · ${SHELF_REROLL_COST} 星辰`);
+    note.innerHTML = `<span style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span>每日零点更换 · 货架价为图鉴定向兑换的 1/3 · 第一张免费领取（${save.shelf.free ? '今日已领' : '今日未领'}）${reroll > 0 ? ` · 已刷新 ${reroll} 次` : ''}</span>
+      <button class="btn" id="refreshShelf" type="button" style="flex:0 0 auto;min-height:34px;padding:4px 11px;font-size:11px;border-radius:9px" ${canReroll ? '' : 'disabled'}>${esc(rerollLabel)}</button>
+    </span>`;
+    const refreshBtn = $('refreshShelf');
+    if (refreshBtn) {
+      refreshBtn.onclick = () => {
+        if (unownedInRange(1, 4).length <= 0) { toast('R 及以上符号已全部收录'); return; }
+        if (save.stardust < SHELF_REROLL_COST) { toast(`星辰不足，还差 ${SHELF_REROLL_COST - save.stardust} 星辰`); return; }
+        save.stardust -= SHELF_REROLL_COST;
+        save.shelfRerollDate = todayKey();
+        save.shelfReroll = currentShelfReroll() + 1;
+        questTrack('exchange');
+        sfx.buy();
+        persist();
+        renderAll();
+        toast(`已刷新今日货架（优先未收录 · -${SHELF_REROLL_COST} 星辰）`);
+      };
+    }
+  }
 
   const shelfEl = $('shelf');
   if (shelfEl) {
@@ -372,9 +496,7 @@ export function renderMarket() {
     });
   }
 
-  const rotateBlock = $('rotateBlock');
-  if (rotateBlock) rotateBlock.hidden = !FEATURES.rotateShelf;
-  if (FEATURES.rotateShelf) renderRotateShelf();
+  renderLateGameVault();
 
   const sortedPackSets = packSets
     .map((s, idx) => {
@@ -412,20 +534,6 @@ export function renderMarket() {
       done: false,
       featured: true,
     },
-    ...(FEATURES.rarePack ? [{
-      key: 'rare',
-      theme: packTheme('rare'),
-      emblem: '<span style="font-size:20px;line-height:1">❖</span>',
-      name: '稀有包',
-      subHtml: '只出 R 及以上',
-      metaHtml: '<span style="color:var(--muted)">跳过 N 档</span>',
-      tip: '稀有包 · 只出 R 及以上品质',
-      cost: Econ.SHOP.rare,
-      pct: null,
-      pity: false,
-      done: false,
-      featured: false,
-    }] : []),
     ...sortedPackSets.map(({ s, total, miss, owned, pity, done, pct }) => {
       const rewardDust = Number(s.reward && s.reward.stardust) || 0;
       const subHtml = done
@@ -505,7 +613,6 @@ export function renderMarket() {
           const key = b.dataset.buy;
           let ok = false;
           if (key === 'ten') ok = tenPull(Econ.TEN_PULL_COST);
-          else if (key === 'rare') ok = drawAndShow('rare', Econ.SHOP.rare);
           else {
             const s = pool.set(key.slice(4));
             ok = drawAndShow(key, s ? Econ.setPackCost(s.ids.length) : Econ.setPackCost(1));

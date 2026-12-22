@@ -46,21 +46,98 @@ function countClaimable(owned, total, today) {
   const msList = Array.isArray(save.milestones) ? save.milestones : [];
   const setsClaimed = Array.isArray(save.setsClaimed) ? save.setsClaimed : [];
   let count = 0;
+  let totalDust = 0;
 
   for (const m of MILESTONES) {
     const need = Math.ceil(total * m.at);
-    if (owned >= need && !msList.includes(m.at)) count += 1;
+    if (owned >= need && !msList.includes(m.at)) { count += 1; totalDust += m.reward; }
   }
 
-  const qSum = Quests.summary ? Quests.summary(save.quests && save.quests.items, OFF_QUESTS) : { claimable: 0, allDone: false };
-  count += qSum.claimable;
-  if (qSum.allDone && save.dailyBonusDate !== today) count += 1;
+  const items = Array.isArray(save.quests && save.quests.items) ? save.quests.items : [];
+  const qSum = Quests.summary ? Quests.summary(items, OFF_QUESTS) : { claimable: 0, allDone: false };
+  for (const it of items) {
+    const d = it && Quests.def(it.id);
+    if (d && !OFF_Q.has(d.id) && !it.claimed && Quests.isDone(it)) {
+      count += 1;
+      totalDust += Number(d.reward) || 0;
+    }
+  }
+  if (qSum.allDone && save.dailyBonusDate !== today) {
+    count += 1;
+    totalDust += Number(Quests.DAILY_BONUS) || 100;
+  }
 
   for (const s of pool.sets) {
     const sOwned = s.ids.filter(id => save.cards[id]).length;
-    if (sOwned === s.ids.length && !setsClaimed.includes(s.id)) count += 1;
+    if (sOwned === s.ids.length && !setsClaimed.includes(s.id)) {
+      count += 1;
+      totalDust += Number(s.reward && s.reward.stardust) || 0;
+    }
   }
-  return count;
+  return { count, totalDust };
+}
+
+function claimAllReady() {
+  ensureQuests();
+  if (!Array.isArray(save.milestones)) save.milestones = [];
+  if (!Array.isArray(save.setsClaimed)) save.setsClaimed = [];
+  const owned = Object.keys(save.cards || {}).length;
+  const total = pool.size || 1;
+  const today = todayKey();
+  let claimedCount = 0;
+  let gainedDust = 0;
+
+  for (const m of MILESTONES) {
+    const need = Math.ceil(total * m.at);
+    if (owned >= need && !save.milestones.includes(m.at)) {
+      save.milestones.push(m.at);
+      save.stardust += m.reward;
+      markClaimed('ms:' + m.at);
+      claimedCount += 1;
+      gainedDust += m.reward;
+    }
+  }
+
+  const items = Array.isArray(save.quests && save.quests.items) ? save.quests.items : [];
+  for (const it of items) {
+    const d = it && Quests.def(it.id);
+    if (d && !OFF_Q.has(d.id) && !it.claimed && Quests.isDone(it)) {
+      it.claimed = true;
+      const rew = Number(d.reward) || 0;
+      save.stardust += rew;
+      markClaimed('q:' + d.id);
+      claimedCount += 1;
+      gainedDust += rew;
+    }
+  }
+
+  const qSum = Quests.summary ? Quests.summary(items, OFF_QUESTS) : { allDone: false };
+  if (qSum.allDone && save.dailyBonusDate !== today) {
+    const bonus = Number(Quests.DAILY_BONUS) || 100;
+    save.dailyBonusDate = today;
+    save.stardust += bonus;
+    markClaimed('daily-bonus');
+    claimedCount += 1;
+    gainedDust += bonus;
+  }
+
+  for (const s of pool.sets) {
+    if (!save.setsClaimed.includes(s.id) && s.ids.every(id => save.cards[id])) {
+      save.setsClaimed.push(s.id);
+      const dust = Number(s.reward && s.reward.stardust) || 0;
+      save.stardust += dust;
+      markClaimed('set:' + s.id);
+      claimedCount += 1;
+      gainedDust += dust;
+    }
+  }
+
+  if (claimedCount <= 0) return;
+  checkTrophies();
+  sfx.complete();
+  persist();
+  renderAll();
+  toast(`已一键领取 ${claimedCount} 项奖励 · +${fmt(gainedDust)} 星辰`);
 }
 
 function renderQuests() {
@@ -158,7 +235,8 @@ function renderMilestones() {
   const total = pool.size || 1;
   const overallPct = Math.max(0, Math.min(100, Math.round((owned / total) * 100)));
   const today = todayKey();
-  const pendingCount = countClaimable(owned, total, today);
+  const pending = countClaimable(owned, total, today);
+  const pendingCount = pending.count;
   const nextMs = MILESTONES.find(m => !save.milestones.includes(m.at));
   const nextNeed = nextMs ? Math.ceil(total * nextMs.at) : total;
   const nextHint = nextMs
@@ -167,10 +245,14 @@ function renderMilestones() {
       : `距下一里程碑「${nextMs.name}」还差 ${nextNeed - owned} 张（+${nextMs.reward} 星辰）`)
     : '已达成全部图鉴收集里程碑';
 
-  const overviewHtml = `<div style="grid-column:1 / -1;padding:11px 14px;border-radius:14px;background:#fffdf8;border:1px solid #ece2cf;box-shadow:0 8px 18px -18px #4a423085,inset 0 1px 0 #fff">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+  const claimAllHtml = pendingCount >= 2
+    ? `<button class="btn primary" type="button" id="claimAllArchive" style="flex:0 0 auto;min-height:36px;padding:5px 12px;font-size:11.5px;border-radius:9px">一键领取 ${pendingCount} 项（+${fmt(pending.totalDust)} 星辰）</button>`
+    : `<span style="font-size:11px;font-weight:600;color:${pendingCount > 0 ? 'var(--violet)' : 'var(--faint)'}" role="status" aria-live="polite">${pendingCount > 0 ? `有 ${pendingCount} 项奖励可领取` : '暂无待领奖励'}</span>`;
+
+  const overviewHtml = `<div style="grid-column:1 / -1;padding:11px 14px;border-radius:14px;background:#fffdf8;border:1px solid ${pendingCount > 0 ? '#c9a856aa' : '#ece2cf'};box-shadow:0 8px 18px -18px #4a423085,inset 0 1px 0 #fff">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <span style="font-size:12.5px;font-weight:700;color:var(--ink)">图鉴总进度 · <span style="color:var(--gold);font-variant-numeric:tabular-nums">${owned} / ${total}</span>（${overallPct}%）</span>
-      <span style="font-size:11px;font-weight:600;color:${pendingCount > 0 ? 'var(--violet)' : 'var(--faint)'}" role="status" aria-live="polite">${pendingCount > 0 ? `有 ${pendingCount} 项奖励可领取` : '暂无待领奖励'}</span>
+      ${claimAllHtml}
     </div>
     <div class="ms-bar" role="progressbar" aria-label="图鉴总收集进度" aria-valuenow="${owned}" aria-valuemin="0" aria-valuemax="${total}" style="height:5px;margin:7px 0 6px"><i style="width:${overallPct}%"></i></div>
     <div style="font-size:11px;color:var(--muted)">${esc(nextHint)}</div>
@@ -199,6 +281,8 @@ function renderMilestones() {
   }).join('');
 
   el2.innerHTML = overviewHtml + cardsHtml;
+  const claimAllBtn = $('claimAllArchive');
+  if (claimAllBtn) claimAllBtn.onclick = claimAllReady;
   el2.querySelectorAll('[data-ms]').forEach(b => {
     b.onclick = () => {
       const at = Number(b.dataset.ms);
