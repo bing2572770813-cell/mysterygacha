@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -24,23 +22,97 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: 构建卡池
-        run: node tools/build-pool.mjs
-      - name: 单元测试
-        run: npm test
-      - name: 内容审计（0 error / 0 warn 才算过）
-        run: node tools/audit.mjs
-      - name: 组装 dist（含 _headers 与 robots.txt）
-        run: node tools/build-site.mjs
+      - name: 回归（构建 + 接线 + 单测 + 审计 + 资产 + 体积 + dist）
+        run: npm run check
+      - name: 部署形态冒烟
+        run: npm run smoke
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - name: 上传发布用 dist 产物
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 线上冒烟验证
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          if [ -z "$PAGE_URL" ]; then
+            echo "::error::deploy job did not output page_url"
+            exit 1
+          fi
+          node tools/smoke.mjs --url "$PAGE_URL"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, verify-live]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: 下载已验证的 dist 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+      - name: 打包 dist 并生成 SHA256SUMS.txt
+        id: package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release
+          ARCHIVE="release/mysterygacha-${TAG}.tar.gz"
+          tar -czf "$ARCHIVE" -C dist .
+          (cd release && sha256sum "mysterygacha-${TAG}.tar.gz" > SHA256SUMS.txt)
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+      - name: 生成构建溯源证明（Build Provenance）
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.package.outputs.archive }}
+      - name: 发布 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$ARCHIVE" release/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "$TAG" \
+              --generate-notes
+          fi

@@ -14,11 +14,16 @@ const PORT = 8897;
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : def;
+  if (i > 0 && process.argv[i + 1] !== undefined) return process.argv[i + 1];
+  const pref = `${name}=`;
+  const hit = process.argv.find(a => a.startsWith(pref));
+  return hit ? hit.slice(pref.length) : def;
 };
-const EXTERNAL = arg('--url', '');
+const EXTERNAL = String(arg('--url', '') || '').trim().replace(/\/+$/, '');
+const RETRIES = Number(arg('--retries', EXTERNAL ? '3' : '0'));
+const RETRY_DELAY_MS = Number(arg('--retry-delay', '1500'));
 
-if (!existsSync(DIST)) {
+if (!EXTERNAL && !existsSync(DIST)) {
   console.error('没有 dist/，先跑 node tools/build-site.mjs');
   process.exit(1);
 }
@@ -42,19 +47,41 @@ function httpGet(url) {
   });
 }
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function httpGetWithRetry(url, { retryOn404 = false } = {}) {
+  const maxRetries = Number.isFinite(RETRIES) && RETRIES > 0 ? Math.floor(RETRIES) : 0;
+  const baseDelay = Number.isFinite(RETRY_DELAY_MS) && RETRY_DELAY_MS >= 0 ? RETRY_DELAY_MS : 1500;
+  let lastErr = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await httpGet(url);
+      const transientStatus = res.status >= 500 || res.status === 429 || res.status === 408 || (retryOn404 && res.status === 404);
+      if (!transientStatus || attempt === maxRetries) return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxRetries) throw lastErr;
+    }
+    const waitMs = Math.min(baseDelay * (2 ** attempt), 8000);
+    await sleep(waitMs);
+  }
+  throw lastErr;
+}
+
 async function main() {
   let server = null;
   let base = EXTERNAL;
   if (!base) {
     server = await startServer({ dir: 'dist', port: PORT });
-    base = server.base;
+    base = server.base.replace(/\/+$/, '');
   }
-  const get = async p => {
-    const r = await httpGet(base + p);
+  const get = async (p, opts) => {
+    const path = p.startsWith('/') ? p : '/' + p;
+    const r = await httpGetWithRetry(base + path, opts);
     return { status: r.status, text: r.buf.toString('utf8'), len: r.buf.length };
   };
 
-  const home = await get('/');
+  const home = await get('/', { retryOn404: !!EXTERNAL });
   check('首页 200 且含标题', home.status === 200 && home.text.includes('符号抽卡'), `${home.text.length}B`);
 
   /* 首屏加速靠两处注入，注错了不报错、只是悄悄变慢，所以在这里盯一眼 */
@@ -71,7 +98,7 @@ async function main() {
 
   let bad = [];
   for (const u of [...shards, ...poolFile]) {
-    const r = await httpGet(`${base}/${u}`);
+    const r = await httpGetWithRetry(`${base}/${String(u).replace(/^\/+/, '')}`);
     if (r.status !== 200) bad.push(u);
   }
   check('卡池文件全部 200', bad.length === 0, bad.slice(0, 3).join(',') || 'ok');
@@ -104,22 +131,24 @@ async function main() {
   const headers = await get('/_headers');
   check('_headers 随 dist 分发', headers.status === 200 && headers.text.includes('Content-Security-Policy'));
 
-  const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
+  const font = await httpGetWithRetry(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
   check('子集字体可下载', font.status === 200, `${font.buf.length}B`);
 
   const sw = await get('/sw.js');
   const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
-  // 产物清单
-  const files = [];
-  (function walk(d) {
-    for (const n of readdirSync(d)) {
-      const p = join(d, n);
-      if (statSync(p).isDirectory()) walk(p); else files.push(p);
-    }
-  })(DIST);
-  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 900, `${files.length} 个文件`);
+  // 产物清单（仅本地 dist/ 模式检查）
+  if (!EXTERNAL) {
+    const files = [];
+    (function walk(d) {
+      for (const n of readdirSync(d)) {
+        const p = join(d, n);
+        if (statSync(p).isDirectory()) walk(p); else files.push(p);
+      }
+    })(DIST);
+    check('dist 文件数在预期范围', files.length >= 40 && files.length <= 900, `${files.length} 个文件`);
+  }
 
   if (server) server.stop();
   const failed = checks.filter(c => !c.ok).length;

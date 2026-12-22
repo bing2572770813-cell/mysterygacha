@@ -20,7 +20,7 @@
     "sim": "node tools/sim-progress.mjs",
     "status": "node tools/card-status.mjs",
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && node tools/serve.mjs --port 8899",
-    "deploy": "node tools/build-site.mjs && git add -A && git commit -m deploy || true && git push origin main && gh workflow run deploy"
+    "deploy": "npm run check && npm run smoke && gh workflow run deploy --ref main"
   },
   "license": "MIT"
 }
