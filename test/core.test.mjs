@@ -237,9 +237,9 @@ test('SR 保底：计数到 9 时下一抽必出 SR 以上', () => {
 
 test('UR 保底：首张前 50 抽触发，之后放宽到 80', () => {
   const a = freshPity(); a.ur = Econ.PITY.urFirst - 1;
-  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: a, rng: Math.random, owned: {} }).pulls[0].tierIndex === 4);
+  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: a, rng: seqRng(0.1), owned: {} }).pulls[0].tierIndex === 4);
   const b = freshPity(); b.ur = Econ.PITY.urFirst - 1; b.urSeen = true;
-  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: b, rng: Math.random, owned: {} }).pulls[0].tierIndex < 4);
+  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: b, rng: seqRng(0.1), owned: {} }).pulls[0].tierIndex < 4);
 });
 
 test('成套保底：只差 1 张时该包必出缺的那张', () => {

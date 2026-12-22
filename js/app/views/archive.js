@@ -72,7 +72,7 @@ function renderQuests() {
   const qSum = Quests.summary
     ? Quests.summary(items, OFF_QUESTS)
     : { total: items.length, done: 0, claimed: 0, claimable: 0, allDone: false };
-  const bonusReward = Number(Quests.DAILY_BONUS) || 120;
+  const bonusReward = Number(Quests.DAILY_BONUS) || 100;
   const bonusClaimed = save.dailyBonusDate === today;
   const bonusReady = qSum.allDone && !bonusClaimed;
   const bonusPct = qSum.total > 0 ? Math.round((qSum.done / qSum.total) * 100) : 0;

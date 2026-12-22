@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const DAILY_BONUS = 120;
+  const DAILY_BONUS = 100;
 
   const POOL = Object.freeze([
     /* ── 抽卡类（每日必出一条，保证短线即开即玩） ── */
