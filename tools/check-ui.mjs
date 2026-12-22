@@ -57,6 +57,16 @@ try {
   const packsInWorkshop = await page.locator('#view-archive .pack-chip').count();
   check('工坊不再卖卡包（统一到市场）', packsInWorkshop === 0, `${packsInWorkshop} 个`);
 
+  // 首屏底部导航让位：主按钮与新手引导在 .dock 之上
+  const homeDockGap = await page.evaluate(() => {
+    const draw = document.getElementById('drawOne').getBoundingClientRect();
+    const dock = document.querySelector('.dock').getBoundingClientRect();
+    const hintShown = !document.getElementById('firstHint').hidden;
+    return { hintShown, gap: Math.round((dock.top - draw.bottom) * 10) / 10 };
+  });
+  check('首屏抽卡按钮在底部导航上方留足间距', homeDockGap.hintShown && homeDockGap.gap >= 12,
+    `hint=${homeDockGap.hintShown} gap=${homeDockGap.gap}px`);
+
   // 单抽
   await page.click('#drawOne');
   await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
@@ -68,8 +78,15 @@ try {
   check('结果页有存图按钮', hasShare === 1);
 
   await page.waitForTimeout(1900);   // 等演出时间轴走完，否则它会再把遮罩打开
-  await page.keyboard.press('Escape');
+  // 点击结果层背景遮罩关闭并立即刷新计数
+  await page.click('#resultOverlay', { position: { x: 8, y: 8 } });
   await page.waitForTimeout(120);
+  const afterBackdrop = await page.evaluate(() => ({
+    hidden: document.getElementById('resultOverlay').hidden,
+    unique: document.getElementById('uniqueCount')?.textContent || '',
+  }));
+  check('点击结果遮罩关闭并立即刷新计数', afterBackdrop.hidden && afterBackdrop.unique === '1',
+    JSON.stringify(afterBackdrop));
 
   // 十连（市场里的卡包格）
   await page.click('.dock-btn[data-view="market"]');
@@ -123,6 +140,19 @@ try {
 
   // 进度
   await page.click('.dock-btn[data-view="archive"]');
+  const levelBar = await page.evaluate(() => {
+    const bar = document.querySelector('.level-bar')?.getBoundingClientRect();
+    const fill = document.getElementById('levelFill')?.getBoundingClientRect();
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const dock = document.querySelector('.dock').getBoundingClientRect();
+    const minFootGap = Math.min(...[...document.querySelectorAll('.foot button, .foot a')]
+      .map(el => Math.round((dock.top - el.getBoundingClientRect().bottom) * 10) / 10));
+    window.scrollTo(0, 0);
+    return { barW: bar ? Math.round(bar.width) : 0, fillW: fill ? Math.round(fill.width) : 0, minFootGap };
+  });
+  check('进度页等级条正常展开且已更新填充', levelBar.barW > 100 && levelBar.fillW > 0,
+    `bar=${levelBar.barW}px fill=${levelBar.fillW}px`);
+  check('滚动到底部时页脚控件不与底部导航重叠', levelBar.minFootGap >= 0, `minGap=${levelBar.minFootGap}px`);
   const setRows = await page.locator('#setList .set-row').count();
   check('进度页 21 个体系', setRows === 21, `${setRows} 个`);
   const synthRemoved = await page.evaluate(() => !document.getElementById('synthBlock') && !document.getElementById('recipeList'));
