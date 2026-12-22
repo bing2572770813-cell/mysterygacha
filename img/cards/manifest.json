@@ -2477,5 +2477,405 @@
     "artist": "<a href=\"//commons.wikimedia.org/wiki/User_talk:Ekwoman\" title=\"User talk:Ekwoman\">Ekwoman</a>",
     "page": "https://commons.wikimedia.org/wiki/File:DaySign_Cib.svg",
     "thumb": "img/thumbs/meso-cib.webp"
+  },
+  "india-muladhara": {
+    "file": "img/cards/india-muladhara.webp",
+    "title": "海底轮（Mūlādhāra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-muladhara.webp"
+  },
+  "india-svadhisthana": {
+    "file": "img/cards/india-svadhisthana.webp",
+    "title": "生殖轮（Svādhiṣṭhāna）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-svadhisthana.webp"
+  },
+  "india-manipura": {
+    "file": "img/cards/india-manipura.webp",
+    "title": "脐轮（Maṇipūra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-manipura.webp"
+  },
+  "india-anahata": {
+    "file": "img/cards/india-anahata.webp",
+    "title": "心轮（Anāhata）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-anahata.webp"
+  },
+  "india-vishuddha": {
+    "file": "img/cards/india-vishuddha.webp",
+    "title": "喉轮（Viśuddha）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-vishuddha.webp"
+  },
+  "india-ajna": {
+    "file": "img/cards/india-ajna.webp",
+    "title": "眉心轮（Ājñā）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-ajna.webp"
+  },
+  "india-sahasrara": {
+    "file": "img/cards/india-sahasrara.webp",
+    "title": "顶轮（Sahasrāra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-sahasrara.webp"
+  },
+  "india-vajra": {
+    "file": "img/cards/india-vajra.webp",
+    "title": "金刚杵（Vajra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-vajra.webp"
+  },
+  "india-dharma-wheel": {
+    "file": "img/cards/india-dharma-wheel.webp",
+    "title": "法轮（Dharmacakra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-dharma-wheel.webp"
+  },
+  "india-mala": {
+    "file": "img/cards/india-mala.webp",
+    "title": "念珠（Mālā）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-mala.webp"
+  },
+  "india-kalasha": {
+    "file": "img/cards/india-kalasha.webp",
+    "title": "宝瓶（Kalaśa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-kalasha.webp"
+  },
+  "india-mandala-palace": {
+    "file": "img/cards/india-mandala-palace.webp",
+    "title": "坛城（Maṇḍala-prāsāda）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-mandala-palace.webp"
+  },
+  "india-kalachakra": {
+    "file": "img/cards/india-kalachakra.webp",
+    "title": "时轮（Kālacakra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-kalachakra.webp"
+  },
+  "india-chakra-chart": {
+    "file": "img/cards/india-chakra-chart.webp",
+    "title": "脉轮图（Cakra）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-chakra-chart.webp"
+  },
+  "india-hum": {
+    "file": "img/cards/india-hum.webp",
+    "title": "吽字（Hūṃ）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-hum.webp"
+  },
+  "india-hrih": {
+    "file": "img/cards/india-hrih.webp",
+    "title": "赫利字（Hrīḥ）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-hrih.webp"
+  },
+  "india-sumeru": {
+    "file": "img/cards/india-sumeru.webp",
+    "title": "须弥山（Sumeru）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-sumeru.webp"
+  },
+  "india-vishnu": {
+    "file": "img/cards/india-vishnu.webp",
+    "title": "毗湿奴（Viṣṇu）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-vishnu.webp"
+  },
+  "india-brahma": {
+    "file": "img/cards/india-brahma.webp",
+    "title": "梵天（Brahmā）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-brahma.webp"
+  },
+  "india-ganesha": {
+    "file": "img/cards/india-ganesha.webp",
+    "title": "象头神（Gaṇeśa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-ganesha.webp"
+  },
+  "india-hanuman": {
+    "file": "img/cards/india-hanuman.webp",
+    "title": "哈奴曼（Hanumān）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-hanuman.webp"
+  },
+  "india-naga": {
+    "file": "img/cards/india-naga.webp",
+    "title": "娜迦（Nāga）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-naga.webp"
+  },
+  "india-linga": {
+    "file": "img/cards/india-linga.webp",
+    "title": "林伽（Liṅga）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-linga.webp"
+  },
+  "india-yoni": {
+    "file": "img/cards/india-yoni.webp",
+    "title": "约尼（Yoni）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-yoni.webp"
+  },
+  "india-trishula": {
+    "file": "img/cards/india-trishula.webp",
+    "title": "三叉戟（Triśūla）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-trishula.webp"
+  },
+  "india-shankha": {
+    "file": "img/cards/india-shankha.webp",
+    "title": "海螺（Śaṅkha）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-shankha.webp"
+  },
+  "india-vajrasana": {
+    "file": "img/cards/india-vajrasana.webp",
+    "title": "金刚座（Vajrāsana）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-vajrasana.webp"
+  },
+  "india-bodhi": {
+    "file": "img/cards/india-bodhi.webp",
+    "title": "菩提树（Bodhi vṛkṣa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-bodhi.webp"
+  },
+  "india-ganges": {
+    "file": "img/cards/india-ganges.webp",
+    "title": "恒河（Gaṅgā）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-ganges.webp"
+  },
+  "india-homa": {
+    "file": "img/cards/india-homa.webp",
+    "title": "火供（Homa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-homa.webp"
+  },
+  "india-cakrasamvara": {
+    "file": "img/cards/india-cakrasamvara.webp",
+    "title": "胜乐金刚（Cakrasaṃvara）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-cakrasamvara.webp"
+  },
+  "india-five-buddhas": {
+    "file": "img/cards/india-five-buddhas.webp",
+    "title": "五方佛（Pañca-Tathāgata）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-five-buddhas.webp"
+  },
+  "india-soma": {
+    "file": "img/cards/india-soma.webp",
+    "title": "苏摩（Soma）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-soma.webp"
+  },
+  "india-gandharva": {
+    "file": "img/cards/india-gandharva.webp",
+    "title": "乾达婆（Gandharva）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-gandharva.webp"
+  },
+  "poly-tane": {
+    "file": "img/cards/poly-tane.webp",
+    "title": "塔内（Tāne）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-tane.webp"
+  },
+  "poly-tu": {
+    "file": "img/cards/poly-tu.webp",
+    "title": "图（Tū）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-tu.webp"
+  },
+  "poly-rongo": {
+    "file": "img/cards/poly-rongo.webp",
+    "title": "朗戈（Rongo）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-rongo.webp"
+  },
+  "poly-tangaroa": {
+    "file": "img/cards/poly-tangaroa.webp",
+    "title": "塔加罗阿（Tangaroa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-tangaroa.webp"
+  },
+  "poly-maui": {
+    "file": "img/cards/poly-maui.webp",
+    "title": "毛伊（Māui）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-maui.webp"
+  },
+  "poly-hina": {
+    "file": "img/cards/poly-hina.webp",
+    "title": "希娜（Hina）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-hina.webp"
+  },
+  "poly-pele": {
+    "file": "img/cards/poly-pele.webp",
+    "title": "佩蕾（Pele）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-pele.webp"
+  },
+  "poly-kanaloa": {
+    "file": "img/cards/poly-kanaloa.webp",
+    "title": "卡纳洛阿（Kanaloa）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-kanaloa.webp"
+  },
+  "poly-kane": {
+    "file": "img/cards/poly-kane.webp",
+    "title": "卡内（Kāne）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-kane.webp"
+  },
+  "poly-ku": {
+    "file": "img/cards/poly-ku.webp",
+    "title": "库（Kū）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-ku.webp"
+  },
+  "poly-lono": {
+    "file": "img/cards/poly-lono.webp",
+    "title": "洛诺（Lono）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-lono.webp"
+  },
+  "poly-mana": {
+    "file": "img/cards/poly-mana.webp",
+    "title": "玛纳（Mana）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-mana.webp"
+  },
+  "poly-tapu": {
+    "file": "img/cards/poly-tapu.webp",
+    "title": "卡普（Tapu）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-tapu.webp"
+  },
+  "poly-ahu": {
+    "file": "img/cards/poly-ahu.webp",
+    "title": "阿胡（Ahu）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-ahu.webp"
+  },
+  "poly-star-path": {
+    "file": "img/cards/poly-star-path.webp",
+    "title": "星路（Kaveinga）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/poly-star-path.webp"
+  },
+  "india-bija-ah": {
+    "file": "img/cards/india-bija-ah.webp",
+    "title": "阿字（अ / 阿）自绘版画图版",
+    "license": "CC0",
+    "artist": "Guild 7 · 印度密教与波利尼西亚工坊",
+    "page": "",
+    "thumb": "img/thumbs/india-bija-ah.webp"
   }
 }
