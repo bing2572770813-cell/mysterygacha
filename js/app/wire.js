@@ -107,6 +107,25 @@ export function bindEvents() {
 
   /* 遮罩层焦点管理：打开时记录触发者、锁定背景并播报结果，关闭时还回焦点 */
   let overlayTrigger = null;
+  let overlayTriggerSel = '';
+  let lastBgActive = null;
+  let lastBgActiveSel = '';
+  const describeTrigger = el => {
+    if (!el || typeof el.getAttribute !== 'function') return '';
+    if (el.id) return `#${CSS.escape(el.id)}`;
+    for (const attr of ['data-buy', 'data-card', 'data-shelf', 'data-view', 'data-quest', 'data-ms', 'data-claim']) {
+      const val = el.getAttribute(attr);
+      if (val) return `[${attr}="${CSS.escape(val)}"]`;
+    }
+    return '';
+  };
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t && t !== document.body && typeof t.closest === 'function' && !t.closest('.overlay') && !t.closest('dialog')) {
+      lastBgActive = t;
+      lastBgActiveSel = describeTrigger(t);
+    }
+  });
   const syncBgInert = () => {
     const anyOpen = !($('resultOverlay')?.hidden ?? true) || !($('tenOverlay')?.hidden ?? true);
     document.querySelectorAll(BG_LANDMARK_SEL).forEach(el => {
@@ -128,12 +147,17 @@ export function bindEvents() {
     const list = getFocusables(ov);
     const target = list[0] || ov;
     if (target && typeof target.focus === 'function') {
-      try { target.focus({ preventScroll: true }); } catch {}
+      try { target.focus({ preventScroll: true }); return; } catch {}
     }
   };
   const restoreOverlayFocus = () => {
-    const target = overlayTrigger;
+    let target = overlayTrigger;
+    const sel = overlayTriggerSel;
     overlayTrigger = null;
+    overlayTriggerSel = '';
+    if ((!target || !target.isConnected) && sel) {
+      try { target = document.querySelector(sel); } catch {}
+    }
     if (target && target.isConnected && !target.closest('[hidden]') && typeof target.focus === 'function') {
       try { target.focus({ preventScroll: true }); return; } catch {}
     }
@@ -153,8 +177,14 @@ export function bindEvents() {
         wasHidden = nowHidden;
         if (!nowHidden) {
           const active = document.activeElement;
-          if (!overlayTrigger && active && active !== document.body && !active.closest('.overlay')) {
-            overlayTrigger = active;
+          if (!overlayTrigger) {
+            if (active && active !== document.body && !active.closest('.overlay')) {
+              overlayTrigger = active;
+              overlayTriggerSel = describeTrigger(active);
+            } else if (lastBgActive || lastBgActiveSel) {
+              overlayTrigger = lastBgActive;
+              overlayTriggerSel = lastBgActiveSel;
+            }
           }
           syncBgInert();
           requestAnimationFrame(() => {

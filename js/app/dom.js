@@ -6,7 +6,19 @@ export const fmt = n => n.toLocaleString('zh-CN');
 
 let toastTimer = 0;
 let dialogTrigger = null;
+let dialogTriggerSel = '';
 let dialogCloseBound = false;
+
+function describeTrigger(el) {
+  if (!el || typeof el.getAttribute !== 'function') return '';
+  const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : s => s.replace(/["\\]/g, '\\$&');
+  if (el.id) return `#${escCss(el.id)}`;
+  for (const attr of ['data-card', 'data-buy', 'data-shelf', 'data-view']) {
+    const val = el.getAttribute(attr);
+    if (val) return `[${attr}="${escCss(val)}"]`;
+  }
+  return '';
+}
 
 export function announce(text) {
   const live = $('srStatus');
@@ -29,7 +41,10 @@ export function toast(text) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
 }
 
-function restoreFocus(target) {
+function restoreFocus(target, sel) {
+  if ((!target || !target.isConnected) && sel && typeof document !== 'undefined') {
+    try { target = document.querySelector(sel); } catch {}
+  }
   if (target && target.isConnected && typeof target.focus === 'function') {
     try { target.focus({ preventScroll: true }); return; } catch {}
   }
@@ -46,14 +61,17 @@ export function openDialog(title, html) {
     const active = document.activeElement;
     if (active && active !== document.body && active !== dlg) {
       dialogTrigger = active;
+      dialogTriggerSel = describeTrigger(active);
     }
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
     dlg.addEventListener('close', () => {
       const target = dialogTrigger;
+      const sel = dialogTriggerSel;
       dialogTrigger = null;
-      if (target) restoreFocus(target);
+      dialogTriggerSel = '';
+      if (target || sel) restoreFocus(target, sel);
     });
   }
   dlg.setAttribute('aria-labelledby', 'dialogTitle');
