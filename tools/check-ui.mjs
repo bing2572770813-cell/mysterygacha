@@ -2,7 +2,7 @@
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
 import { arg } from './lib/common.mjs';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
 const PORT = 8898;
 
@@ -30,9 +30,9 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.
 
 try {
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(
+  await waitFor(
+    page,
     () => window.__mystica && (document.getElementById('headerProgress')?.textContent || '').includes('/ 800'),
-    null,
     { timeout: 15000 },
   );
 
@@ -63,7 +63,7 @@ try {
   const spreadCards = await page.locator('#ritualDrawer .spread-card').count();
   check('三牌展阅出 3 张图版', spreadCards === 3, `${spreadCards} 张`);
   await page.click('#btnCloseDrawer');
-  await page.waitForFunction(() => Boolean(document.getElementById('ritualDrawer')?.hidden), null, { timeout: 5000 });
+  await waitFor(page, () => Boolean(document.getElementById('ritualDrawer')?.hidden), { timeout: 5000 });
 
   // 田野目录与实时分面检索
   const catalogCount = (await page.textContent('#catalogCount'))?.trim() || '';
@@ -96,7 +96,7 @@ try {
   const metaItems = await page.locator('#dialogBody .detail-meta-item').count();
   check('详签包含完整元数据网格', metaItems === 8, `${metaItems} 项`);
   await page.click('#dialogClose');
-  await page.waitForFunction(() => !document.getElementById('dialog')?.open, null, { timeout: 5000 });
+  await waitFor(page, () => !document.getElementById('dialog')?.open, { timeout: 5000 });
 
   // 验证已建档目录卡片使用缩略图而非原图
   await page.click('#statusFacets .status-pill[data-status="discovered"]');
@@ -144,7 +144,7 @@ try {
     await c2.route('**/data/index.json', r => r.abort());
     await c2.route('**/data/cards.json', r => r.abort());
     await p2.goto(base + '/index.html', { waitUntil: 'load' });
-    await p2.waitForFunction(() => document.title === '档案目录加载失败', null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p2, () => document.title === '档案目录加载失败', { timeout: 15000 }).catch(() => {});
     const fail = await p2.evaluate(() => ({
       title: document.title,
       shown: !document.getElementById('loadFail')?.hidden,
@@ -160,7 +160,7 @@ try {
     const p3 = await c3.newPage();
     await c3.route('**/img/cards/manifest.json', r => r.abort());
     await p3.goto(base + '/index.html', { waitUntil: 'load' });
-    await p3.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p3, () => window.__mystica, { timeout: 15000 }).catch(() => {});
     const ok = await p3.evaluate(() => ({
       booted: !!window.__mystica,
       size: window.__mystica?.catalog?.size || 0,
