@@ -11,11 +11,12 @@ if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
 const items = [
-  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'sw.js',
+  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
   'css/style.css', 'css/page.css',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
   'data/index.json', 'data/sets',
+  'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/og-image.png',
   'img/plates', 'img/cards', 'img/thumbs',
 ];
 let bytes = 0, files = 0;
@@ -75,7 +76,7 @@ if (existsSync(setsDir)) {
 /* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
    任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
 {
-  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt']);
+  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
   const texts = [];
   (function collect(dir) {
     for (const n of readdirSync(dir).sort()) {
