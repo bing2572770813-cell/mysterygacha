@@ -37,6 +37,40 @@ for (const item of items) {
   if (!existsSync(src)) { console.warn('缺文件：', item); continue; }
   copyTree(src, join(DIST, item));
 }
+
+/* 清洗 Wikimedia 署名字段里的残余 HTML 标签（先删 display:none 重复块，再剥标签） */
+const stripHtml = s => (typeof s === 'string'
+  ? s.replace(/<span[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/span>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  : s);
+
+/* 卡面清单分层：
+   - dist/img/cards/manifest-full.json：完整署名元数据（已剥离 HTML），供 loadAttribution() 按需懒加载；
+   - dist/img/cards/manifest.json：紧凑运行时清单（_c: 1），只带 ids / noThumb / v2，首屏冷启动约 2–4 KB gz。 */
+{
+  const distManifestPath = join(DIST, 'img/cards/manifest.json');
+  if (existsSync(distManifestPath)) {
+    const raw = readJSON(distManifestPath);
+    const sortedIds = Object.keys(raw).sort();
+    const cleanedFull = {};
+    const noThumb = [];
+    const v2 = [];
+    for (const id of sortedIds) {
+      const entry = raw[id];
+      if (!entry || typeof entry !== 'object') continue;
+      const cleanEntry = { ...entry };
+      if (cleanEntry.artist !== undefined) cleanEntry.artist = stripHtml(cleanEntry.artist);
+      if (cleanEntry.title !== undefined) cleanEntry.title = stripHtml(cleanEntry.title);
+      cleanedFull[id] = cleanEntry;
+      if (!cleanEntry.thumb) noThumb.push(id);
+      if (cleanEntry.v === 2) v2.push(id);
+    }
+    writeJSON(join(DIST, 'img/cards/manifest-full.json'), cleanedFull);
+    writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, v2 });
+  }
+}
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
 const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint'];
 const setsDir = join(DIST, 'data/sets');
