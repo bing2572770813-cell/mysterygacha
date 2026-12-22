@@ -27,7 +27,10 @@ function copyTree(src, dest) {
   const st = statSync(src);
   if (st.isDirectory()) {
     mkdirSync(dest, { recursive: true });
-    for (const n of readdirSync(src)) copyTree(join(src, n), join(dest, n));
+    for (const n of readdirSync(src)) {
+      if (n === 'package.json') continue;
+      copyTree(join(src, n), join(dest, n));
+    }
   } else {
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(src, dest);

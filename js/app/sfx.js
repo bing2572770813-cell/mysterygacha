@@ -9,7 +9,7 @@ function ensureAudio() {
   if (audioCtx || audioPending) return audioCtx;
   audioPending = true;
   const make = () => {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; }
+    try { audioCtx = new window.AudioContext(); } catch { audioCtx = null; }
     audioPending = false;
   };
   if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 });
