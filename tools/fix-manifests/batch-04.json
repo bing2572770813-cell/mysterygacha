@@ -1,0 +1,191 @@
+{
+  "tao-bagua-jing": {
+    "file": "img/cards/tao-bagua-jing.webp",
+    "title": "八卦镜（先天八卦青铜镜）古籍博古图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-bagua-jing.webp",
+    "v": 3
+  },
+  "tao-huasha": {
+    "file": "img/cards/tao-huasha.webp",
+    "title": "化煞符（化煞）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-huasha.webp",
+    "v": 3
+  },
+  "tao-jingtiandi": {
+    "file": "img/cards/tao-jingtiandi.webp",
+    "title": "净天地符（净天地神咒）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-jingtiandi.webp",
+    "v": 3
+  },
+  "tao-jinguang": {
+    "file": "img/cards/tao-jinguang.webp",
+    "title": "金光神咒符（金光神咒）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-jinguang.webp",
+    "v": 3
+  },
+  "tao-leizu": {
+    "file": "img/cards/tao-leizu.webp",
+    "title": "雷祖符（雷祖）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-leizu.webp",
+    "v": 3
+  },
+  "tao-lingpai": {
+    "file": "img/cards/tao-lingpai.webp",
+    "title": "令牌（五雷令牌）明刊道藏法器图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-lingpai.webp",
+    "v": 3
+  },
+  "tao-liujia": {
+    "file": "img/cards/tao-liujia.webp",
+    "title": "六甲符（六丁六甲）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-liujia.webp",
+    "v": 3
+  },
+  "tao-pingan": {
+    "file": "img/cards/tao-pingan.webp",
+    "title": "平安符（平安）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-pingan.webp",
+    "v": 3
+  },
+  "tao-qixing-deng": {
+    "file": "img/cards/tao-qixing-deng.webp",
+    "title": "七星灯（续命灯坛）明刊道藏科仪图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-qixing-deng.webp",
+    "v": 3
+  },
+  "tao-sanqing-fu": {
+    "file": "img/cards/tao-sanqing-fu.webp",
+    "title": "三清符（三清）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-sanqing-fu.webp",
+    "v": 3
+  },
+  "tao-sanqing-ling": {
+    "file": "img/cards/tao-sanqing-ling.webp",
+    "title": "三清铃（帝钟）明刊道藏法器图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-sanqing-ling.webp",
+    "v": 3
+  },
+  "tao-taibai": {
+    "file": "img/cards/tao-taibai.webp",
+    "title": "太白金星（启明星官）明刊道藏星图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-taibai.webp",
+    "v": 3
+  },
+  "tao-taisui": {
+    "file": "img/cards/tao-taisui.webp",
+    "title": "太岁符（值年太岁）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-taisui.webp",
+    "v": 3
+  },
+  "tao-tianshi": {
+    "file": "img/cards/tao-tianshi.webp",
+    "title": "天师符（正一盟威）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-tianshi.webp",
+    "v": 3
+  },
+  "tao-wenchang": {
+    "file": "img/cards/tao-wenchang.webp",
+    "title": "文昌符（文昌帝君）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-wenchang.webp",
+    "v": 3
+  },
+  "tao-wulei": {
+    "file": "img/cards/tao-wulei.webp",
+    "title": "五雷符（五雷正法）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-wulei.webp",
+    "v": 3
+  },
+  "tao-wuse-qi": {
+    "file": "img/cards/tao-wuse-qi.webp",
+    "title": "五色令旗（五方旗）明刊道藏法器图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-wuse-qi.webp",
+    "v": 3
+  },
+  "tao-wuxing": {
+    "file": "img/cards/tao-wuxing.webp",
+    "title": "五行图（五行生克流转图）明刊道藏数术图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-wuxing.webp",
+    "v": 3
+  },
+  "tao-yunzhuan": {
+    "file": "img/cards/tao-yunzhuan.webp",
+    "title": "云篆（灵宝云篆天书）明刊道藏卷轴图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-yunzhuan.webp",
+    "v": 3
+  },
+  "tao-zhenzhai": {
+    "file": "img/cards/tao-zhenzhai.webp",
+    "title": "镇宅符（镇宅光明）明刊道藏雕版图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-zhenzhai.webp",
+    "v": 3
+  },
+  "tao-ziwei": {
+    "file": "img/cards/tao-ziwei.webp",
+    "title": "紫微大帝（紫微垣星图）明刊天文拓片图版",
+    "license": "CC0 1.0 (Original Ming Daozang woodblock printmaking plate)",
+    "artist": "Guild 2 (Art Fix Batch 4) — 道藏雕版工坊",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/tao-ziwei.webp",
+    "v": 3
+  }
+}
