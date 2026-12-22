@@ -34,7 +34,7 @@
 <div class="paper-grid" aria-hidden="true"></div>
 <div class="glow" aria-hidden="true"></div>
 
-<div class="wallet-mini" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust">0</b></div>
+<aside class="wallet-mini" aria-label="星辰余额" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust" role="status" aria-live="polite" aria-atomic="true">0</b></aside>
 
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
@@ -67,12 +67,14 @@
 
     <div class="home-action">
       <button class="btn primary tear-btn" id="drawOne" type="button">撕开卡包<small>免费 · 不限次</small></button>
+      <button class="btn ten-btn" id="drawTen" type="button">十连抽<small id="drawTenCost">100 星辰</small></button>
     </div>
+    <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
   </section>
 
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
-    <h2 class="view-title">图鉴</h2>
+    <h1 class="view-title">图鉴</h1>
     <p class="view-lede">按地区与文化体系分册浏览全部 800 张符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button">全部</button>
@@ -102,6 +104,7 @@
       </select>
     </div>
     <p class="binder-count" id="binderCount"></p>
+    <h2 class="sr-only">符号卡片列表</h2>
     <div class="grid" id="binderGrid"></div>
     <div class="empty" id="binderEmpty" hidden>暂无卡片</div>
     <nav class="pager" id="binderPager" hidden aria-label="翻页"></nav>
@@ -109,9 +112,9 @@
 
   <!-- 进度 -->
   <section id="view-archive" class="view">
-    <h2 class="view-title">进度</h2>
+    <h1 class="view-title">进度</h1>
     <p class="view-lede">查看等级、收集里程碑、每日委托与成套奖励；抽卡在主页，买卡包在市场。</p>
-    <p class="sec-title">等级与概览</p>
+    <h2 class="sec-title">等级与概览</h2>
     <div class="archive-tools">
       <div class="level-line">
         <span class="lv-badge" id="levelNum">1</span>
@@ -126,32 +129,32 @@
       </div>
     </div>
 
-    <p class="sec-title">收集里程碑</p>
+    <h2 class="sec-title">收集里程碑</h2>
     <div class="milestones" id="milestoneList"></div>
 
-    <p class="sec-title">每日委托</p>
+    <h2 class="sec-title">每日委托</h2>
     <div class="quests" id="questList"></div>
 
-    <p class="sec-title">成套收录</p>
+    <h2 class="sec-title">成套收录</h2>
     <div class="sets" id="setList"></div>
   </section>
 
   <!-- 奖杯 -->
   <section id="view-trophy" class="view">
-    <h2 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h2>
+    <h1 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h1>
     <p class="view-lede">达到条件自动发放，不用手动领取。</p>
     <div class="trophies" id="trophyList"></div>
   </section>
 
   <!-- 市场 -->
   <section id="view-market" class="view">
-    <h2 class="view-title">市场</h2>
+    <h1 class="view-title">市场</h1>
     <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换。</p>
     <p class="muted market-note" id="shelfNote"></p>
-    <p class="sec-title">今日货架</p>
+    <h2 class="sec-title">今日货架</h2>
     <div class="shelf" id="shelf"></div>
 
-    <p class="sec-title">卡包</p>
+    <h2 class="sec-title">卡包</h2>
     <div class="pack-shop" id="shop"></div>
   <p class="pity-line" id="pityLine"></p>
   </section>
@@ -176,11 +179,12 @@
   <span class="foot-note">符号取自公共领域文献与 Unicode 字形 · 卡面符印为程序自绘</span>
 </footer>
 
-<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" hidden>
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="抽卡结果" tabindex="-1" hidden>
+  <button class="x overlay-close" id="resultClose" type="button" aria-label="关闭抽卡结果">×</button>
   <div class="result" id="resultBody"></div>
 </div>
 
-<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-label="十连结果" hidden>
+<div class="overlay" id="tenOverlay" role="dialog" aria-modal="true" aria-labelledby="tenTitle" tabindex="-1" hidden>
   <div class="ten">
     <h2 id="tenTitle">十连</h2>
     <p class="ten-summary" id="tenSummary"></p>
@@ -193,7 +197,7 @@
   </div>
 </div>
 
-<dialog id="dialog">
+<dialog id="dialog" aria-labelledby="dialogTitle">
   <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="x" id="dialogClose" type="button" aria-label="关闭">×</button></div>
   <div class="dialog-body" id="dialogBody"></div>
 </dialog>
@@ -201,7 +205,8 @@
 <div class="cutin" id="cutin" hidden aria-hidden="true"><i></i><b id="cutinTier"></b></div>
 <button class="skip-ceremony" id="skipCeremony" type="button" hidden>跳过</button>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="js/core/pool.js"></script>
 <script src="js/core/economy.js"></script>
