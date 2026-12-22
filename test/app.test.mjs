@@ -129,7 +129,7 @@ window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
-const { ctx } = await import('../js/app/ctx.js');
+const { ctx, BACKUP_STORE } = await import('../js/app/ctx.js');
 ctx.pool = pool;
 ctx.data = data;
 ctx.plates = {};
@@ -464,11 +464,82 @@ test('importSave：拒绝未来版本与格式错误存档，且不破坏当前�
   assert.throws(() => S.importSave('123'), /存档格式无效/);
   assert.throws(() => S.importSave(JSON.stringify({ v: -1 })), /存档版本号无效/);
   assert.throws(() => S.importSave(JSON.stringify({ v: '1' })), /存档版本号无效/);
+  assert.throws(() => S.importSave('{}'), /存档缺少必要字段/);
+  assert.throws(() => S.importSave(JSON.stringify({ foo: 'bar' })), /存档缺少必要字段/);
+  assert.throws(() => S.importSave(JSON.stringify({ v: 1 })), /存档缺少必要字段/);
 
   assert.equal(ctx.save.stardust, beforeDust, '拒绝坏存档后当前星辰保持不变');
   assert.equal(ctx.save.cards[id], 1, '拒绝坏存档后当前图鉴保持不变');
   localStorage.removeItem('mystica-save-1');
+  localStorage.removeItem(BACKUP_STORE);
   reset();
+});
+
+test('migrateSave 与 normalizeSave：载入与导入走同一套清洗逻辑', () => {
+  const id = data.cards[0].id;
+  const dirty = {
+    v: 1,
+    stardust: NaN,
+    exp: -20,
+    cards: { [id]: 2, 'unknown-card-id': 9 },
+    fav: [id, 'unknown-card-id', 42],
+    achieved: ['first-pull', 99],
+    pity: { sr: -1, ssr: 'bad', ur: 3.9, urSeen: 'yes' },
+    quests: 'broken',
+  };
+  const normalized = S.normalizeSave(dirty);
+  assert.equal(normalized.stardust, 220, 'NaN 星辰回退到安全默认值');
+  assert.equal(normalized.exp, 0);
+  assert.deepEqual(normalized.cards, { [id]: 2 });
+  assert.deepEqual(normalized.fav, [id]);
+  assert.deepEqual(normalized.achieved, ['first-pull']);
+  assert.deepEqual(normalized.pity, { sr: 0, ssr: 0, ur: 3, urSeen: false });
+  assert.deepEqual(normalized.quests, { date: '', items: [] });
+
+  // load() 与 importSave() 结果一致
+  localStorage.setItem('mystica-save-1', JSON.stringify(dirty));
+  const loaded = S.initSave();
+  reset();
+  S.importSave(dirty);
+  assert.deepEqual(ctx.save, loaded);
+  localStorage.removeItem('mystica-save-1');
+  localStorage.removeItem(BACKUP_STORE);
+  reset();
+});
+
+test('importSave：覆盖前自动备份当前存档到 localStorage，且存储禁用时不抛错', () => {
+  reset();
+  localStorage.removeItem(BACKUP_STORE);
+  const id0 = data.cards[0].id;
+  const id1 = data.cards[1].id;
+  S.collect(id0);
+  ctx.save.stardust = 432;
+
+  // 失败的导入不应写入备份
+  assert.throws(() => S.importSave(JSON.stringify({ v: 99, stardust: 1 })), /存档版本过新/);
+  assert.equal(localStorage.getItem(BACKUP_STORE), null, '导入失败不覆盖备份');
+
+  // 成功的导入先备份旧存档，再覆盖当前存档
+  S.importSave(JSON.stringify({ ...S.freshSave(), stardust: 888, cards: { [id1]: 5 } }));
+  const backedUp = JSON.parse(localStorage.getItem(BACKUP_STORE));
+  assert.equal(backedUp.stardust, 432, '备份保留导入前星辰');
+  assert.equal(backedUp.cards[id0], 1, '备份保留导入前图鉴');
+  assert.equal(ctx.save.stardust, 888);
+  assert.equal(ctx.save.cards[id1], 5);
+
+  // 模拟 localStorage.setItem 抛 SecurityError：导入仍应完成且不抛错
+  const origSetItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => { throw new Error('SecurityError'); };
+  try {
+    S.importSave(JSON.stringify({ ...S.freshSave(), stardust: 555, cards: { [id0]: 2 } }));
+    assert.equal(ctx.save.stardust, 555);
+    assert.equal(ctx.save.cards[id0], 2);
+  } finally {
+    globalThis.localStorage.setItem = origSetItem;
+    localStorage.removeItem('mystica-save-1');
+    localStorage.removeItem(BACKUP_STORE);
+    reset();
+  }
 });
 
 test('resetSave：走迁移与字段修补，过滤无效卡并保持引用不变', () => {
@@ -723,10 +794,29 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(ctx.save.cards[data.cards[0].id], 3);
   assert.equal(els.get('toast').textContent, '已导入');
 
-  // 非法 JSON 文件给出错误提示且不覆盖当前存档
+  // 非法 JSON 文件给出明确错误提示且不覆盖当前存档
   fileInput.files = [{ text: async () => '{bad json' }];
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
-  assert.equal(els.get('toast').textContent, '存档无法识别');
+  assert.match(els.get('toast').textContent, /无法解析 JSON/);
+  assert.equal(els.get('saveError').hidden, false);
+  assert.match(els.get('saveError').textContent, /无法解析 JSON/);
+
+  // 缺少必要字段给出明确错误提示且不覆盖当前存档
+  fileInput.files = [{ text: async () => JSON.stringify({ hello: 'world' }) }];
+  await fileInput.onchange();
+  assert.equal(ctx.save.stardust, 777);
+  assert.match(els.get('toast').textContent, /缺少必要字段/);
+  assert.match(els.get('saveError').textContent, /缺少必要字段/);
+
+  // 更高版本存档给出明确版本错误提示且不覆盖当前存档
+  fileInput.files = [{ text: async () => JSON.stringify({ v: 99, stardust: 9999 }) }];
+  await fileInput.onchange();
+  assert.equal(ctx.save.stardust, 777);
+  assert.match(els.get('toast').textContent, /存档版本过新（v99）/);
+  assert.match(els.get('saveError').textContent, /存档版本过新（v99）/);
+
+  localStorage.removeItem('mystica-save-1');
+  localStorage.removeItem(BACKUP_STORE);
   reset();
 });

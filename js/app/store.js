@@ -1,6 +1,6 @@
 /* 存档与结算：星辰、经验、收录、委托、奖杯都在这里落地。
    视图只读这里写好的状态，不直接改 save 字段。 */
-import { ctx, STORE, SAVE_VERSION } from './ctx.js';
+import { ctx, STORE, BACKUP_STORE, SAVE_VERSION } from './ctx.js';
 import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
 import { toast } from './dom.js';
 import { sfx } from './sfx.js';
@@ -37,8 +37,10 @@ export const MIGRATIONS = {
   0: s => ({ ...s, v: 1 }),
 };
 
+const CORE_SAVE_FIELDS = ['cards', 'stardust', 'exp', 'pulls', 'pity'];
+
 /* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
-export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
+export function normalizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
   const out = { ...base };
@@ -115,11 +117,13 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   return out;
 }
 
+export const sanitizeSave = normalizeSave;
+
 /* 版本迁移流水线：从旧版本逐步升级到目标版本，并做字段修补。
    - 非严格模式（默认，供 load 使用）：非对象或坏版本号安全回落到新档；
-   - 严格模式（供导入使用）：非对象、坏版本号均抛明确错误；
+   - 严格模式（供导入使用）：非对象、坏版本号、缺少核心字段均抛明确错误；
    - 高于目标版本的未来存档一律抛明确错误，防止静默清空玩家进度。 */
-export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRATIONS, strict = false } = {}) {
+export function migrateSave(raw, { targetVersion = SAVE_VERSION, migrations = MIGRATIONS, strict = false } = {}) {
   if (!isPlainObject(raw)) {
     if (strict) throw new Error('存档格式无效，需要 JSON 对象');
     return freshSave();
@@ -139,6 +143,10 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     throw new Error(`存档版本过新（v${ver}），当前最高支持 v${targetVersion}，请更新页面后再试`);
   }
 
+  if (strict && !CORE_SAVE_FIELDS.some(k => Object.prototype.hasOwnProperty.call(raw, k))) {
+    throw new Error('存档缺少必要字段，无法导入');
+  }
+
   let cur = { ...raw, v: ver };
   while (ver < targetVersion) {
     const step = migrations && migrations[ver];
@@ -156,14 +164,16 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     cur = { ...next, v: ver };
   }
 
-  return sanitizeSave(cur, targetVersion);
+  return normalizeSave(cur, targetVersion);
 }
+
+export const migrate = migrateSave;
 
 function load() {
   try {
     const raw = localStorage.getItem(STORE);
     if (!raw) return freshSave();
-    return migrate(JSON.parse(raw));
+    return migrateSave(JSON.parse(raw));
   } catch { return freshSave(); }
 }
 
@@ -283,11 +293,18 @@ function applySave(clean) {
 
 /* 导入或清空：经迁移与修补后原地改写，不换对象。 */
 export function resetSave(next) {
-  return applySave(migrate(next));
+  return applySave(migrateSave(next));
 }
 
-/* 导入存档：解析、校验版本、迁移并修补后原地写入并持久化；
-   格式无效或版本号高于当前支持版本时抛出明确错误，且不破坏现有存档。 */
+function backupCurrentSave() {
+  if (!ctx.save) return;
+  try {
+    localStorage.setItem(BACKUP_STORE, JSON.stringify(ctx.save));
+  } catch {}
+}
+
+/* 导入存档：解析、校验版本、迁移并修补后先自动备份当前存档，再原地写入并持久化；
+   格式无效、缺少字段或版本号高于当前支持版本时抛出明确错误，且不破坏现有存档。 */
 export function importSave(raw, opts = {}) {
   let parsed = raw;
   if (typeof raw === 'string') {
@@ -297,7 +314,8 @@ export function importSave(raw, opts = {}) {
       throw new Error('存档格式无效，无法解析 JSON');
     }
   }
-  const migrated = migrate(parsed, { ...opts, strict: true });
+  const migrated = migrateSave(parsed, { ...opts, strict: true });
+  backupCurrentSave();
   applySave(migrated);
   persist();
   return ctx.save;

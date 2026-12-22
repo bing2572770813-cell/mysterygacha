@@ -82,13 +82,23 @@ export function openHelp() {
     <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
 }
 
+function setSaveError(msg) {
+  const errEl = $('saveError');
+  if (!errEl) return;
+  errEl.textContent = msg || '';
+  errEl.hidden = !msg;
+}
+
 function importSaveText(raw) {
+  setSaveError('');
   try {
     importSave(raw);
     renderAll(); $('dialog').close(); toast('已导入');
     return true;
-  } catch {
-    toast('存档无法识别');
+  } catch (err) {
+    const msg = (err && err.message) || '存档无法识别';
+    setSaveError(msg);
+    toast(msg);
     return false;
   }
 }
@@ -98,6 +108,7 @@ export function openSaveData() {
     openDialog('存档数据', `
       <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
       <textarea id="saveBox" spellcheck="false"></textarea>
+      <p id="saveError" class="save-error" role="alert" hidden></p>
       <div class="row">
         <button class="btn" id="exportCopy" type="button">导出并复制</button>
         <button class="btn" id="exportFile" type="button">下载文件</button>
