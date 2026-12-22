@@ -49,7 +49,7 @@ try {
       controlled: !!navigator.serviceWorker.controller,
       total: res.length,
       cached,
-      pool: document.getElementById('poolCount').textContent,
+      pool: String(window.__mystica?.catalog?.size || ''),
     };
   });
   check('刷新后页面由 SW 控制', stats.controlled === true);
@@ -81,9 +81,9 @@ try {
     await new Promise(r => setTimeout(r, 10));
   }).catch(() => {});
   await page.waitForTimeout(2500);
-  const offlinePool = await page.evaluate(() => document.getElementById('poolCount').textContent).catch(() => '—');
+  const offlinePool = await page.evaluate(() => document.getElementById('headerProgress')?.textContent || '—').catch(() => '—');
   const offlineBooted = await page.evaluate(() => !!window.__mystica).catch(() => false);
-  check('断网也能打开页面', offlinePool === '800' || offlineBooted, `poolCount=${offlinePool} boot=${offlineBooted}`);
+  check('断网也能打开页面', offlinePool.includes('/ 800') || offlineBooted, `progress=${offlinePool} boot=${offlineBooted}`);
   await context.setOffline(false);
 
   check('运行期没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));

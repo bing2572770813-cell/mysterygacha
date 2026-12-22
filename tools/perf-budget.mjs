@@ -121,33 +121,27 @@ async function interactions() {
   };
 
   const draw = await worstOf(async () => {
-    await page.click('#pouch');
-    await page.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
+    await page.click('#btnDrawSingle');
+    await page.waitForSelector('#ritualDrawer:not([hidden]) .single-draw-card', { timeout: 8000 });
   });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1800);
-  await page.keyboard.press('Escape');
+  await page.click('#btnCloseDrawer');
+  await page.waitForTimeout(150);
 
-  const binder = await worstOf(() => page.click('.dock-btn[data-view="binder"]'));
-  // 等图鉴首屏图片就位，免得把「图片还在下载」算成交互处理耗时
-  await page.waitForFunction(() => {
-    const imgs = [...document.querySelectorAll('#binderGrid img')];
-    return imgs.length > 0 && imgs.every(i => i.complete);
-  }, null, { timeout: 5000 }).catch(() => {});
+  const filter = await worstOf(() => page.locator('#traditionTabs .index-tab').nth(1).click());
   const card = await worstOf(async () => {
-    await page.locator('#binderGrid [data-card]').first().click();
+    await page.locator('#catalogGrid .index-card button').first().click();
     await page.waitForSelector('#dialog[open]', { timeout: 5000 });
   });
   await page.evaluate(() => document.getElementById('dialog').close());
-  const ten = await worstOf(async () => {
-    await page.click('.dock-btn[data-view="market"]');
-    await page.click('[data-buy="ten"]');
-    await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
+  const compare = await worstOf(async () => {
+    await page.click('.nav-tab[data-view="compare"]');
+    await page.click('#btnRandomPair');
+    await page.waitForSelector('#compareDesk .compare-analysis', { timeout: 8000 });
   });
 
   const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));
   await context.close();
-  return { draw, binder, card, ten, max: Math.max(draw, binder, card, ten), heap };
+  return { draw, filter, card, compare, max: Math.max(draw, filter, card, compare), heap };
 }
 
 const results = [];
@@ -166,12 +160,12 @@ try {
   const runs = [await interactions(), await interactions()];
   const pick = k => Math.min(...runs.map(r => r[k]));
   const i = {
-    draw: pick('draw'), binder: pick('binder'), card: pick('card'), ten: pick('ten'),
+    draw: pick('draw'), filter: pick('filter'), card: pick('card'), compare: pick('compare'),
     heap: pick('heap'),
   };
-  i.max = Math.max(i.draw, i.binder, i.card, i.ten);
+  i.max = Math.max(i.draw, i.filter, i.card, i.compare);
   check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
-    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　静观抽阅 ${i.draw} · 分面筛选 ${i.filter} · 详签 ${i.card} · 双版对照 ${i.compare} · 堆 ${i.heap}MB`);
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));

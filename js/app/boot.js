@@ -70,6 +70,7 @@ export function boot() {
   mark('b-bind');
 
   initRouter();
+  document.body.dataset.loading = '';
   mark('b-render');
 
   window.__mystica = {

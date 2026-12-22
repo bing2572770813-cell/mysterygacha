@@ -42,8 +42,6 @@ async function loadPoolData() {
     const r = await fetch('data/cards.json');
     if (!r.ok) throw new Error('卡池加载失败 ' + r.status);
     return r.json();
-  } finally {
-    document.body.dataset.loading = '';
   }
 }
 
@@ -62,6 +60,7 @@ async function loadArt() {
   try {
     data = await loadPoolData();
   } catch {
+    document.body.dataset.loading = '';
     const el = $('loadFail');
     if (el) el.hidden = false;
     const retry = $('loadRetry');

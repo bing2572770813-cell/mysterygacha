@@ -85,6 +85,10 @@ img { display: block; max-width: 100%; }
 
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
+body[data-loading="1"] .daily-strip,
+body[data-loading="1"] .workspace,
+body[data-loading="1"] .archival-foot { display: none; }
+
 /* ── 顶部馆藏刊头 ── */
 .masthead {
   background: var(--stock);
