@@ -7,9 +7,16 @@ import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 
 const DIST = fromRoot('dist');
-/* Wave 3 合并基线约 246 KB gzip（800/800 完整释义 pool.json 90 KB + 子集字体 37 KB + lib.js 32 KB + app 67 KB + 入口 21 KB）；
-   默认预算设 260 KB 防止后续无意识膨胀，仍可通过 --budget 覆盖。 */
+/* Wave 3 合并基线约 255 KB gzip（800/800 完整释义 pool.json 94 KB + 脚本 99 KB + 字体 37 KB + 页面与入口 21 KB + 清单 4 KB）；
+   默认总预算设 260 KB，同时对各分组设细分 gzip 预算，防止单一模块无意识膨胀；仍可通过 --budget 覆盖总预算。 */
 const BUDGET_KB = Number(arg('--budget', '260'));
+const GROUP_BUDGETS_KB = {
+  '卡池数据': 100,
+  '脚本': 105,
+  '页面与入口': 25,
+  '字体': 42,
+  '清单': 8,
+};
 
 if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
 
@@ -67,10 +74,24 @@ for (const r of rows) {
   groups.set(r.group, g);
 }
 
-console.log('=== 首屏体积 ===');
-console.log(`${rows.length} 个文件　原始 ${(total / 1024).toFixed(0)} KB　gzip ${(totalGz / 1024).toFixed(0)} KB　brotli ${(totalBr / 1024).toFixed(0)} KB（预算按 gzip ${BUDGET_KB} KB）`);
+console.log('=== 首屏体积（实测 vs 预算 / 余量）===');
+const totalGzKb = totalGz / 1024;
+const totalHeadroom = BUDGET_KB - totalGzKb;
+console.log(`${rows.length} 个文件　原始 ${(total / 1024).toFixed(1)} KB　gzip ${totalGzKb.toFixed(1)} KB　brotli ${(totalBr / 1024).toFixed(1)} KB（总预算 ${BUDGET_KB} KB gzip，余量 ${totalHeadroom >= 0 ? '+' : ''}${totalHeadroom.toFixed(1)} KB）`);
+
+const breaches = [];
 for (const [g, v] of [...groups].sort((a, b) => b[1].raw - a[1].raw)) {
-  console.log(`  ${g.padEnd(6, '　')} 原始 ${(v.raw / 1024).toFixed(0).padStart(4)} KB　gzip ${(v.gz / 1024).toFixed(0).padStart(4)} KB　${((v.raw / total) * 100).toFixed(0).padStart(3)}%`);
+  const gzKb = v.gz / 1024;
+  const gBudget = GROUP_BUDGETS_KB[g];
+  const headroom = gBudget !== undefined ? gBudget - gzKb : null;
+  const mark = headroom !== null && headroom < 0 ? '✖' : '✔';
+  if (headroom !== null && headroom < 0) {
+    breaches.push(`${g} 超出分组预算 ${(-headroom).toFixed(1)} KB（实测 ${gzKb.toFixed(1)} KB / 预算 ${gBudget} KB）`);
+  }
+  const budgetStr = gBudget !== undefined
+    ? ` / 预算 ${String(gBudget).padStart(3)} KB  余量 ${(headroom >= 0 ? '+' : '') + headroom.toFixed(1).padStart(5)} KB`
+    : '';
+  console.log(`  ${mark} ${g.padEnd(6, '　')} 原始 ${(v.raw / 1024).toFixed(1).padStart(5)} KB　gzip ${gzKb.toFixed(1).padStart(5)} KB${budgetStr}　${((v.raw / total) * 100).toFixed(0).padStart(3)}%`);
 }
 console.log('--- 最大的 10 个（按原始大小）---');
 for (const r of [...rows].sort((a, b) => b.bytes - a.bytes).slice(0, 10)) {
@@ -86,14 +107,17 @@ for (const r of rows) {
 }
 console.log('--- 按类型 ---');
 for (const [k, v] of [...byExt].sort((a, b) => b[1].raw - a[1].raw)) {
-  console.log(`  ${k.padEnd(8)} 原始 ${(v.raw / 1024).toFixed(0).padStart(4)} KB　gzip ${(v.gz / 1024).toFixed(0).padStart(4)} KB`);
+  console.log(`  ${k.padEnd(8)} 原始 ${(v.raw / 1024).toFixed(1).padStart(5)} KB　gzip ${(v.gz / 1024).toFixed(1).padStart(5)} KB`);
 }
 
-const over = totalGz / 1024 - BUDGET_KB;
-if (over > 0) {
-  console.log(`\n超出预算 ${over.toFixed(0)} KB（gzip）`);
+if (totalHeadroom < 0) {
+  breaches.unshift(`总计超出预算 ${(-totalHeadroom).toFixed(1)} KB（实测 ${totalGzKb.toFixed(1)} KB / 预算 ${BUDGET_KB} KB gzip）`);
+}
+if (breaches.length > 0) {
+  console.log('');
+  for (const b of breaches) console.log(`✖ ${b}`);
   process.exit(1);
 }
-console.log('\n在预算内');
+console.log(`\n在预算内（总余量 +${totalHeadroom.toFixed(1)} KB gzip）`);
 
 
