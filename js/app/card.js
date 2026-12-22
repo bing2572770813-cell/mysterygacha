@@ -58,7 +58,7 @@ export function openCard(id, opts = {}) {
   if (!c) return false;
   const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
   const relatedHtml = related.length
-    ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${r.id}">${r.name_cn}</button>`).join('、')}</p>` : '';
+    ? `<p class="muted card-related"><span>关联：</span>${related.map(r => `<button class="link-inline" type="button" data-rel="${r.id}">${r.name_cn}</button>`).join('')}</p>` : '';
   const moreHtml = plateHtml(c) + relatedHtml;
   const body = cardMarkup(id, `<div class="result-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>

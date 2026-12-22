@@ -25,7 +25,7 @@ function renderQuests() {
     const pct = Math.max(0, Math.min(100, Math.round((progress / target) * 100)));
     return `<div class="quest${item.claimed ? ' is-claimed' : ''}">
       <div class="quest-head"><span class="quest-name">${esc(def.name)}</span><span class="quest-count">${progress}/${target}</span></div>
-      <div class="quest-bar"><i style="width:${pct}%"></i></div>
+      <div class="quest-bar" role="progressbar" aria-label="${esc(def.name)}进度" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(target, progress)}"><i style="width:${pct}%"></i></div>
       <div class="quest-foot">
         <span class="quest-reward">+${Number(def.reward) || 0} 星辰</span>
         <button class="btn" type="button" data-quest="${esc(def.id)}" ${done && !item.claimed ? '' : 'disabled'}>${item.claimed ? '已领取' : '领取'}</button>
@@ -56,7 +56,7 @@ function renderMilestones() {
     const pct = Math.max(0, Math.min(100, Math.round((owned / need) * 100)));
     return `<div class="milestone${claimed ? ' is-claimed' : ''}">
       <div class="ms-head"><span>${esc(m.name)}</span><b>${Math.round(m.at * 100)}%</b></div>
-      <div class="ms-bar"><i style="width:${pct}%"></i></div>
+      <div class="ms-bar" role="progressbar" aria-label="收集里程碑 ${esc(m.name)}进度" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${Math.min(need, owned)}"><i style="width:${pct}%"></i></div>
       <div class="ms-foot">
         <span class="ms-count">${owned}/${need}</span>
         <button class="btn" type="button" data-ms="${esc(m.at)}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '+' + (Number(m.reward) || 0) + ' 星辰'}</button>
@@ -89,7 +89,7 @@ export function renderArchive() {
     const reward = s.reward || {};
     return `<div class="set-row">
       <div class="set-head"><span class="set-name">${esc(s.name)}</span><span class="set-count">${owned} / ${s.ids.length}</span></div>
-      <div class="set-bar"><i style="width:${pct}%"></i></div>
+      <div class="set-bar" role="progressbar" aria-label="${esc(s.name)}成套进度" aria-valuemin="0" aria-valuemax="${s.ids.length}" aria-valuenow="${owned}"><i style="width:${pct}%"></i></div>
       <div class="set-foot">
         <span>${done ? (claimed ? '奖励已领取' : `成套奖励：${Number(reward.stardust) || 0} 星辰`) : `${pct}% · 还差 ${s.ids.length - owned} 张`}</span>
         <button class="btn" type="button" data-claim="${esc(s.id)}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '领取'}</button>

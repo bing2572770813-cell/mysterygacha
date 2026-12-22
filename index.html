@@ -72,7 +72,7 @@
 
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
-    <h2 class="view-title">图鉴</h2>
+    <h1 class="view-title" tabindex="-1">图鉴</h1>
     <p class="view-lede">按地区与文化体系分册浏览全部 800 张符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button">全部</button>
@@ -97,49 +97,49 @@
 
   <!-- 进度 -->
   <section id="view-archive" class="view">
-    <h2 class="view-title">进度</h2>
+    <h1 class="view-title" tabindex="-1">进度</h1>
     <p class="view-lede">查看等级、收集里程碑、每日委托与成套奖励；抽卡在主页，买卡包在市场。</p>
-    <p class="sec-title">等级与概览</p>
+    <h2 class="sec-title">等级与概览</h2>
     <div class="archive-tools">
       <div class="level-line">
         <span class="lv-badge" id="levelNum">1</span>
-        <div class="level-bar"><i id="levelFill"></i></div>
+        <div class="level-bar" id="levelBar" role="progressbar" aria-label="等级经验进度" aria-valuemin="0" aria-valuemax="81" aria-valuenow="0"><i id="levelFill"></i></div>
         <span class="level-text" id="levelText">经验 0 / 81</span>
         <button class="btn tiny" id="chestBtn" type="button" hidden>领取宝箱</button>
       </div>
       <div class="home-stats" id="homeStats"></div>
       <div class="recent-wrap" id="recentWrap" hidden>
-        <p class="recent-title">最近收录</p>
+        <h3 class="recent-title">最近收录</h3>
         <div class="recent" id="recentRow"></div>
       </div>
     </div>
 
-    <p class="sec-title">收集里程碑</p>
+    <h2 class="sec-title">收集里程碑</h2>
     <div class="milestones" id="milestoneList"></div>
 
-    <p class="sec-title">每日委托</p>
+    <h2 class="sec-title">每日委托</h2>
     <div class="quests" id="questList"></div>
 
-    <p class="sec-title">成套收录</p>
+    <h2 class="sec-title">成套收录</h2>
     <div class="sets" id="setList"></div>
   </section>
 
   <!-- 奖杯 -->
   <section id="view-trophy" class="view">
-    <h2 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h2>
+    <h1 class="view-title" tabindex="-1">奖杯 <span class="count" id="trophyCount"></span></h1>
     <p class="view-lede">达到条件自动发放，不用手动领取。</p>
     <div class="trophies" id="trophyList"></div>
   </section>
 
   <!-- 市场 -->
   <section id="view-market" class="view">
-    <h2 class="view-title">市场</h2>
+    <h1 class="view-title" tabindex="-1">市场</h1>
     <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换。</p>
     <p class="muted market-note" id="shelfNote"></p>
-    <p class="sec-title">今日货架</p>
+    <h2 class="sec-title">今日货架</h2>
     <div class="shelf" id="shelf"></div>
 
-    <p class="sec-title">卡包</p>
+    <h2 class="sec-title">卡包</h2>
     <div class="pack-shop" id="shop"></div>
   <p class="pity-line" id="pityLine"></p>
   </section>

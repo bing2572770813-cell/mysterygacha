@@ -12,6 +12,15 @@ import { renderMarket } from './views/market.js';
 export const DEFAULT_VIEW = 'home';
 export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
 
+const BASE_TITLE = '符号抽卡';
+const VIEW_TITLES = {
+  home: BASE_TITLE,
+  binder: `图鉴 · ${BASE_TITLE}`,
+  archive: `进度 · ${BASE_TITLE}`,
+  trophy: `奖杯 · ${BASE_TITLE}`,
+  market: `市场 · ${BASE_TITLE}`,
+};
+
 /* 兼容常用别名：#draw -> home，#workshop -> archive */
 const VIEW_ALIASES = {
   draw: 'home',
@@ -99,9 +108,33 @@ function closeDialogSilently() {
   dlg.close();
 }
 
-function applyView(next, { scroll = true } = {}) {
+function prefersReducedMotion() {
+  const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  const reducedClass = typeof document !== 'undefined' && document.body && document.body.classList
+    && typeof document.body.classList.contains === 'function'
+    && document.body.classList.contains('reduce-motion');
+  return Boolean((mq && mq.matches) || reducedClass);
+}
+
+function focusView(next) {
+  if (typeof document === 'undefined') return;
+  const target = next === DEFAULT_VIEW
+    ? $('main')
+    : ((typeof document.querySelector === 'function' ? document.querySelector(`#view-${next} .view-title`) : null) || $('main'));
+  if (!target || typeof target.focus !== 'function') return;
+  try {
+    target.focus({ preventScroll: true });
+  } catch {
+    target.focus();
+  }
+}
+
+function applyView(next, { scroll = true, focus = false } = {}) {
   ctx.view = next;
   if (typeof document !== 'undefined') {
+    document.title = VIEW_TITLES[next] || BASE_TITLE;
     if (document.body && document.body.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {
       document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
@@ -113,8 +146,9 @@ function applyView(next, { scroll = true } = {}) {
     }
   }
   renderAll();
+  if (focus) focusView(next);
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 }
 
@@ -128,7 +162,7 @@ export function go(next, opts = {}) {
     activeCardId = null;
     closeDialogSilently();
   }
-  applyView(target, { scroll: opts.scroll !== false });
+  applyView(target, { scroll: opts.scroll !== false, focus: opts.focus !== false });
   if (historyMode !== 'none') {
     writeHistory(historyMode, { view: target, card: null }, '#' + target);
   }
@@ -172,7 +206,7 @@ function syncFromLocation(state, { initial = false } = {}) {
   }
   const target = route.view || DEFAULT_VIEW;
   if (initial || ctx.view !== target) {
-    applyView(target, { scroll: false });
+    applyView(target, { scroll: false, focus: !initial });
   }
   if (route.kind === 'fallback') {
     writeHistory('replace', { view: DEFAULT_VIEW, card: null }, route.canonical);

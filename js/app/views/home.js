@@ -19,6 +19,13 @@ export function renderHome() {
   $('uniqueCount').textContent = Object.keys(save.cards).length;
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
+  const levelBar = $('levelBar') || $('levelFill')?.parentElement;
+  if (levelBar && typeof levelBar.setAttribute === 'function') {
+    levelBar.setAttribute('aria-valuemin', '0');
+    levelBar.setAttribute('aria-valuemax', String(ls.need));
+    levelBar.setAttribute('aria-valuenow', String(Math.min(ls.need, Math.max(0, ls.exp))));
+    levelBar.setAttribute('aria-label', `等级 ${ls.level} 经验进度`);
+  }
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
 
   const chestBtn = $('chestBtn');

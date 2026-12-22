@@ -42,11 +42,14 @@ const fakeEl = (id = '') => {
     className: '',
     style: {},
     dataset: {},
+    attrs: {},
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute() {},
-    removeAttribute() {},
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    removeAttribute(k) { delete this.attrs[k]; },
+    focus(opts) { this.focused = true; this.focusOpts = opts; globalThis.document.activeElement = this; },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -114,9 +117,20 @@ globalThis.localStorage = {
   removeItem: k => store.delete(k),
 };
 globalThis.document = {
+  title: '符号抽卡',
+  activeElement: null,
   body: fakeEl('body'),
   createElement: () => fakeEl(),
   getElementById: id => (id === 'filterOwned' ? (els.get(id) || null) : (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id)))),
+  querySelector: sel => {
+    const m = /^#view-([a-z]+) \.view-title$/.exec(sel);
+    if (m) {
+      const key = 'view-title-' + m[1];
+      if (!els.has(key)) els.set(key, fakeEl(key));
+      return els.get(key);
+    }
+    return null;
+  },
   querySelectorAll: () => [],
 };
 els.set('sortBy', fakeEl('sortBy'));
@@ -728,5 +742,78 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(els.get('toast').textContent, '存档无法识别');
+  reset();
+});
+
+test('SPA 路由：切换视图更新 document.title、转移焦点且首屏不抢焦点并尊重减弱动效', () => {
+  reset();
+  const scrollCalls = [];
+  const origScrollTo = globalThis.scrollTo;
+  const origMatchMedia = globalThis.matchMedia;
+  globalThis.scrollTo = opts => scrollCalls.push(opts);
+  globalThis.matchMedia = () => ({ matches: false });
+  document.body.classList.remove('reduce-motion');
+
+  // 初始加载：更新标题，但不转移焦点
+  document.activeElement = null;
+  location.hash = '#binder';
+  history.state = null;
+  R.initRouter();
+  assert.equal(document.title, '图鉴 · 符号抽卡');
+  assert.equal(document.activeElement, null, '首屏加载不抢占焦点');
+
+  // 切换到进度：更新标题，聚焦进度视图 h1，默认平滑滚动
+  scrollCalls.length = 0;
+  R.go('archive');
+  assert.equal(document.title, '进度 · 符号抽卡');
+  assert.equal(document.activeElement, els.get('view-title-archive'));
+  assert.equal(scrollCalls.at(-1)?.behavior, 'smooth');
+
+  // 开启减弱动效后切换到主页：聚焦 #main 且使用 auto 滚动
+  document.body.classList.add('reduce-motion');
+  scrollCalls.length = 0;
+  R.go('home');
+  assert.equal(document.title, '符号抽卡');
+  assert.equal(document.activeElement, els.get('main'));
+  assert.equal(scrollCalls.at(-1)?.behavior, 'auto');
+
+  // 系统 prefers-reduced-motion 也生效
+  document.body.classList.remove('reduce-motion');
+  globalThis.matchMedia = q => ({ matches: q.includes('prefers-reduced-motion') });
+  scrollCalls.length = 0;
+  R.go('trophy');
+  assert.equal(document.title, '奖杯 · 符号抽卡');
+  assert.equal(document.activeElement, els.get('view-title-trophy'));
+  assert.equal(scrollCalls.at(-1)?.behavior, 'auto');
+
+  R.go('market');
+  assert.equal(document.title, '市场 · 符号抽卡');
+  assert.equal(document.activeElement, els.get('view-title-market'));
+
+  globalThis.scrollTo = origScrollTo;
+  globalThis.matchMedia = origMatchMedia;
+  reset();
+});
+
+test('进度条 ARIA：等级、里程碑、每日委托与成套进度条均输出语义属性', () => {
+  reset();
+  S.gainExp(25);
+  S.collect(data.cards[0].id);
+  R.go('archive', { force: true });
+
+  const levelBar = els.get('levelBar');
+  assert.equal(levelBar.getAttribute('aria-valuemin'), '0');
+  assert.ok(Number(levelBar.getAttribute('aria-valuemax')) > 0);
+  assert.equal(levelBar.getAttribute('aria-valuenow'), '25');
+  assert.match(levelBar.getAttribute('aria-label'), /等级 \d+ 经验进度/);
+
+  for (const id of ['milestoneList', 'questList', 'setList']) {
+    const html = els.get(id).innerHTML;
+    assert.match(html, /role="progressbar"/, `${id} 应含 role="progressbar"`);
+    assert.match(html, /aria-valuemin="0"/, `${id} 应含 aria-valuemin`);
+    assert.match(html, /aria-valuemax="\d+"/, `${id} 应含 aria-valuemax`);
+    assert.match(html, /aria-valuenow="\d+"/, `${id} 应含 aria-valuenow`);
+    assert.match(html, /aria-label="[^"]+"/, `${id} 应含 aria-label`);
+  }
   reset();
 });
