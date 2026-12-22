@@ -8,12 +8,17 @@ const CACHE_PREFIX = 'mystica-';
 const CACHE = CACHE_PREFIX + V;
 const SHELL = [
   './',
-  'index.html',
-  'manifest.webmanifest',
+  '404.html',
+  'about.html',
+  'css/page.css',
   'css/style.css',
-  'js/lib.js',
-  'js/game.js',
+  'data/index.json',
   'data/pool.json',
+  'img/cards/manifest.json',
+  'img/icon-192.png',
+  'img/icon-512.png',
+  'img/plates/plates.json',
+  'index.html',
   'js/app/boot.js',
   'js/app/card.js',
   'js/app/ctx.js',
@@ -25,13 +30,18 @@ const SHELL = [
   'js/app/sfx.js',
   'js/app/share.js',
   'js/app/store.js',
-  'js/app/wire.js',
   'js/app/views/archive.js',
   'js/app/views/binder.js',
   'js/app/views/home.js',
   'js/app/views/market.js',
   'js/app/views/settings.js',
   'js/app/views/trophy.js',
+  'js/app/wire.js',
+  'js/game.js',
+  'js/lib.js',
+  'manifest.webmanifest',
+  'privacy.html',
+  'sources.html',
 ];
 
 self.addEventListener('install', e => {
@@ -72,7 +82,7 @@ self.addEventListener('fetch', e => {
       try {
         const res = await fetch(req, { cache: 'no-cache' });
         // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
-        if (res && res.ok) c.put(req, res.clone());
+        if (res && res.ok) c.put(req, res.clone()).catch(() => {});
         return res;
       } catch {
         return (await c.match(req))
@@ -92,7 +102,7 @@ self.addEventListener('fetch', e => {
       if (hit) return hit;
       try {
         const res = await fetch(req);
-        if (res && res.ok) c.put(req, res.clone());
+        if (res && res.ok) c.put(req, res.clone()).catch(() => {});
         return res;
       } catch {
         return new Response('', { status: 504 });
@@ -105,7 +115,7 @@ self.addEventListener('fetch', e => {
     const opening = caches.open(CACHE);
     // 取新的一份顺手更新缓存；主线程不等它
     const fresh = opening.then(c => fetch(req)
-      .then(res => { if (res && res.ok) c.put(req, res.clone()); return res; })
+      .then(res => { if (res && res.ok) c.put(req, res.clone()).catch(() => {}); return res; })
       .catch(() => null));
     e.waitUntil(fresh);
     e.respondWith(opening

@@ -2,7 +2,7 @@
 import { ctx } from './ctx.js';
 import { $, toast } from './dom.js';
 import { sfx } from './sfx.js';
-import { persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
+import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 import { saveCardImage, saveTenImage } from './share.js';
@@ -10,8 +10,6 @@ import { saveCardImage, saveTenImage } from './share.js';
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
-const save = ctx.save;
-const renderAll = () => ctx.renderAll();
 
 /* 演出层的跨模块可见状态：跳过演出、遮罩点击判断都要用。 */
 export const pstate = { ceremony: null, revealing: false };
@@ -69,6 +67,7 @@ export function tearAndDraw() {
 const Draw = window.MysticaDraw;
 
 export function applyDraw(kind, count) {
+  const save = ctx.save;
   const res = Draw.run(pool, Econ, {
     kind, count, level: levelState().level, pity: save.pity, rng, owned: save.cards,
   });
@@ -90,7 +89,7 @@ export function applyDraw(kind, count) {
 }
 
 export function setMissing(set) {
-  return set.ids.filter(id => !save.cards[id]).length;
+  return set.ids.filter(id => !ctx.save.cards[id]).length;
 }
 
 export function pityLine() {
@@ -101,26 +100,33 @@ export function pityLine() {
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
   if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
-  ctx.save.stardust -= cost;
-  if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
-  const [res] = applyDraw(kind, 1);
-  checkTrophies();
-  persist(); showResult(res);   // 结果层盖住整屏，视图等关掉再重画
+  let res;
+  batch(() => {
+    ctx.save.stardust -= cost;
+    if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
+    [res] = applyDraw(kind, 1);
+    checkTrophies();
+    persist();
+  });
+  showResult(res);   // 结果层盖住整屏，视图等关掉再重画
   return true;
 }
 
 export function tenPull(cost) {
   if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
-  ctx.save.stardust -= cost;
-  const out = applyDraw('base', Econ.TEN);
-  checkTrophies();
-  persist(); showTen(out);       // 同上
+  let out;
+  batch(() => {
+    ctx.save.stardust -= cost;
+    out = applyDraw('base', Econ.TEN);
+    checkTrophies();
+    persist();
+  });
+  showTen(out);       // 同上
   return true;
 }
 
 /* SSR / UR 的全屏演出：光带 + 档位大字 + 画面轻震 */
 let cutTimer = 0;
-let revealTimer = 0;
 function celebrate(tier) {
   const idx = pool.TIERS.indexOf(tier);
   if (idx < 3) return;
@@ -154,7 +160,7 @@ export function showResult(res) {
     ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
     : (res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰');
   const extra = `<div class="result-actions">
-    <button class="btn" data-fav="${res.id}" type="button">${save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
+    <button class="btn" data-fav="${res.id}" type="button">${ctx.save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
     <button class="btn" type="button" data-share="${res.id}">存图</button>
     <button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>
   </div>
