@@ -6,9 +6,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,11 +26,18 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: 缓存 npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-pw-${{ runner.os }}-1.49.0
+          restore-keys: npm-pw-${{ runner.os }}-
       - name: 缓存 chromium
         uses: actions/cache@v4
         with:
@@ -41,12 +53,14 @@ jobs:
           timeout 240 npx --yes playwright@1.49.0 install --with-deps chromium \
             || npx --yes playwright@1.49.0 install chromium
       - run: npm install --no-save playwright-core@1.49.0
-      # 一把梭跑六组；MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
+      # 构建产物后只跑四组浏览器验证（回归与冒烟已在 check 作业执行）；
+      # MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
       # 免得装浏览器那步悄悄失效时整个作业变成绿勾零覆盖
-      - name: 全量验证（含浏览器层，CI 放宽 1.6 倍）
+      - name: 浏览器层验证（CI 放宽 1.6 倍）
         env:
           MYSTICA_REQUIRE_BROWSER: '1'
           MYSTICA_PERF_SLACK: 1.6
         run: |
+          npm run build
           export MYSTICA_CHROME="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
-          npm run verify
+          npm run verify -- --browser-only

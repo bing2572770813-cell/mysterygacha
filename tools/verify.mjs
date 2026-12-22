@@ -1,6 +1,6 @@
 // 一把梭：把发布前该跑的全跑一遍——回归、冒烟、界面、离线、性能预算。
 // 每轮改动后跑这个，避免漏掉某一项（上一轮就是漏看了 CI 的结论才发现）。
-// 用法：node tools/verify.mjs [--url https://...]
+// 用法：node tools/verify.mjs [--url https://...] [--browser-only]
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const URL_ = arg('--url', '');
+const browserOnly = process.argv.includes('--browser-only');
 
 /* 环境：浏览器路径可以显式给；缺了就由各工具自己以「跳过」退出（码 2）。
    跳过在这里显示成 ◌ 并单独计数——以前它显示成 ✔，等于绿勾但零覆盖。 */
@@ -17,8 +18,10 @@ const hasBrowser = !!(process.env.MYSTICA_CHROME
   || existsSync('/usr/bin/google-chrome') || existsSync('/usr/bin/chromium'));
 
 const steps = [
-  ['回归（构建/接线/单测/审计/资产/体积/dist）', ['tools/regression.mjs'], true],
-  ['冒烟（部署形态）', ['tools/smoke.mjs', ...(URL_ ? ['--url', URL_] : [])], true],
+  ...(browserOnly ? [] : [
+    ['回归（构建/接线/单测/审计/资产/体积/dist）', ['tools/regression.mjs'], true],
+    ['冒烟（部署形态）', ['tools/smoke.mjs', ...(URL_ ? ['--url', URL_] : [])], true],
+  ]),
   ['界面（视图与错误态）', ['tools/check-ui.mjs', ...(URL_ ? ['--url', URL_] : [])], hasBrowser],
   ['离线（Service Worker）', ['tools/check-offline.mjs'], hasBrowser],
   ['交互边界（连点/快捷键/收尾）', ['tools/check-edges.mjs'], hasBrowser],
