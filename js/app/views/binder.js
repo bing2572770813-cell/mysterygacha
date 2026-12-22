@@ -1,6 +1,6 @@
 /* 图鉴：分册、档位、筛选、搜索、翻页。 */
 import { ctx } from './../ctx.js';
-import { $ } from './../dom.js';
+import { $, esc } from './../dom.js';
 import { entryScore, hayOf } from './../entries.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
@@ -55,8 +55,9 @@ function renderVolumes() {
     .map(s => pool.set(s)?.name || s).join('、');
   el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
     const [a, b] = count(id);
-    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${id}" type="button"${titleOf(id) ? ` title="${titleOf(id)}"` : ''}>
-      <span class="volume-name">${name}</span><span class="volume-count">${a}/${b}</span></button>`;
+    const title = titleOf(id);
+    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${esc(id)}" type="button"${title ? ` title="${esc(title)}"` : ''}>
+      <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
   }).join('');
   el3.querySelectorAll('[data-vol]').forEach(b => {
     b.onclick = () => { bstate.volume = b.dataset.vol; bstate.page = 0; renderBinder(); };
@@ -70,7 +71,7 @@ function renderTierPills() {
   if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
   $('tierPills').innerHTML = items
-    .map(([v, label]) => `<button class="rarity-pill r-${v || 'all'}${bstate.tier === v ? ' is-on' : ''}" data-tier="${v}" type="button"><i></i>${label}</button>`)
+    .map(([v, label]) => `<button class="rarity-pill r-${esc(v || 'all')}${bstate.tier === v ? ' is-on' : ''}" data-tier="${esc(v)}" type="button"><i></i>${esc(label)}</button>`)
     .join('');
   $('tierPills').querySelectorAll('[data-tier]').forEach(b => {
     b.onclick = () => { bstate.tier = b.dataset.tier; bstate.page = 0; renderBinder(); };
@@ -95,7 +96,7 @@ function renderBinderStats() {
   const parts = [
     `已收录 <b>${owned}</b> / ${total}（${pct}%）`,
     nextMs ? `距 ${nextMs}% 里程碑还差 <b>${need}</b> 张` : '已全收集',
-    best && best.miss <= 5 ? `最接近集齐：<b>${best.name}</b> 差 ${best.miss} 张` : '',
+    best && best.miss <= 5 ? `最接近集齐：<b>${esc(best.name)}</b> 差 ${best.miss} 张` : '',
   ].filter(Boolean);
   el.innerHTML = parts.join('　·　');
 }
@@ -152,7 +153,7 @@ export function renderBinder() {
       groups.get(c.system).push(c);
     }
     grid.innerHTML = [...groups.entries()].map(([sys, arr]) => `
-      <h3 class="group-title">${sys}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
+      <h3 class="group-title">${esc(sys)}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
       <div class="group-grid">${arr.map(cardHtml).join('')}</div>`).join('');
   } else {
     grid.innerHTML = pageList.map(cardHtml).join('');
@@ -166,8 +167,14 @@ export function renderBinder() {
 export function fillFilters() {
   const systems = [...new Set(data.cards.map(c => c.system))];
   const elements = [...new Set(data.cards.map(c => c.element).filter(e => e && e !== '—'))];
-  $('filterSystem').innerHTML = '<option value="">全部体系</option>' + systems.map(s => `<option>${s}</option>`).join('');
-  $('filterElement').innerHTML = '<option value="">全部元素</option>' + elements.map(s => `<option>${s}</option>`).join('');
+  const makeOpt = (value, text) => {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;
+    return o;
+  };
+  $('filterSystem').replaceChildren(makeOpt('', '全部体系'), ...systems.map(s => makeOpt(s, s)));
+  $('filterElement').replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
   renderTierPills();
 }
 

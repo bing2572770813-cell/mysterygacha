@@ -163,3 +163,64 @@ test('载入：卡池里不存在的卡会被清掉', () => {
   localStorage.removeItem('mystica-save-1');
   reset();
 });
+
+test('dom.esc：转义 HTML 特殊字符并兼容空值', async () => {
+  const { esc } = await import('../js/app/dom.js');
+  assert.equal(esc('<img src=x onerror="alert(\'1\')">&'), '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;');
+  assert.equal(esc(null), '');
+  assert.equal(esc(undefined), '');
+  assert.equal(esc(42), '42');
+});
+
+test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片协议', () => {
+  require('../js/ui/face.js');
+  const Face = window.MysticaFace;
+  const evil = {
+    id: 'evil" onclick="alert(1)',
+    name_cn: '<script>alert(1)</script>',
+    glyph: '<img src=x onerror=alert(1)>',
+    number: '<b>1</b>',
+    rarity: 'UR" onmouseover="alert(1)',
+  };
+  const html = Face.miniCard(evil, { owned: true });
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(!html.includes('onclick="alert(1)"'));
+  assert.ok(!html.includes('onmouseover="alert(1)"'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('UR&quot; onmouseover=&quot;alert(1)'));
+
+  const svgEvil = { id: 'svg-evil-1', name_cn: 'Test', glyph: 'svg:test', number: '<svg onload=alert(1)>', rarity: 'SR' };
+  const svgHtml = Face.face(svgEvil, { size: '100" onload="alert(1)' });
+  assert.ok(!svgHtml.includes('<svg onload='));
+  assert.ok(!svgHtml.includes('onload="alert(1)'));
+  assert.ok(svgHtml.includes('&lt;svg onload=alert(1)&gt;'));
+
+  window.__cardArt = {
+    'art-bad-js': { file: 'javascript:alert(1)' },
+    'art-bad-proto': { file: '//evil.example/a.png' },
+    'art-good': { file: 'img/cards/test.webp', thumb: 'img/thumbs/test.webp' },
+  };
+  const badJsHtml = Face.face({ id: 'art-bad-js', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
+  assert.ok(!badJsHtml.includes('javascript:'));
+  const badProtoHtml = Face.face({ id: 'art-bad-proto', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
+  assert.ok(!badProtoHtml.includes('//evil.example'));
+  const goodHtml = Face.face({ id: 'art-good', name_cn: 'Good', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
+  assert.ok(goodHtml.includes('src="img/thumbs/test.webp"'));
+  delete window.__cardArt;
+});
+
+test('deploy/_headers：包含加固后的安全响应头与 CSP 指令', () => {
+  const headers = readFileSync(new URL('../deploy/_headers', import.meta.url), 'utf8');
+  assert.match(headers, /X-Content-Type-Options:\s*nosniff/);
+  assert.match(headers, /Referrer-Policy:\s*strict-origin-when-cross-origin/);
+  assert.match(headers, /Permissions-Policy:/);
+  assert.match(headers, /X-Frame-Options:\s*DENY/);
+  assert.match(headers, /Cross-Origin-Opener-Policy:\s*same-origin/);
+  assert.match(headers, /Cross-Origin-Resource-Policy:\s*same-origin/);
+  assert.match(headers, /Content-Security-Policy:.*frame-ancestors 'none'/);
+  assert.match(headers, /Content-Security-Policy:.*object-src 'none'/);
+  assert.match(headers, /Content-Security-Policy:.*frame-src 'none'/);
+  assert.match(headers, /Content-Security-Policy:.*script-src 'self'/);
+  assert.match(headers, /Content-Security-Policy:.*img-src 'self' data: blob:/);
+});

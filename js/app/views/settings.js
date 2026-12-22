@@ -89,11 +89,69 @@ export function openSaveData() {
       a.click();
       URL.revokeObjectURL(a.href);
     };
+    const isPlainObj = v => v && typeof v === 'object' && !Array.isArray(v);
+    const num = (v, def = 0) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : def);
+    function sanitizeImportedSave(next) {
+      if (!isPlainObj(next) || next.v !== SAVE_VERSION) throw new Error('版本不符');
+      const base = freshSave();
+      const validCards = ctx.pool && ctx.pool.cards;
+      base.stardust = num(next.stardust, base.stardust);
+      base.exp = num(next.exp, 0);
+      base.pulls = Math.floor(num(next.pulls, 0));
+      base.synths = Math.floor(num(next.synths, 0));
+      base.chestReady = Math.floor(num(next.chestReady, 0));
+      base.chestValue = num(next.chestValue, 0);
+      base.opened = Math.floor(num(next.opened, 0));
+      base.sound = typeof next.sound === 'boolean' ? next.sound : base.sound;
+      base.seenHint = !!next.seenHint;
+      if (isPlainObj(next.cards)) {
+        for (const [id, count] of Object.entries(next.cards)) {
+          if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
+          if (validCards && !validCards.has(id)) continue;
+          const n = Math.floor(num(count, 0));
+          if (n > 0) base.cards[id] = n;
+        }
+      }
+      if (Array.isArray(next.fav)) {
+        base.fav = [...new Set(next.fav.filter(id => typeof id === 'string' && (!validCards || validCards.has(id))))];
+      }
+      if (isPlainObj(next.pity)) {
+        base.pity = {
+          sr: Math.floor(num(next.pity.sr, 0)),
+          ssr: Math.floor(num(next.pity.ssr, 0)),
+          ur: Math.floor(num(next.pity.ur, 0)),
+          urSeen: !!next.pity.urSeen,
+        };
+      }
+      if (Array.isArray(next.achieved)) {
+        base.achieved = [...new Set(next.achieved.filter(id => typeof id === 'string'))];
+      }
+      if (Array.isArray(next.setsClaimed)) {
+        base.setsClaimed = [...new Set(next.setsClaimed.filter(id => typeof id === 'string'))];
+      }
+      if (isPlainObj(next.shelf)) {
+        base.shelf = { date: typeof next.shelf.date === 'string' ? next.shelf.date : '', free: !!next.shelf.free };
+      }
+      if (isPlainObj(next.quests)) {
+        const items = Array.isArray(next.quests.items)
+          ? next.quests.items
+            .filter(it => isPlainObj(it) && typeof it.id === 'string')
+            .map(it => ({ id: it.id, progress: Math.floor(num(it.progress, 0)), claimed: !!it.claimed }))
+          : [];
+        base.quests = { date: typeof next.quests.date === 'string' ? next.quests.date : '', items };
+      }
+      if (Array.isArray(next.milestones)) {
+        base.milestones = [...new Set(next.milestones.filter(m => Number.isFinite(Number(m))).map(Number))];
+      }
+      if (isPlainObj(next.free)) {
+        base.free = { date: typeof next.free.date === 'string' ? next.free.date : '', used: Math.floor(num(next.free.used, 0)) };
+      }
+      return base;
+    }
     $('importSave').onclick = () => {
       try {
         const next = JSON.parse($('saveBox').value);
-        if (!next || next.v !== SAVE_VERSION) throw new Error('版本不符');
-        resetSave(Object.assign(freshSave(), next));
+        resetSave(sanitizeImportedSave(next));
         persist(); renderAll(); $('dialog').close(); toast('已导入');
       } catch (e) { toast('存档无法识别'); }
     };

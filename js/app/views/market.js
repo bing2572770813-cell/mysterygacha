@@ -1,6 +1,6 @@
 /* 集市：每日货架、六小时轮换、卡包售卖、保底提示。 */
 import { ctx } from './../ctx.js';
-import { $, toast } from './../dom.js';
+import { $, esc, toast } from './../dom.js';
 import { persist, grantCard, todayKey } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
@@ -49,9 +49,9 @@ function renderRotateShelf() {
     const price = Econ.cardPrice(pool.tierIndex(id));
     const owned = !!save.cards[id];
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between"><b>${c.name_cn}</b><span class="muted">${c.rarity}</span></div>
-      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${c.system}</span></div>
-      <button class="btn" type="button" data-rot="${id}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price + ' 星辰'}</button>
+      <div style="display:flex;justify-content:space-between"><b>${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
+      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
+      <button class="btn" type="button" data-rot="${esc(id)}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price + ' 星辰'}</button>
     </div>`;
   }).join('');
   el4.querySelectorAll('[data-rot]').forEach(b => {
@@ -84,9 +84,9 @@ export function renderMarket() {
     const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
     const owned = !!save.cards[id];
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between"><b>${c.name_cn}</b><span class="muted">${c.rarity}</span></div>
-      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${c.system}</span></div>
-      <button class="btn" type="button" data-shelf="${id}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price ? `用 ${price} 星辰兑换` : '免费领取'}</button>
+      <div style="display:flex;justify-content:space-between"><b>${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
+      <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
+      <button class="btn" type="button" data-shelf="${esc(id)}" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : price ? `用 ${price} 星辰兑换` : '免费领取'}</button>
     </div>`;
   }).join('');
   $('shelf').querySelectorAll('[data-shelf]').forEach(b => {
@@ -120,9 +120,9 @@ export function renderMarket() {
   $('shop').innerHTML = tiles.map(t => `
     <div class="pack-tile">
       <div class="tile-mark">✧</div>
-      <p class="tile-name">${t.name}</p>
-      <p class="tile-sub">${t.sub}</p>
-      <button class="btn tile-btn" data-buy="${t.key}" type="button">${t.cost} 星辰</button>
+      <p class="tile-name">${esc(t.name)}</p>
+      <p class="tile-sub">${esc(t.sub)}</p>
+      <button class="btn tile-btn" data-buy="${esc(t.key)}" type="button">${Number(t.cost) || 0} 星辰</button>
     </div>`).join('');
   $('shop').querySelectorAll('[data-buy]').forEach(b => {
     b.onclick = () => {
