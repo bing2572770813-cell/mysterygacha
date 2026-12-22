@@ -730,3 +730,22 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('可访问性：所有 HTML 页面的 viewport 均允许用户缩放，按钮禁用双击缩放', () => {
+  const htmlFiles = ['../index.html', '../about.html', '../privacy.html', '../sources.html', '../404.html'];
+  for (const rel of htmlFiles) {
+    const doc = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    const tag = doc.match(/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i);
+    assert.ok(tag, `${rel} 应声明 viewport meta`);
+    const contentMatch = tag[0].match(/\bcontent=["']([^"']*)["']/i);
+    assert.ok(contentMatch, `${rel} 的 viewport meta 应包含 content 属性`);
+    const content = contentMatch[1];
+    assert.doesNotMatch(content, /\buser-scalable\s*=\s*(no|0|false)\b/i, `${rel} 不得禁用 user-scalable`);
+    const maxScale = content.match(/\bmaximum-scale\s*=\s*([+-]?[0-9]*\.?[0-9]+)/i);
+    if (maxScale) {
+      assert.ok(Number(maxScale[1]) >= 2, `${rel} 的 maximum-scale 不得小于 2`);
+    }
+  }
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /^button\s*\{[^}]*touch-action:\s*manipulation\b/m, '共享 button 规则应包含 touch-action: manipulation');
+});

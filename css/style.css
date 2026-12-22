@@ -54,7 +54,7 @@ body {
     radial-gradient(60% 40% at 0% 96%, #fdeef0b0 0%, transparent 60%);
 }
 h1, h2 { margin: 0; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .muted { color: var(--muted); font-size: 12.5px; }
 
 /* ── 顶部：星尘胶囊 + 大标题 ── */

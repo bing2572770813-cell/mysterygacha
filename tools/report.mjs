@@ -51,8 +51,19 @@ for (const t of top) console.log(`  ${(t.s / 1024).toFixed(0).padStart(5)}KB  ${
 
 // 页面指标
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+function checkViewportScalable(doc) {
+  const tag = doc.match(/<meta\b[^>]*\bname=["']viewport["'][^>]*>/i);
+  if (!tag) return false;
+  const contentMatch = tag[0].match(/\bcontent=["']([^"']*)["']/i);
+  if (!contentMatch) return false;
+  const content = contentMatch[1];
+  if (/\buser-scalable\s*=\s*(no|0|false)\b/i.test(content)) return false;
+  const maxScale = content.match(/\bmaximum-scale\s*=\s*([+-]?[0-9]*\.?[0-9]+)/i);
+  if (maxScale && Number(maxScale[1]) < 2) return false;
+  return true;
+}
 const checks = [
-  ['viewport 已声明', /name="viewport"/.test(html)],
+  ['viewport 已声明且允许缩放', checkViewportScalable(html)],
   ['title 存在', /<title>[^<]+<\/title>/.test(html)],
   ['meta description', /name="description"/.test(html)],
   ['og 元信息', /property="og:title"/.test(html)],
