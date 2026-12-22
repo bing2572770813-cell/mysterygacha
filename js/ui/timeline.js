@@ -83,21 +83,78 @@
       }
       .flip.is-front .flip-front { transform: none; opacity: 1; }
       .flip.is-revealed .card::before { background-position: 0 0; }
+      .ten-grid { contain: layout style; }
+      .ten-grid .mini { contain: layout style paint; }
+      @keyframes mystica-ten-in {
+        from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.96); }
+        to { opacity: 1; transform: none; }
+      }
+      .overlay:not([hidden]) .ten-grid .mini {
+        animation: mystica-ten-in .22s cubic-bezier(.22,1,.36,1) both;
+      }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(2) { animation-delay: 28ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(3) { animation-delay: 56ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(4) { animation-delay: 84ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(5) { animation-delay: 112ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(6) { animation-delay: 140ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(7) { animation-delay: 168ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(8) { animation-delay: 196ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(9) { animation-delay: 224ms; }
+      .overlay:not([hidden]) .ten-grid .mini:nth-child(10) { animation-delay: 252ms; }
       @media (prefers-reduced-motion: reduce) {
         .flip-back, .flip-front { transform: none !important; transition: opacity .15s ease !important; }
         .flip.is-poised .flip-back { transform: none !important; }
         .flip.is-front .flip-back { opacity: 0 !important; transform: none !important; }
         .flip.is-front .flip-front { opacity: 1 !important; transform: none !important; }
         .overlay::before { transition: none !important; }
+        .overlay:not([hidden]) .ten-grid .mini { animation: none !important; opacity: 1 !important; transform: none !important; }
       }
       body.reduce-motion .flip-back, body.reduce-motion .flip-front { transform: none !important; transition: opacity .15s ease !important; }
       body.reduce-motion .flip.is-poised .flip-back { transform: none !important; }
       body.reduce-motion .flip.is-front .flip-back { opacity: 0 !important; transform: none !important; }
       body.reduce-motion .flip.is-front .flip-front { opacity: 1 !important; transform: none !important; }
       body.reduce-motion .overlay::before { transition: none !important; }
+      body.reduce-motion .overlay:not([hidden]) .ten-grid .mini { animation: none !important; opacity: 1 !important; transform: none !important; }
     `;
     document.head.appendChild(st);
   }
+
+  /* 十连结果层观察器：零 rAF 编排纯合成层入场 + 按最高稀有度触发和弦音效 */
+  let tenObserverBound = false;
+  function bindTenOverlayObserver() {
+    if (tenObserverBound) return;
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const tenOv = document.getElementById('tenOverlay');
+    if (!tenOv || typeof MutationObserver !== 'function') return;
+    tenObserverBound = true;
+    ensureCeremonyStyle();
+    const order = ['N', 'R', 'SR', 'SSR', 'UR'];
+    let wasHidden = !!tenOv.hidden;
+    new MutationObserver(() => {
+      const nowHidden = !!tenOv.hidden;
+      if (wasHidden && !nowHidden) {
+        let best = 0;
+        const grid = document.getElementById('tenGrid');
+        if (grid && typeof grid.querySelectorAll === 'function') {
+          const minis = grid.querySelectorAll('.mini');
+          for (let i = 0; i < minis.length; i++) {
+            const cls = minis[i].className || '';
+            const m = /\br-(N|R|SR|SSR|UR)\b/.exec(cls);
+            if (m) {
+              const idx = order.indexOf(m[1]);
+              if (idx > best) best = idx;
+            }
+          }
+        }
+        const audio = getAudio();
+        if (audio && typeof audio.reveal === 'function') {
+          audio.reveal(order[best]);
+        }
+      }
+      wasHidden = nowHidden;
+    }).observe(tenOv, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  bindTenOverlayObserver();
 
   function detectOverlayTier() {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;

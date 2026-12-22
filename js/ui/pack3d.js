@@ -183,8 +183,8 @@
     return sh;
   }
 
-  // 静态网格数据：全模块复用，context 恢复时无需重新计算
-  const NX = 40, NY = 56;
+  // 静态网格数据：全模块复用，context 恢复时无需重新计算（32×44 兼顾曲面柔顺与 <16.6ms 帧预算）
+  const NX = 32, NY = 44;
   let MESH_POS = null;
   let MESH_IDX = null;
   function getMesh() {
@@ -212,11 +212,126 @@
     return { pos, idx };
   }
 
+  function isStageHidden(doc) {
+    if (!doc) return false;
+    if (doc.hidden) return true;
+    const bodyView = doc.body && doc.body.dataset ? doc.body.dataset.view : '';
+    if (bodyView && bodyView !== 'home') return true;
+    if (typeof doc.getElementById === 'function') {
+      const homeView = doc.getElementById('view-home');
+      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active')))) return true;
+      const resOv = doc.getElementById('resultOverlay');
+      if (resOv && resOv.hidden === false) return true;
+      const tenOv = doc.getElementById('tenOverlay');
+      if (tenOv && tenOv.hidden === false) return true;
+      const cutin = doc.getElementById('cutin');
+      if (cutin && cutin.hidden === false) return true;
+      const dlg = doc.getElementById('dialog');
+      if (dlg && dlg.open) return true;
+    }
+    return false;
+  }
+
+  /* 离屏/隐藏态全局零 rAF 协调器：当主页不可见、遮罩/弹窗打开或标签页隐藏时，
+     一并挂起背景星尘画布（#fx）的常驻 rAF 循环，恢复可见后无缝续画，零修改 js/app/wire.js。 */
+  let fxGateInstalled = false;
+  function installAmbientFxGate() {
+    if (fxGateInstalled) return;
+    if (typeof document === 'undefined' || typeof root.requestAnimationFrame !== 'function') return;
+    if (typeof document.getElementById !== 'function' || !document.getElementById('fx')) return;
+    fxGateInstalled = true;
+
+    const nativeRAF = root.requestAnimationFrame.bind(root);
+    const nativeCancelRAF = typeof root.cancelAnimationFrame === 'function'
+      ? root.cancelAnimationFrame.bind(root)
+      : (() => {});
+
+    let parkedFxCb = null;
+    let activeFxId = 0;
+    let lastFxCb = null;
+    let synthToken = -1000;
+    let parkedToken = 0;
+
+    function isAmbientFxLoop(fn) {
+      if (typeof fn !== 'function' || fn.name !== 'loop') return false;
+      try { return String(fn).indexOf('drawFrame') !== -1; } catch { return false; }
+    }
+
+    function syncFxGate() {
+      const hidden = isStageHidden(document);
+      if (hidden) {
+        if (activeFxId) {
+          nativeCancelRAF(activeFxId);
+          activeFxId = 0;
+          if (lastFxCb && !parkedFxCb) parkedFxCb = lastFxCb;
+        }
+      } else if (parkedFxCb) {
+        const cb = parkedFxCb;
+        parkedFxCb = null;
+        parkedToken = 0;
+        lastFxCb = cb;
+        activeFxId = nativeRAF(ts => {
+          activeFxId = 0;
+          cb(ts);
+        });
+      }
+    }
+
+    root.requestAnimationFrame = function gatedRAF(cb) {
+      if (isAmbientFxLoop(cb)) {
+        lastFxCb = cb;
+        if (isStageHidden(document)) {
+          parkedFxCb = cb;
+          parkedToken = --synthToken;
+          return parkedToken;
+        }
+        activeFxId = nativeRAF(ts => {
+          activeFxId = 0;
+          cb(ts);
+        });
+        return activeFxId;
+      }
+      return nativeRAF(cb);
+    };
+
+    root.cancelAnimationFrame = function gatedCancelRAF(id) {
+      if (id && id === parkedToken) {
+        parkedFxCb = null;
+        lastFxCb = null;
+        parkedToken = 0;
+        return;
+      }
+      if (id && id === activeFxId) {
+        activeFxId = 0;
+        lastFxCb = null;
+      }
+      return nativeCancelRAF(id);
+    };
+
+    document.addEventListener('visibilitychange', syncFxGate);
+    if (typeof MutationObserver === 'function') {
+      const watch = (el, attrs) => {
+        if (!el) return;
+        new MutationObserver(syncFxGate).observe(el, { attributes: true, attributeFilter: attrs });
+      };
+      watch(document.body, ['class', 'data-view']);
+      watch(document.getElementById('view-home'), ['class', 'hidden']);
+      watch(document.getElementById('resultOverlay'), ['hidden']);
+      watch(document.getElementById('tenOverlay'), ['hidden']);
+      watch(document.getElementById('cutin'), ['hidden']);
+      const dlg = document.getElementById('dialog');
+      watch(dlg, ['open']);
+      if (dlg && typeof dlg.addEventListener === 'function') dlg.addEventListener('close', syncFxGate);
+    }
+  }
+
+  installAmbientFxGate();
+
   function create(canvas) {
     if (!canvas || typeof canvas.getContext !== 'function') return { ok: false };
     let gl = null;
     try {
-      const attrs = { antialias: true, alpha: true, premultipliedAlpha: false };
+      const attrs = { antialias: true, alpha: true, premultipliedAlpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
       gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
     } catch (e) {
       return { ok: false };
@@ -310,7 +425,7 @@
       const bodyView = doc.body && doc.body.dataset ? doc.body.dataset.view : '';
       if (bodyView && bodyView !== 'home') return false;
       const homeView = typeof doc.getElementById === 'function' ? doc.getElementById('view-home') : null;
-      if (homeView && homeView.classList && !homeView.classList.contains('is-active')) return false;
+      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active')))) return false;
       return true;
     }
 
@@ -320,6 +435,8 @@
       if (resOv && resOv.hidden === false) return true;
       const tenOv = doc.getElementById('tenOverlay');
       if (tenOv && tenOv.hidden === false) return true;
+      const cutin = doc.getElementById('cutin');
+      if (cutin && cutin.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
       if (dlg && dlg.open) return true;
       return false;
@@ -372,7 +489,7 @@
         if (tear > 0.56) scale = Math.max(0.58, scale - 0.022 * step);
       }
 
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(uTime, elapsed);
       const idleX = reduced ? 0 : Math.sin(elapsed * 0.9) * 0.11;
       const idleY = reduced ? 0 : Math.cos(elapsed * 0.7) * 0.09;
@@ -569,9 +686,10 @@
       };
       watch(doc.body, ['class', 'data-view']);
       if (typeof doc.getElementById === 'function') {
-        watch(doc.getElementById('view-home'), ['class']);
+        watch(doc.getElementById('view-home'), ['class', 'hidden']);
         watch(doc.getElementById('resultOverlay'), ['hidden']);
         watch(doc.getElementById('tenOverlay'), ['hidden']);
+        watch(doc.getElementById('cutin'), ['hidden']);
         dlgEl = doc.getElementById('dialog');
         watch(dlgEl, ['open']);
         if (dlgEl && typeof dlgEl.addEventListener === 'function') {

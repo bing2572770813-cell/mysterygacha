@@ -57,6 +57,23 @@
     return false;
   }
 
+  function syncMasterGain() {
+    if (!ac || !master || !master.gain) return;
+    const target = isMuted() ? 0.0001 : (isReducedSensory() ? 0.50 : 0.85);
+    try {
+      const now = ac.currentTime || 0;
+      if (typeof master.gain.cancelScheduledValues === 'function') master.gain.cancelScheduledValues(now);
+      if (typeof master.gain.linearRampToValueAtTime === 'function') {
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value || target), now);
+        master.gain.linearRampToValueAtTime(target, now + 0.012);
+      } else {
+        master.gain.value = target;
+      }
+    } catch {
+      try { master.gain.value = target; } catch {}
+    }
+  }
+
   function ensureContext() {
     if (ac) return ac;
     const Ctor = getAudioCtor();
@@ -64,7 +81,7 @@
     try {
       ac = new Ctor();
       master = ac.createGain();
-      master.gain.value = 0.85;
+      master.gain.value = isMuted() ? 0.0001 : (isReducedSensory() ? 0.50 : 0.85);
       if (typeof ac.createDynamicsCompressor === 'function') {
         const comp = ac.createDynamicsCompressor();
         comp.threshold.value = -14;
@@ -130,12 +147,33 @@
     for (const ev of events) {
       try { document.addEventListener(ev, onGesture, { capture: true, passive: true }); } catch {}
     }
+    // 实时响应静音开关与弱化动效切换：毫秒级平滑收音，无爆音
+    try {
+      if (typeof MutationObserver === 'function') {
+        const btn = typeof document.getElementById === 'function' ? document.getElementById('soundToggle') : null;
+        if (btn) {
+          new MutationObserver(syncMasterGain).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
+        }
+        if (document.body) {
+          new MutationObserver(syncMasterGain).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        }
+      }
+      const mql = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if (mql) {
+        if (typeof mql.addEventListener === 'function') mql.addEventListener('change', syncMasterGain);
+        else if (typeof mql.addListener === 'function') mql.addListener(syncMasterGain);
+      }
+    } catch {}
   }
 
   function readyContext() {
-    if (isMuted()) return null;
+    if (isMuted()) {
+      syncMasterGain();
+      return null;
+    }
     const ctx = ensureContext();
     if (!ctx || !master) return null;
+    syncMasterGain();
     if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
       try {
         const p = ctx.resume();
@@ -392,8 +430,12 @@
   bindFirstGesture();
 
   return {
+    TIERS: TIERS.slice(),
     unlock,
-    setMuted(v) { explicitMuted = v == null ? null : !!v; },
+    setMuted(v) {
+      explicitMuted = v == null ? null : !!v;
+      syncMasterGain();
+    },
     isMuted,
     isReducedSensory,
     packTension,
@@ -408,6 +450,9 @@
         contextState: ac ? ac.state : 'uninitialized',
         muted: isMuted(),
         reducedSensory: isReducedSensory(),
+        externalAssets: 0,
+        tiers: TIERS.slice(),
+        voicingCounts: { N: 2, R: 3, SR: 4, SSR: 7, UR: 8 },
       };
     },
   };
