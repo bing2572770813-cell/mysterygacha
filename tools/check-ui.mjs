@@ -121,37 +121,12 @@ try {
   check('按钮文案没有错字', typo === 0, typo ? 'still 临下' : 'ok');
   await page.evaluate(() => document.getElementById('dialog').close());
 
-  // 工坊
+  // 进度
   await page.click('.dock-btn[data-view="archive"]');
   const setRows = await page.locator('#setList .set-row').count();
-  check('工坊 21 个体系', setRows === 21, `${setRows} 个`);
-  const synthHidden = await page.evaluate(() => document.getElementById('synthBlock')?.hidden === true);
-  if (ON('synth')) {
-    const recipes = await page.locator('#recipeList .recipe').count();
-    check('配方列表已渲染', recipes === 30, `${recipes} 条`);
-  } else {
-    check('合成关着时整块隐藏', synthHidden === true, synthHidden ? 'hidden' : '仍然可见');
-  }
-
-  /* 合成会吃掉图鉴里唯一的一张：必须先确认，而不是考完才发现少了一张 */
-  if (ON('synth')) {
-  await page.evaluate(() => {
-    const k = 'mystica-save-1';
-    const s = JSON.parse(localStorage.getItem(k) || '{}');
-    s.cards = Object.assign({}, s.cards, { 'alch-sulfur': 1, 'alch-mercury': 1, 'alch-salt': 1 });
-    s.stardust = 5000;
-    localStorage.setItem(k, JSON.stringify(s));
-  });
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
-  await page.click('.dock-btn[data-view="archive"]');
-  let confirmMsg = '';
-  page.once('dialog', d => { confirmMsg = d.message(); d.dismiss(); });
-  await page.click('[data-craft="recipe-quintessence"]');
-  await page.waitForTimeout(300);
-  const matsLeft = await page.evaluate(() => window.__mystica.save().cards['alch-sulfur'] || 0);
-  check('合成前确认会吃掉唯一材料', /消失/.test(confirmMsg) && matsLeft === 1, confirmMsg || '没弹确认');
-  }
+  check('进度页 21 个体系', setRows === 21, `${setRows} 个`);
+  const synthRemoved = await page.evaluate(() => !document.getElementById('synthBlock') && !document.getElementById('recipeList'));
+  check('已移除合成配方区块', synthRemoved, synthRemoved ? 'removed' : '仍然存在');
   const quests = await page.locator('#questList .quest').count();
   check('每日委托 3 条', quests >= 1, `${quests} 条`);
   /* 关掉的功能不能留下做不了的委托 */
@@ -176,16 +151,12 @@ try {
   const rareTiles = await page.locator('#shop .pack-tile', { hasText: '稀有包' }).count();
   check('卡包售卖格已渲染', tiles >= (ON('rarePack') ? 18 : 18), `${tiles} 个`);
   check(ON('rarePack') ? '稀有包有售卖格' : '稀有包关着时不出现', ON('rarePack') ? rareTiles === 1 : rareTiles === 0, `${rareTiles} 个`);
-  const rotate = await page.locator('#rotateShelf .shop-row').count();
-  if (ON('rotateShelf')) check('轮换货架 3 张', rotate === 3, `${rotate} 张`);
-  else {
-    const hidden = await page.evaluate(() => document.getElementById('rotateBlock')?.hidden === true);
-    check('轮换货架关着时隐藏', hidden && rotate === 0, `hidden=${hidden} 行数=${rotate}`);
-  }
+  const rotateRemoved = await page.evaluate(() => !document.getElementById('rotateBlock') && !document.getElementById('rotateShelf'));
+  check('已移除轮换货架区块', rotateRemoved, rotateRemoved ? 'removed' : '仍然存在');
   const rareBtnExists = await page.evaluate(() => !!document.getElementById('drawRare'));
-  check('工坊没有稀有包按钮（购买统一到市场）', rareBtnExists === false, String(rareBtnExists));
-  const sortQueue = await page.evaluate(() => !document.getElementById('sortQueue').hidden);
-  check(ON('craftSort') ? '有资料完整度排序' : '不显示内部排序', ON('craftSort') ? sortQueue : !sortQueue, String(sortQueue));
+  check('进度页没有稀有包按钮（购买统一到市场）', rareBtnExists === false, String(rareBtnExists));
+  const sortRemoved = await page.evaluate(() => !document.getElementById('sortQueue') && !document.getElementById('sortBy'));
+  check('已移除无用的排序下拉框与内部排序项', sortRemoved, sortRemoved ? 'removed' : '仍然存在');
 
   // 设置与说明
   await page.click('#openAbout');

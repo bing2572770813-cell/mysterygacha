@@ -1,13 +1,13 @@
-/* 首页：资源条、宝箱、进度概览、最近收录、成套卡包。 */
+/* 首页与进度概览：资源条、等级宝箱、收集统计、最近收录。 */
 import { ctx } from './../ctx.js';
-import { FEATURES, OFF_TROPHIES } from './../features.js';
+import { OFF_TROPHIES } from './../features.js';
 import { $, fmt, toast } from './../dom.js';
 import { persist, levelState, stats } from './../store.js';
 import { openCard } from './../card.js';
 
-const Econ = window.MysticaEconomy;
 const Trophy = window.MysticaTrophy;
 const Face = window.MysticaFace;
+const OFF_T = new Set(OFF_TROPHIES);
 const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
@@ -20,21 +20,26 @@ export function renderHome() {
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
-  $('chestBtn').hidden = save.chestReady <= 0;
-  $('chestBtn').onclick = () => {
+
+  const chestBtn = $('chestBtn');
+  chestBtn.hidden = save.chestReady <= 0;
+  if (save.chestReady > 0) {
+    chestBtn.textContent = `领取宝箱 ×${save.chestReady}（+${fmt(save.chestValue)} 星辰）`;
+  }
+  chestBtn.onclick = () => {
     const n = save.chestReady, v = save.chestValue;
     save.chestReady = 0; save.chestValue = 0;
     save.stardust += v;
     persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
   };
-  // 套装包
+
   // 进度概览
   const st = stats();
+  const achievedShown = save.achieved.filter(id => !OFF_T.has(id)).length;
   $('homeStats').innerHTML = [
     ['收录', st.unique + '/' + pool.size],
     ['成套', st.setsDone + '/' + pool.sets.length],
-    ...(FEATURES.synth ? [['合成', st.synths]] : []),
-    ['奖杯', save.achieved.length + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
+    ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
   ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
 
   // 最近收录
@@ -43,6 +48,5 @@ export function renderHome() {
   $('recentWrap').hidden = recent.length === 0;
   $('recentRow').innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: save.fav.includes(c.id) })).join('');
   $('recentRow').querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
-
 }
 
