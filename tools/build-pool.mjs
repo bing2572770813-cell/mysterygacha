@@ -213,7 +213,7 @@ const recipes = [
   { id: 'recipe-adamkadmon', name: '原人成形', inputs: ['kab-tiferet', 'kab-yesod', 'kab-malkuth'], output: 'kab-adam-kadmon', cost: 250, desc: '美、基础、王国三者立住，人才有了形状。' },
   { id: 'recipe-pillars', name: '三柱鼎立', inputs: ['kab-chesed', 'kab-gevurah'], output: 'kab-pillars', cost: 180, desc: '慈悲与严厉各站一边，中柱自然出现。' },
   { id: 'recipe-shekhinah', name: '临在', inputs: ['kab-yesod', 'kab-malkuth'], output: 'kab-shekhinah', cost: 200, desc: '基础落进王国，神性于是有了住处。' },
-  { id: 'recipe-taiji', name: '河洛成图', inputs: ['tao-hetu', 'tao-luoshu'], output: 'cn-taiji', cost: 250, desc: '数图相合，阴阳自转。' },
+  { id: 'recipe-heluo', name: '河洛成图', inputs: ['tao-hetu', 'tao-luoshu'], output: 'cn-taiji', cost: 250, desc: '数图相合，阴阳自转。' },
   { id: 'recipe-leiyin', name: '雷部合印', inputs: ['tao-wulei', 'tao-leizu'], output: 'tao-leizu-yin', cost: 160, desc: '符与符相验，雷部才发印。' },
   { id: 'recipe-huasha', name: '镜盘定煞', inputs: ['tao-bagua-jing', 'tao-luopan'], output: 'tao-huasha', cost: 140, desc: '先照见，再定向，煞才有处可化。' },
   { id: 'recipe-sanqing', name: '三清合符', inputs: ['tao-sanqing-yin', 'tao-yuhuang-yin'], output: 'tao-sanqing-fu', cost: 220, desc: '两印相合，才够格称「三清」。' },
@@ -327,6 +327,125 @@ function namedCite(list) {
   }
 }
 namedCite(cards);
+// 体系级结构化出处：覆盖其余 17 个体系，确保 800/800 张卡均有完整四段 cite（work/part/version/locator）
+function systemCite(list) {
+  const SYS_CITE = {
+    '七金属': {
+      work: '炼金术七行星—金属对应传统',
+      part: '行星与金属配属表',
+      version: '古希腊至帕拉塞尔苏斯通行体系',
+      loc: c => `${c.planet}—${c.metal}（${c.name_orig}）`,
+    },
+    '埃及圣书体': {
+      work: '加德纳圣书体符号表与《亡灵书》传统',
+      part: '神圣象形与护符文献',
+      version: 'Unicode Egyptian Hieroglyphs / 新王国阿尼纸草等抄本',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '道教符箓': {
+      work: '《正统道藏》与道教神仙符箓谱系',
+      part: c => (String(c.source || '').includes('搜神') ? '《三教源流搜神大全》《云笈七签》神谱' : '符箓与法印部'),
+      version: '明《正统道藏》通行本',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '卡巴拉质点': {
+      work: '《创造之书》（Sefer Yetzirah）与《光辉之书》（Zohar）',
+      part: '十质点与生命之树体系',
+      version: '中世纪希伯来抄本传统',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '脉轮与种子字': {
+      work: '《曼都基亚奥义书》、往世书与印度密续文献',
+      part: '印度诸神、脉轮与种子字（Bīja）传统',
+      version: '4–12 世纪梵文文献传统',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '炼金工序': {
+      work: '《翠玉录》与中世纪炼金工序文献',
+      part: '大工作（Magnum Opus）工序与象征体系',
+      version: '拉丁炼金抄本与帕拉塞尔苏斯学派',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '北欧九界': {
+      work: '《诗体埃达》与《散文埃达》',
+      part: '神话与宇宙志篇',
+      version: 'Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '美索不达米亚': {
+      work: '《埃努玛·埃利什》与《吉尔伽美什史诗》等楔形文字泥板',
+      part: '两河神话与天文占卜泥板',
+      version: '尼尼微亚述巴尼拔图书馆泥板传统',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '中美洲': {
+      work: '《波波尔·乌》、玛雅抄本与阿兹特克历法文献',
+      part: '古典玛雅碑铭与中美洲历法神谱',
+      version: '古典期碑铭至 16 世纪《德累斯顿》《门多萨》等抄本',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '东亚信仰': {
+      work: '《古事记》《日本书纪》与东亚神道阴阳文献',
+      part: '神代卷、阴阳道与民俗信仰',
+      version: '8 世纪成书系统及近世民俗记录',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '斯拉夫神话': {
+      work: '《往年纪事》与东斯拉夫民俗志',
+      part: '古罗斯神系与壮歌民俗传统',
+      version: '12 世纪编年史与 19 世纪民族志采集',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '非洲与加勒比': {
+      work: '约鲁巴 Ifá 占卜口传与 Vodun 仪式传统',
+      part: '奥里沙（Orisha）与洛阿（Loa）谱系',
+      version: '口传传统，19–20 世纪民族志著录',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '凯尔特神话': {
+      work: '爱尔兰神话循环、《劫牛记》与《马比诺吉昂》',
+      part: '神族谱系与德鲁伊仪俗文献',
+      version: '中世纪爱尔兰与威尔士抄本传统',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '波利尼西亚': {
+      work: '毛利与夏威夷口传创世谱系（Whakapapa / Kumulipo）',
+      part: '诸神谱系与纹饰仪礼',
+      version: '口传传统，19 世纪起文字记录',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '因纽特': {
+      work: '因纽特与尤皮克极地口传神话志',
+      part: '海兽主宰、内灵（Inua）与冬祭仪俗',
+      version: '口传传统，19–20 世纪极地民族志采集',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '中国图式': {
+      work: '《周易》与宋代太极图说传统',
+      part: '阴阳图式与河洛象数',
+      version: '宋代以来通行图式传统',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+    '跨传统护符': {
+      work: '阿格里帕《神秘哲学》与跨文化几何护符传统',
+      part: '五芒星与毕达哥拉斯几何象征',
+      version: '古典至 16 世纪文艺复兴文献',
+      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+    },
+  };
+  for (const c of list) {
+    if (c.cite) continue;
+    const r = SYS_CITE[c.system];
+    if (!r) continue;
+    c.cite = {
+      work: r.work,
+      part: typeof r.part === 'function' ? r.part(c) : r.part,
+      version: r.version,
+      locator: r.loc(c),
+    };
+  }
+}
+systemCite(cards);
 // 人工核对的出处优先级最高：覆盖自动生成的定位
 function manualCite(list) {
   for (const c of list) {
@@ -336,9 +455,12 @@ function manualCite(list) {
 }
 manualCite(cards);
 // 出处分级：entry=定位到条目，volume=只到篇/卷，book=仅书名
+const ENTRY_SYSTEMS = new Set(['七十二柱', '易经六十四卦', '老弗萨克', '塔罗大阿卡纳', '塔罗小阿卡纳', '欧甘字母']);
 function gradeCite(list) {
   for (const c of list) {
-    if (c.cite) c.citeLevel = MANUAL_CITE[c.id]?.level || 'entry';
+    if (MANUAL_CITE[c.id]?.level) c.citeLevel = MANUAL_CITE[c.id].level;
+    else if (c.cite && ENTRY_SYSTEMS.has(c.system)) c.citeLevel = 'entry';
+    else if (c.cite) c.citeLevel = 'volume';
     else c.citeLevel = 'book';
   }
 }
@@ -369,7 +491,10 @@ function validate() {
     if (!String(c.glyph).startsWith('svg:') && [...String(c.glyph)].length !== 1) errors.push(`${c.id}: 字形应为单字符或 svg:`);
   }
   for (const s of sets) if (!s.cards || !s.cards.length) errors.push(`套装 ${s.id} 没有卡`);
+  const recipeIds = new Set();
   for (const r of recipes) {
+    if (recipeIds.has(r.id)) errors.push(`配方 ${r.id}: id 重复`);
+    recipeIds.add(r.id);
     for (const i of r.inputs) if (!cardIds.has(i)) errors.push(`配方 ${r.id}: 材料 ${i} 不存在`);
     if (!cardIds.has(r.output)) errors.push(`配方 ${r.id}: 产物 ${r.output} 不存在`);
     if (!r.inputs.length) errors.push(`配方 ${r.id}: 没有材料`);
@@ -401,10 +526,19 @@ const out = {
 writeJSON(fromRoot('data/cards.json'), out, 1);
 
 // 部署用分片：index 只放元数据 + 套装索引，每套一张分片
+// 运行时渲染（face.js / share.js）对程序符印仅判断 glyph.startsWith('svg:') 并用 card.id 渲染，
+// 因此在部署分片中将 svg:<id> 折叠为 svg:1，避免 645 张卡重复携带 id 字符串（整包 data/cards.json 保持原值）。
+const RUNTIME_SRC_TRIM = /（图案为本站自绘，非翻印）|；封印按文献描述自绘|；符式为本项目按文献描述自绘，非翻印/g;
+const slimForRuntime = c => {
+  const o = { ...c };
+  if (String(o.glyph).startsWith('svg:')) o.glyph = 'svg:1';
+  if (typeof o.source === 'string') o.source = o.source.replace(RUNTIME_SRC_TRIM, '');
+  return o;
+};
 const shards = {};
 for (const s of sets) {
   const file = `data/sets/${s.id}.json`;
-  const cardsOfSet = cards.filter(c => c.set === s.id);
+  const cardsOfSet = cards.filter(c => c.set === s.id).map(slimForRuntime);
   writeJSON(fromRoot(file), cardsOfSet);
   shards[s.id] = file;
 }
@@ -414,7 +548,7 @@ const index = {
   stats: out.stats,
   arts: out.arts,
   notes: out.notes,
-  sets: sets.map(s => ({ ...s, cards: undefined, shard: shards[s.id] })),
+  sets: sets.map(s => ({ ...s, cards: undefined })),
   recipes,
   shards,
 };
