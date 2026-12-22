@@ -9,6 +9,24 @@ const Econ = window.MysticaEconomy;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
+const MOTION_KEY = 'mystica-reduce-motion';
+
+function readMotionPref() {
+  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
+}
+
+function writeMotionPref(on) {
+  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
+}
+
+function applyMotionPref(on) {
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle('reduce-motion', !!on);
+  }
+}
+
+applyMotionPref(readMotionPref());
+
 export function renderHint() {
   const el = $('firstHint');
   if (!el) return;
@@ -37,7 +55,9 @@ export function openSettings() {
   $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
+    writeMotionPref(on);
     $('setMotion').textContent = on ? '开' : '关';
+    toast(on ? '已开启弱化动效' : '已关闭弱化动效');
   };
 }
 
@@ -62,6 +82,24 @@ export function openHelp() {
     <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
 }
 
+function importSaveText(raw) {
+  try {
+    const next = JSON.parse(raw);
+    if (!next || typeof next !== 'object' || Array.isArray(next) || next.v !== SAVE_VERSION) {
+      throw new Error('版本不符');
+    }
+    const merged = Object.assign(freshSave(), next);
+    if (!merged.cards || typeof merged.cards !== 'object' || Array.isArray(merged.cards)) merged.cards = {};
+    if (!Array.isArray(merged.fav)) merged.fav = [];
+    resetSave(merged);
+    persist(); renderAll(); $('dialog').close(); toast('已导入');
+    return true;
+  } catch {
+    toast('存档无法识别');
+    return false;
+  }
+}
+
 /* 存档数据对话框：导出、导入、清空。 */
 export function openSaveData() {
     openDialog('存档数据', `
@@ -71,8 +109,10 @@ export function openSaveData() {
         <button class="btn" id="exportCopy" type="button">导出并复制</button>
         <button class="btn" id="exportFile" type="button">下载文件</button>
         <button class="btn" id="importSave" type="button">导入这份数据</button>
+        <button class="btn" id="importFileBtn" type="button">从文件导入</button>
         <button class="btn" id="clearSave" type="button">清除数据</button>
-      </div>`);
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>`);
     $('saveBox').value = JSON.stringify(save);
     $('exportCopy').onclick = async () => {
       const text = JSON.stringify(save);
@@ -89,13 +129,21 @@ export function openSaveData() {
       a.click();
       URL.revokeObjectURL(a.href);
     };
-    $('importSave').onclick = () => {
+    $('importSave').onclick = () => importSaveText($('saveBox').value);
+    const fileInput = $('importFile');
+    $('importFileBtn').onclick = () => { fileInput.value = ''; fileInput.click(); };
+    fileInput.onchange = async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
       try {
-        const next = JSON.parse($('saveBox').value);
-        if (!next || next.v !== SAVE_VERSION) throw new Error('版本不符');
-        resetSave(Object.assign(freshSave(), next));
-        persist(); renderAll(); $('dialog').close(); toast('已导入');
-      } catch (e) { toast('存档无法识别'); }
+        const text = await file.text();
+        $('saveBox').value = text;
+        importSaveText(text);
+      } catch {
+        toast('文件读取失败');
+      } finally {
+        fileInput.value = '';
+      }
     };
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {

@@ -163,3 +163,140 @@ test('载入：卡池里不存在的卡会被清掉', () => {
   localStorage.removeItem('mystica-save-1');
   reset();
 });
+
+/* ── 图鉴排序/收录筛选与设置持久化/文件导入测试 ── */
+const makeClassList = () => {
+  const set = new Set();
+  return {
+    contains: k => set.has(k),
+    toggle: (k, force) => {
+      const on = force === undefined ? !set.has(k) : !!force;
+      if (on) set.add(k); else set.delete(k);
+      return on;
+    },
+  };
+};
+const makeNode = (id = '') => ({
+  id, textContent: '', innerHTML: '', value: '', hidden: false, className: '',
+  dataset: {}, children: [], files: [],
+  classList: makeClassList(),
+  setAttribute() {}, removeAttribute() {},
+  querySelectorAll: () => [],
+  appendChild(child) {
+    this.children.push(child);
+    if (child.id) els.set(child.id, child);
+    return child;
+  },
+  showModal() { this.open = true; },
+  close() { this.open = false; },
+  click() { this.clicked = true; },
+  get childElementCount() { return this.innerHTML ? 1 : 0; },
+});
+document.body = makeNode('body');
+document.createElement = () => makeNode();
+for (const id of ['sortBy', 'sortQueue', 'tierPills', 'volumeRow', 'binderStats', 'filterSystem',
+  'filterElement', 'search', 'tabAll', 'tabFav', 'tabSys', 'binderCount', 'binderGrid',
+  'binderEmpty', 'binderPager', 'dialog', 'dialogTitle', 'dialogBody', 'toast',
+  'soundToggle', 'setSound', 'setMotion', 'saveBox', 'exportCopy', 'exportFile',
+  'importSave', 'importFileBtn', 'importFile', 'clearSave']) {
+  els.set(id, makeNode(id));
+}
+els.get('sortBy').parentElement = makeNode('searchRow');
+const origGetById = document.getElementById;
+document.getElementById = id => (id === 'filterOwned' ? (els.get(id) || null) : origGetById(id));
+window.MysticaFace = { miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
+
+const Binder = await import('../js/app/views/binder.js');
+
+test('图鉴：#sortBy 填充玩家排序项并注入 #filterOwned 收录筛选', () => {
+  reset();
+  Binder.fillFilters();
+  const sortHtml = els.get('sortBy').innerHTML;
+  assert.match(sortHtml, /value="rarity-desc"/);
+  assert.match(sortHtml, /value="rarity-asc"/);
+  assert.match(sortHtml, /value="count-desc"/);
+  assert.match(sortHtml, /value="unowned-first"/);
+  assert.match(sortHtml, /id="sortQueue"[^>]*hidden/);
+  const fo = els.get('filterOwned');
+  assert.ok(fo, '应自动注入 #filterOwned');
+  assert.match(fo.innerHTML, /value="owned"/);
+  assert.match(fo.innerHTML, /value="unowned"/);
+});
+
+test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优先）', () => {
+  reset();
+  const nCard = data.cards.find(c => c.rarity === 'N');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  S.collect(nCard.id);
+  S.collect(nCard.id);
+  S.collect(urCard.id);
+
+  // 仅已收录
+  Binder.bstate.owned = 'owned';
+  Binder.bstate.sort = 'count-desc';
+  Binder.bstate.page = 0;
+  Binder.renderBinder();
+  const ownedIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ownedIds, [nCard.id, urCard.id], '持有数从多到少：2 张 N 排在 1 张 UR 前');
+
+  // 稀有度从高到低
+  Binder.bstate.sort = 'rarity-desc';
+  Binder.renderBinder();
+  const rarityDescIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(rarityDescIds, [urCard.id, nCard.id], '稀有度从高到低：UR 排在 N 前');
+
+  // 仅未收录
+  Binder.bstate.owned = 'unowned';
+  Binder.bstate.sort = '';
+  Binder.renderBinder();
+  assert.match(els.get('binderCount').textContent, new RegExp(`显示 ${data.cards.length - 2} / ${data.cards.length}`));
+
+  // 优先显示未收录
+  Binder.bstate.owned = '';
+  Binder.bstate.sort = 'unowned-first';
+  Binder.renderBinder();
+  const firstId = els.get('binderGrid').innerHTML.match(/data-card="([^"]+)"/)[1];
+  assert.ok(!ctx.save.cards[firstId], '优先显示未收录时第一张应为未收录');
+
+  Binder.bstate.owned = '';
+  Binder.bstate.sort = '';
+});
+
+test('设置：弱化动效从 localStorage 恢复并在切换时持久化', async () => {
+  localStorage.setItem('mystica-reduce-motion', '1');
+  const Settings = await import('../js/app/views/settings.js');
+  assert.equal(document.body.classList.contains('reduce-motion'), true, '模块加载时应恢复 reduce-motion');
+
+  Settings.openSettings();
+  assert.match(els.get('dialogBody').innerHTML, /id="setMotion"[^>]*>开</);
+  els.get('setMotion').onclick();
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+  assert.equal(localStorage.getItem('mystica-reduce-motion'), '0');
+  els.get('setMotion').onclick();
+  assert.equal(document.body.classList.contains('reduce-motion'), true);
+  assert.equal(localStorage.getItem('mystica-reduce-motion'), '1');
+  localStorage.removeItem('mystica-reduce-motion');
+});
+
+test('设置：存档数据支持从 JSON 文件导入并提示结果', async () => {
+  reset();
+  const Settings = await import('../js/app/views/settings.js');
+  Settings.openSaveData();
+  assert.match(els.get('dialogBody').innerHTML, /id="importFileBtn"/);
+  assert.match(els.get('dialogBody').innerHTML, /id="importFile"[^>]*accept="\.json,application\/json"/);
+
+  const backup = { ...S.freshSave(), stardust: 777, cards: { [data.cards[0].id]: 3 } };
+  const fileInput = els.get('importFile');
+  fileInput.files = [{ text: async () => JSON.stringify(backup) }];
+  await fileInput.onchange();
+  assert.equal(ctx.save.stardust, 777);
+  assert.equal(ctx.save.cards[data.cards[0].id], 3);
+  assert.equal(els.get('toast').textContent, '已导入');
+
+  // 非法 JSON 文件给出错误提示且不覆盖当前存档
+  fileInput.files = [{ text: async () => '{bad json' }];
+  await fileInput.onchange();
+  assert.equal(ctx.save.stardust, 777);
+  assert.equal(els.get('toast').textContent, '存档无法识别');
+  reset();
+});
