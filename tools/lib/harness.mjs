@@ -12,10 +12,10 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { ROOT } from './common.mjs';
 
-export const ROOT = dirname(fileURLToPath(import.meta.url)) + '/../..';
+export { ROOT };
 
 /* 跳过：退出码 2 是「环境缺失」，1 才是「检查失败」 */
 export function skip(what, why) {

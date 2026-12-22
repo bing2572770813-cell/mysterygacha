@@ -1,8 +1,8 @@
-// 内容审计：扫描 data/cards.json，报告可疑条目。
+// 内容审计：扫描 data/cards.json，报告可疑条目；有 error 或 warn 时退非零。
 // 用法：node tools/audit.mjs [--json out.json]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { fromRoot, hasFlag, readJSON, writeJSON } from './lib/common.mjs';
 
-const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
+const data = readJSON(fromRoot('data/cards.json'));
 const cards = data.cards;
 const findings = [];
 const add = (level, id, msg) => findings.push({ level, id, msg });
@@ -57,10 +57,15 @@ for (const [sys, n] of bySystem) if (n < 5) add('info', sys, `体系「${sys}」
 const order = { error: 0, warn: 1, info: 2 };
 findings.sort((a, b) => order[a.level] - order[b.level]);
 const count = k => findings.filter(f => f.level === k).length;
-console.log(`审计 ${cards.length} 张：error ${count('error')} / warn ${count('warn')} / info ${count('info')}`);
+const errors = count('error');
+const warns = count('warn');
+console.log(`审计 ${cards.length} 张：error ${errors} / warn ${warns} / info ${count('info')}`);
 for (const f of findings) if (f.level !== 'info') console.log(`[${f.level}] ${f.id}: ${f.msg}`);
-if (process.argv.includes('--json')) {
-  const out = process.argv[process.argv.indexOf('--json') + 1] || 'data/audit.json';
-  writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), total: cards.length, findings }, null, 1));
+if (hasFlag('--json')) {
+  const idx = process.argv.indexOf('--json');
+  const next = process.argv[idx + 1];
+  const out = next && !next.startsWith('--') ? next : 'data/audit.json';
+  writeJSON(out, { at: new Date().toISOString(), total: cards.length, findings }, 1);
   console.log('写入', out);
 }
+if (errors > 0 || warns > 0) process.exit(1);
