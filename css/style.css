@@ -179,7 +179,7 @@ main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding
   transition: transform .16s var(--ease), box-shadow .16s var(--ease);
 }
 .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -14px #4a423099, inset 0 1px 0 #fff; }
-.btn small { display: block; font-size: 10px; color: var(--faint); margin-top: 1px; }
+.btn small { display: block; font-size: 10px; color: var(--faint); margin-top: 1px; letter-spacing: .02em; text-indent: 0; }
 .btn.primary { background: linear-gradient(135deg, #6e4fd4, #553cb3); border-color: #ffffff59; color: #fff; box-shadow: 0 14px 26px -16px #553cb3aa, inset 0 1px 0 #ffffff4d; }
 .btn.primary small { color: #f5efff; }
 .btn.tiny { flex: 0 0 auto; min-height: 36px; min-width: 44px; padding: 6px 12px; font-size: 11.5px; border-radius: 8px; }
@@ -775,11 +775,21 @@ body.reduce-motion .skip-link { transition: none !important; }
 main:focus { outline: none; }
 
 
-/* ── 首屏：只留一个动作 ── */
+/* ── 首屏动作区：单抽 + 十连 + 保底条 ── */
 .tear-btn {
-  display: block; width: 100%; max-width: 300px; margin: 0 auto;
-  padding: 12px 0; font-size: 16px; letter-spacing: .28em; text-indent: .28em;
+  padding: 11px 10px; font-size: 15px; letter-spacing: .12em; text-indent: .12em;
 }
+.ten-btn {
+  padding: 11px 10px; font-size: 15px; letter-spacing: .12em; text-indent: .12em;
+  border-color: #e6dcc7;
+}
+.ten-btn small { color: var(--gold); }
+.ten-btn.is-unaffordable {
+  background: #f2ecdf; border-color: #e3d8c4; color: #6e655c;
+  box-shadow: none; opacity: .78;
+}
+.ten-btn.is-unaffordable small { color: var(--muted); }
+.ten-btn.is-unaffordable:hover { transform: none; box-shadow: none; }
 .archive-tools { display: grid; gap: 10px; margin: 4px 0 14px; }
 .archive-tools .recent-wrap { margin-top: 2px; }
 
@@ -790,7 +800,7 @@ main:focus { outline: none; }
   letter-spacing: .12em; color: #63563e;
 }
 
-.home-action { display: flex; justify-content: center; margin-top: 14px; }
+.home-action { display: flex; justify-content: center; gap: 10px; max-width: 380px; margin: 14px auto 0; }
 
 /* 著录度与经典序列 */
 /* 卡面真图：原版图版的尺寸由高度决定，不裁切 */
@@ -821,6 +831,7 @@ main:focus { outline: none; }
 .plate-shot:hover img { filter: none; }
 .plate figcaption { margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
 .pity-line { margin: 14px 0 0; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+.home-pity-line { margin-top: 10px; font-size: 11.5px; line-height: 1.6; }
 .pity-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .result-report b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ten-summary { margin: -8px 0 14px; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
