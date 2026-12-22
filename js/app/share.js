@@ -100,8 +100,9 @@ function loadImage(src, timeoutMs = 4000) {
 async function loadCardArt(card, preferThumb = false) {
   const art = typeof window !== 'undefined' && window.__cardArt && window.__cardArt[card.id];
   if (!art) return null;
-  const primary = preferThumb ? (art.thumb || art.file) : (art.file || art.thumb);
-  const secondary = preferThumb ? art.file : art.thumb;
+  const withVer = u => (u && art.v ? `${u}${u.includes('?') ? '&' : '?'}v=${encodeURIComponent(art.v)}` : u);
+  const primary = withVer(preferThumb ? (art.thumb || art.file) : (art.file || art.thumb));
+  const secondary = withVer(preferThumb ? art.file : art.thumb);
   const img = await loadImage(primary);
   if (img) return img;
   if (secondary && secondary !== primary) return loadImage(secondary);

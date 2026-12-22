@@ -3,7 +3,7 @@
 // 用法：node tools/check-offline.mjs
 import { existsSync } from 'node:fs';
 import { fromRoot } from './lib/common.mjs';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
 const DIST = fromRoot('dist');
 const PORT = 8891;
@@ -31,7 +31,7 @@ page.on('pageerror', e => errors.push(String(e)));
 try {
   // 第一次：注册 SW（不做额外的在线刷新，直接测首次访问后的离线启动）
   await page.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica, { timeout: 15000 });
   const reg = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return 'unsupported';
     const r = await navigator.serviceWorker.ready;
@@ -54,7 +54,7 @@ try {
   // 恢复网络后的二次刷新：应当由 SW 控制、静态资源命中缓存且零回源
   clearRequests();
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica, { timeout: 15000 });
   await page.waitForTimeout(800);
   const stats = await page.evaluate(() => {
     const res = performance.getEntriesByType('resource');

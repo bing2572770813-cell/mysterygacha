@@ -8,6 +8,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join, extname, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { arg, fromRoot, hasFlag } from './lib/common.mjs';
+import { readGlobalHeaders, toHttpHeaders } from './lib/headers.mjs';
 
 const PORT = Number(arg('--port', '8899'));
 const DIR = normalize(fromRoot(arg('--dir', 'dist')));
@@ -15,6 +16,11 @@ const HTTP2 = hasFlag('--http2');
 const LOG_REQUESTS = hasFlag('--log-requests');
 const CERT = fromRoot('_tmp/tls/cert.pem');
 const KEY = fromRoot('_tmp/tls/key.pem');
+
+/* 从 dist/_headers（若不存在则回退到 deploy/_headers）读取 /* 全局安全头，
+   让本地预览与浏览器自检在完整 HTTP 安全策略下运行。 */
+const HEADERS_FILE = existsSync(join(DIR, '_headers')) ? join(DIR, '_headers') : fromRoot('deploy/_headers');
+const SECURITY_HEADERS = toHttpHeaders(readGlobalHeaders(HEADERS_FILE));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -38,8 +44,9 @@ function handle(req, res, h2) {
   const headers = req.headers;
   const accept = headers['accept-encoding'] || '';
   const write = (code, hdrs, body) => {
-    if (h2) res.respond({ ':status': code, ...hdrs }, body);
-    else { res.writeHead(code, hdrs); res.end(body); }
+    const outHeaders = { ...SECURITY_HEADERS, ...hdrs };
+    if (h2) res.respond({ ':status': code, ...outHeaders }, body);
+    else { res.writeHead(code, outHeaders); res.end(body); }
   };
 
   let url;
@@ -57,11 +64,12 @@ function handle(req, res, h2) {
 
   if (!wantGzip) {
     const size = statSync(file).size;
+    const outHeaders = { ...SECURITY_HEADERS, 'content-type': type, 'cache-control': cache, 'content-length': size };
     if (h2) {
-      res.respond({ ':status': 200, 'content-type': type, 'cache-control': cache, 'content-length': size });
+      res.respond({ ':status': 200, ...outHeaders });
       createReadStream(file).pipe(res);
     } else {
-      res.writeHead(200, { 'content-type': type, 'cache-control': cache, 'content-length': size });
+      res.writeHead(200, outHeaders);
       createReadStream(file).pipe(res);
     }
     return;
