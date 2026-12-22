@@ -49,6 +49,7 @@ export function bindEvents() {
     if (e.target !== $('resultOverlay')) return;
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
     $('resultOverlay').hidden = true;
+    renderAll();
   };
   
   // 键盘：空格撕包
@@ -73,7 +74,10 @@ export function startStars() {
     const cv = $('fx');
     if (!cv) return;
     const g = cv.getContext('2d');
-    let w = 0, h = 0, dots = [];
+    if (!g) return;
+    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
+    let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {
       const r = cv.getBoundingClientRect();
       w = cv.width = r.width * devicePixelRatio;
@@ -86,6 +90,7 @@ export function startStars() {
     };
     const parts = [];
     setBurst(() => {
+      if (isReduced()) return;
       const cx = w / 2, cy = h * 0.44;
       for (let i = 0; i < 30; i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
@@ -93,16 +98,17 @@ export function startStars() {
         parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * devicePixelRatio });
       }
     });
-    const loop = () => {
+    const drawFrame = animate => {
       g.clearRect(0, 0, w, h);
       for (const d of dots) {
-        d.a += d.s;
+        if (animate) d.a += d.s;
         const o = 0.25 + Math.sin(d.a) * 0.22;
         g.beginPath();
         g.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
         g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         g.fill();
       }
+      if (!animate) return;
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
         p.x += p.vx; p.y += p.vy; p.vy += 0.16 * devicePixelRatio; p.vx *= 0.99; p.life -= 0.016;
@@ -112,11 +118,29 @@ export function startStars() {
         g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
         g.fill();
       }
-      requestAnimationFrame(loop);
+    };
+    const loop = () => {
+      rafId = 0;
+      if (isReduced()) { parts.length = 0; drawFrame(false); return; }
+      drawFrame(true);
+      rafId = requestAnimationFrame(loop);
+    };
+    const syncMotion = () => {
+      if (isReduced()) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        parts.length = 0;
+        drawFrame(false);
+      } else if (!rafId) {
+        loop();
+      }
     };
     resize();
-    addEventListener('resize', resize);
-    loop();
+    addEventListener('resize', () => { resize(); if (isReduced()) drawFrame(false); });
+    if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncMotion();
   })();
 }
 
@@ -220,14 +244,6 @@ export function bootDevHooks() {
         box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f7f5ef;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;overflow:auto';
         box.innerHTML = picks.map(c => `<div style="text-align:center;font-size:10px;color:#6b6058">${Face.face(c, { size: 96 })}<div>${c.system}</div></div>`).join('');
         document.body.appendChild(box);
-      } else if (act === 'tenshare') {
-        const list = [...Array(10)].map(() => { const id = pool.draw('base', Econ.levelOdds(1), 0, rng); return { id, isNew: true, dust: 0 }; });
-        renderTenImage(list).then(u => { document.title = 'TENSHARE ' + u.length + ' chars'; }).catch(e => { document.title = 'TENSHARE-ERR ' + e.message; });
-      } else if (act === 'share') {
-        renderCardImage('alch-stone').then(u => { document.title = 'SHARE ' + u.length + ' chars'; }).catch(e => { document.title = 'SHARE-ERR ' + e.message; });
-      } else if (act === 'urshot') {
-        showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
-        const c = $('cutin'); if (c) { clearTimeout(cutTimer); c.hidden = false; c.style.animation = 'none'; c.style.opacity = 1; } // 仅用于截图定格
       } else if (act === 'data') {
         $('openData').click();
         document.title = 'DATA ' + ($('saveBox') ? $('saveBox').value.length : -1) + ' chars';
@@ -254,7 +270,6 @@ export function bootDevHooks() {
           }, 300);
         }, 400);
       }
-      else if (act === 'ten') tenPull(Econ.TEN_PULL_COST);
       else if (act === 'help') { openHelp(); }
       else if (act === 'dialog') { openCard(sp.get('id') || data.cards[0].id); }
       else if (act === 'binder') { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); }
