@@ -5,18 +5,16 @@
 import { createServer as createHttp1 } from 'node:http';
 import { createSecureServer } from 'node:http2';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { join, extname, normalize, dirname, sep } from 'node:path';
+import { join, extname, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { arg, fromRoot, hasFlag } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const PORT = Number(arg('--port', 8899));
-const DIR = normalize(join(ROOT, arg('--dir', 'dist')));
-const HTTP2 = process.argv.includes('--http2');
-const LOG_REQUESTS = process.argv.includes('--log-requests');
-const CERT = join(ROOT, '_tmp/tls/cert.pem');
-const KEY = join(ROOT, '_tmp/tls/key.pem');
+const PORT = Number(arg('--port', '8899'));
+const DIR = normalize(fromRoot(arg('--dir', 'dist')));
+const HTTP2 = hasFlag('--http2');
+const LOG_REQUESTS = hasFlag('--log-requests');
+const CERT = fromRoot('_tmp/tls/cert.pem');
+const KEY = fromRoot('_tmp/tls/key.pem');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -33,11 +31,6 @@ const MIME = {
 };
 /* 线上会压缩的类型；图片与字体本身就压过 */
 const COMPRESS = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
-
-const send = (res, code, body) => {
-  res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8' });
-  res.end(body);
-};
 
 /* 同一个处理函数同时服务 HTTP/1.1 与 HTTP/2：
    HTTP/2 那边响应头要写成对象，用 res.respond 与否的差异在 respond 里抹平 */

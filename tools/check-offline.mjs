@@ -2,12 +2,10 @@
 // 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-offline.mjs
 import { existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fromRoot } from './lib/common.mjs';
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const PORT = 8891;
 
 const exe = needBrowser('离线自检');

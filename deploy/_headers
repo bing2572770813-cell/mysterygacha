@@ -1,34 +1,50 @@
-# 合并卡池：无文件名哈希，短时效 + 后台再验证
-/data/pool.json
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-
-# 索引：短缓存，发版后一分钟内生效
-/data/index.json
-  Cache-Control: public, max-age=60
-
-# 脚本与样式：无文件名哈希，短时效 + 后台再验证
-/js/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-/css/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-
-# 图片与图版：较长时效 + 后台再验证
-/img/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
-
-# 字体：子集化后固定不变
+# 不可变静态资产：子集字体与图像资产长缓存
 /fonts/sub/*
   Cache-Control: public, max-age=31536000, immutable
+/img/thumbs/*
+  Cache-Control: public, max-age=31536000, immutable
+/img/cards/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/img/plates/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/img/*.png
+  Cache-Control: public, max-age=31536000, immutable
 
-# 入口页：不缓存
+# 未带内容哈希的代码与卡池数据：短缓存 + 后台回源刷新
+/css/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/js/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/data/pool.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+# 清单与索引：每次回源协商，发版即时生效
+/manifest.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+/data/index.json
+  Cache-Control: public, max-age=0, must-revalidate
+/img/cards/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+/img/plates/plates.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+# HTML 页面：不强缓存，每次回源校验
 /
   Cache-Control: public, max-age=0, must-revalidate
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+/about.html
+  Cache-Control: public, max-age=0, must-revalidate
+/sources.html
+  Cache-Control: public, max-age=0, must-revalidate
+/privacy.html
+  Cache-Control: public, max-age=0, must-revalidate
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
 
-# Service Worker 脚本本身：每次都回源确认，否则发版后旧 SW 会多活一阵
+# Service Worker 脚本本身：禁止缓存，确保发版后立即检测更新
 /sw.js
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-store, must-revalidate
 
 # 基础安全头
 /*
