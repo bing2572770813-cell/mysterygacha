@@ -1,6 +1,6 @@
 /* 单张卡：卡面标记、详情对话框、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, toast, openDialog, closeDialog } from './dom.js';
+import { $, esc, fmt, toast, openDialog, closeDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, checkTrophies, questTrack, grantCard } from './store.js';
 import { plateHtml } from './entries.js';
@@ -67,11 +67,23 @@ export function openCard(id, opts = {}) {
      以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
   const unowned = !save.cards[c.id];
   const price = Econ.cardPrice(pool.tierIndex(c.id)) * 3;
+  const dust = save.stardust;
+  const lack = Math.max(0, price - dust);
+  const canAfford = lack === 0;
+  const buyTip = canAfford ? '' : ` title="${esc(`需要 ${fmt(price)} 星辰，还差 ${fmt(lack)} 星辰`)}"`;
+  const buyLabel = canAfford
+    ? `用 ${fmt(price)} 星辰收下`
+    : `星辰不足（还差 ${fmt(lack)}）`;
   const buyHtml = unowned
-    ? `<div class="basis-box" style="background:#f4f0fb;border-color:#e2d8f2">
+    ? `<div class="basis-box target-exchange">
          <p class="basis-title">定向兑换</p>
-         <p>用 <b>${price} 星辰</b> 直接收下这张卡。市场货架上的卡是这个价的三分之一，但只能买到当天刷出来的那几张。</p>
-         <p><button class="btn" type="button" id="targetBuy">收下</button></p>
+         <p class="target-exchange-meta">
+           <span>需要 <b>${esc(fmt(price))} 星辰</b></span>
+           <span class="target-exchange-balance">当前 <b>${esc(fmt(dust))} 星辰</b></span>
+           ${canAfford ? '' : `<span class="target-exchange-shortfall">还差 ${esc(fmt(lack))} 星辰</span>`}
+         </p>
+         <p class="muted">市场货架上的卡是这个价的三分之一，但只能买到当天刷出来的那几张。</p>
+         <p class="target-exchange-actions"><button class="btn${canAfford ? ' primary' : ''}" type="button" id="targetBuy"${buyTip}${canAfford ? '' : ' disabled aria-disabled="true"'}>${esc(buyLabel)}</button></p>
        </div>`
     : '';
   const dlg = $('dialog');
@@ -82,7 +94,7 @@ export function openCard(id, opts = {}) {
   openDialog(`${c.tradition} · ${c.name_cn}`, body + buyHtml);
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   const tbuy = $('targetBuy');
-  if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
+  if (tbuy) tbuy.onclick = () => { if (targetedBuy(c.id, price)) $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none' }); };
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
     b.onclick = () => openCard(b.dataset.rel);
@@ -92,11 +104,12 @@ export function openCard(id, opts = {}) {
 
 // ── 对话框 ──
 function targetedBuy(id, price) {
-  if (save.cards[id]) { toast('已经拥有了'); return; }
-  if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
+  if (save.cards[id]) { toast('已经拥有了'); return false; }
+  if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return false; }
   save.stardust -= price;
   sfx.buy(); questTrack('exchange');
   grantCard(id);
   toast(`收下「${pool.card(id).name_cn}」`);
+  return true;
 }
 

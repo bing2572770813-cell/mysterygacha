@@ -730,3 +730,77 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('卡详情定向兑换：星辰不足时展示当前星辰与缺口并禁用按钮，足够时正常兑换并同步 #stardust', () => {
+  reset();
+  const srCard = data.cards.find(c => c.rarity === 'SR');
+  const price = Econ.cardPrice(pool.tierIndex(srCard.id)) * 3; // 450
+  ctx.save.stardust = 120;
+
+  openCard(srCard.id, { history: 'none' });
+  const lowHtml = els.get('dialogBody').innerHTML;
+  assert.match(lowHtml, new RegExp(`需要 <b>${price.toLocaleString('zh-CN')} 星辰</b>`));
+  assert.match(lowHtml, /当前 <b>120 星辰<\/b>/);
+  assert.match(lowHtml, new RegExp(`还差 ${(price - 120).toLocaleString('zh-CN')} 星辰`));
+  assert.match(lowHtml, /id="targetBuy"[^>]*disabled/);
+  assert.match(lowHtml, /id="targetBuy"[^>]*aria-disabled="true"/);
+
+  // 星辰不足时点击不扣费也不关闭弹窗
+  els.get('targetBuy').onclick();
+  assert.equal(ctx.save.stardust, 120);
+  assert.equal(ctx.save.cards[srCard.id], undefined);
+  assert.equal(els.get('dialog').open, true);
+
+  // 星辰充足时按钮可用，点击后扣费、入库、同步 #stardust 并关闭弹窗
+  ctx.save.stardust = price + 50;
+  openCard(srCard.id, { history: 'none' });
+  const okHtml = els.get('dialogBody').innerHTML;
+  assert.match(okHtml, new RegExp(`当前 <b>${(price + 50).toLocaleString('zh-CN')} 星辰</b>`));
+  assert.doesNotMatch(okHtml, /id="targetBuy"[^>]*disabled/);
+  els.get('targetBuy').onclick();
+  assert.equal(ctx.save.cards[srCard.id], 1);
+  // grantCard 发放新卡 +10 星辰（可能触发首张卡奖杯），#stardust 必须与 save.stardust 同步
+  assert.equal(els.get('stardust').textContent, ctx.save.stardust.toLocaleString('zh-CN'));
+  assert.equal(els.get('dialog').open, false);
+  reset();
+});
+
+test('市场：不可负担货架与卡包置灰并显示缺口，各套卡包拥有独立配色与徽记', async () => {
+  reset();
+  const { renderMarket } = await import('../js/app/views/market.js');
+  ctx.save.stardust = 30;
+  renderMarket();
+
+  const shelfHtml = els.get('shelf').innerHTML;
+  assert.match(shelfHtml, /星辰不足（缺 \d+）/);
+  assert.match(shelfHtml, /disabled aria-disabled="true"/);
+
+  const shopHtml = els.get('shop').innerHTML;
+  const tiles = shopHtml.split('<div class="pack-tile"').slice(1);
+  assert.ok(tiles.length >= 21, `应渲染至少 21 个卡包格，实际 ${tiles.length}`);
+  assert.match(shopHtml, /缺 \d+<\/small>/);
+  // 校验所有卡包格的 .tile-mark 并非千篇一律的紫色 ✧
+  const marks = [...shopHtml.matchAll(/<div class="tile-mark"[^>]*style="background:([^;"]+);[^"]*">([\s\S]*?)<\/div>/g)];
+  assert.equal(marks.length, tiles.length);
+  const uniqueBgs = new Set(marks.map(m => m[1]));
+  assert.ok(uniqueBgs.size >= 18, `卡包背景配色应区分体系，实际 ${uniqueBgs.size} 种`);
+  assert.ok(marks.every(m => m[2].trim() !== '✧'), '不应回落到统一 ✧ 徽记');
+
+  // 提高星辰到足够买下所有卡包后，所有卡包按钮均恢复可点
+  ctx.save.stardust = 9999;
+  renderMarket();
+  assert.doesNotMatch(els.get('shop').innerHTML, /disabled aria-disabled="true"/);
+  reset();
+});
+
+test('进度页领奖后立即同步全局 #stardust', () => {
+  reset();
+  S.ensureQuests();
+  const item = ctx.save.quests.items[0];
+  item.progress = 999;
+  const before = ctx.save.stardust;
+  S.claimQuest(item.id);
+  assert.ok(ctx.save.stardust > before);
+  assert.equal(els.get('stardust').textContent, ctx.save.stardust.toLocaleString('zh-CN'));
+  reset();
+});

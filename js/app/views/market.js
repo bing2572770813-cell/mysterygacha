@@ -151,7 +151,7 @@ function renderRotateShelf() {
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
       <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
       <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-rot="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+      <button class="btn" type="button" data-rot="${esc(id)}"${tip}${disabled ? ' disabled aria-disabled="true"' : ''}>${esc(label)}</button>
     </div>`;
   }).join('');
   el4.querySelectorAll('[data-rot]').forEach(b => {
@@ -199,7 +199,7 @@ export function renderMarket() {
     return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:8px">
       <div style="display:flex;justify-content:space-between;gap:6px"><b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b><span class="muted">${esc(c.rarity)}</span></div>
       <div style="display:flex;gap:6px;align-items:center">${Face.face(c, { size: 64 })}<span class="muted">${esc(c.system)}</span></div>
-      <button class="btn" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
+      <button class="btn" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled aria-disabled="true"' : ''}>${esc(label)}</button>
     </div>`;
   }).join('');
   $('shelf').querySelectorAll('[data-shelf]').forEach(b => {
@@ -275,11 +275,11 @@ export function renderMarket() {
     const btnLabel = disabled
       ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
       : `${cost} 星辰`;
-    return `<div class="pack-tile" title="${esc(t.tip)}" style="display:flex;flex-direction:column;align-items:center;border-top:2px solid ${t.theme.accent}44">
+    return `<div class="pack-tile" title="${esc(t.tip)}" style="border-top:2px solid ${t.theme.accent}44">
       <div class="tile-mark" aria-hidden="true" style="background:${t.theme.bg};box-shadow:0 10px 16px -12px ${t.theme.shadow},inset 0 1px 0 #ffffff5c">${t.emblem}</div>
-      <p class="tile-name" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
-      <p class="tile-sub" style="margin:2px 0 8px;line-height:1.35">${t.subHtml}</p>
-      <button class="btn tile-btn" data-buy="${esc(t.key)}" type="button" style="margin-top:auto"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+      <p class="tile-name">${esc(t.name)}</p>
+      <p class="tile-sub">${t.subHtml}</p>
+      <button class="btn tile-btn" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
     </div>`;
   }).join('');
   $('shop').querySelectorAll('[data-buy]').forEach(b => {
