@@ -1,15 +1,13 @@
 // 首屏体积审计：只统计「打开页面必须先下」的文件，按组和单文件列出，超预算就退非零。
 // 真正决定用户等待的是压缩后的传输量（Pages / Cloudflare 都会 gzip），所以预算按 gzip 算。
 // 用法：node tools/size-audit.mjs [--budget 200]
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, dirname, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
+import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? Number(process.argv[i + 1]) : d; };
-const BUDGET_KB = arg('--budget', 200);
+const DIST = fromRoot('dist');
+const BUDGET_KB = Number(arg('--budget', '200'));
 
 if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
 
@@ -30,22 +28,25 @@ const add = (p, group) => {
     br: pre ? st.size : brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 8 } }).length,
   });
 };
-const walk = (dir, group) => {
-  if (!existsSync(dir)) return;
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, group); else add(p, group);
-  }
+const addDir = (dir, group) => {
+  for (const p of walkFiles(dir)) add(p, group);
 };
 
-for (const f of ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']) {
+/* index.html 发布态已内联 poolIndex（data/index.json），避免重复计入首屏体积；
+   css/page.css 仅供 about/sources/privacy 静态页使用，不属于首页首屏。 */
+const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
+const indexInlined = indexHtml.includes('id="poolIndex"');
+const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json'];
+if (!indexInlined) entryFiles.push('data/index.json');
+for (const f of entryFiles) {
   add(join(DIST, f), f.startsWith('data/') ? '卡池数据' : '页面与入口');
 }
-walk(join(DIST, 'js/core'), '脚本');
-walk(join(DIST, 'js/ui'), '脚本');
-walk(join(DIST, 'js/app'), '脚本');
-walk(join(DIST, 'data/sets'), '卡池分片');
-walk(join(DIST, 'fonts/sub'), '字体');
+add(join(DIST, 'js/lib.js'), '脚本');
+addDir(join(DIST, 'js/core'), '脚本');
+addDir(join(DIST, 'js/ui'), '脚本');
+addDir(join(DIST, 'js/app'), '脚本');
+addDir(join(DIST, 'data/sets'), '卡池分片');
+addDir(join(DIST, 'fonts/sub'), '字体');
 
 const total = rows.reduce((a, r) => a + r.bytes, 0);
 const totalGz = rows.reduce((a, r) => a + r.gz, 0);
