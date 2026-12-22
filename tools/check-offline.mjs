@@ -42,7 +42,7 @@ try {
   // 直接断网刷新：验证仅凭首次访问 install 预缓存即可离线完整启动
   await context.setOffline(true);
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+  await waitFor(page, () => window.__mystica, { timeout: 15000 }).catch(() => {});
   const offline = await page.evaluate(() => ({
     controlled: !!navigator.serviceWorker.controller,
     pool: document.getElementById('poolCount')?.textContent || '—',
