@@ -18,6 +18,15 @@ const list = dir => (existsSync(dir) ? readdirSync(dir).filter(n => n.endsWith('
 let artBytes = 0, thumbBytes = 0, thumbs = 0;
 for (const [id, e] of Object.entries(manifest)) {
   if (!cardIds.has(id)) problems.push(`清单里有卡池不存在的美术条目：${id}`);
+  if (e.v !== undefined && (!Number.isInteger(e.v) || e.v < 2)) {
+    problems.push(`清单版本字段 v 必须为 >= 2 的整数：${id}（${JSON.stringify(e.v)}）`);
+  }
+  if (e.file && String(e.file).includes('?')) {
+    problems.push(`清单 file 路径不应包含查询串：${id}（${e.file}）`);
+  }
+  if (e.thumb && String(e.thumb).includes('?')) {
+    problems.push(`清单 thumb 路径不应包含查询串：${id}（${e.thumb}）`);
+  }
   const full = p(e.file || `img/cards/${id}.webp`);
   const sb = size(full);
   if (sb <= 0) problems.push(`缺原图：${e.file || id}`);
