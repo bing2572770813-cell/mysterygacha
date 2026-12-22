@@ -109,7 +109,7 @@ hexagrams.cards.forEach((c, i) => {
   push({
     id: c.id, glyph: String.fromCodePoint(0x4DC0 + i), name_cn: c.n, name_orig: `第 ${i + 1} 卦`,
     tradition: hexagrams.tradition, system: hexagrams.system, era: hexagrams.era,
-    element: t.el, planet: t.pl, metal: t.el === '金' ? '金' : '—',
+    element: t.el, planet: t.pl, metal: '—',
     color: t.co, number: String(i + 1), direction: t.dir,
     meaning: c.m, flavor: c.f, source: hexagrams.source,
     rarity: c.r, rarity_basis: c.rb || `${hexagrams.system} · ${palace}宫`,
@@ -305,7 +305,7 @@ structuredCite(cards);
 function numberedCite(list) {
   const RULES = {
     '易经六十四卦': { work: '《周易》', part: '卦辞与象传', version: '通行本', loc: c => `第 ${Number(c.number)} 卦` },
-    '老弗萨克': { work: '《卢恩诗》', part: '挪威 / 冰岛 / 古英语三版', version: '8–13 世纪抄本', loc: c => `第 ${Number(c.number)} 符文` },
+    '老弗萨克': { work: '原始日耳曼语构拟名与《古英语卢恩诗》', part: '24 符文同源对应（非 16 符文挪威/冰岛幼弗萨克诗）', version: '2–8 世纪铭文构拟；约 8–9 世纪古英语诗', loc: c => `第 ${Number(c.number)} 符文` },
   };
   for (const c of list) {
     const r = RULES[c.system];
