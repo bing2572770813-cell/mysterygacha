@@ -22,7 +22,12 @@ function run(name, cmd, check) {
   }
   if (ok && check) ok = check(out);
   if (!ok) failed++;
-  steps.push({ name, ok, ms: Date.now() - started, tail: out.trim().split('\n').slice(-2).join(' | ') });
+  steps.push({
+    name,
+    ok,
+    ms: Date.now() - started,
+    tail: out.trim().split('\n').slice(-2).join(' | '),
+  });
 }
 
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
@@ -40,37 +45,63 @@ run('首屏体积（gzip 预算内）', 'node tools/size-audit.mjs', out => out.
 /* 卡表完成度：只报不拦。数字倒退时一眼能看见，不必专门去跑 status */
 let statusLine = '（未生成，跑 npm run status）';
 try {
-  statusLine = execSync(`${JSON.stringify(process.execPath)} tools/card-status.mjs --print`, { cwd: ROOT, encoding: 'utf8' })
-    .split('\n')[0].replace(/^卡表：/, '');
+  statusLine = execSync(`${JSON.stringify(process.execPath)} tools/card-status.mjs --print`, {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\n')[0]
+    .replace(/^卡表：/, '');
 } catch {}
 steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: statusLine });
 
 // 产物检查
 const DIST = join(ROOT, 'dist');
-const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
-  'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
+const must = [
+  'index.html',
+  'about.html',
+  'sources.html',
+  'privacy.html',
+  '404.html',
+  'css/style.css',
+  'js/game.js',
+  'sw.js',
+  'data/index.json',
+  'data/pool.json',
+  'fonts/sub',
+];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
 function walk(dir) {
-  let n = 0, b = 0;
+  let n = 0,
+    b = 0;
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     const st = statSync(p);
-    if (st.isDirectory()) { const r = walk(p); n += r.n; b += r.b; } else { n++; b += st.size; }
+    if (st.isDirectory()) {
+      const r = walk(p);
+      n += r.n;
+      b += r.b;
+    } else {
+      n++;
+      b += st.size;
+    }
   }
   return { n, b };
 }
 const size = existsSync(DIST) ? walk(DIST) : { n: 0, b: 0 };
-steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
+steps.push({
+  name: 'dist 关键文件齐全',
+  ok: distOk,
+  ms: 0,
+  tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}`,
+});
 
 console.log('\n发版回归');
 for (const s of steps) {
-  console.log(`${s.ok ? '✔' : '✖'} ${s.name.padEnd(22, ' ')} ${String(s.ms + 'ms').padStart(7)}  ${s.tail}`);
+  console.log(
+    `${s.ok ? '✔' : '✖'} ${s.name.padEnd(22, ' ')} ${String(s.ms + 'ms').padStart(7)}  ${s.tail}`,
+  );
 }
 console.log(failed ? `\n${failed} 项未通过，不要发布。` : '\n全部通过，可以发布。');
 process.exit(failed ? 1 : 0);
-
-
-
-

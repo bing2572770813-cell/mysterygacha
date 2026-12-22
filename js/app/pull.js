@@ -28,13 +28,16 @@ export const pack3d = (function initPack() {
       $('pouch').dataset.gl = 'ok';
     }
     return p;
-  } catch (e) { return { ok: false }; }
+  } catch (e) {
+    return { ok: false };
+  }
 })();
 
 export const rng = Math.random;
 // 低端机：内存与核心数偏低时跳过多段演出，只保留结果
-const lowPower = (navigator.deviceMemory && navigator.deviceMemory < 4)
-  || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+const lowPower =
+  (navigator.deviceMemory && navigator.deviceMemory < 4) ||
+  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
 let tearing = false;
 let fxBurst = null;
 
@@ -43,7 +46,10 @@ export function tearAndDraw() {
   if (tearing || pstate.revealing) return;
   if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
   const stage = document.querySelector('.stage');
-  if (!stage) { drawAndShow('base', 0); return; }
+  if (!stage) {
+    drawAndShow('base', 0);
+    return;
+  }
   tearing = true;
   sfx.tear();
   if (fxBurst) fxBurst();
@@ -70,7 +76,12 @@ const Draw = window.MysticaDraw;
 
 export function applyDraw(kind, count) {
   const res = Draw.run(pool, Econ, {
-    kind, count, level: levelState().level, pity: save.pity, rng, owned: save.cards,
+    kind,
+    count,
+    level: levelState().level,
+    pity: save.pity,
+    rng,
+    owned: save.cards,
   });
   save.pity = res.pity;
   const out = [];
@@ -100,21 +111,29 @@ export function pityLine() {
 
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
+  if (cost > save.stardust) {
+    toast('星辰不够');
+    return false;
+  }
   save.stardust -= cost;
   if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
   const [res] = applyDraw(kind, 1);
   checkTrophies();
-  persist(); showResult(res);   // 结果层盖住整屏，视图等关掉再重画
+  persist();
+  showResult(res); // 结果层盖住整屏，视图等关掉再重画
   return true;
 }
 
 export function tenPull(cost) {
-  if (cost > save.stardust) { toast('星辰不够'); return false; }
+  if (cost > save.stardust) {
+    toast('星辰不够');
+    return false;
+  }
   save.stardust -= cost;
   const out = applyDraw('base', Econ.TEN);
   checkTrophies();
-  persist(); showTen(out);       // 同上
+  persist();
+  showTen(out); // 同上
   return true;
 }
 
@@ -128,21 +147,33 @@ function celebrate(tier) {
   c.className = 'cutin' + (tier === 'UR' ? ' ur' : '');
   $('cutinTier').textContent = tier;
   c.hidden = false;
-  c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+  c.classList.remove('show');
+  void c.offsetWidth;
+  c.classList.add('show');
   if (tier === 'UR') {
-    document.body.classList.remove('shake-ur'); void document.body.offsetWidth; document.body.classList.add('shake-ur');
+    document.body.classList.remove('shake-ur');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake-ur');
   }
   clearTimeout(cutTimer);
-  cutTimer = setTimeout(() => { c.hidden = true; document.body.classList.remove('shake-ur'); }, 1600);
+  cutTimer = setTimeout(() => {
+    c.hidden = true;
+    document.body.classList.remove('shake-ur');
+  }, 1600);
 }
 
 function bindResultActions(res) {
   const again = $('resultAgain');
-  if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
+  if (again)
+    again.onclick = () => {
+      $('resultOverlay').hidden = true;
+      tearAndDraw();
+    };
   const fav = $('resultBody').querySelector('[data-fav]');
   if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
   const shareBtn = $('resultBody').querySelector('[data-share]');
-  if (shareBtn) shareBtn.onclick = () => saveCardImage(shareBtn.dataset.share).catch(() => toast('存图失败'));
+  if (shareBtn)
+    shareBtn.onclick = () => saveCardImage(shareBtn.dataset.share).catch(() => toast('存图失败'));
 }
 
 export function showResult(res) {
@@ -151,8 +182,12 @@ export function showResult(res) {
   const report = `<p class="result-report">单抽命中这张的概率 <b>1/${od.oneIn}</b></p>`;
   /* 合成产物也走这个结果层：重复时不能叫「拆解」，合成不发星辰 */
   const tail = res.synth
-    ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
-    : (res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰');
+    ? res.isNew
+      ? '合成成功 · 新收录'
+      : '合成成功 · 已有此卡'
+    : res.isNew
+      ? '新收录'
+      : '重复 · 拆解为 ' + res.dust + ' 星辰';
   const extra = `<div class="result-actions">
     <button class="btn" data-fav="${res.id}" type="button">${save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
     <button class="btn" type="button" data-share="${res.id}">存图</button>
@@ -169,9 +204,14 @@ export function showResult(res) {
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
   const idx = pool.TIERS.indexOf(c.rarity);
-  const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
+  const slow =
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+    lowPower;
   const big = idx >= 3 && !slow;
-  const flip = () => { const w = $('flipWrap'); if (w) w.classList.add('is-front'); };
+  const flip = () => {
+    const w = $('flipWrap');
+    if (w) w.classList.add('is-front');
+  };
 
   if (big) {
     ov.hidden = true;
@@ -186,10 +226,15 @@ export function showResult(res) {
   const tl = window.MysticaTimeline.create();
   if (big) {
     tl.at(0, () => celebrate(c.rarity))
-      .at(640, () => { ov.hidden = false; })
+      .at(640, () => {
+        ov.hidden = false;
+      })
       .at(700, flip)
       .at(1180, () => sfx.reveal(c.rarity))
-      .at(1700, () => { $('cutin').hidden = true; $('skipCeremony').hidden = true; });
+      .at(1700, () => {
+        $('cutin').hidden = true;
+        $('skipCeremony').hidden = true;
+      });
   } else {
     tl.at(120, flip).at(360, () => sfx.reveal(c.rarity));
   }
@@ -213,18 +258,22 @@ function showTen(list) {
   if (sum) {
     sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> 张，拆成 <b>${dust}</b> 星辰`;
   }
-  $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
+  $('tenGrid').innerHTML = list
+    .map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew }))
+    .join('');
   $('tenOverlay').hidden = false;
   $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
-  $('tenGrid').querySelectorAll('[data-card]').forEach(btn => {
-    btn.onclick = () => {
-      const id = btn.dataset.card;
-      $('tenOverlay').hidden = true;
-      showResult({ id, isNew: false, dust: 0, tier: pool.tierIndex(id) });
-    };
-  });
+  $('tenGrid')
+    .querySelectorAll('[data-card]')
+    .forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.card;
+        $('tenOverlay').hidden = true;
+        showResult({ id, isNew: false, dust: 0, tier: pool.tierIndex(id) });
+      };
+    });
 }
 
-export const setBurst = fn => { fxBurst = fn; };
-
-
+export const setBurst = fn => {
+  fxBurst = fn;
+};

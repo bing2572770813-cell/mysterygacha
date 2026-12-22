@@ -29,16 +29,18 @@
     const usable = POOL.filter(q => !skip.has(q.id));
     let seed = 0;
     for (const ch of String(dateKey)) seed = (Math.imul(seed ^ ch.charCodeAt(0), 131) + 7) >>> 0;
-    const random = rng || (() => {
-      let a = seed || 1;
-      return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    })();
+    const random =
+      rng ||
+      (() => {
+        let a = seed || 1;
+        return () => {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      })();
     const draws = usable.filter(q => q.type === 'draw');
     const picked = [draws[Math.floor(random() * draws.length)]];
     const rest = usable.filter(q => q.id !== picked[0].id && !q.heavy);

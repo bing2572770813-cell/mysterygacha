@@ -20,24 +20,48 @@ function walk(dir, ext, out = []) {
 const css = readFileSync(join(ROOT, 'css/style.css'), 'utf8');
 const sources = [
   ...walk(join(ROOT, 'js'), ['.js']),
-  ...readdirSync(ROOT).filter(n => n.endsWith('.html')).map(n => join(ROOT, n)),
-].map(f => readFileSync(f, 'utf8')).join('\n');
+  ...readdirSync(ROOT)
+    .filter(n => n.endsWith('.html'))
+    .map(n => join(ROOT, n)),
+]
+  .map(f => readFileSync(f, 'utf8'))
+  .join('\n');
 
 /* 动态拼接的前缀：这些前缀的类名不该被判死 */
-const DYNAMIC = ['r-', 'tier-', 'is-', 'glyph', 'card', 'chip', 'pack', 'set', 'recipe',
-  'quest', 'trophy', 'volume', 'shop', 'rarity', 'mat', 'milestone', 'view-', 'dock', 'flip'];
+const DYNAMIC = [
+  'r-',
+  'tier-',
+  'is-',
+  'glyph',
+  'card',
+  'chip',
+  'pack',
+  'set',
+  'recipe',
+  'quest',
+  'trophy',
+  'volume',
+  'shop',
+  'rarity',
+  'mat',
+  'milestone',
+  'view-',
+  'dock',
+  'flip',
+];
 
 const names = new Map();
 for (const rule of css.matchAll(/([^{}]+)\{/g)) {
   const head = rule[1].trim();
-  if (head.startsWith('@')) continue;                       // @media / @font-face 的头
-  for (const m of head.matchAll(/\.([a-zA-Z][\w-]*)/g)) if (!names.has(m[1])) names.set(m[1], 'class');
+  if (head.startsWith('@')) continue; // @media / @font-face 的头
+  for (const m of head.matchAll(/\.([a-zA-Z][\w-]*)/g))
+    if (!names.has(m[1])) names.set(m[1], 'class');
   for (const m of head.matchAll(/#([a-zA-Z][\w-]*)/g)) if (!names.has(m[1])) names.set(m[1], 'id');
 }
 
 const dead = [];
 for (const [name, kind] of names) {
-  if (/^[0-9a-f]{3,8}$/i.test(name)) continue;              // 十六进制色值
+  if (/^[0-9a-f]{3,8}$/i.test(name)) continue; // 十六进制色值
   if (DYNAMIC.some(p => name.startsWith(p))) continue;
   if (new RegExp(name.replace(/[-]/g, '\\-')).test(sources)) continue;
   dead.push({ name, kind });

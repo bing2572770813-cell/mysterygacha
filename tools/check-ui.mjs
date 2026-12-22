@@ -8,7 +8,10 @@ import { readFileSync as readSrc } from 'node:fs';
 const FLAGS = readSrc('js/app/features.js', 'utf8');
 const ON = k => new RegExp(k + '\\s*:\\s*true').test(FLAGS);
 
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
+const arg = (n, d) => {
+  const i = process.argv.indexOf(n);
+  return i > 0 ? process.argv[i + 1] : d;
+};
 const PORT = 8898;
 
 const exe = needBrowser('界面自检');
@@ -31,11 +34,17 @@ const browser = await chromium.launch({ executablePath: exe, headless: true });
 const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+page.on('console', m => {
+  if (m.type() === 'error') errors.push('console: ' + m.text());
+});
 
 try {
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica && document.getElementById('poolCount')?.textContent !== '—', null, { timeout: 15000 });
+  await page.waitForFunction(
+    () => window.__mystica && document.getElementById('poolCount')?.textContent !== '—',
+    null,
+    { timeout: 15000 },
+  );
 
   const poolCount = await page.textContent('#poolCount');
   check('首屏卡池规模已填', poolCount === '800', poolCount);
@@ -52,7 +61,11 @@ try {
   check('免费抽卡写在按钮上', /免费/.test(selfExplain.free), selfExplain.free);
   check('已收数量带单位', /张$/.test(selfExplain.collected), selfExplain.collected);
   check('各视图都有一行导语', selfExplain.ledes >= 4, `${selfExplain.ledes} 行`);
-  check('稀有度有顺序说明', /N\s*<\s*R\s*<\s*SR\s*<\s*SSR\s*<\s*UR/.test(selfExplain.tierNote), selfExplain.tierNote);
+  check(
+    '稀有度有顺序说明',
+    /N\s*<\s*R\s*<\s*SR\s*<\s*SSR\s*<\s*UR/.test(selfExplain.tierNote),
+    selfExplain.tierNote,
+  );
 
   const packsInWorkshop = await page.locator('#view-archive .pack-chip').count();
   check('工坊不再卖卡包（统一到市场）', packsInWorkshop === 0, `${packsInWorkshop} 个`);
@@ -67,7 +80,7 @@ try {
   const hasShare = await page.locator('#resultBody [data-share]').count();
   check('结果页有存图按钮', hasShare === 1);
 
-  await page.waitForTimeout(1900);   // 等演出时间轴走完，否则它会再把遮罩打开
+  await page.waitForTimeout(1900); // 等演出时间轴走完，否则它会再把遮罩打开
   await page.keyboard.press('Escape');
   await page.waitForTimeout(120);
 
@@ -102,7 +115,9 @@ try {
   check('搜索能收窄结果', Number((filtered.match(/显示 (\d+)/) || [0, 999])[1]) < 800, filtered);
 
   /* 塔罗这一套有真图，正好验证图鉴取的是缩略图而不是 480px 原图 */
-  const imgSrcs = await page.evaluate(() => [...document.querySelectorAll('#binderGrid img')].map(i => i.getAttribute('src')));
+  const imgSrcs = await page.evaluate(() =>
+    [...document.querySelectorAll('#binderGrid img')].map(i => i.getAttribute('src')),
+  );
   const thumbs = imgSrcs.filter(s => s && s.includes('/thumbs/')).length;
   check('图鉴卡面用缩略图', thumbs > 0 && thumbs === imgSrcs.length, `${thumbs}/${imgSrcs.length}`);
   await page.fill('#search', '');
@@ -125,13 +140,19 @@ try {
   await page.click('.dock-btn[data-view="archive"]');
   const setRows = await page.locator('#setList .set-row').count();
   check('进度页 21 个体系', setRows === 21, `${setRows} 个`);
-  const synthRemoved = await page.evaluate(() => !document.getElementById('synthBlock') && !document.getElementById('recipeList'));
+  const synthRemoved = await page.evaluate(
+    () => !document.getElementById('synthBlock') && !document.getElementById('recipeList'),
+  );
   check('已移除合成配方区块', synthRemoved, synthRemoved ? 'removed' : '仍然存在');
   const quests = await page.locator('#questList .quest').count();
   check('每日委托 3 条', quests >= 1, `${quests} 条`);
   /* 关掉的功能不能留下做不了的委托 */
   const questNames = await page.locator('#questList .quest-name').allTextContents();
-  check(ON('synth') ? '委托里可以有合成' : '委托里没有合成类', ON('synth') || !questNames.some(n => n.includes('合成')), questNames.join(' / '));
+  check(
+    ON('synth') ? '委托里可以有合成' : '委托里没有合成类',
+    ON('synth') || !questNames.some(n => n.includes('合成')),
+    questNames.join(' / '),
+  );
 
   // 奖杯
   await page.click('.dock-btn[data-view="trophy"]');
@@ -139,9 +160,13 @@ try {
   check('奖杯计数已填', /\d+ \/ \d+/.test(trophyCount), trophyCount);
   const trophyRows = await page.locator('#trophyList .trophy').count();
   const trophyNames = await page.locator('#trophyList .trophy-name').allTextContents();
-  check(ON('synth') ? '奖杯含合成类' : '奖杯里没有合成类',
-    ON('synth') ? trophyNames.some(n => n.includes('转化') || n.includes('作坊')) : !trophyNames.some(n => n.includes('转化') || n.includes('作坊')),
-    `${trophyRows} 个`);
+  check(
+    ON('synth') ? '奖杯含合成类' : '奖杯里没有合成类',
+    ON('synth')
+      ? trophyNames.some(n => n.includes('转化') || n.includes('作坊'))
+      : !trophyNames.some(n => n.includes('转化') || n.includes('作坊')),
+    `${trophyRows} 个`,
+  );
 
   // 集市
   await page.click('.dock-btn[data-view="market"]');
@@ -150,8 +175,14 @@ try {
   const tiles = await page.locator('#shop .pack-tile').count();
   const rareTiles = await page.locator('#shop .pack-tile', { hasText: '稀有包' }).count();
   check('卡包售卖格已渲染', tiles >= (ON('rarePack') ? 18 : 18), `${tiles} 个`);
-  check(ON('rarePack') ? '稀有包有售卖格' : '稀有包关着时不出现', ON('rarePack') ? rareTiles === 1 : rareTiles === 0, `${rareTiles} 个`);
-  const rotateRemoved = await page.evaluate(() => !document.getElementById('rotateBlock') && !document.getElementById('rotateShelf'));
+  check(
+    ON('rarePack') ? '稀有包有售卖格' : '稀有包关着时不出现',
+    ON('rarePack') ? rareTiles === 1 : rareTiles === 0,
+    `${rareTiles} 个`,
+  );
+  const rotateRemoved = await page.evaluate(
+    () => !document.getElementById('rotateBlock') && !document.getElementById('rotateShelf'),
+  );
   check('已移除轮换货架区块', rotateRemoved, rotateRemoved ? 'removed' : '仍然存在');
   const rareBtnExists = await page.evaluate(() => !!document.getElementById('drawRare'));
   check('进度页没有稀有包按钮（购买统一到市场）', rareBtnExists === false, String(rareBtnExists));
@@ -190,15 +221,21 @@ try {
     const p2 = await c2.newPage();
     await c2.route('**/data/pool.json', r => r.abort());
     await c2.route('**/data/index.json', r => r.abort());
-    await c2.route('**/data/cards.json', r => r.abort());   // 兜底用的整包也别让它救回来
+    await c2.route('**/data/cards.json', r => r.abort()); // 兜底用的整包也别让它救回来
     await p2.goto(base + '/index.html', { waitUntil: 'load' });
-    await p2.waitForFunction(() => document.title === '卡池加载失败', null, { timeout: 15000 }).catch(() => {});
+    await p2
+      .waitForFunction(() => document.title === '卡池加载失败', null, { timeout: 15000 })
+      .catch(() => {});
     const fail = await p2.evaluate(() => ({
       title: document.title,
       shown: !document.getElementById('loadFail')?.hidden,
       retry: !!document.getElementById('loadRetry'),
     }));
-    check('卡池拉不到时给出错误提示', fail.title === '卡池加载失败' && fail.shown && fail.retry, JSON.stringify(fail));
+    check(
+      '卡池拉不到时给出错误提示',
+      fail.title === '卡池加载失败' && fail.shown && fail.retry,
+      JSON.stringify(fail),
+    );
     await c2.close();
   }
 
@@ -227,4 +264,3 @@ try {
 const failed = results.filter(r => !r.ok).length;
 console.log(failed ? `\n${failed} 项失败` : `\n全部通过（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
-

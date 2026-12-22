@@ -8,7 +8,8 @@
   /* 稳定散列：同名输入永远得到同一张符印。 */
   function hash(text) {
     let h = 0x811c9dc5;
-    for (const ch of String(text).normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+    for (const ch of String(text).normalize('NFKC'))
+      h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
     return h;
   }
   function rngFrom(seed) {
@@ -29,45 +30,63 @@
       const svg = gx.render(card, opts);
       if (svg) return svg;
     }
-    return legacySeal(String(card && card.id || card), opts);
+    return legacySeal(String((card && card.id) || card), opts);
   }
 
   /* 通用印章：同心圆 + 多边形 + 放射线 + 中心核。 */
   function legacySeal(id, opts = {}) {
-    const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 240;
+    const size =
+      Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 240;
     const rnd = rngFrom(hash(id));
     const c = size / 2;
     const layers = 3 + Math.floor(rnd() * 2);
     const sides = 3 + Math.floor(rnd() * 6);
     const rot = rnd() * Math.PI * 2;
     const parts = [];
-    parts.push(`<circle cx="${c}" cy="${c}" r="${c - 3}" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>`);
+    parts.push(
+      `<circle cx="${c}" cy="${c}" r="${c - 3}" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>`,
+    );
     for (let i = 0; i < layers; i++) {
       const r = (c - 10) * (0.28 + 0.2 * i + rnd() * 0.05);
-      parts.push(`<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="0.8" opacity="${(0.35 + 0.15 * i).toFixed(2)}"/>`);
+      parts.push(
+        `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="0.8" opacity="${(0.35 + 0.15 * i).toFixed(2)}"/>`,
+      );
     }
     const pts = [];
     for (let i = 0; i < sides; i++) {
       const a = rot + (i / sides) * Math.PI * 2;
-      pts.push(`${(c + Math.cos(a) * (c - 12) * 0.82).toFixed(1)},${(c + Math.sin(a) * (c - 12) * 0.82).toFixed(1)}`);
+      pts.push(
+        `${(c + Math.cos(a) * (c - 12) * 0.82).toFixed(1)},${(c + Math.sin(a) * (c - 12) * 0.82).toFixed(1)}`,
+      );
     }
-    parts.push(`<polygon points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>`);
+    parts.push(
+      `<polygon points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>`,
+    );
     const spokes = 6 + Math.floor(rnd() * 10);
     for (let i = 0; i < spokes; i++) {
       const a = rot + (i / spokes) * Math.PI * 2;
-      const r1 = (c - 10) * 0.84, r2 = (c - 10) * 0.92;
-      parts.push(`<line x1="${(c + Math.cos(a) * r1).toFixed(1)}" y1="${(c + Math.sin(a) * r1).toFixed(1)}" x2="${(c + Math.cos(a) * r2).toFixed(1)}" y2="${(c + Math.sin(a) * r2).toFixed(1)}" stroke="currentColor" stroke-width="0.9" opacity=".45"/>`);
+      const r1 = (c - 10) * 0.84,
+        r2 = (c - 10) * 0.92;
+      parts.push(
+        `<line x1="${(c + Math.cos(a) * r1).toFixed(1)}" y1="${(c + Math.sin(a) * r1).toFixed(1)}" x2="${(c + Math.cos(a) * r2).toFixed(1)}" y2="${(c + Math.sin(a) * r2).toFixed(1)}" stroke="currentColor" stroke-width="0.9" opacity=".45"/>`,
+      );
     }
     // 中心：一个与四周呼应的几何核
     const k = 3 + Math.floor(rnd() * 4);
     const kern = [];
     for (let i = 0; i < k; i++) {
       const a = -Math.PI / 2 + (i / k) * Math.PI * 2;
-      kern.push(`${(c + Math.cos(a) * c * 0.28).toFixed(1)},${(c + Math.sin(a) * c * 0.28).toFixed(1)}`);
+      kern.push(
+        `${(c + Math.cos(a) * c * 0.28).toFixed(1)},${(c + Math.sin(a) * c * 0.28).toFixed(1)}`,
+      );
     }
     parts.push(`<polygon points="${kern.join(' ')}" fill="currentColor" opacity=".14"/>`);
-    parts.push(`<polygon points="${kern.join(' ')}" fill="none" stroke="currentColor" stroke-width="0.9" opacity=".7"/>`);
-    parts.push(`<circle cx="${c}" cy="${c}" r="${(c * 0.06).toFixed(1)}" fill="currentColor" opacity=".8"/>`);
+    parts.push(
+      `<polygon points="${kern.join(' ')}" fill="none" stroke="currentColor" stroke-width="0.9" opacity=".7"/>`,
+    );
+    parts.push(
+      `<circle cx="${c}" cy="${c}" r="${(c * 0.06).toFixed(1)}" fill="currentColor" opacity=".8"/>`,
+    );
     return `<svg class="seal" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${parts.join('')}</svg>`;
   }
 
@@ -93,15 +112,18 @@
   }
 
   function faceUncached(card, opts = {}) {
-    const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 0;
+    const size =
+      Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 0;
     const art = root.__cardArt && root.__cardArt[card.id];
     const imgUrl = art ? safeImgUrl(size <= 128 && art.thumb ? art.thumb : art.file) : '';
     if (art && imgUrl) {
       /* 格子里的卡面只有 96px 宽，用 180px 缩略图就够；详情页才取 480px 原图。
          一页图鉴 60 张，原图 3MB 左右，缩略图不到 0.5MB。 */
       /* 慢网时图片要等，先把这张卡的符号垫在底下：图到了盖住它，没到也不至于一片空白 */
-      const under = !isSvgGlyph(card.glyph) && String(card.glyph).length === 1
-        ? `<span class="glyph-under" aria-hidden="true">${escapeAttr(card.glyph)}</span>` : '';
+      const under =
+        !isSvgGlyph(card.glyph) && String(card.glyph).length === 1
+          ? `<span class="glyph-under" aria-hidden="true">${escapeAttr(card.glyph)}</span>`
+          : '';
       return `<div class="glyph glyph-img">${under}<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(card.name_cn)}" loading="lazy" decoding="async"></div>`;
     }
     if (isSvgGlyph(card.glyph)) {
@@ -113,7 +135,10 @@
   }
 
   function escapeAttr(s) {
-    return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    return String(s ?? '').replace(
+      /[&<>"']/g,
+      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+    );
   }
 
   function safeClassToken(s) {

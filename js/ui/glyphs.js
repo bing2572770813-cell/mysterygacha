@@ -4,7 +4,8 @@
 (function (root) {
   'use strict';
 
-  const S = 240, C = S / 2;
+  const S = 240,
+    C = S / 2;
 
   function hash(text) {
     const s = String(text);
@@ -13,7 +14,8 @@
       const code = s.charCodeAt(i);
       if (code >= 128) {
         h = 0x811c9dc5;
-        for (const ch of s.normalize('NFKC')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+        for (const ch of s.normalize('NFKC'))
+          h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
         return h;
       }
       h = Math.imul(h ^ code, 0x01000193) >>> 0;
@@ -35,7 +37,8 @@
     `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
   const circle = (cx, cy, r, w = 1, o = 0.7, fill = 'none') =>
     `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${fill}" stroke="currentColor" stroke-width="${w}" opacity="${o}"/>`;
-  const dot = (cx, cy, r = 2.6, o = 0.8) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="currentColor" opacity="${o}"/>`;
+  const dot = (cx, cy, r = 2.6, o = 0.8) =>
+    `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="currentColor" opacity="${o}"/>`;
   const path = (d, w = 1.2, o = 0.8) =>
     `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
 
@@ -43,31 +46,46 @@
   const SIGIL_RING = circle(C, C, 102, 1.2, 0.6);
   const SIGIL_TAIL = path(`M${C} 18 L${C - 9} 34 L${C + 9} 34 Z`, 1, 0.6) + dot(C, C, 3.4);
 
-  const TAOFU_HEAD = line(C - 22, 30, C + 22, 30, 1.6, 0.8)
-    + line(C - 29, 41, C + 29, 41, 1.6, 0.8)
-    + line(C - 22, 52, C + 22, 52, 1.6, 0.8)
-    + line(C, 64, C, 196, 1.5, 0.8);
+  const TAOFU_HEAD =
+    line(C - 22, 30, C + 22, 30, 1.6, 0.8) +
+    line(C - 29, 41, C + 29, 41, 1.6, 0.8) +
+    line(C - 22, 52, C + 22, 52, 1.6, 0.8) +
+    line(C, 64, C, 196, 1.5, 0.8);
   const TAOFU_HOOK = path(`M${C} 196 q-14 10 -6 20 q8 10 18 2`, 1.4, 0.75);
 
   const KNOT_R = 96;
-  const KNOT_FRAME = path(`M${C} ${C - KNOT_R} L${C + KNOT_R} ${C} L${C} ${C + KNOT_R} L${C - KNOT_R} ${C} Z`, 1.4, 0.6);
+  const KNOT_FRAME = path(
+    `M${C} ${C - KNOT_R} L${C + KNOT_R} ${C} L${C} ${C + KNOT_R} L${C - KNOT_R} ${C} Z`,
+    1.4,
+    0.6,
+  );
   const KNOT_DOTS = dot(C, C - KNOT_R, 3) + dot(C, C + KNOT_R, 3);
 
-  const TAROT_FRAME = `<rect x="14" y="10" width="${S - 28}" height="${S - 20}" rx="8" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/>`
-    + `<rect x="22" y="18" width="${S - 44}" height="${S - 36}" rx="5" fill="none" stroke="currentColor" stroke-width="0.8" opacity=".35"/>`;
-  const TAROT_TAIL = path(`M${C - 58} ${C + 62} q58 -34 116 0`, 1.2, 0.5) + circle(C, C, 12, 1, 0.7);
+  const TAROT_FRAME =
+    `<rect x="14" y="10" width="${S - 28}" height="${S - 20}" rx="8" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/>` +
+    `<rect x="22" y="18" width="${S - 44}" height="${S - 36}" rx="5" fill="none" stroke="currentColor" stroke-width="0.8" opacity=".35"/>`;
+  const TAROT_TAIL =
+    path(`M${C - 58} ${C + 62} q58 -34 116 0`, 1.2, 0.5) + circle(C, C, 12, 1, 0.7);
 
   const DISK_BASE = (() => {
     let s = circle(C, C, 100, 1.3, 0.6) + circle(C, C, 86, 0.9, 0.4);
     for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2;
-      s += line(C + Math.cos(a) * 58, C + Math.sin(a) * 58, C + Math.cos(a) * 84, C + Math.sin(a) * 84, 3, 0.8);
+      const a = (i * Math.PI) / 2;
+      s += line(
+        C + Math.cos(a) * 58,
+        C + Math.sin(a) * 58,
+        C + Math.cos(a) * 84,
+        C + Math.sin(a) * 84,
+        3,
+        0.8,
+      );
     }
     return s + dot(C, C, 11, 0.85) + dot(C, C, 4, 1);
   })();
 
-  const CARTOUCHE_FRAME = `<rect x="78" y="18" width="84" height="188" rx="42" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/>`
-    + line(74, 212, 166, 212, 3, 0.7);
+  const CARTOUCHE_FRAME =
+    `<rect x="78" y="18" width="84" height="188" rx="42" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/>` +
+    line(74, 212, 166, 212, 3, 0.7);
 
   const ALCHEMY_RING = circle(C, C, 74, 1.3, 0.65);
   const ALCHEMY_DOT = dot(C, C, 3.2);
@@ -86,10 +104,11 @@
   const LOTUS_CORE = circle(C, C, 34, 1.2, 0.65) + dot(C, C, 6, 0.85);
   const WEAVE_BORDERS = line(30, 34, 30, 206, 1, 0.3) + line(210, 34, 210, 206, 1, 0.3);
 
-  const MASK_BASE = path(`M${C} 26 q56 10 56 74 q0 76 -56 114 q-56 -38 -56 -114 q0 -64 56 -74 Z`, 1.3, 0.65)
-    + line(C, 40, C, 200, 0.8, 0.25)
-    + path(`M${C - 34} 96 q10 -12 22 0`, 1.5, 0.75)
-    + path(`M${C + 12} 96 q10 -12 22 0`, 1.5, 0.75);
+  const MASK_BASE =
+    path(`M${C} 26 q56 10 56 74 q0 76 -56 114 q-56 -38 -56 -114 q0 -64 56 -74 Z`, 1.3, 0.65) +
+    line(C, 40, C, 200, 0.8, 0.25) +
+    path(`M${C - 34} 96 q10 -12 22 0`, 1.5, 0.75) +
+    path(`M${C + 12} 96 q10 -12 22 0`, 1.5, 0.75);
 
   const OGHAM_STEM = line(C, 24, C, 216, 1.6, 0.8);
   const SEAL_SQUARE_FRAME = `<rect x="30" y="30" width="${S - 60}" height="${S - 60}" rx="6" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".65"/>`;
@@ -100,8 +119,10 @@
     let d = 'M';
     let dots = '';
     for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, r = 30 + rnd() * 55;
-      const x = C + Math.cos(a) * r, y = C + Math.sin(a) * r;
+      const a = rnd() * Math.PI * 2,
+        r = 30 + rnd() * 55;
+      const x = C + Math.cos(a) * r,
+        y = C + Math.sin(a) * r;
       if (i > 0) d += ' L';
       d += `${f(x)} ${f(y)}`;
       dots += dot(x, y, 2.6);
@@ -114,8 +135,14 @@
     let out = TAOFU_HEAD;
     const arms = 2 + Math.floor(rnd() * 3);
     for (let i = 0; i < arms; i++) {
-      const y = 78 + i * (86 / arms), len = 26 + rnd() * 26, dir = i % 2 ? 1 : -1;
-      out += path(`M${C} ${f(y)} q${f(dir * len * 0.6)} 6 ${f(dir * len)} ${f(10 + rnd() * 8)}`, 1.2, 0.7);
+      const y = 78 + i * (86 / arms),
+        len = 26 + rnd() * 26,
+        dir = i % 2 ? 1 : -1;
+      out += path(
+        `M${C} ${f(y)} q${f(dir * len * 0.6)} 6 ${f(dir * len)} ${f(10 + rnd() * 8)}`,
+        1.2,
+        0.7,
+      );
     }
     out += TAOFU_HOOK;
     const boxes = 2 + Math.floor(rnd() * 2);
@@ -134,8 +161,16 @@
     const passes = 3 + Math.floor(rnd() * 2);
     for (let i = 0; i < passes; i++) {
       const off = (i - (passes - 1) / 2) * 22;
-      out += path(`M${f(C + off)} ${C - r + 12} q${f(-18 + rnd() * 36)} ${f(r * 0.55)} ${f(off * 0.4)} ${f(r * 1.1)}`, 1.2, 0.65);
-      out += path(`M${f(C - off)} ${C + r - 12} q${f(18 - rnd() * 36)} ${f(-r * 0.55)} ${f(-off * 0.4)} ${f(-r * 1.1)}`, 1.2, 0.5);
+      out += path(
+        `M${f(C + off)} ${C - r + 12} q${f(-18 + rnd() * 36)} ${f(r * 0.55)} ${f(off * 0.4)} ${f(r * 1.1)}`,
+        1.2,
+        0.65,
+      );
+      out += path(
+        `M${f(C - off)} ${C + r - 12} q${f(18 - rnd() * 36)} ${f(-r * 0.55)} ${f(-off * 0.4)} ${f(-r * 1.1)}`,
+        1.2,
+        0.5,
+      );
     }
     return out + KNOT_DOTS;
   }
@@ -158,7 +193,8 @@
     for (let i = 0; i < slots; i++) {
       const a = (i / slots) * Math.PI * 2 + 0.2;
       const r = 68;
-      const x = C + Math.cos(a) * r, y = C + Math.sin(a) * r;
+      const x = C + Math.cos(a) * r,
+        y = C + Math.sin(a) * r;
       out += rnd() > 0.5 ? dot(x, y, 2.4) : line(x - 5, y, x + 5, y, 2.4, 0.75);
     }
     return out;
@@ -173,7 +209,8 @@
       const kind = Math.floor(rnd() * 3);
       if (kind === 0) out += path(`M${C - 16} ${f(y)} q16 14 32 0`, 1.2, 0.7);
       else if (kind === 1) out += circle(C, y, 13, 1, 0.6) + dot(C, y, 3);
-      else out += line(C, y - 10, C, y + 12, 1.4, 0.7) + line(C - 10, y + 4, C + 10, y + 4, 1.2, 0.6);
+      else
+        out += line(C, y - 10, C, y + 12, 1.4, 0.7) + line(C - 10, y + 4, C + 10, y + 4, 1.2, 0.6);
     }
     return out;
   }
@@ -182,7 +219,8 @@
   function alchemy(rnd) {
     let out = ALCHEMY_RING;
     const picks = 1 + Math.floor(rnd() * 2);
-    for (let i = 0; i < picks; i++) out += ALCHEMY_SHAPES[Math.floor(rnd() * ALCHEMY_SHAPES.length)];
+    for (let i = 0; i < picks; i++)
+      out += ALCHEMY_SHAPES[Math.floor(rnd() * ALCHEMY_SHAPES.length)];
     return out + ALCHEMY_DOT;
   }
 
@@ -192,7 +230,10 @@
     for (let i = 0; i < TREE_ROWS.length; i++) {
       const y = TREE_ROWS[i];
       const w = 26 + rnd() * 52;
-      out += line(C - w, y, C + w, y, 1.1, 0.55) + circle(C - w, y, 5, 1, 0.7) + circle(C + w, y, 5, 1, 0.7);
+      out +=
+        line(C - w, y, C + w, y, 1.1, 0.55) +
+        circle(C - w, y, 5, 1, 0.7) +
+        circle(C + w, y, 5, 1, 0.7);
     }
     return out + TREE_TAIL;
   }
@@ -203,10 +244,14 @@
     const petals = 8 + Math.floor(rnd() * 5);
     for (let i = 0; i < petals; i++) {
       const a = (i / petals) * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      const x1 = C + ca * 36, y1 = C + sa * 36;
-      const x2 = C + ca * 88, y2 = C + sa * 88;
-      const mx = C + Math.cos(a + 0.22) * 66, my = C + Math.sin(a + 0.22) * 66;
+      const ca = Math.cos(a),
+        sa = Math.sin(a);
+      const x1 = C + ca * 36,
+        y1 = C + sa * 36;
+      const x2 = C + ca * 88,
+        y2 = C + sa * 88;
+      const mx = C + Math.cos(a + 0.22) * 66,
+        my = C + Math.sin(a + 0.22) * 66;
       out += path(`M${f(x1)} ${f(y1)} Q${f(mx)} ${f(my)} ${f(x2)} ${f(y2)}`, 1.1, 0.55);
     }
     return out;
@@ -221,7 +266,11 @@
     for (let i = 0; i < bands; i++) {
       const y = 60 + i * (120 / bands);
       const amp = ampBase + rnd() * 12;
-      out += path(`M34 ${f(y)} q${f(43)} ${f(-amp)} ${f(86)} 0 q${f(43 + Math.sin(phase + i) * 8)} ${f(amp)} ${f(86)} 0`, 1.2, 0.6);
+      out += path(
+        `M34 ${f(y)} q${f(43)} ${f(-amp)} ${f(86)} 0 q${f(43 + Math.sin(phase + i) * 8)} ${f(amp)} ${f(86)} 0`,
+        1.2,
+        0.6,
+      );
     }
     return out + WEAVE_BORDERS;
   }
@@ -235,10 +284,26 @@
   /* 十二、欧甘刻痕：按字母定义绘制（右侧/左侧/贯穿/茎上），不是随机装饰。
      规则来自欧甘字母表传统：前五母音（右）、次五（左）、第三组（贯穿）、母音（茎上） */
   const OGHAM = {
-    beith: [1, 'right'], luis: [2, 'right'], fearn: [3, 'right'], saille: [4, 'right'], nion: [5, 'right'],
-    huath: [1, 'left'], duir: [2, 'left'], tinne: [3, 'left'], coll: [4, 'left'], muin: [5, 'left'],
-    gort: [1, 'cross'], ngetal: [2, 'cross'], straif: [3, 'cross'], ruis: [4, 'cross'], ailm: [5, 'cross'],
-    onn: [2, 'stem'], ur: [3, 'stem'], eadhadh: [4, 'stem'], iodhadh: [5, 'stem'], eabhadh: [1, 'stem'],
+    beith: [1, 'right'],
+    luis: [2, 'right'],
+    fearn: [3, 'right'],
+    saille: [4, 'right'],
+    nion: [5, 'right'],
+    huath: [1, 'left'],
+    duir: [2, 'left'],
+    tinne: [3, 'left'],
+    coll: [4, 'left'],
+    muin: [5, 'left'],
+    gort: [1, 'cross'],
+    ngetal: [2, 'cross'],
+    straif: [3, 'cross'],
+    ruis: [4, 'cross'],
+    ailm: [5, 'cross'],
+    onn: [2, 'stem'],
+    ur: [3, 'stem'],
+    eadhadh: [4, 'stem'],
+    iodhadh: [5, 'stem'],
+    eabhadh: [1, 'stem'],
   };
   function ogham(rnd, card) {
     const key = String(card.id).replace('ogam-', '');
@@ -263,7 +328,8 @@
       const y = 62 + i * (112 / rows);
       out += line(52, y, 188, y, 1, 0.4);
       const segs = 1 + Math.floor(rnd() * 2);
-      for (let k = 0; k < segs; k++) out += line(76 + k * 40 + rnd() * 10, y + 8, 76 + k * 40 + rnd() * 10, y + 34, 1.4, 0.6);
+      for (let k = 0; k < segs; k++)
+        out += line(76 + k * 40 + rnd() * 10, y + 8, 76 + k * 40 + rnd() * 10, y + 34, 1.4, 0.6);
     }
     return out;
   }
@@ -280,10 +346,10 @@
     卡巴拉质点: tree,
     脉轮与种子字: lotus,
     欧甘字母: ogham,
-    凯尔特神话: (r) => weave(r, 1),
-    斯拉夫神话: (r) => weave(r, 2),
-    因纽特: (r) => weave(r, 3),
-    波利尼西亚: (r) => weave(r, 4),
+    凯尔特神话: r => weave(r, 1),
+    斯拉夫神话: r => weave(r, 2),
+    因纽特: r => weave(r, 3),
+    波利尼西亚: r => weave(r, 4),
     非洲与加勒比: mask,
     东亚信仰: sealSquare,
     美索不达米亚: sealSquare,

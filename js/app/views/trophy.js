@@ -12,7 +12,8 @@ const save = ctx.save;
 export function renderTrophy() {
   const st = stats();
   const done = save.achieved.length;
-  $('trophyCount').textContent = `${save.achieved.filter(id => SHOWN.some(t => t.id === id)).length} / ${SHOWN.length}`;
+  $('trophyCount').textContent =
+    `${save.achieved.filter(id => SHOWN.some(t => t.id === id)).length} / ${SHOWN.length}`;
   $('trophyList').innerHTML = SHOWN.map(t => {
     const has = save.achieved.includes(t.id);
     const p = Trophy.progress(t, st);
@@ -27,4 +28,3 @@ export function renderTrophy() {
     </div>`;
   }).join('');
 }
-

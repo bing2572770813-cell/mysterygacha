@@ -75,15 +75,22 @@ async function one(c) {
   const dest = join(OUT, c.id + '.png');
   const size = existsSync(dest) ? 0 : await download(ii.thumburl, dest);
   const md = ii.extmetadata || {};
-  const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  return [c.id, {
-    file: `img/cards/${c.id}.webp`,
-    title: title.replace(/^File:/, ''),
-    license: strip(md.LicenseShortName && md.LicenseShortName.value),
-    artist: strip(md.Artist && md.Artist.value),
-    page: ii.descriptionurl,
-    bytes: size,
-  }];
+  const strip = s =>
+    String(s || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  return [
+    c.id,
+    {
+      file: `img/cards/${c.id}.webp`,
+      title: title.replace(/^File:/, ''),
+      license: strip(md.LicenseShortName && md.LicenseShortName.value),
+      artist: strip(md.Artist && md.Artist.value),
+      page: ii.descriptionurl,
+      bytes: size,
+    },
+  ];
 }
 
 if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
@@ -93,7 +100,8 @@ console.log(`待抓 ${targets.length} 张`);
 const manifestPath = join(OUT, 'manifest.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 
-let done = 0, failed = [];
+let done = 0,
+  failed = [];
 const queue = targets.slice();
 async function worker() {
   while (queue.length) {
@@ -113,4 +121,3 @@ await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log(`完成 ${Object.keys(manifest).length} 张，失败 ${failed.length}`);
 for (const f of failed.slice(0, 10)) console.log('  ✗ ' + f);
-

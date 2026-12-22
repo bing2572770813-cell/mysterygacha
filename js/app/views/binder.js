@@ -32,8 +32,9 @@ function ensureFilterControls() {
   const sb = $('sortBy');
   if (sb && !sb.dataset.ready) {
     const showQueue = showCompletenessSort();
-    sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
-      + `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
+    sb.innerHTML =
+      SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('') +
+      `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
     sb.dataset.ready = '1';
   }
   let fo = $('filterOwned');
@@ -41,18 +42,28 @@ function ensureFilterControls() {
     fo = document.createElement('select');
     fo.id = 'filterOwned';
     fo.setAttribute('aria-label', '按收录状态筛选');
-    fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join(
+      '',
+    );
     sb.parentElement.appendChild(fo);
   }
   if (fo) {
     fo.value = bstate.owned;
-    fo.onchange = () => { bstate.owned = fo.value; bstate.page = 0; renderBinder(); };
+    fo.onchange = () => {
+      bstate.owned = fo.value;
+      bstate.page = 0;
+      renderBinder();
+    };
   }
 }
 
 const VOLUMES = [
   { id: 'cn', name: '中国册', sets: ['set-hexagrams', 'set-taoist'] },
-  { id: 'eu', name: '欧洲册', sets: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'] },
+  {
+    id: 'eu',
+    name: '欧洲册',
+    sets: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'],
+  },
   { id: 'north', name: '北陆册', sets: ['set-runes', 'set-norse', 'set-ogham', 'set-celtic'] },
   { id: 'med', name: '地中海册', sets: ['set-egypt', 'set-mesopotamia', 'set-slavic'] },
   { id: 'asia', name: '亚洲册', sets: ['set-mantra', 'set-eastasia'] },
@@ -63,7 +74,10 @@ const VOLUMES = [
 
 function renderPager(pages) {
   const nav = $('binderPager');
-  if (pages <= 1) { nav.hidden = true; return; }
+  if (pages <= 1) {
+    nav.hidden = true;
+    return;
+  }
   nav.hidden = false;
   nav.innerHTML = `<button class="pager-btn" data-page="prev" type="button" ${bstate.page === 0 ? 'disabled' : ''}>上一页</button>
     <span class="pager-info">${bstate.page + 1} / ${pages}</span>
@@ -88,16 +102,22 @@ function renderVolumes() {
     const ids = v.sets.flatMap(s => pool.set(s)?.ids || []);
     return [ids.filter(x => save.cards[x]).length, ids.length];
   };
-  const titleOf = id => (VOLUMES.find(x => x.id === id)?.sets || [])
-    .map(s => pool.set(s)?.name || s).join('、');
-  el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
-    const [a, b] = count(id);
-    const title = titleOf(id);
-    return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${esc(id)}" type="button"${title ? ` title="${esc(title)}"` : ''}>
+  const titleOf = id =>
+    (VOLUMES.find(x => x.id === id)?.sets || []).map(s => pool.set(s)?.name || s).join('、');
+  el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])]
+    .map(([id, name]) => {
+      const [a, b] = count(id);
+      const title = titleOf(id);
+      return `<button class="volume${bstate.volume === id ? ' is-on' : ''}" data-vol="${esc(id)}" type="button"${title ? ` title="${esc(title)}"` : ''}>
       <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
-  }).join('');
+    })
+    .join('');
   el3.querySelectorAll('[data-vol]').forEach(b => {
-    b.onclick = () => { bstate.volume = b.dataset.vol; bstate.page = 0; renderBinder(); };
+    b.onclick = () => {
+      bstate.volume = b.dataset.vol;
+      bstate.page = 0;
+      renderBinder();
+    };
   });
 }
 
@@ -106,14 +126,37 @@ function renderTierPills() {
   const sb = $('sortBy');
   const sq = $('sortQueue');
   if (sq) sq.hidden = !showCompletenessSort();
-  if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
-  const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
+  if (sb) {
+    sb.value = bstate.sort;
+    sb.onchange = () => {
+      bstate.sort = sb.value;
+      bstate.page = 0;
+      renderBinder();
+    };
+  }
+  const items = [
+    ['', '全档'],
+    ['N', 'N'],
+    ['R', 'R'],
+    ['SR', 'SR'],
+    ['SSR', 'SSR'],
+    ['UR', 'UR'],
+  ];
   $('tierPills').innerHTML = items
-    .map(([v, label]) => `<button class="rarity-pill r-${esc(v || 'all')}${bstate.tier === v ? ' is-on' : ''}" data-tier="${esc(v)}" type="button"><i></i>${esc(label)}</button>`)
+    .map(
+      ([v, label]) =>
+        `<button class="rarity-pill r-${esc(v || 'all')}${bstate.tier === v ? ' is-on' : ''}" data-tier="${esc(v)}" type="button"><i></i>${esc(label)}</button>`,
+    )
     .join('');
-  $('tierPills').querySelectorAll('[data-tier]').forEach(b => {
-    b.onclick = () => { bstate.tier = b.dataset.tier; bstate.page = 0; renderBinder(); };
-  });
+  $('tierPills')
+    .querySelectorAll('[data-tier]')
+    .forEach(b => {
+      b.onclick = () => {
+        bstate.tier = b.dataset.tier;
+        bstate.page = 0;
+        renderBinder();
+      };
+    });
 }
 
 function renderBinderStats() {
@@ -123,12 +166,12 @@ function renderBinderStats() {
   const owned = Object.keys(save.cards).length;
   const total = pool.size;
   const pct = Math.floor((owned / total) * 100);
-  const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil(total * m / 100));
-  const need = nextMs ? Math.ceil(total * nextMs / 100) - owned : 0;
+  const nextMs = [25, 50, 75, 100].find(m => owned < Math.ceil((total * m) / 100));
+  const need = nextMs ? Math.ceil((total * nextMs) / 100) - owned : 0;
   // 最接近集齐的一套
   let best = null;
   for (const s of pool.sets) {
-    if (s.ids.length < 4) continue;  // 少于 4 张的不算成套，不进推荐（避免「差 2 张」这种劣质建议）
+    if (s.ids.length < 4) continue; // 少于 4 张的不算成套，不进推荐（避免「差 2 张」这种劣质建议）
     const miss = s.ids.filter(id => !save.cards[id]).length;
     if (!best || miss < best.miss) best = { name: s.name, miss };
   }
@@ -143,9 +186,20 @@ function renderBinderStats() {
 export function renderBinder() {
   const save = ctx.save;
   renderBinderStats();
-  const sig = [bstate.tab, bstate.tier, bstate.volume, bstate.owned, bstate.sort, bstate.page,
-    $('filterSystem').value, $('filterElement').value, $('search').value,
-    save.fav.length, Object.keys(save.cards).length, ctx.rev].join('|');
+  const sig = [
+    bstate.tab,
+    bstate.tier,
+    bstate.volume,
+    bstate.owned,
+    bstate.sort,
+    bstate.page,
+    $('filterSystem').value,
+    $('filterElement').value,
+    $('search').value,
+    save.fav.length,
+    Object.keys(save.cards).length,
+    ctx.rev,
+  ].join('|');
   if (sig === bstate.sig && $('binderGrid') && $('binderGrid').childElementCount) return;
   bstate.sig = sig;
   const system = $('filterSystem').value;
@@ -168,16 +222,24 @@ export function renderBinder() {
     const indexed = list.map((c, i) => ({ c, i }));
     if (bstate.sort === 'rarity-desc' || bstate.sort === 'rarity-asc') {
       const dir = bstate.sort === 'rarity-desc' ? -1 : 1;
-      indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
+      indexed.sort(
+        (a, b) =>
+          ((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir || a.i - b.i,
+      );
     } else if (bstate.sort === 'count-desc') {
-      indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
-        || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
-        || (a.i - b.i));
+      indexed.sort(
+        (a, b) =>
+          (save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0) ||
+          (RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0) ||
+          a.i - b.i,
+      );
     } else if (bstate.sort === 'unowned-first') {
-      indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
+      indexed.sort(
+        (a, b) => (save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0) || a.i - b.i,
+      );
     } else if (bstate.sort === 'score-desc' || bstate.sort === 'queue') {
       const dir = bstate.sort === 'score-desc' ? -1 : 1;
-      indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
+      indexed.sort((a, b) => (entryScore(a.c).total - entryScore(b.c).total) * dir || a.i - b.i);
     }
     list.splice(0, list.length, ...indexed.map(x => x.c));
   }
@@ -189,28 +251,39 @@ export function renderBinder() {
   $('tabAll').classList.toggle('is-on', bstate.tab === 'all');
   $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
   $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
-  $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
+  $('binderCount').textContent =
+    `显示 ${list.length} / ${pool.size} · 已收录 ${Object.keys(save.cards).length} · 收藏 ${save.fav.length}`;
   const grid = $('binderGrid');
-  const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
+  const cardHtml = c =>
+    Face.miniCard(c, { owned: !!save.cards[c.id], fav: save.fav.includes(c.id) });
   if (bstate.tab === 'sys') {
     const groups = new Map();
     for (const c of list) {
       if (!groups.has(c.system)) groups.set(c.system, []);
       groups.get(c.system).push(c);
     }
-    grid.innerHTML = [...groups.entries()].map(([sys, arr]) => `
+    grid.innerHTML = [...groups.entries()]
+      .map(
+        ([sys, arr]) => `
       <h3 class="group-title">${esc(sys)}<span>${arr.filter(x => save.cards[x.id]).length}/${arr.length}</span></h3>
-      <div class="group-grid">${arr.map(cardHtml).join('')}</div>`).join('');
+      <div class="group-grid">${arr.map(cardHtml).join('')}</div>`,
+      )
+      .join('');
   } else {
     grid.innerHTML = pageList.map(cardHtml).join('');
   }
-  grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+  grid.querySelectorAll('[data-card]').forEach(b => {
+    b.onclick = () => openCard(b.dataset.card);
+  });
   $('binderEmpty').hidden = list.length > 0;
-  $('binderEmpty').textContent = bstate.tab === 'fav'
-    ? '还没有收藏 · 点开一张卡按「收藏」'
-    : bstate.owned === 'owned' ? '暂无已收录卡片'
-    : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
-    : '暂无卡片';
+  $('binderEmpty').textContent =
+    bstate.tab === 'fav'
+      ? '还没有收藏 · 点开一张卡按「收藏」'
+      : bstate.owned === 'owned'
+        ? '暂无已收录卡片'
+        : bstate.owned === 'unowned'
+          ? '当前筛选下已全部收录'
+          : '暂无卡片';
   renderPager(bstate.tab === 'sys' ? 1 : pages);
 }
 
@@ -227,4 +300,3 @@ export function fillFilters() {
   $('filterElement').replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
   renderTierPills();
 }
-

@@ -12,7 +12,7 @@
   const NAME_PACK_WEIGHTS = [898, 300, 120, 25, 4];
 
   function rngFrom(seed) {
-    let a = (seed >>> 0) || 1;
+    let a = seed >>> 0 || 1;
     return function () {
       a = (a + 0x6d2b79f5) >>> 0;
       let t = a;
@@ -46,7 +46,10 @@
     function packPresent(kind) {
       const present = TIERS.map(() => false);
       if (kind === 'base') return present.fill(true);
-      if (kind === 'rare') { for (let t = RARE_FLOOR; t < TIER_COUNT; t++) present[t] = true; return present; }
+      if (kind === 'rare') {
+        for (let t = RARE_FLOOR; t < TIER_COUNT; t++) present[t] = true;
+        return present;
+      }
       let ids = [];
       if (kind.startsWith('set:')) ids = setById.get(kind.slice(4))?.ids || [];
       else if (kind.startsWith('element:')) ids = byElement.get(kind.slice(8)) || [];

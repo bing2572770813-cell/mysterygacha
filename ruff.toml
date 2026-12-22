@@ -1,5 +1,6 @@
 target-version = "py312"
 line-length = 100
+include = ["tools/*.py"]
 extend-exclude = [
   "dist",
   "node_modules",

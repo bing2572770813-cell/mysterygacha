@@ -16,10 +16,13 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? (process.argv[i + 1] || true) : d; };
+const arg = (n, d) => {
+  const i = process.argv.indexOf(n);
+  return i > 0 ? process.argv[i + 1] || true : d;
+};
 const FLAG = n => process.argv.includes(n);
 
-const DESC_OK = 35;   // 「描述够用」的字数下限
+const DESC_OK = 35; // 「描述够用」的字数下限
 const data = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
 const manifest = JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8'));
 const setById = new Map((data.sets || []).map(s => [s.id, s]));
@@ -44,9 +47,20 @@ const cards = data.cards.map(c => {
   const descOk = n >= DESC_OK;
   const state = artOk && descOk ? 'done' : artOk ? 'desc' : descOk ? 'art' : 'both';
   return {
-    id: c.id, name: c.name_cn, orig: c.name_orig, system: c.system, rarity: c.rarity,
-    set: c.set, art: artOk, artPage: art && art.page || '', meaningLen: n, flavorLen: len(c.flavor),
-    tier, meaning: c.meaning, source: c.source || '', citeLevel: c.citeLevel || 'book',
+    id: c.id,
+    name: c.name_cn,
+    orig: c.name_orig,
+    system: c.system,
+    rarity: c.rarity,
+    set: c.set,
+    art: artOk,
+    artPage: (art && art.page) || '',
+    meaningLen: n,
+    flavorLen: len(c.flavor),
+    tier,
+    meaning: c.meaning,
+    source: c.source || '',
+    citeLevel: c.citeLevel || 'book',
     glyph: String(c.glyph || '').startsWith('svg:') ? '自绘' : '字形',
     state,
   };
@@ -60,9 +74,9 @@ for (const c of scoped) tiers[c.tier] += 1;
 const stats = {
   total: scoped.length,
   done: count('done'),
-  desc: count('desc'),   // 有图，描述不够
-  art: count('art'),     // 描述够，缺图
-  both: count('both'),   // 两样都缺
+  desc: count('desc'), // 有图，描述不够
+  art: count('art'), // 描述够，缺图
+  both: count('both'), // 两样都缺
   noArt: scoped.filter(c => !c.art).length,
   shortDesc: scoped.filter(c => c.meaningLen < DESC_OK).length,
   tiers,
@@ -71,7 +85,8 @@ stats.pct = Math.round((stats.done / stats.total) * 100);
 
 const bySet = new Map();
 for (const c of scoped) {
-  if (!bySet.has(c.set)) bySet.set(c.set, { total: 0, done: 0, desc: 0, art: 0, both: 0, noArt: 0, shortDesc: 0 });
+  if (!bySet.has(c.set))
+    bySet.set(c.set, { total: 0, done: 0, desc: 0, art: 0, both: 0, noArt: 0, shortDesc: 0 });
   const b = bySet.get(c.set);
   b.total += 1;
   b[c.state] += 1;
@@ -94,7 +109,9 @@ if (FLAG('--queue')) {
   const which = typeof wantQueue === 'string' ? wantQueue : 'desc';
   const list = queue[which] || [];
   for (const c of list) {
-    console.log(`${c.id}\t${c.name}\t${c.system}\t${c.meaningLen} 字\t${which === 'desc' ? c.meaning : c.orig}`);
+    console.log(
+      `${c.id}\t${c.name}\t${c.system}\t${c.meaningLen} 字\t${which === 'desc' ? c.meaning : c.orig}`,
+    );
   }
   console.log(`\n${which} 队列 ${list.length} 张`);
   process.exit(0);
@@ -104,10 +121,14 @@ const line = `卡表：完成 ${stats.done}/${stats.total}（${stats.pct}%）· 
 
 if (FLAG('--print') || FLAG('--set')) {
   console.log(line);
-  const rows = [...bySet.entries()].sort((a, b) => (b[1].total - b[1].done) - (a[1].total - a[1].done));
+  const rows = [...bySet.entries()].sort(
+    (a, b) => b[1].total - b[1].done - (a[1].total - a[1].done),
+  );
   for (const [id, s] of rows) {
     const name = (setById.get(id) || {}).name || id;
-    console.log(`  ${name.padEnd(10, '　')} 完成 ${String(s.done).padStart(3)}/${String(s.total).padStart(3)}　缺图 ${String(s.noArt).padStart(3)}　描述不足 ${String(s.shortDesc).padStart(3)}`);
+    console.log(
+      `  ${name.padEnd(10, '　')} 完成 ${String(s.done).padStart(3)}/${String(s.total).padStart(3)}　缺图 ${String(s.noArt).padStart(3)}　描述不足 ${String(s.shortDesc).padStart(3)}`,
+    );
   }
   if (!FLAG('--print')) process.exit(0);
 }
@@ -121,7 +142,9 @@ const overview = [
   '',
   `生成：${stamp}　卡池：${data.cards.length} 张 / ${(data.sets || []).length} 套`,
   '',
-  '一张卡算「完成」需要两样：**有卡面图**（`img/cards/manifest.json` 登记且文件在，自绘符印不算）与**描述够用**（释义 ≥ ' + DESC_OK + ' 字，约两句：语源或结构 + 在传统里怎么用）。出处暂不计入，只在待办表里当参考。逐条清单在 [待办卡表](待办卡表.md)。',
+  '一张卡算「完成」需要两样：**有卡面图**（`img/cards/manifest.json` 登记且文件在，自绘符印不算）与**描述够用**（释义 ≥ ' +
+    DESC_OK +
+    ' 字，约两句：语源或结构 + 在传统里怎么用）。出处暂不计入，只在待办表里当参考。逐条清单在 [待办卡表](待办卡表.md)。',
   '',
   '| 状态 | 张数 | 含义 |',
   '| --- | --- | --- |',
@@ -141,14 +164,17 @@ const overview = [
   `| 中 | 35–49 | ${tiers.中} |`,
   `| 长 | ≥50 | ${tiers.长} |`,
   '',
-  `现状是「一句话」形态：中位 26 字、九成在 33 字以内。所以这一轴基本等于从零开始，`+ `${stats.shortDesc} 张需要扩写。`,
+  `现状是「一句话」形态：中位 26 字、九成在 33 字以内。所以这一轴基本等于从零开始，` +
+    `${stats.shortDesc} 张需要扩写。`,
   '',
   '## 按套',
   '',
   '| 套 | 总数 | 完成 | 缺图 | 描述不足 | 都缺 |',
   '| --- | --- | --- | --- | --- | --- |',
 ];
-for (const [id, s] of [...bySet.entries()].sort((a, b) => (b[1].total - b[1].done) - (a[1].total - a[1].done))) {
+for (const [id, s] of [...bySet.entries()].sort(
+  (a, b) => b[1].total - b[1].done - (a[1].total - a[1].done),
+)) {
   const name = (setById.get(id) || {}).name || id;
   overview.push(`| ${name} | ${s.total} | ${s.done} | ${s.noArt} | ${s.shortDesc} | ${s.both} |`);
 }
@@ -192,7 +218,9 @@ const todo = [
   '',
   '| id | 名称 | 体系 | 字数 | 现有释义 |',
   '| --- | --- | --- | --- | --- |',
-  ...queue.desc.map(c => `| \`${c.id}\` | ${c.name} | ${c.system} | ${c.meaningLen} | ${cell(c.meaning)} |`),
+  ...queue.desc.map(
+    c => `| \`${c.id}\` | ${c.name} | ${c.system} | ${c.meaningLen} | ${cell(c.meaning)} |`,
+  ),
   '',
   `## 只缺图：${queue.art.length} 张`,
   '',
@@ -200,7 +228,9 @@ const todo = [
   '',
   '| id | 名称 | 体系 | 原名（检索） | 现有出处 |',
   '| --- | --- | --- | --- | --- |',
-  ...queue.art.map(c => `| \`${c.id}\` | ${c.name} | ${c.system} | ${c.orig} | ${cell(c.source)} |`),
+  ...queue.art.map(
+    c => `| \`${c.id}\` | ${c.name} | ${c.system} | ${c.orig} | ${cell(c.source)} |`,
+  ),
   '',
   `## 都缺：${queue.both.length} 张`,
   '',

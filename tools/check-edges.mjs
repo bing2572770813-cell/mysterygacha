@@ -14,11 +14,15 @@ const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 
 const results = [];
-const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`); };
-const state = () => page.evaluate(() => {
-  const s = window.__mystica.save();
-  return { pulls: s.pulls, fav: s.fav.length, stardust: s.stardust };
-});
+const check = (name, ok, detail = '') => {
+  results.push(ok);
+  console.log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`);
+};
+const state = () =>
+  page.evaluate(() => {
+    const s = window.__mystica.save();
+    return { pulls: s.pulls, fav: s.fav.length, stardust: s.stardust };
+  });
 
 await page.goto(base + '/index.html', { waitUntil: 'load' });
 await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
@@ -29,7 +33,11 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await Promise.all([page.click('#pouch'), page.click('#pouch'), page.click('#pouch')]);
   await page.waitForTimeout(1200);
   const after = await state();
-  check('连点三次只抽一次', after.pulls - before.pulls === 1, `pulls ${before.pulls} → ${after.pulls}`);
+  check(
+    '连点三次只抽一次',
+    after.pulls - before.pulls === 1,
+    `pulls ${before.pulls} → ${after.pulls}`,
+  );
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1800);
   await page.keyboard.press('Escape');
@@ -45,8 +53,11 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await page.keyboard.press('Space');
   await page.waitForTimeout(600);
   const after = await state();
-  check('对话框里按空格不抽卡、不改收藏', after.pulls === before.pulls && after.fav === before.fav,
-    `pulls ${before.pulls}→${after.pulls}，收藏 ${before.fav}→${after.fav}`);
+  check(
+    '对话框里按空格不抽卡、不改收藏',
+    after.pulls === before.pulls && after.fav === before.fav,
+    `pulls ${before.pulls}→${after.pulls}，收藏 ${before.fav}→${after.fav}`,
+  );
   await page.evaluate(() => document.getElementById('dialog').close());
 }
 
@@ -55,7 +66,7 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   const p2 = await browser.newPage({ viewport: { width: 430, height: 900 } });
   const errs2 = [];
   p2.on('pageerror', e => errs2.push(String(e)));
-  await p2.goto(base + '/index.html?act=ur', { waitUntil: 'load' });   // 强制 UR 演出（本地钩子）
+  await p2.goto(base + '/index.html?act=ur', { waitUntil: 'load' }); // 强制 UR 演出（本地钩子）
   await p2.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await p2.waitForTimeout(300);
   const cutinShown = await p2.evaluate(() => !document.getElementById('cutin').hidden);
@@ -68,15 +79,24 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await p2.keyboard.press('Escape');
   await p2.waitForTimeout(300);
   const closed = await p2.evaluate(() => document.getElementById('resultOverlay').hidden);
-  check('演出中按 Esc 先跳过演出', cutinShown && afterSkip.hidden === false && !!afterSkip.name,
-    `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`);
-  check('再按一次才关掉结果层', closed === true && errs2.length === 0, `关闭 ${closed}，错误 ${errs2.length}`);
+  check(
+    '演出中按 Esc 先跳过演出',
+    cutinShown && afterSkip.hidden === false && !!afterSkip.name,
+    `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`,
+  );
+  check(
+    '再按一次才关掉结果层',
+    closed === true && errs2.length === 0,
+    `关闭 ${closed}，错误 ${errs2.length}`,
+  );
   await p2.close();
 }
 
 /* 4. 十连开着时按 Esc 关闭，且不重复计数 */
 {
-  await page.evaluate(() => { document.getElementById('resultOverlay').hidden = true; });
+  await page.evaluate(() => {
+    document.getElementById('resultOverlay').hidden = true;
+  });
   await page.click('.dock-btn[data-view="market"]');
   await page.click('[data-buy="ten"]');
   await page.waitForSelector('#tenOverlay:not([hidden])');
@@ -87,7 +107,11 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
     pulls: window.__mystica.save().pulls,
     hidden: document.getElementById('tenOverlay').hidden,
   }));
-  check('十连按 Esc 关闭且计数不变', after.hidden === true && after.pulls === before, JSON.stringify(after));
+  check(
+    '十连按 Esc 关闭且计数不变',
+    after.hidden === true && after.pulls === before,
+    JSON.stringify(after),
+  );
 }
 
 /* 7. 没有 Service Worker（老浏览器 / 策略禁用）：照常玩 */
@@ -107,11 +131,16 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   await p5.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
   const after = await p5.evaluate(() => ({
     pulls: window.__mystica.save().pulls,
-    banner: [...document.querySelectorAll('body > pre')].some(p => p.textContent.includes('加载失败')),
+    banner: [...document.querySelectorAll('body > pre')].some(p =>
+      p.textContent.includes('加载失败'),
+    ),
     failShown: !document.getElementById('loadFail').hidden,
   }));
-  check('没有 Service Worker 时照常能玩', after.pulls === before + 1 && !after.banner && !after.failShown && errs5.length === 0,
-    `pulls ${before}→${after.pulls}，错误横幅 ${after.banner}，错误 ${errs5.length}`);
+  check(
+    '没有 Service Worker 时照常能玩',
+    after.pulls === before + 1 && !after.banner && !after.failShown && errs5.length === 0,
+    `pulls ${before}→${after.pulls}，错误横幅 ${after.banner}，错误 ${errs5.length}`,
+  );
   await p5.close();
 }
 
@@ -132,8 +161,11 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
     booted: !!window.__mystica,
     pool: document.getElementById('poolCount').textContent,
   }));
-  check('SW 注册失败不影响启动', ok.booted && ok.pool === '800' && errs6.length === 0,
-    `pool ${ok.pool}，错误 ${errs6.length}`);
+  check(
+    'SW 注册失败不影响启动',
+    ok.booted && ok.pool === '800' && errs6.length === 0,
+    `pool ${ok.pool}，错误 ${errs6.length}`,
+  );
   await p6.close();
 }
 
@@ -147,7 +179,9 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p3.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
-      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      get() {
+        throw new DOMException('storage disabled', 'SecurityError');
+      },
     });
   });
   await p3.goto(base + '/index.html', { waitUntil: 'load' });
@@ -159,8 +193,11 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
     pulls: window.__mystica.save().pulls,
     name: document.querySelector('#resultBody .card-name')?.textContent || '',
   }));
-  check('禁用存储时仍能启动并抽卡', after.pulls === before + 1 && !!after.name && errs3.length === 0,
-    `pulls ${before}→${after.pulls}，卡 ${after.name || '无'}，错误 ${errs3.length}`);
+  check(
+    '禁用存储时仍能启动并抽卡',
+    after.pulls === before + 1 && !!after.name && errs3.length === 0,
+    `pulls ${before}→${after.pulls}，卡 ${after.name || '无'}，错误 ${errs3.length}`,
+  );
   await p3.close();
 }
 
@@ -176,8 +213,12 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
       removeItem: k => real.removeItem(k),
       clear: () => real.clear(),
       key: i => real.key(i),
-      get length() { return real.length; },
-      setItem() { throw new DOMException('quota', 'QuotaExceededError'); },
+      get length() {
+        return real.length;
+      },
+      setItem() {
+        throw new DOMException('quota', 'QuotaExceededError');
+      },
     };
     Object.defineProperty(window, 'localStorage', { configurable: true, get: () => proxy });
   });
@@ -187,8 +228,11 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p4.click('#pouch');
   await p4.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
   const after = await p4.evaluate(() => window.__mystica.save().pulls);
-  check('存储写满时仍能继续抽卡', after === before + 1 && errs4.length === 0,
-    `pulls ${before}→${after}，错误 ${errs4.length}`);
+  check(
+    '存储写满时仍能继续抽卡',
+    after === before + 1 && errs4.length === 0,
+    `pulls ${before}→${after}，错误 ${errs4.length}`,
+  );
   await p4.close();
 }
 
@@ -198,7 +242,9 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   const p7 = await browser.newPage({ viewport: { width: 430, height: 900 } });
   const errs7 = [];
   p7.on('pageerror', e => errs7.push(String(e)));
-  p7.on('console', m => { if (m.type() === 'error') errs7.push('console: ' + m.text()); });
+  p7.on('console', m => {
+    if (m.type() === 'error') errs7.push('console: ' + m.text());
+  });
 
   /* 拦截 <a download> 的 click，抓出 canvas 导出的 PNG data URL，同时避免触发真下载 */
   await p7.addInitScript(() => {
@@ -217,57 +263,72 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p7.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
 
   /* 辅助：在浏览器里真正解码 PNG，校验尺寸与非纯色像素 */
-  const verifyPng = (expectedW, expectedH, minChars) => p7.evaluate(async ({ expectedW, expectedH, minChars }) => {
-    const cap = window.__shareCapture;
-    if (!cap || typeof cap.href !== 'string') return { ok: false, reason: '未捕获到导出链接' };
-    if (!cap.href.startsWith('data:image/png;base64,') || cap.href.length < minChars) {
-      return { ok: false, reason: `data URL 异常（${cap.href.length} 字符）` };
-    }
-    const img = new Image();
-    const loaded = await new Promise(resolve => {
-      img.onload = () => resolve(true);
-      img.onerror = () => resolve(false);
-      img.src = cap.href;
-    });
-    if (!loaded) return { ok: false, reason: 'PNG 解码失败' };
-    const cv = document.createElement('canvas');
-    cv.width = img.naturalWidth;
-    cv.height = img.naturalHeight;
-    const g = cv.getContext('2d');
-    g.drawImage(img, 0, 0);
-    const data = g.getImageData(0, 0, cv.width, cv.height).data;
-    const colors = new Set();
-    let nonZeroAlpha = 0;
-    const step = Math.max(4, Math.floor(data.length / 4000) * 4);
-    for (let i = 0; i < data.length; i += step) {
-      if (data[i + 3] > 0) nonZeroAlpha++;
-      colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-      if (colors.size >= 8 && nonZeroAlpha > 0) break;
-    }
-    const ok = img.naturalWidth === expectedW && img.naturalHeight === expectedH && nonZeroAlpha > 0 && colors.size >= 3;
-    return {
-      ok,
-      download: cap.download,
-      bytes: cap.href.length,
-      w: img.naturalWidth,
-      h: img.naturalHeight,
-      colors: colors.size,
-      toast: (document.getElementById('toast')?.textContent || '').trim(),
-    };
-  }, { expectedW, expectedH, minChars });
+  const verifyPng = (expectedW, expectedH, minChars) =>
+    p7.evaluate(
+      async ({ expectedW, expectedH, minChars }) => {
+        const cap = window.__shareCapture;
+        if (!cap || typeof cap.href !== 'string') return { ok: false, reason: '未捕获到导出链接' };
+        if (!cap.href.startsWith('data:image/png;base64,') || cap.href.length < minChars) {
+          return { ok: false, reason: `data URL 异常（${cap.href.length} 字符）` };
+        }
+        const img = new Image();
+        const loaded = await new Promise(resolve => {
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = cap.href;
+        });
+        if (!loaded) return { ok: false, reason: 'PNG 解码失败' };
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth;
+        cv.height = img.naturalHeight;
+        const g = cv.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set();
+        let nonZeroAlpha = 0;
+        const step = Math.max(4, Math.floor(data.length / 4000) * 4);
+        for (let i = 0; i < data.length; i += step) {
+          if (data[i + 3] > 0) nonZeroAlpha++;
+          colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+          if (colors.size >= 8 && nonZeroAlpha > 0) break;
+        }
+        const ok =
+          img.naturalWidth === expectedW &&
+          img.naturalHeight === expectedH &&
+          nonZeroAlpha > 0 &&
+          colors.size >= 3;
+        return {
+          ok,
+          download: cap.download,
+          bytes: cap.href.length,
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+          colors: colors.size,
+          toast: (document.getElementById('toast')?.textContent || '').trim(),
+        };
+      },
+      { expectedW, expectedH, minChars },
+    );
 
   // 9a. 单卡分享图
   await p7.click('#drawOne');
   await p7.waitForSelector('#resultOverlay:not([hidden])', { timeout: 10000 });
   await p7.waitForSelector('#resultBody [data-share]', { state: 'visible', timeout: 5000 });
   await p7.click('#resultBody [data-fav]'); // 顺手收藏一张，供后面存档往返一并校验
-  await p7.evaluate(() => { window.__shareCapture = null; });
+  await p7.evaluate(() => {
+    window.__shareCapture = null;
+  });
   await p7.click('#resultBody [data-share]');
   await p7.waitForFunction(() => !!window.__shareCapture, null, { timeout: 10000 });
   const singleImg = await verifyPng(1040, 1640, 2000);
-  check('单卡分享图生成有效 PNG',
-    singleImg.ok && /^symbol-.+\.png$/.test(singleImg.download || '') && singleImg.toast === '卡面已保存' && errs7.length === 0,
-    `${singleImg.download || '无'} ${singleImg.w || 0}x${singleImg.h || 0} ${singleImg.bytes || 0}B toast=${singleImg.toast || ''} 错误=${errs7.length}`);
+  check(
+    '单卡分享图生成有效 PNG',
+    singleImg.ok &&
+      /^symbol-.+\.png$/.test(singleImg.download || '') &&
+      singleImg.toast === '卡面已保存' &&
+      errs7.length === 0,
+    `${singleImg.download || '无'} ${singleImg.w || 0}x${singleImg.h || 0} ${singleImg.bytes || 0}B toast=${singleImg.toast || ''} 错误=${errs7.length}`,
+  );
 
   // 等演出时间轴收尾再关结果层
   await p7.waitForTimeout(1800);
@@ -278,33 +339,43 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p7.click('.dock-btn[data-view="market"]');
   await p7.click('[data-buy="ten"]');
   await p7.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
-  await p7.evaluate(() => { window.__shareCapture = null; });
+  await p7.evaluate(() => {
+    window.__shareCapture = null;
+  });
   await p7.click('#tenShare');
   await p7.waitForFunction(() => !!window.__shareCapture, null, { timeout: 10000 });
   const tenImg = await verifyPng(2160, 1520, 5000);
-  check('十连分享图生成有效 PNG',
-    tenImg.ok && tenImg.download === 'symbols-ten.png' && tenImg.toast === '十连图已保存' && errs7.length === 0,
-    `${tenImg.download || '无'} ${tenImg.w || 0}x${tenImg.h || 0} ${tenImg.bytes || 0}B toast=${tenImg.toast || ''} 错误=${errs7.length}`);
+  check(
+    '十连分享图生成有效 PNG',
+    tenImg.ok &&
+      tenImg.download === 'symbols-ten.png' &&
+      tenImg.toast === '十连图已保存' &&
+      errs7.length === 0,
+    `${tenImg.download || '无'} ${tenImg.w || 0}x${tenImg.h || 0} ${tenImg.bytes || 0}B toast=${tenImg.toast || ''} 错误=${errs7.length}`,
+  );
 
   await p7.keyboard.press('Escape');
   await p7.waitForTimeout(200);
 
   // 9c. 存档导出 → 清空 → 导入往返（含刷新持久性校验）
-  const snapshot = () => p7.evaluate(() => {
-    const s = window.__mystica.save();
-    const sortedCards = Object.fromEntries(Object.entries(s.cards || {}).sort(([a], [b]) => a.localeCompare(b)));
-    return {
-      v: s.v,
-      pulls: s.pulls,
-      stardust: s.stardust,
-      exp: s.exp,
-      fav: [...(s.fav || [])].sort(),
-      cards: sortedCards,
-      unique: Object.keys(sortedCards).length,
-      domUnique: (document.getElementById('uniqueCount')?.textContent || '').trim(),
-      domDust: (document.getElementById('stardust')?.textContent || '').trim(),
-    };
-  });
+  const snapshot = () =>
+    p7.evaluate(() => {
+      const s = window.__mystica.save();
+      const sortedCards = Object.fromEntries(
+        Object.entries(s.cards || {}).sort(([a], [b]) => a.localeCompare(b)),
+      );
+      return {
+        v: s.v,
+        pulls: s.pulls,
+        stardust: s.stardust,
+        exp: s.exp,
+        fav: [...(s.fav || [])].sort(),
+        cards: sortedCards,
+        unique: Object.keys(sortedCards).length,
+        domUnique: (document.getElementById('uniqueCount')?.textContent || '').trim(),
+        domDust: (document.getElementById('stardust')?.textContent || '').trim(),
+      };
+    });
 
   const before = await snapshot();
   await p7.click('#openData');
@@ -333,21 +404,34 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   const afterReload = await snapshot();
 
   const sameState = (a, b) =>
-    a.pulls === b.pulls
-    && a.stardust === b.stardust
-    && a.exp === b.exp
-    && JSON.stringify(a.cards) === JSON.stringify(b.cards)
-    && JSON.stringify(a.fav) === JSON.stringify(b.fav)
-    && a.domUnique === String(a.unique)
-    && a.domDust === String(a.stardust);
+    a.pulls === b.pulls &&
+    a.stardust === b.stardust &&
+    a.exp === b.exp &&
+    JSON.stringify(a.cards) === JSON.stringify(b.cards) &&
+    JSON.stringify(a.fav) === JSON.stringify(b.fav) &&
+    a.domUnique === String(a.unique) &&
+    a.domDust === String(a.stardust);
 
-  const clearedOk = armedText === '再点一次确认' && midPulls === before.pulls
-    && cleared.pulls === 0 && cleared.unique === 0 && cleared.stardust === 220 && cleared.fav.length === 0;
-  const roundTripOk = before.unique > 0 && before.fav.length === 1
-    && clearedOk && sameState(restored, before) && sameState(afterReload, before) && errs7.length === 0;
+  const clearedOk =
+    armedText === '再点一次确认' &&
+    midPulls === before.pulls &&
+    cleared.pulls === 0 &&
+    cleared.unique === 0 &&
+    cleared.stardust === 220 &&
+    cleared.fav.length === 0;
+  const roundTripOk =
+    before.unique > 0 &&
+    before.fav.length === 1 &&
+    clearedOk &&
+    sameState(restored, before) &&
+    sameState(afterReload, before) &&
+    errs7.length === 0;
 
-  check('存档导出/清空/导入往返还原收藏与星辰', roundTripOk,
-    `原 ${before.unique}张/${before.stardust}星辰 → 清空 ${cleared.unique}张/${cleared.stardust}星辰 → 还原 ${restored.unique}张/${restored.stardust}星辰（刷新后 ${afterReload.unique}张/${afterReload.stardust}星辰），错误=${errs7.length}`);
+  check(
+    '存档导出/清空/导入往返还原收藏与星辰',
+    roundTripOk,
+    `原 ${before.unique}张/${before.stardust}星辰 → 清空 ${cleared.unique}张/${cleared.stardust}星辰 → 还原 ${restored.unique}张/${restored.stardust}星辰（刷新后 ${afterReload.unique}张/${afterReload.stardust}星辰），错误=${errs7.length}`,
+  );
   await p7.close();
 }
 

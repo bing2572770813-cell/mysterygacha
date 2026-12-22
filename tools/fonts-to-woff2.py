@@ -2,6 +2,7 @@
 用法：python tools/fonts-to-woff2.py
 需要 fontTools + brotli。
 """
+
 import os
 import sys
 
@@ -27,6 +28,9 @@ for name in sorted(os.listdir(SRC)):
     after += a
     os.remove(src)
     n += 1
-    print(f"  {name}  {b/1024:.1f}KB → {a/1024:.1f}KB")
+    print(f"  {name}  {b / 1024:.1f}KB → {a / 1024:.1f}KB")
 
-print(f"转换 {n} 个：{before/1024:.1f}KB → {after/1024:.1f}KB（省 {100 - after*100//max(1,before)}%）")
+print(
+    f"转换 {n} 个：{before / 1024:.1f}KB → {after / 1024:.1f}KB"
+    f"（省 {100 - after * 100 // max(1, before)}%）"
+)

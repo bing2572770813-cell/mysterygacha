@@ -1,6 +1,7 @@
 """把 _tmp/art/*.png 转成 img/cards/<id>.webp（宽 480，q78），成功一个删一个。
 用法：python tools/art-to-webp.py [--width 480] [--quality 78]
 """
+
 import os
 import sys
 

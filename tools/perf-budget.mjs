@@ -14,16 +14,19 @@ const PORT = 8893;
 /* CI 机器抖动大，允许用倍数放宽（默认 1.0） */
 const SLACK = Number(process.env.MYSTICA_PERF_SLACK || 1);
 const BUDGET = {
-  coldMs: Math.round(1600 * SLACK),     // 150ms 延迟、1.25MB/s 下「可交互」时间
-  warmMs: Math.round(500 * SLACK),      // Service Worker 接管后的刷新
-  coldReq: Math.round(40 * SLACK),      // 冷启动请求数
-  cls: 0.05,                            // 布局抖动（good 的门槛是 0.1，这里收紧）
-  lcpMs: Math.round(1600 * SLACK),      // 最大内容渲染（good 的门槛 2.5s）
-  inpMs: Math.round(200 * SLACK) /* Core Web Vital 的 good 线；实测 120-220ms 之间波动 */,       // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
+  coldMs: Math.round(1600 * SLACK), // 150ms 延迟、1.25MB/s 下「可交互」时间
+  warmMs: Math.round(500 * SLACK), // Service Worker 接管后的刷新
+  coldReq: Math.round(40 * SLACK), // 冷启动请求数
+  cls: 0.05, // 布局抖动（good 的门槛是 0.1，这里收紧）
+  lcpMs: Math.round(1600 * SLACK), // 最大内容渲染（good 的门槛 2.5s）
+  inpMs: Math.round(200 * SLACK) /* Core Web Vital 的 good 线；实测 120-220ms 之间波动 */, // 交互延迟（抽卡 / 切视图 / 开卡片里最慢的一次）
 };
 
 const exe = needBrowser('性能预算');
-if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
+if (!existsSync(DIST)) {
+  console.error('没有 dist/，先跑 node tools/build-site.mjs');
+  process.exit(1);
+}
 const { chromium } = await loadChromium('性能预算');
 
 /* 与线上一致的传输形态（gzip）：预算数字才有意义 */
@@ -50,7 +53,10 @@ async function cold() {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', {
-      offline: false, latency: 150, downloadThroughput: 1.25 * 1024 * 1024, uploadThroughput: 512 * 1024,
+      offline: false,
+      latency: 150,
+      downloadThroughput: 1.25 * 1024 * 1024,
+      uploadThroughput: 512 * 1024,
     });
     const t0 = Date.now();
     await page.goto(base + '/index.html', { waitUntil: 'commit' });
@@ -84,11 +90,14 @@ async function warm() {
   for (let i = 0; i < 3; i++) {
     const t0 = Date.now();
     await page.reload({ waitUntil: 'commit' });
-    await page.evaluate(() => new Promise(r => {
-      if (window.__mystica) return r();
-      const tick = () => (window.__mystica ? r() : setTimeout(tick, 5));
-      tick();
-    }));
+    await page.evaluate(
+      () =>
+        new Promise(r => {
+          if (window.__mystica) return r();
+          const tick = () => (window.__mystica ? r() : setTimeout(tick, 5));
+          tick();
+        }),
+    );
     runs.push(Date.now() - t0);
   }
   const ms = Math.round(runs.reduce((a, b) => a + b, 0) / runs.length);
@@ -105,7 +114,8 @@ async function interactions() {
   await page.addInitScript(() => {
     window.__ev = [];
     new PerformanceObserver(list => {
-      for (const e of list.getEntries()) if (e.interactionId) window.__ev.push({ id: e.interactionId, d: e.duration });
+      for (const e of list.getEntries())
+        if (e.interactionId) window.__ev.push({ id: e.interactionId, d: e.duration });
     }).observe({ type: 'event', buffered: true, durationThreshold: 8 });
   });
   await page.goto(base + '/index.html', { waitUntil: 'load' });
@@ -132,10 +142,16 @@ async function interactions() {
 
   const binder = await worstOf(() => page.click('.dock-btn[data-view="binder"]'));
   // 等图鉴首屏图片就位，免得把「图片还在下载」算成交互处理耗时
-  await page.waitForFunction(() => {
-    const imgs = [...document.querySelectorAll('#binderGrid img')];
-    return imgs.length > 0 && imgs.every(i => i.complete);
-  }, null, { timeout: 5000 }).catch(() => {});
+  await page
+    .waitForFunction(
+      () => {
+        const imgs = [...document.querySelectorAll('#binderGrid img')];
+        return imgs.length > 0 && imgs.every(i => i.complete);
+      },
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => {});
   const card = await worstOf(async () => {
     await page.locator('#binderGrid [data-card]').first().click();
     await page.waitForSelector('#dialog[open]', { timeout: 5000 });
@@ -147,17 +163,26 @@ async function interactions() {
     await page.waitForSelector('#tenOverlay:not([hidden])', { timeout: 8000 });
   });
 
-  const heap = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576));
+  const heap = await page.evaluate(() =>
+    Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576),
+  );
   await context.close();
   return { draw, binder, card, ten, max: Math.max(draw, binder, card, ten), heap };
 }
 
 const results = [];
-const check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}  — ${detail}`); };
+const check = (name, ok, detail) => {
+  results.push(ok);
+  console.log(`${ok ? '✔' : '✖'} ${name}  — ${detail}`);
+};
 
 try {
   const c = await cold();
-  check('冷启动（限速）', c.ms <= BUDGET.coldMs, `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`);
+  check(
+    '冷启动（限速）',
+    c.ms <= BUDGET.coldMs,
+    `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`,
+  );
   check('冷启动请求数', c.req <= BUDGET.coldReq, `${c.req} / 预算 ${BUDGET.coldReq}`);
   check('布局抖动 CLS', c.cls <= BUDGET.cls, `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`);
   check('最大内容渲染 LCP', c.lcp <= BUDGET.lcpMs, `${c.lcp}ms / 预算 ${BUDGET.lcpMs}ms`);
@@ -168,16 +193,26 @@ try {
   const runs = [await interactions(), await interactions()];
   const pick = k => Math.min(...runs.map(r => r[k]));
   const i = {
-    draw: pick('draw'), binder: pick('binder'), card: pick('card'), ten: pick('ten'),
+    draw: pick('draw'),
+    binder: pick('binder'),
+    card: pick('card'),
+    ten: pick('ten'),
     heap: pick('heap'),
   };
   i.max = Math.max(i.draw, i.binder, i.card, i.ten);
-  check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
-    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
+  check(
+    '交互延迟（最慢一次）',
+    i.max <= BUDGET.inpMs,
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`,
+  );
 
   const w = await warm();
   check('Service Worker 已接管', w.controlled === true, String(w.controlled));
-  check('二次加载（缓存）', w.ms <= BUDGET.warmMs, `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`);
+  check(
+    '二次加载（缓存）',
+    w.ms <= BUDGET.warmMs,
+    `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`,
+  );
 } finally {
   await browser.close();
   stop();
@@ -186,5 +221,3 @@ try {
 const failed = results.filter(x => !x).length;
 console.log(failed ? `\n${failed} 项超预算` : `\n全部在预算内（${results.length} 项）`);
 process.exit(failed ? 1 : 0);
-
-

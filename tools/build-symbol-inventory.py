@@ -8,6 +8,7 @@
 输出：每个区块的码位、字符、Unicode 名称、通用类别，以及按传统/体系的人工标注。
 只用标准库，无需 Pillow。字体覆盖数据见 FONT_COVERAGE（由 tools/check-font-coverage.py 实测填入）。
 """
+
 import argparse
 import json
 import unicodedata
@@ -32,7 +33,13 @@ BLOCKS = {
 # 实测的字体覆盖（tools/check-font-coverage.py 输出，见报告表格）
 FONT_COVERAGE = {
     "NotoSansSymbols-Regular.ttf": {"alchemical": "116/124", "misc_symbols": "135/256"},
-    "NotoSansSymbols2-Regular.ttf": {"yijing": "64/64", "taixuanjing": "87/87", "geometric": "96/96", "misc_symbols": "121/256", "misc_arrows": "219/253"},
+    "NotoSansSymbols2-Regular.ttf": {
+        "yijing": "64/64",
+        "taixuanjing": "87/87",
+        "geometric": "96/96",
+        "misc_symbols": "121/256",
+        "misc_arrows": "219/253",
+    },
     "NotoSansRunic-Regular.ttf": {"runic": "89/89"},
 }
 

@@ -13,8 +13,9 @@ const UA = { 'user-agent': 'symbol-gacha/0.9 (static symbol card game)' };
 const WIDTH = 480;
 const ACCEPT = /public domain|cc0/i;
 
-const cards = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8')).cards
-  .filter(c => c.set === 'set-goetia');
+const cards = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8')).cards.filter(
+  c => c.set === 'set-goetia',
+);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function getJSON(url, tries = 6) {
@@ -23,7 +24,10 @@ async function getJSON(url, tries = 6) {
       const r = await fetch(url, { headers: UA });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
-    } catch (e) { if (i === tries) throw e; await sleep(400 * i); }
+    } catch (e) {
+      if (i === tries) throw e;
+      await sleep(400 * i);
+    }
   }
 }
 async function download(url, dest, tries = 6) {
@@ -33,7 +37,10 @@ async function download(url, dest, tries = 6) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
       return true;
-    } catch (e) { if (i === tries) throw e; await sleep(500 * i); }
+    } catch (e) {
+      if (i === tries) throw e;
+      await sleep(500 * i);
+    }
   }
 }
 
@@ -57,31 +64,58 @@ if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
 const manifestPath = join(OUT, 'manifest.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 
-const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const strip = s =>
+  String(s || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 const stats = { ok: 0, have: 0, missing: [], license: [], mismatch: [] };
 
 for (const c of cards) {
   const rank = Number(c.number);
   const hit = byRank.get(rank);
   const dest = join(OUT, c.id + '.png');
-  if (!hit) { stats.missing.push(`${rank} ${c.name_orig}`); continue; }
+  if (!hit) {
+    stats.missing.push(`${rank} ${c.name_orig}`);
+    continue;
+  }
   const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
-  if (norm(hit.name) !== norm(c.name_orig)) { stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`); continue; }
-  if (existsSync(dest) && manifest[c.id]) { stats.have++; continue; }
+  if (norm(hit.name) !== norm(c.name_orig)) {
+    stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`);
+    continue;
+  }
+  if (existsSync(dest) && manifest[c.id]) {
+    stats.have++;
+    continue;
+  }
 
   const url = `${API}?action=query&format=json&titles=${encodeURIComponent('File:' + hit.file)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${WIDTH}`;
   let j;
-  try { j = await getJSON(url); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
+  try {
+    j = await getJSON(url);
+  } catch {
+    stats.missing.push(`${rank} ${c.name_orig} api`);
+    continue;
+  }
   const page = Object.values(j.query.pages)[0];
   const ii = page && page.imageinfo && page.imageinfo[0];
-  if (!ii) { stats.missing.push(`${rank} ${c.name_orig} noimage`); continue; }
+  if (!ii) {
+    stats.missing.push(`${rank} ${c.name_orig} noimage`);
+    continue;
+  }
   const md = ii.extmetadata || {};
   const license = strip(md.LicenseShortName && md.LicenseShortName.value);
-  if (!ACCEPT.test(license)) { stats.license.push(`${rank} ${c.name_orig} — ${license}`); continue; }
+  if (!ACCEPT.test(license)) {
+    stats.license.push(`${rank} ${c.name_orig} — ${license}`);
+    continue;
+  }
 
   try {
     if (!existsSync(dest)) await download(ii.thumburl, dest);
-  } catch { stats.missing.push(`${rank} ${c.name_orig} dl`); continue; }
+  } catch {
+    stats.missing.push(`${rank} ${c.name_orig} dl`);
+    continue;
+  }
 
   manifest[c.id] = {
     file: `img/cards/${c.id}.webp`,

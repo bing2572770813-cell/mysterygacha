@@ -16,7 +16,10 @@
   const MAX_CACHE = 32;
 
   function escapeText(s) {
-    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    return String(s).replace(
+      /[&<>"']/g,
+      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+    );
   }
 
   /* 一张卡背：同心方框 + 菱形印章 + 四角刻线，稀有度决定配色 */

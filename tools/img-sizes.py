@@ -1,6 +1,7 @@
 """列出 img/cards 下 webp 的宽度，一行一个：<id> <宽>。
 用法：python tools/img-sizes.py
 """
+
 import os
 
 from PIL import Image, UnidentifiedImageError

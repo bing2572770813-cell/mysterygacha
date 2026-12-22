@@ -10,16 +10,31 @@ const save = ctx.save;
 
 /* 著录完备度：只统计可核查的字段覆盖与经典序列归属，不代表「重要性」。 */
 const CANON_SIZE = {
-  '易经六十四卦': 64, '老弗萨克': 24, '塔罗大阿卡纳': 22,
-  '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
+  易经六十四卦: 64,
+  老弗萨克: 24,
+  塔罗大阿卡纳: 22,
+  塔罗小阿卡纳: 56,
+  欧甘字母: 20,
+  七金属: 7,
+  七十二柱: 72,
+  所罗门七十二柱: 72,
 };
-const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
+const ATTR_KEYS = ['element', 'planet', 'metal', 'color', 'number', 'direction', 'era'];
 /* 这些符号在其传统里本就没有元素/行星一类的对应表，
    低著录不是资料缺失——留白是有意的。 */
 const NO_TABLE = new Set([
-  'ea-mudang', 'meso-longcount', 'celt-knot', 'kab-adam-kadmon', 'kab-ein-sof',
-  'poly-tapu', 'mes-qingu', 'india-hrih', 'india-hum', 'india-kalachakra',
-  'afr-veve', 'ea-abe-seimei',
+  'ea-mudang',
+  'meso-longcount',
+  'celt-knot',
+  'kab-adam-kadmon',
+  'kab-ein-sof',
+  'poly-tapu',
+  'mes-qingu',
+  'india-hrih',
+  'india-hum',
+  'india-kalachakra',
+  'afr-veve',
+  'ea-abe-seimei',
 ]);
 
 // 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
@@ -38,7 +53,7 @@ export function entryScore(c) {
   let hit = SCORE_CACHE.get(c.id);
   if (hit) return hit;
   const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
-  const canon = (systemCount(c.system) === CANON_SIZE[c.system]) ? 1 : 0;
+  const canon = systemCount(c.system) === CANON_SIZE[c.system] ? 1 : 0;
   hit = { filled, canon, total: filled + canon };
   SCORE_CACHE.set(c.id, hit);
   return hit;
@@ -49,7 +64,17 @@ const HAY = new Map();
 export function hayOf(c) {
   let h = HAY.get(c.id);
   if (h === undefined) {
-    h = (c.name_cn + ' ' + c.name_orig + ' ' + c.meaning + ' ' + c.system + ' ' + c.source).toLowerCase();
+    h = (
+      c.name_cn +
+      ' ' +
+      c.name_orig +
+      ' ' +
+      c.meaning +
+      ' ' +
+      c.system +
+      ' ' +
+      c.source
+    ).toLowerCase();
     HAY.set(c.id, h);
   }
   return h;
@@ -75,5 +100,3 @@ export function plateHtml(c) {
     </a>
   </figure>`;
 }
-
-

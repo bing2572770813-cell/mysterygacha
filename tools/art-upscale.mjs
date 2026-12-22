@@ -38,7 +38,11 @@ async function getJSON(url, tries = 4) {
   let wait = 5000;
   for (let i = 1; i <= tries; i++) {
     const r = await fetch(url, { headers: UA });
-    if (r.status === 429) { await sleep(wait); wait *= 2; continue; }
+    if (r.status === 429) {
+      await sleep(wait);
+      wait *= 2;
+      continue;
+    }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   }
@@ -49,7 +53,11 @@ async function grab(url, dest, tries = 4) {
   let wait = 5000;
   for (let i = 1; i <= tries; i++) {
     const r = await fetch(url, { headers: UA });
-    if (r.status === 429) { await sleep(wait); wait *= 2; continue; }
+    if (r.status === 429) {
+      await sleep(wait);
+      wait *= 2;
+      continue;
+    }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     writeFileSync(dest, buf);
@@ -76,9 +84,14 @@ let ok = 0;
 const failed = [];
 for (const [id, title] of todo) {
   const dest = join(OUT, id + '.png');
-  if (existsSync(dest)) { ok++; continue; }
+  if (existsSync(dest)) {
+    ok++;
+    continue;
+  }
   try {
-    const meta = await getJSON(`${API}?action=query&format=json&titles=${encodeURIComponent('File:' + title)}&prop=imageinfo&iiprop=url&iiurlwidth=${TARGET_W}`);
+    const meta = await getJSON(
+      `${API}?action=query&format=json&titles=${encodeURIComponent('File:' + title)}&prop=imageinfo&iiprop=url&iiurlwidth=${TARGET_W}`,
+    );
     const page = Object.values(meta.query.pages)[0];
     const ii = page && page.imageinfo && page.imageinfo[0];
     if (!ii || !ii.thumburl) throw new Error('无缩略图');

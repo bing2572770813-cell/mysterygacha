@@ -118,7 +118,8 @@
   }
 
   // 静态网格数据：全模块复用，context 恢复时无需重新计算
-  const NX = 40, NY = 56;
+  const NX = 40,
+    NY = 56;
   let MESH_POS = null;
   let MESH_IDX = null;
   function getMesh() {
@@ -137,8 +138,12 @@
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const a = j * (NX + 1) + i;
-        idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + NX + 1;
-        idx[k++] = a + 1; idx[k++] = a + NX + 2; idx[k++] = a + NX + 1;
+        idx[k++] = a;
+        idx[k++] = a + 1;
+        idx[k++] = a + NX + 1;
+        idx[k++] = a + 1;
+        idx[k++] = a + NX + 2;
+        idx[k++] = a + NX + 1;
       }
     }
     MESH_POS = pos;
@@ -163,8 +168,15 @@
     const { pos, idx } = getMesh();
     const pouch = (canvas.closest && canvas.closest('.pouch')) || canvas.parentElement || null;
 
-    let vs = null, fs = null, prog = null, vbo = null, ibo = null;
-    let uTime = null, uTilt = null, uTear = null, uScale = null;
+    let vs = null,
+      fs = null,
+      prog = null,
+      vbo = null,
+      ibo = null;
+    let uTime = null,
+      uTilt = null,
+      uTear = null,
+      uScale = null;
     let ready = false;
     let contextLost = false;
     let alive = true;
@@ -183,9 +195,15 @@
       if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
       vs = compile(gl, gl.VERTEX_SHADER, VERT);
       fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-      if (!vs || !fs) { disposeGL(); return false; }
+      if (!vs || !fs) {
+        disposeGL();
+        return false;
+      }
       prog = gl.createProgram();
-      if (!prog) { disposeGL(); return false; }
+      if (!prog) {
+        disposeGL();
+        return false;
+      }
       gl.attachShader(prog, vs);
       gl.attachShader(prog, fs);
       gl.linkProgram(prog);
@@ -204,7 +222,10 @@
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
       const aPos = gl.getAttribLocation(prog, 'aPos');
-      if (aPos < 0) { disposeGL(); return false; }
+      if (aPos < 0) {
+        disposeGL();
+        return false;
+      }
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
@@ -222,9 +243,18 @@
     if (!initGL()) return { ok: false };
     ready = true;
 
-    let tear = 0, scale = 1, tiltX = 0, tiltY = 0, wantX = 0, wantY = 0;
-    let raf = 0, elapsed = 0, lastNow = 0;
-    let tearing = false, tearTimer = 0, tearDone = null;
+    let tear = 0,
+      scale = 1,
+      tiltX = 0,
+      tiltY = 0,
+      wantX = 0,
+      wantY = 0;
+    let raf = 0,
+      elapsed = 0,
+      lastNow = 0;
+    let tearing = false,
+      tearTimer = 0,
+      tearDone = null;
     let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
     let inView = true;
 
@@ -277,7 +307,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(uTime, elapsed);
       const idleX = reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12;
-      const idleY = reducedMotion ? 0 : Math.cos(elapsed * 0.7) * 0.10;
+      const idleY = reducedMotion ? 0 : Math.cos(elapsed * 0.7) * 0.1;
       gl.uniform2f(uTilt, tiltX + idleX, tiltY + idleY);
       gl.uniform1f(uTear, tear);
       gl.uniform1f(uScale, scale);
@@ -286,7 +316,10 @@
 
     function frame(now) {
       raf = 0;
-      if (!isActive()) { lastNow = 0; return; }
+      if (!isActive()) {
+        lastNow = 0;
+        return;
+      }
       const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
       lastNow = now;
       if (!reducedMotion) elapsed += dt;
@@ -403,7 +436,8 @@
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
     if (mql) {
-      if (typeof mql.addEventListener === 'function') mql.addEventListener('change', onMotionChange);
+      if (typeof mql.addEventListener === 'function')
+        mql.addEventListener('change', onMotionChange);
       else if (typeof mql.addListener === 'function') mql.addListener(onMotionChange);
     }
 
@@ -430,7 +464,9 @@
     startLoop();
 
     return {
-      get ok() { return alive && ready && !contextLost; },
+      get ok() {
+        return alive && ready && !contextLost;
+      },
       setTilt(x, y) {
         if (!isActive() || reducedMotion) return;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -486,11 +522,18 @@
           document.removeEventListener('visibilitychange', onVisibilityChange);
         }
         if (mql) {
-          if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMotionChange);
+          if (typeof mql.removeEventListener === 'function')
+            mql.removeEventListener('change', onMotionChange);
           else if (typeof mql.removeListener === 'function') mql.removeListener(onMotionChange);
         }
-        if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
-        if (interObs) { interObs.disconnect(); interObs = null; }
+        if (resizeObs) {
+          resizeObs.disconnect();
+          resizeObs = null;
+        }
+        if (interObs) {
+          interObs.disconnect();
+          interObs = null;
+        }
         disposeGL();
         if (pouch) {
           pouch.classList.remove('has-3d');

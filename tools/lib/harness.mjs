@@ -59,7 +59,10 @@ export async function loadChromium(what) {
 
 function httpOnce(url) {
   return new Promise((resolve, reject) => {
-    const req = httpRequest(url, { timeout: 2000 }, res => { res.resume(); resolve(res.statusCode); });
+    const req = httpRequest(url, { timeout: 2000 }, res => {
+      res.resume();
+      resolve(res.statusCode);
+    });
     req.on('error', reject);
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.end();
@@ -68,14 +71,23 @@ function httpOnce(url) {
 
 /* 起一份 serve.mjs：dir 相对项目根（'dist' 或 '.'），端口各自不同以免相撞 */
 export async function startServer({ dir = 'dist', port } = {}) {
-  const proc = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), '--port', String(port), '--dir', dir], {
-    cwd: ROOT, stdio: 'ignore',
-  });
+  const proc = spawn(
+    process.execPath,
+    [join(ROOT, 'tools/serve.mjs'), '--port', String(port), '--dir', dir],
+    {
+      cwd: ROOT,
+      stdio: 'ignore',
+    },
+  );
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 60; i++) {
-    try { if (await httpOnce(base + '/index.html') === 200) return { base, stop: () => proc.kill() }; } catch {}
+    try {
+      if ((await httpOnce(base + '/index.html')) === 200) return { base, stop: () => proc.kill() };
+    } catch {}
     await new Promise(r => setTimeout(r, 150));
   }
   proc.kill();
-  throw new Error(`静态服务没起来（端口 ${port}，目录 ${dir}）——单独跑 node tools/serve.mjs --port ${port} --dir ${dir} 看报错`);
+  throw new Error(
+    `静态服务没起来（端口 ${port}，目录 ${dir}）——单独跑 node tools/serve.mjs --port ${port} --dir ${dir} 看报错`,
+  );
 }

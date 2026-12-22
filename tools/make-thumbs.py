@@ -4,6 +4,7 @@
 产物：img/thumbs/<id>.webp（宽 180，够 2x 屏），并把路径写回 img/cards/manifest.json 的 thumb 字段。
 用法：python tools/make-thumbs.py [--width 180] [--quality 74]
 """
+
 import json
 import os
 import sys
@@ -66,4 +67,7 @@ for cid, entry in manifest.items():
 
 with open(MANIFEST, "w", encoding="utf-8") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=2)
-print(f"生成 {n} 张缩略图：{before/1024/1024:.1f}MB → {after/1024/1024:.1f}MB（{width}px q{quality}）")
+print(
+    f"生成 {n} 张缩略图：{before / 1024 / 1024:.1f}MB → {after / 1024 / 1024:.1f}MB"
+    f"（{width}px q{quality}）"
+)

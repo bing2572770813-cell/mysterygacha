@@ -13,7 +13,10 @@ const PORT = 8891;
 const exe = needBrowser('离线自检');
 const { chromium } = await loadChromium('离线自检');
 
-if (!existsSync(DIST)) { console.error('没有 dist/，先跑 node tools/build-site.mjs'); process.exit(1); }
+if (!existsSync(DIST)) {
+  console.error('没有 dist/，先跑 node tools/build-site.mjs');
+  process.exit(1);
+}
 
 const { base, stop } = await startServer({ dir: 'dist', port: PORT });
 
@@ -59,36 +62,58 @@ try {
 
   /* 失败响应不能进缓存：请求一张不存在的缩略图（404）、一张正常的（200），
      看缓存里是否只留下后者。用页面里的 fetch 走 SW，不依赖路由拦截。 */
-  const cached = await page.evaluate(async () => {
-    const name = (await caches.keys())[0];
-    const c = await caches.open(name);
-    const missing = '/img/thumbs/__nope__.webp';
-    const real = '/img/thumbs/tarot-01.webp';
-    const miss = await fetch(missing);
-    const good = await fetch(real);
-    await new Promise(r => setTimeout(r, 400));
-    return {
-      missStatus: miss.status, missCached: !!(await c.match(missing)),
-      realStatus: good.status, realCached: !!(await c.match(real)),
-    };
-  }).catch(e => ({ err: e.message }));
-  check('非成功响应不进缓存', cached.missCached === false, `状态 ${cached.missStatus}，缓存 ${cached.missCached}`);
-  check('正常响应进了缓存', cached.realCached === true, `状态 ${cached.realStatus}，缓存 ${cached.realCached}`);
+  const cached = await page
+    .evaluate(async () => {
+      const name = (await caches.keys())[0];
+      const c = await caches.open(name);
+      const missing = '/img/thumbs/__nope__.webp';
+      const real = '/img/thumbs/tarot-01.webp';
+      const miss = await fetch(missing);
+      const good = await fetch(real);
+      await new Promise(r => setTimeout(r, 400));
+      return {
+        missStatus: miss.status,
+        missCached: !!(await c.match(missing)),
+        realStatus: good.status,
+        realCached: !!(await c.match(real)),
+      };
+    })
+    .catch(e => ({ err: e.message }));
+  check(
+    '非成功响应不进缓存',
+    cached.missCached === false,
+    `状态 ${cached.missStatus}，缓存 ${cached.missCached}`,
+  );
+  check(
+    '正常响应进了缓存',
+    cached.realCached === true,
+    `状态 ${cached.realStatus}，缓存 ${cached.realCached}`,
+  );
 
   // 第三次：断网刷新，仍应打开
   await context.setOffline(true);
   await page.reload({ waitUntil: 'load' });
-  const offline = await page.evaluate(async () => {
-    try {
-      window.__mystica = null;
-      await new Promise(r => setTimeout(r, 10));
-      return { title: document.title, pool: document.getElementById('poolCount').textContent };
-    } catch (e) { return { err: String(e) }; }
-  }).catch(e => ({ err: e.message }));
+  const offline = await page
+    .evaluate(async () => {
+      try {
+        window.__mystica = null;
+        await new Promise(r => setTimeout(r, 10));
+        return { title: document.title, pool: document.getElementById('poolCount').textContent };
+      } catch (e) {
+        return { err: String(e) };
+      }
+    })
+    .catch(e => ({ err: e.message }));
   await page.waitForTimeout(2500);
-  const offlinePool = await page.evaluate(() => document.getElementById('poolCount').textContent).catch(() => '—');
+  const offlinePool = await page
+    .evaluate(() => document.getElementById('poolCount').textContent)
+    .catch(() => '—');
   const offlineBooted = await page.evaluate(() => !!window.__mystica).catch(() => false);
-  check('断网也能打开页面', offlinePool === '800' || offlineBooted, `poolCount=${offlinePool} boot=${offlineBooted}`);
+  check(
+    '断网也能打开页面',
+    offlinePool === '800' || offlineBooted,
+    `poolCount=${offlinePool} boot=${offlineBooted}`,
+  );
   await context.setOffline(false);
 
   check('运行期没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));

@@ -15,20 +15,31 @@
     if (typeof opts.lowPower === 'boolean') return opts.lowPower;
     if (opts.respectReducedMotion === false) return false;
     if (typeof window === 'undefined') return false;
-    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const reduced = !!(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
     const nav = typeof navigator !== 'undefined' ? navigator : null;
-    const lowPower = !!(nav && ((nav.deviceMemory && nav.deviceMemory < 4)
-      || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)));
+    const lowPower = !!(
+      nav &&
+      ((nav.deviceMemory && nav.deviceMemory < 4) ||
+        (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2))
+    );
     return reduced || lowPower;
   }
 
   function create(opts = {}) {
     const setT = opts.setTimeout || ((fn, ms) => setTimeout(fn, ms));
     const clearT = opts.clearTimeout || (id => clearTimeout(id));
-    const reqRAF = opts.requestAnimationFrame
-      || (typeof requestAnimationFrame === 'function' ? (fn => requestAnimationFrame(fn)) : (fn => setT(fn, 0)));
-    const cancelRAF = opts.cancelAnimationFrame
-      || (typeof cancelAnimationFrame === 'function' ? (id => cancelAnimationFrame(id)) : (id => clearT(id)));
+    const reqRAF =
+      opts.requestAnimationFrame ||
+      (typeof requestAnimationFrame === 'function'
+        ? fn => requestAnimationFrame(fn)
+        : fn => setT(fn, 0));
+    const cancelRAF =
+      opts.cancelAnimationFrame ||
+      (typeof cancelAnimationFrame === 'function'
+        ? id => cancelAnimationFrame(id)
+        : id => clearT(id));
     const exclusive = !opts.concurrent && !opts.setTimeout;
     const fastMode = detectFastMode(opts);
 
@@ -67,7 +78,11 @@
       id = reqRAF(ts => {
         rafs.delete(id);
         if (skipped || canceled || finished) return;
-        try { fn(ts); } catch (e) { /* 单段失败不影响后续 */ }
+        try {
+          fn(ts);
+        } catch (e) {
+          /* 单段失败不影响后续 */
+        }
       });
       rafs.add(id);
       return id;
@@ -92,7 +107,10 @@
         }
         return api;
       },
-      onEnd(fn) { onDone = typeof fn === 'function' ? fn : null; return api; },
+      onEnd(fn) {
+        onDone = typeof fn === 'function' ? fn : null;
+        return api;
+      },
       run() {
         if (running || finished || skipped || canceled) return api;
         if (exclusive && activeDefault && activeDefault !== api) {
@@ -102,7 +120,7 @@
         if (exclusive) activeDefault = api;
 
         steps.sort((a, b) => a.ms - b.ms);
-        const total = fastMode ? 0 : (steps.length ? steps[steps.length - 1].ms : 0);
+        const total = fastMode ? 0 : steps.length ? steps[steps.length - 1].ms : 0;
 
         for (const s of steps) {
           const delay = fastMode ? 0 : s.ms;
@@ -111,7 +129,11 @@
           } else {
             scheduleTimer(() => {
               if (skipped || canceled || finished) return;
-              try { s.fn(); } catch (e) { /* 单段失败不影响后续 */ }
+              try {
+                s.fn();
+              } catch (e) {
+                /* 单段失败不影响后续 */
+              }
             }, delay);
           }
         }
@@ -145,7 +167,9 @@
         releaseActive();
         return api;
       },
-      get state() { return { running, finished, skipped, canceled, total: steps.length }; },
+      get state() {
+        return { running, finished, skipped, canceled, total: steps.length };
+      },
     };
     return api;
   }

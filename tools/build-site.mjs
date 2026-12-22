@@ -1,5 +1,14 @@
 // 组装可部署目录 dist/：只带运行时需要的文件。
-import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  rmSync,
+  existsSync,
+  readdirSync,
+  statSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -11,15 +20,34 @@ if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
 const items = [
-  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
-  'css/style.css', 'css/page.css',
-  'js/game.js', 'js/core', 'js/ui', 'js/app',
-  'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
-  'data/index.json', 'data/sets',
-  'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/og-image.png',
-  'img/plates', 'img/cards', 'img/thumbs',
+  'index.html',
+  'about.html',
+  'sources.html',
+  'privacy.html',
+  '404.html',
+  'robots.txt',
+  'manifest.webmanifest',
+  'sw.js',
+  'css/style.css',
+  'css/page.css',
+  'js/game.js',
+  'js/core',
+  'js/ui',
+  'js/app',
+  'fonts/sub',
+  'fonts/OFL.txt', // 字体是 SIL OFL：分发时必须随附许可证文本
+  'data/index.json',
+  'data/sets',
+  'img/apple-touch-icon.png',
+  'img/icon-192.png',
+  'img/icon-512.png',
+  'img/og-image.png',
+  'img/plates',
+  'img/cards',
+  'img/thumbs',
 ];
-let bytes = 0, files = 0;
+let bytes = 0,
+  files = 0;
 
 /* 自己递归复制：这台机器上 node 的 fs.cpSync 复制目录会直接崩进程（0xC0000409），
    单文件 copyFileSync 正常，所以按文件走。 */
@@ -36,7 +64,10 @@ function copyTree(src, dest) {
 
 for (const item of items) {
   const src = join(ROOT, item);
-  if (!existsSync(src)) { console.warn('缺文件：', item); continue; }
+  if (!existsSync(src)) {
+    console.warn('缺文件：', item);
+    continue;
+  }
   copyTree(src, join(DIST, item));
 }
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
@@ -46,7 +77,11 @@ if (existsSync(setsDir)) {
   for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json'))) {
     const p = join(setsDir, f);
     const arr = JSON.parse(readFileSync(p, 'utf8'));
-    const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
+    const slim = arr.map(c => {
+      const o = { ...c };
+      for (const k of RUNTIME_DROP) delete o[k];
+      return o;
+    });
     writeFileSync(p, JSON.stringify(slim));
   }
 
@@ -91,8 +126,9 @@ if (existsSync(setsDir)) {
   const version = hash.digest('hex').slice(0, 8);
 
   const swPath = join(DIST, 'sw.js');
-  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
-  else {
+  if (!existsSync(swPath)) {
+    console.warn('缺 sw.js，离线缓存不生效');
+  } else {
     const sw = readFileSync(swPath, 'utf8');
     if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
     writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
@@ -109,7 +145,8 @@ const uniq = k => new Set(stats.cards.map(c => c[k])).size;
 const bySys = new Map();
 for (const c of stats.cards) {
   const e = bySys.get(c.system) || { real: 0, rec: 0 };
-  if (String(c.glyph).startsWith('svg:')) e.rec++; else e.real++;
+  if (String(c.glyph).startsWith('svg:')) e.rec++;
+  else e.real++;
   bySys.set(c.system, e);
 }
 const lv = stats.cards.reduce((a, c) => {
@@ -121,20 +158,32 @@ const pct = n => `${Math.round((n / total) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;
 const NOTES = JSON.parse(readFileSync(join(ROOT, 'tools/src/system-notes.json'), 'utf8'));
 const LVNAME = { entry: '条目级', volume: '卷级', book: '仅书名' };
-const basisTable = Object.entries(NOTES).filter(([k]) => !k.startsWith('_'))
-  .map(([name, n]) => `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`)
+const basisTable = Object.entries(NOTES)
+  .filter(([k]) => !k.startsWith('_'))
+  .map(
+    ([name, n]) =>
+      `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`,
+  )
   .join('\n');
 const glyphTable = [...bySys.entries()]
-  .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec))
-  .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
+  .sort((a, b) => b[1].real + b[1].rec - (a[1].real + a[1].rec))
+  .map(
+    ([name, e]) =>
+      `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`,
+  )
   .join('\n');
 const platesPath = join(ROOT, 'img/plates/plates.json');
 const PLATES = existsSync(platesPath) ? JSON.parse(readFileSync(platesPath, 'utf8')) : {};
 const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const plateTable = Object.entries(PLATES)
-  .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`)
+  .map(
+    ([setId, p]) =>
+      `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`,
+  )
   .join('\n');
-const ART = existsSync(join(ROOT, 'img/cards/manifest.json')) ? JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8')) : {};
+const ART = existsSync(join(ROOT, 'img/cards/manifest.json'))
+  ? JSON.parse(readFileSync(join(ROOT, 'img/cards/manifest.json'), 'utf8'))
+  : {};
 const artCount = new Map();
 for (const c of stats.cards) if (ART[c.id]) artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
 const setNameOf = id => (stats.sets.find(s => s.id === id) || {}).name || id;
@@ -150,7 +199,7 @@ const artCredits = Object.entries(ART)
   .map(([id, a]) => {
     const c = stats.cards.find(x => x.id === id);
     const name = c ? c.name_cn : id;
-    const who = (a.artist || "").replace(/[<>]/g, "");
+    const who = (a.artist || '').replace(/[<>]/g, '');
     return `<tr><td>${name}</td><td>${a.title}${who ? '<br><span class="meta">' + who + '</span>' : ''}</td><td><a href="${a.page}" rel="noopener">${a.license}</a></td></tr>`;
   })
   .join('\n');
@@ -180,7 +229,7 @@ const moduleFiles = [];
   }
 })(join(DIST, 'js'), 'js/');
 const modulePreload = moduleFiles
-  .filter(f => f.startsWith('js/app/'))   // core/ui 是普通脚本，预载会重复下载
+  .filter(f => f.startsWith('js/app/')) // core/ui 是普通脚本，预载会重复下载
   .map(f => `<link rel="modulepreload" href="${f}">`)
   .join('\n');
 
@@ -224,7 +273,10 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   let html = readFileSync(p, 'utf8');
   let changed = false;
   for (const [k, v] of Object.entries(tokens)) {
-    if (html.includes(k)) { html = html.split(k).join(String(v)); changed = true; }
+    if (html.includes(k)) {
+      html = html.split(k).join(String(v));
+      changed = true;
+    }
   }
   if (changed) writeFileSync(p, html);
 }
@@ -234,13 +286,11 @@ function walk(dir) {
     const p = join(dir, name);
     const st = statSync(p);
     if (st.isDirectory()) walk(p);
-    else { bytes += st.size; files++; }
+    else {
+      bytes += st.size;
+      files++;
+    }
   }
 }
 walk(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
-
-
-
-
-

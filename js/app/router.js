@@ -47,17 +47,30 @@ export function resolveView(raw, features = FEATURES) {
 }
 
 export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
-  const str = String(rawHash || '').replace(/^#\/?/, '').trim();
+  const str = String(rawHash || '')
+    .replace(/^#\/?/, '')
+    .trim();
   if (!str) {
     return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
   }
   if (str.toLowerCase() === 'main') {
-    return { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true };
+    return {
+      kind: 'anchor',
+      anchor: 'main',
+      view: null,
+      card: null,
+      canonical: '#main',
+      valid: true,
+    };
   }
   const cardMatch = /^card\/(.+)$/i.exec(str);
   if (cardMatch) {
     let id = '';
-    try { id = decodeURIComponent(cardMatch[1]); } catch { id = ''; }
+    try {
+      id = decodeURIComponent(cardMatch[1]);
+    } catch {
+      id = '';
+    }
     const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
     if (card) {
       return {
@@ -68,20 +81,32 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
         valid: true,
       };
     }
-    return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+    return {
+      kind: 'fallback',
+      view: DEFAULT_VIEW,
+      card: null,
+      canonical: '#' + DEFAULT_VIEW,
+      valid: false,
+    };
   }
   const view = resolveView(str, features);
   if (view) {
     return { kind: 'view', view, card: null, canonical: '#' + view, valid: true };
   }
-  return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+  return {
+    kind: 'fallback',
+    view: DEFAULT_VIEW,
+    card: null,
+    canonical: '#' + DEFAULT_VIEW,
+    valid: false,
+  };
 }
 
 function writeHistory(mode, state, hash) {
   if (typeof history === 'undefined' || typeof location === 'undefined') return;
   const targetHash = hash || '';
   const currentHash = location.hash || '';
-  const url = targetHash || (location.pathname + location.search);
+  const url = targetHash || location.pathname + location.search;
   try {
     if (mode === 'push') {
       if (currentHash === targetHash) history.replaceState(state, '', url);
@@ -110,7 +135,8 @@ function applyView(next, { scroll = true } = {}) {
       document.querySelectorAll('.dock-btn').forEach(b => {
         const on = b.dataset.view === next;
         b.classList.toggle('is-active', on);
-        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        if (on) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
       });
     }
   }
@@ -187,10 +213,16 @@ function syncFromLocation(state, { initial = false } = {}) {
 }
 
 export function initRouter() {
-  if (!routerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  if (
+    !routerBound &&
+    typeof window !== 'undefined' &&
+    typeof window.addEventListener === 'function'
+  ) {
     routerBound = true;
     window.addEventListener('popstate', e => syncFromLocation(e && e.state));
-    window.addEventListener('hashchange', () => syncFromLocation(typeof history !== 'undefined' ? history.state : null));
+    window.addEventListener('hashchange', () =>
+      syncFromLocation(typeof history !== 'undefined' ? history.state : null),
+    );
     const dlg = typeof document !== 'undefined' ? $('dialog') : null;
     if (dlg && typeof dlg.addEventListener === 'function') {
       dlg.addEventListener('close', () => {
@@ -228,5 +260,3 @@ ctx.onCardOpen = (id, opts = {}) => {
   if (alreadySame) return;
   writeHistory(mode, { view: ctx.view, card: id }, '#card/' + encodeURIComponent(id));
 };
-
-

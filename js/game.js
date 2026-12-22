@@ -5,7 +5,11 @@ import { $ } from './app/dom.js';
 
 /* 启动分段计时：各处打 performance mark，?act=perf 会把差值打出来，
    查「首屏这 100ms 花在哪」不用再猜。 */
-const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
+const mark = name => {
+  try {
+    performance.mark('mystica:' + name);
+  } catch {}
+};
 mark('start');
 
 // 分片加载：索引由构建内联在页面上（省一次往返），再并行取各套分片；取不到就退回整包
@@ -15,7 +19,11 @@ async function loadPoolData() {
     let index = null;
     const inline = document.getElementById('poolIndex');
     if (inline) {
-      try { index = JSON.parse(inline.textContent); } catch { index = null; }
+      try {
+        index = JSON.parse(inline.textContent);
+      } catch {
+        index = null;
+      }
     }
     if (!index) {
       const idxRes = await fetch('data/index.json');
@@ -23,10 +31,14 @@ async function loadPoolData() {
       index = await idxRes.json();
     }
     const urls = index.poolFile ? [index.poolFile] : Object.values(index.shards || {});
-    const parts = await Promise.all(urls.map(u => fetch(u).then(r => {
-      if (!r.ok) throw new Error('分片加载失败 ' + u);
-      return r.json();
-    })));
+    const parts = await Promise.all(
+      urls.map(u =>
+        fetch(u).then(r => {
+          if (!r.ok) throw new Error('分片加载失败 ' + u);
+          return r.json();
+        }),
+      ),
+    );
     /* 发布态是列式（键只写一次），这里还原成逐张的对象数组 */
     const cards = parts.flatMap(part => {
       if (!Array.isArray(part)) {
@@ -106,5 +118,8 @@ async function loadArt() {
   boot();
   mark('boot');
 })().catch(err => {
-  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`,
+  );
 });

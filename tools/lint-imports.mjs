@@ -22,14 +22,15 @@ function walk(dir, out = []) {
 function stripComments(src) {
   return src.replace(
     /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    m => (m.startsWith('/*') || m.startsWith('//') ? '' : m)
+    m => (m.startsWith('/*') || m.startsWith('//') ? '' : m),
   );
 }
 
 /* 从对象字面量体（花括号内部文本）提取顶层键名，跳过嵌套 [] / {} / () */
 function parseObjectKeys(body) {
   const keys = new Set();
-  let depth = 0, part = '';
+  let depth = 0,
+    part = '';
   const flush = () => {
     const s = part.trim();
     part = '';
@@ -39,9 +40,13 @@ function parseObjectKeys(body) {
   };
   for (let i = 0; i < body.length; i++) {
     const ch = body[i];
-    if (ch === '{' || ch === '[' || ch === '(') { depth++; part += ch; }
-    else if (ch === '}' || ch === ']' || ch === ')') { depth = Math.max(0, depth - 1); part += ch; }
-    else if (ch === ',' && depth === 0) flush();
+    if (ch === '{' || ch === '[' || ch === '(') {
+      depth++;
+      part += ch;
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth = Math.max(0, depth - 1);
+      part += ch;
+    } else if (ch === ',' && depth === 0) flush();
     else part += ch;
   }
   flush();
@@ -67,8 +72,8 @@ const rel = p => relative(ROOT, p).replace(/\\/g, '/');
 
 /* 收集每个文件的导出名与 Mystica* 全局定义 */
 const exportsOf = new Map();
-const definedGlobals = new Map();       // MysticaX -> normalized file path
-const globalMembers = new Map();        // MysticaX -> Set<string> | null
+const definedGlobals = new Map(); // MysticaX -> normalized file path
+const globalMembers = new Map(); // MysticaX -> Set<string> | null
 const cleanSrcOf = new Map();
 
 for (const f of files) {
@@ -76,17 +81,26 @@ for (const f of files) {
   cleanSrcOf.set(f, clean);
 
   const names = new Set();
-  for (const m of clean.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
+  for (const m of clean.matchAll(
+    /^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm,
+  ))
+    names.add(m[1]);
   for (const m of clean.matchAll(/^export\s*\{([^}]+)\}/gm)) {
     for (const part of m[1].split(',')) {
-      const n = part.trim().split(/\s+as\s+/).pop().trim();
+      const n = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        .trim();
       if (n) names.add(n);
     }
   }
   exportsOf.set(f, names);
 
   /* 收集 (root|window|globalThis).Mystica* = ... 的全局定义 */
-  for (const m of clean.matchAll(/\b(?:root|window|globalThis)\.(Mystica[A-Za-z0-9_$]*)\s*=(?!=)\s*/g)) {
+  for (const m of clean.matchAll(
+    /\b(?:root|window|globalThis)\.(Mystica[A-Za-z0-9_$]*)\s*=(?!=)\s*/g,
+  )) {
     const gName = m[1];
     definedGlobals.set(gName, f);
     const rhsStart = m.index + m[0].length;
@@ -118,26 +132,34 @@ if (existsSync(indexPath)) {
 
 const problems = [];
 const deps = new Map(files.map(f => [f, new Set()]));
-let checkedImports = 0, checkedFiles = 0, checkedGlobals = 0;
+let checkedImports = 0,
+  checkedFiles = 0,
+  checkedGlobals = 0;
 
 for (const f of files) {
   const src = cleanSrcOf.get(f);
   checkedFiles++;
 
   /* 静态 import：文件存在 + 名字有导出 + 记录依赖边 */
-  for (const m of src.matchAll(/\bimport\s+(?:([^'"\n;]+?)\s+from\s+)?['"]([^'"]+)['"]/g)) {
+  for (const m of src.matchAll(/\bimport\s+(?:([^'";]+?)\s+from\s+)?['"]([^'"]+)['"]/g)) {
     const clause = (m[1] || '').trim();
     const spec = m[2];
-    if (!spec.startsWith('.')) continue;                      // 第三方/浏览器内置不查
+    if (!spec.startsWith('.')) continue; // 第三方/浏览器内置不查
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) { problems.push(`${rel(f)}: 找不到 ${spec}`); continue; }
+    if (!existsSync(target)) {
+      problems.push(`${rel(f)}: 找不到 ${spec}`);
+      continue;
+    }
     deps.get(f).add(target);
     if (!clause) continue;
     const named = /\{([^}]*)\}/.exec(clause);
-    if (!named) continue;                                     // `import x from` 这种本项目没有
+    if (!named) continue; // `import x from` 这种本项目没有
     const set = exportsOf.get(target);
     for (const part of named[1].split(',')) {
-      const n = part.trim().split(/\s+as\s+/)[0].trim();
+      const n = part
+        .trim()
+        .split(/\s+as\s+/)[0]
+        .trim();
       if (!n) continue;
       checkedImports++;
       if (set && !set.has(n)) problems.push(`${rel(f)}: ${spec} 没有导出 ${n}`);
@@ -149,12 +171,18 @@ for (const f of files) {
     const spec = m[2];
     if (!spec.startsWith('.')) continue;
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) { problems.push(`${rel(f)}: re-export 找不到 ${spec}`); continue; }
+    if (!existsSync(target)) {
+      problems.push(`${rel(f)}: re-export 找不到 ${spec}`);
+      continue;
+    }
     deps.get(f).add(target);
     if (m[1]) {
       const set = exportsOf.get(target);
       for (const part of m[1].split(',')) {
-        const n = part.trim().split(/\s+as\s+/)[0].trim();
+        const n = part
+          .trim()
+          .split(/\s+as\s+/)[0]
+          .trim();
         if (!n) continue;
         checkedImports++;
         if (set && !set.has(n)) problems.push(`${rel(f)}: re-export ${spec} 没有导出 ${n}`);
@@ -172,10 +200,14 @@ for (const f of files) {
 
   /* 全局引用检查：window.Mystica* / globalThis.Mystica* / root.Mystica*（排除赋值左侧） */
   const aliases = new Map();
-  for (const m of src.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?!\s*\.)/g)) {
+  for (const m of src.matchAll(
+    /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?!\s*\.)/g,
+  )) {
     aliases.set(m[1], m[2]);
   }
-  for (const m of src.matchAll(/\b(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?:\.([A-Za-z_$][\w$]*)\b)?(?!\s*=(?!=))/g)) {
+  for (const m of src.matchAll(
+    /\b(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?:\.([A-Za-z_$][\w$]*)\b)?(?!\s*=(?!=))/g,
+  )) {
     const gName = m[1];
     const member = m[2];
     checkedGlobals++;
@@ -239,7 +271,9 @@ for (const f of files) {
   if (!color.get(f)) dfs(f);
 }
 
-console.log(`检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`);
+console.log(
+  `检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`,
+);
 if (problems.length) {
   for (const p of problems) console.log('✖ ' + p);
   console.log(`\n${problems.length} 处接线问题`);

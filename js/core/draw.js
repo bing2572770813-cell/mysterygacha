@@ -26,9 +26,9 @@
   const TIER_BIAS = Object.freeze([
     { start: 0.65, max: 0.55 }, // N
     { start: 0.65, max: 0.62 }, // R
-    { start: 0.60, max: 0.68 }, // SR
-    { start: 0.30, max: 0.92 }, // SSR：96 张长尾最重，提前介入并强偏置
-    { start: 0.75, max: 0.30 }, // UR：末段温和护航，作为终局收官档位
+    { start: 0.6, max: 0.68 }, // SR
+    { start: 0.3, max: 0.92 }, // SSR：96 张长尾最重，提前介入并强偏置
+    { start: 0.75, max: 0.3 }, // UR：末段温和护航，作为终局收官档位
   ]);
 
   function tierUnownedChance(tierIndex, ownedRatio, floor) {

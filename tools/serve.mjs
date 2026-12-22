@@ -10,7 +10,10 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
+const arg = (n, d) => {
+  const i = process.argv.indexOf(n);
+  return i > 0 ? process.argv[i + 1] : d;
+};
 const PORT = Number(arg('--port', 8899));
 const DIR = normalize(join(ROOT, arg('--dir', 'dist')));
 const HTTP2 = process.argv.includes('--http2');
@@ -45,13 +48,21 @@ function handle(req, res, h2) {
   const accept = headers['accept-encoding'] || '';
   const write = (code, hdrs, body) => {
     if (h2) res.respond({ ':status': code, ...hdrs }, body);
-    else { res.writeHead(code, hdrs); res.end(body); }
+    else {
+      res.writeHead(code, hdrs);
+      res.end(body);
+    }
   };
 
   let url;
-  try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { return write(400, { 'content-type': 'text/plain' }, 'bad request'); }
+  try {
+    url = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    return write(400, { 'content-type': 'text/plain' }, 'bad request');
+  }
   let file = normalize(join(DIR, url === '/' ? 'index.html' : url));
-  if (file !== DIR && !file.startsWith(DIR + sep)) return write(403, { 'content-type': 'text/plain' }, 'forbidden');
+  if (file !== DIR && !file.startsWith(DIR + sep))
+    return write(403, { 'content-type': 'text/plain' }, 'forbidden');
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
   if (!existsSync(file)) return write(404, { 'content-type': 'text/plain' }, 'not found');
 
@@ -63,7 +74,12 @@ function handle(req, res, h2) {
   if (!wantGzip) {
     const size = statSync(file).size;
     if (h2) {
-      res.respond({ ':status': 200, 'content-type': type, 'cache-control': cache, 'content-length': size });
+      res.respond({
+        ':status': 200,
+        'content-type': type,
+        'cache-control': cache,
+        'content-length': size,
+      });
       createReadStream(file).pipe(res);
     } else {
       res.writeHead(200, { 'content-type': type, 'cache-control': cache, 'content-length': size });
@@ -73,10 +89,17 @@ function handle(req, res, h2) {
   }
 
   const body = gzipSync(readFileSync(file), { level: 6 });
-  write(200, {
-    'content-type': type, 'cache-control': cache,
-    'content-encoding': 'gzip', 'content-length': body.length, vary: 'Accept-Encoding',
-  }, body);
+  write(
+    200,
+    {
+      'content-type': type,
+      'cache-control': cache,
+      'content-encoding': 'gzip',
+      'content-length': body.length,
+      vary: 'Accept-Encoding',
+    },
+    body,
+  );
 }
 
 if (HTTP2) {
@@ -84,9 +107,12 @@ if (HTTP2) {
     console.error('缺少 _tmp/tls/cert.pem 或 key.pem；先用 openssl 生成，或去掉 --http2');
     process.exit(1);
   }
-  createSecureServer({ cert: readFileSync(CERT), key: readFileSync(KEY), allowHTTP1: true }, (req, res) => {
-    handle(req, res, !res.writeHead);   // h2 的 res 没有 writeHead
-  }).listen(PORT, '127.0.0.1', () => {
+  createSecureServer(
+    { cert: readFileSync(CERT), key: readFileSync(KEY), allowHTTP1: true },
+    (req, res) => {
+      handle(req, res, !res.writeHead); // h2 的 res 没有 writeHead
+    },
+  ).listen(PORT, '127.0.0.1', () => {
     console.log(`静态服务 https://127.0.0.1:${PORT}（HTTP/2 + gzip，目录 ${DIR}）`);
   });
 } else {

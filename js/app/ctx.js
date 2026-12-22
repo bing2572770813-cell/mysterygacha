@@ -12,4 +12,3 @@ export const ctx = {
   view: 'home',
   renderAll: () => {},
 };
-

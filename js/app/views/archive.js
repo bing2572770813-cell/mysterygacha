@@ -16,14 +16,18 @@ function renderQuests() {
   ensureQuests();
   const el2 = $('questList');
   if (!el2) return;
-  el2.innerHTML = save.quests.items.map(item => {
-    const def = Quests.def(item.id);
-    if (!def || OFF_Q.has(def.id)) return '';
-    const progress = Number.isFinite(Number(item.progress)) ? Math.max(0, Number(item.progress)) : 0;
-    const target = Number.isFinite(Number(def.target)) && Number(def.target) > 0 ? Number(def.target) : 1;
-    const done = progress >= target;
-    const pct = Math.max(0, Math.min(100, Math.round((progress / target) * 100)));
-    return `<div class="quest${item.claimed ? ' is-claimed' : ''}">
+  el2.innerHTML = save.quests.items
+    .map(item => {
+      const def = Quests.def(item.id);
+      if (!def || OFF_Q.has(def.id)) return '';
+      const progress = Number.isFinite(Number(item.progress))
+        ? Math.max(0, Number(item.progress))
+        : 0;
+      const target =
+        Number.isFinite(Number(def.target)) && Number(def.target) > 0 ? Number(def.target) : 1;
+      const done = progress >= target;
+      const pct = Math.max(0, Math.min(100, Math.round((progress / target) * 100)));
+      return `<div class="quest${item.claimed ? ' is-claimed' : ''}">
       <div class="quest-head"><span class="quest-name">${esc(def.name)}</span><span class="quest-count">${progress}/${target}</span></div>
       <div class="quest-bar"><i style="width:${pct}%"></i></div>
       <div class="quest-foot">
@@ -31,7 +35,8 @@ function renderQuests() {
         <button class="btn" type="button" data-quest="${esc(def.id)}" ${done && !item.claimed ? '' : 'disabled'}>${item.claimed ? '已领取' : '领取'}</button>
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
   el2.querySelectorAll('[data-quest]').forEach(b => {
     b.onclick = () => claimQuest(b.dataset.quest);
   });
@@ -71,7 +76,9 @@ function renderMilestones() {
       if (Object.keys(save.cards).length < Math.ceil(pool.size * at)) return;
       save.milestones.push(at);
       save.stardust += m.reward;
-      sfx.coin(); persist(); renderAll();
+      sfx.coin();
+      persist();
+      renderAll();
       toast(`里程碑：${m.name} +${m.reward} 星辰`);
     };
   });
@@ -81,13 +88,14 @@ export function renderArchive() {
   renderMilestones();
   renderQuests();
   const setList = $('setList');
-  setList.innerHTML = pool.sets.map(s => {
-    const owned = s.ids.filter(id => save.cards[id]).length;
-    const done = owned === s.ids.length;
-    const claimed = save.setsClaimed.includes(s.id);
-    const pct = Math.max(0, Math.min(100, Math.round((owned / s.ids.length) * 100)));
-    const reward = s.reward || {};
-    return `<div class="set-row">
+  setList.innerHTML = pool.sets
+    .map(s => {
+      const owned = s.ids.filter(id => save.cards[id]).length;
+      const done = owned === s.ids.length;
+      const claimed = save.setsClaimed.includes(s.id);
+      const pct = Math.max(0, Math.min(100, Math.round((owned / s.ids.length) * 100)));
+      const reward = s.reward || {};
+      return `<div class="set-row">
       <div class="set-head"><span class="set-name">${esc(s.name)}</span><span class="set-count">${owned} / ${s.ids.length}</span></div>
       <div class="set-bar"><i style="width:${pct}%"></i></div>
       <div class="set-foot">
@@ -95,16 +103,19 @@ export function renderArchive() {
         <button class="btn" type="button" data-claim="${esc(s.id)}" ${done && !claimed ? '' : 'disabled'}>${claimed ? '已领取' : '领取'}</button>
       </div>
     </div>`;
-  }).join('');
+    })
+    .join('');
   setList.querySelectorAll('[data-claim]').forEach(b => {
     b.onclick = () => {
       const s = pool.set(b.dataset.claim);
       if (!s || save.setsClaimed.includes(s.id)) return;
       save.setsClaimed.push(s.id);
       save.stardust += s.reward?.stardust || 0;
-      checkTrophies(); sfx.complete(); persist(); renderAll();
+      checkTrophies();
+      sfx.complete();
+      persist();
+      renderAll();
       toast(`「${s.name}」成套 · +${s.reward?.stardust || 0} 星辰`);
     };
   });
 }
-

@@ -12,11 +12,17 @@ const renderAll = () => ctx.renderAll();
 const MOTION_KEY = 'mystica-reduce-motion';
 
 function readMotionPref() {
-  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
+  try {
+    return localStorage.getItem(MOTION_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 function writeMotionPref(on) {
-  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
+  try {
+    localStorage.setItem(MOTION_KEY, on ? '1' : '0');
+  } catch {}
 }
 
 function applyMotionPref(on) {
@@ -32,7 +38,12 @@ export function renderHint() {
   if (!el) return;
   el.hidden = !!save.seenHint;
   const close = $('hintClose');
-  if (close) close.onclick = () => { save.seenHint = true; persist(); el.hidden = true; };
+  if (close)
+    close.onclick = () => {
+      save.seenHint = true;
+      persist();
+      el.hidden = true;
+    };
 }
 
 export function renderSound() {
@@ -42,17 +53,26 @@ export function renderSound() {
 }
 $('soundToggle').onclick = () => {
   save.sound = !save.sound;
-  persist(); renderSound();
+  persist();
+  renderSound();
   if (save.sound) sfx.coin();
   toast(save.sound ? '音效已开启' : '音效已关闭');
 };
 
 export function openSettings() {
-  openDialog('设置', `
+  openDialog(
+    '设置',
+    `
     <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
     <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
-    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
-  $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
+    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`,
+  );
+  $('setSound').onclick = () => {
+    save.sound = !save.sound;
+    persist();
+    renderSound();
+    $('setSound').textContent = save.sound ? '开' : '关';
+  };
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     writeMotionPref(on);
@@ -63,7 +83,9 @@ export function openSettings() {
 
 // 「说明」改成设置面板；玩法与概率说明放在里面的一节
 export function openHelp() {
-  openDialog('说明', `
+  openDialog(
+    '说明',
+    `
     <p><b>怎么玩</b></p>
     <dl class="detail-grid">
       <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
@@ -79,13 +101,16 @@ export function openHelp() {
       <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
       <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
     </dl>
-    <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
+    <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`,
+  );
 }
 
 function importSaveText(raw) {
   try {
     importSave(raw);
-    renderAll(); $('dialog').close(); toast('已导入');
+    renderAll();
+    $('dialog').close();
+    toast('已导入');
     return true;
   } catch {
     toast('存档无法识别');
@@ -95,7 +120,9 @@ function importSaveText(raw) {
 
 /* 存档数据对话框：导出、导入、清空。 */
 export function openSaveData() {
-    openDialog('存档数据', `
+  openDialog(
+    '存档数据',
+    `
       <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
       <textarea id="saveBox" spellcheck="false"></textarea>
       <div class="row">
@@ -105,47 +132,58 @@ export function openSaveData() {
         <button class="btn" id="importFileBtn" type="button">从文件导入</button>
         <button class="btn" id="clearSave" type="button">清除数据</button>
       </div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>`);
-    $('saveBox').value = JSON.stringify(save);
-    $('exportCopy').onclick = async () => {
-      const text = JSON.stringify(save);
+      <input type="file" id="importFile" accept=".json,application/json" hidden>`,
+  );
+  $('saveBox').value = JSON.stringify(save);
+  $('exportCopy').onclick = async () => {
+    const text = JSON.stringify(save);
+    $('saveBox').value = text;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('已复制');
+    } catch {
+      toast('复制失败，请手动全选');
+    }
+  };
+  $('exportFile').onclick = () => {
+    const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `symbol-gacha-save-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  $('importSave').onclick = () => importSaveText($('saveBox').value);
+  const fileInput = $('importFile');
+  $('importFileBtn').onclick = () => {
+    fileInput.value = '';
+    fileInput.click();
+  };
+  fileInput.onchange = async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
       $('saveBox').value = text;
-      try { await navigator.clipboard.writeText(text); toast('已复制'); } catch { toast('复制失败，请手动全选'); }
-    };
-    $('exportFile').onclick = () => {
-      const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
-      const a = document.createElement('a');
-      const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-      a.href = URL.createObjectURL(blob);
-      a.download = `symbol-gacha-save-${stamp}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-    $('importSave').onclick = () => importSaveText($('saveBox').value);
-    const fileInput = $('importFile');
-    $('importFileBtn').onclick = () => { fileInput.value = ''; fileInput.click(); };
-    fileInput.onchange = async () => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        $('saveBox').value = text;
-        importSaveText(text);
-      } catch {
-        toast('文件读取失败');
-      } finally {
-        fileInput.value = '';
-      }
-    };
-    $('clearSave').onclick = () => {
-      if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
-      } else {
-        $('clearSave').dataset.armed = '1';
-        $('clearSave').textContent = '再点一次确认';
-      }
-    };
+      importSaveText(text);
+    } catch {
+      toast('文件读取失败');
+    } finally {
+      fileInput.value = '';
+    }
+  };
+  $('clearSave').onclick = () => {
+    if ($('clearSave').dataset.armed) {
+      resetSave(freshSave());
+      persist();
+      renderAll();
+      $('dialog').close();
+      toast('已清空');
+    } else {
+      $('clearSave').dataset.armed = '1';
+      $('clearSave').textContent = '再点一次确认';
+    }
+  };
 }
-
-

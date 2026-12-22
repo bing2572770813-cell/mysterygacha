@@ -18,7 +18,9 @@ for (const c of cards) {
   if (c.meaning.length > 90) add('info', c.id, `释义偏长（${c.meaning.length} 字）`);
 
   // 2) 元数据过空
-  const empty = ['element', 'planet', 'metal', 'color', 'number', 'direction'].filter(f => c[f] === '—').length;
+  const empty = ['element', 'planet', 'metal', 'color', 'number', 'direction'].filter(
+    f => c[f] === '—',
+  ).length;
   if (empty >= 5) add('info', c.id, `六项对应有 ${empty} 项为空`);
 
   // 3) 同一体系内编号重复（number 多为主题编号，重复本身不算错，只提示）
@@ -46,7 +48,8 @@ for (const c of cards) {
 // 7) 套装覆盖
 for (const s of data.sets) {
   const tiers = new Set(s.cards.map(id => cards.find(c => c.id === id)?.rarity));
-  if (!tiers.has('UR') && !tiers.has('SSR')) add('info', s.id, `套装 ${s.name} 没有 SSR 以上稀有度`);
+  if (!tiers.has('UR') && !tiers.has('SSR'))
+    add('info', s.id, `套装 ${s.name} 没有 SSR 以上稀有度`);
 }
 
 // 8) 体系规模
@@ -57,10 +60,15 @@ for (const [sys, n] of bySystem) if (n < 5) add('info', sys, `体系「${sys}」
 const order = { error: 0, warn: 1, info: 2 };
 findings.sort((a, b) => order[a.level] - order[b.level]);
 const count = k => findings.filter(f => f.level === k).length;
-console.log(`审计 ${cards.length} 张：error ${count('error')} / warn ${count('warn')} / info ${count('info')}`);
+console.log(
+  `审计 ${cards.length} 张：error ${count('error')} / warn ${count('warn')} / info ${count('info')}`,
+);
 for (const f of findings) if (f.level !== 'info') console.log(`[${f.level}] ${f.id}: ${f.msg}`);
 if (process.argv.includes('--json')) {
   const out = process.argv[process.argv.indexOf('--json') + 1] || 'data/audit.json';
-  writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), total: cards.length, findings }, null, 1));
+  writeFileSync(
+    out,
+    JSON.stringify({ at: new Date().toISOString(), total: cards.length, findings }, null, 1),
+  );
   console.log('写入', out);
 }

@@ -25,7 +25,8 @@ const makeClassList = () => {
     remove: k => set.delete(k),
     toggle: (k, force) => {
       const on = force === undefined ? !set.has(k) : !!force;
-      if (on) set.add(k); else set.delete(k);
+      if (on) set.add(k);
+      else set.delete(k);
       return on;
     },
   };
@@ -68,14 +69,20 @@ const fakeEl = (id = '') => {
       this.children = [];
       for (const n of nodes) this.appendChild(n);
     },
-    showModal() { el.open = true; },
+    showModal() {
+      el.open = true;
+    },
     close() {
       if (!el.open) return;
       el.open = false;
       el.dispatchEvent({ type: 'close' });
     },
-    click() { this.clicked = true; },
-    get childElementCount() { return this.innerHTML ? 1 : this.children.length; },
+    click() {
+      this.clicked = true;
+    },
+    get childElementCount() {
+      return this.innerHTML ? 1 : this.children.length;
+    },
   };
   return el;
 };
@@ -91,7 +98,13 @@ globalThis.addEventListener = (ev, fn) => {
 const emitWindow = (type, event = {}) => {
   for (const fn of winListeners.get(type) || []) fn({ type, ...event });
 };
-globalThis.location = { pathname: '/index.html', search: '', hash: '', hostname: 'localhost', protocol: 'http:' };
+globalThis.location = {
+  pathname: '/index.html',
+  search: '',
+  hash: '',
+  hostname: 'localhost',
+  protocol: 'http:',
+};
 const histLog = [];
 globalThis.history = {
   state: null,
@@ -116,7 +129,12 @@ globalThis.localStorage = {
 globalThis.document = {
   body: fakeEl('body'),
   createElement: () => fakeEl(),
-  getElementById: id => (id === 'filterOwned' ? (els.get(id) || null) : (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id)))),
+  getElementById: id =>
+    id === 'filterOwned'
+      ? els.get(id) || null
+      : els.has(id)
+        ? els.get(id)
+        : (els.set(id, fakeEl(id)), els.get(id)),
   querySelectorAll: () => [],
 };
 els.set('sortBy', fakeEl('sortBy'));
@@ -127,7 +145,10 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
-window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
+window.MysticaFace = {
+  face: () => '',
+  miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>`,
+};
 
 const { ctx } = await import('../js/app/ctx.js');
 ctx.pool = pool;
@@ -258,7 +279,10 @@ test('载入：坏存档不炸，回落到新档', () => {
 
 test('载入：卡池里不存在的卡会被清掉', () => {
   reset();
-  localStorage.setItem('mystica-save-1', JSON.stringify({ ...S.freshSave(), cards: { 'no-such-card': 1, [data.cards[0].id]: 1 } }));
+  localStorage.setItem(
+    'mystica-save-1',
+    JSON.stringify({ ...S.freshSave(), cards: { 'no-such-card': 1, [data.cards[0].id]: 1 } }),
+  );
   const s = S.initSave();
   assert.equal(s.cards['no-such-card'], undefined);
   assert.equal(s.cards[data.cards[0].id], 1);
@@ -350,7 +374,10 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
     setsClaimed: null,
     milestones: [0.25, 0.25, NaN, '0.5'],
     shelf: { date: 123, free: 1 },
-    quests: { date: '2026-12-22', items: [{ id: 'draw5', progress: 3.7, claimed: 0 }, null, { progress: 1 }] },
+    quests: {
+      date: '2026-12-22',
+      items: [{ id: 'draw5', progress: 3.7, claimed: 0 }, null, { progress: 1 }],
+    },
     free: { date: '2026-12-22', used: -3 },
     sound: 'loud',
   };
@@ -367,14 +394,27 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
   assert.deepEqual(out.setsClaimed, []);
   assert.deepEqual(out.milestones, [0.25]);
   assert.deepEqual(out.shelf, { date: '', free: true });
-  assert.deepEqual(out.quests, { date: '2026-12-22', items: [{ id: 'draw5', progress: 3, claimed: false }] });
+  assert.deepEqual(out.quests, {
+    date: '2026-12-22',
+    items: [{ id: 'draw5', progress: 3, claimed: false }],
+  });
   assert.deepEqual(out.free, { date: '2026-12-22', used: 0 });
   assert.equal(out.sound, true);
   assert.equal(out.seenHint, false);
 });
 
 test('migrate：非严格模式下非对象与损坏版本号安全回落到新档而不抛错', () => {
-  for (const bad of [null, undefined, 42, 'corrupt', true, [], { v: -1 }, { v: 'v1' }, { v: 1.5 }]) {
+  for (const bad of [
+    null,
+    undefined,
+    42,
+    'corrupt',
+    true,
+    [],
+    { v: -1 },
+    { v: 'v1' },
+    { v: 1.5 },
+  ]) {
     const out = S.migrate(bad);
     assert.equal(out.v, 1);
     assert.equal(out.stardust, 220);
@@ -390,7 +430,13 @@ test('载入：旧版无版本号存档自动迁移保留进度；非对象与�
   assert.equal(migrated.stardust, 555);
   assert.deepEqual(migrated.cards, { [id]: 2 });
 
-  for (const payload of ['null', '[]', '123', '"hello"', JSON.stringify({ v: 99, stardust: 9999 })]) {
+  for (const payload of [
+    'null',
+    '[]',
+    '123',
+    '"hello"',
+    JSON.stringify({ v: 99, stardust: 9999 }),
+  ]) {
     localStorage.setItem('mystica-save-1', payload);
     const fallback = S.initSave();
     assert.equal(fallback.v, 1);
@@ -484,13 +530,56 @@ test('resetSave：走迁移与字段修补，过滤无效卡并保持引用不�
 });
 
 test('路由解析：顶层视图、别名、卡片深链、锚点与兜底', () => {
-  assert.deepEqual(R.parseHash(''), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
-  assert.deepEqual(R.parseHash('#binder'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
-  assert.deepEqual(R.parseHash('#draw'), { kind: 'view', view: 'home', card: null, canonical: '#home', valid: true });
-  assert.deepEqual(R.parseHash('#workshop'), { kind: 'view', view: 'archive', card: null, canonical: '#archive', valid: true });
-  assert.deepEqual(R.parseHash('#market'), { kind: 'view', view: 'market', card: null, canonical: '#market', valid: true });
-  assert.deepEqual(R.parseHash('#trophy'), { kind: 'view', view: 'trophy', card: null, canonical: '#trophy', valid: true });
-  assert.deepEqual(R.parseHash('#main'), { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true });
+  assert.deepEqual(R.parseHash(''), {
+    kind: 'view',
+    view: 'home',
+    card: null,
+    canonical: '',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#binder'), {
+    kind: 'view',
+    view: 'binder',
+    card: null,
+    canonical: '#binder',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#draw'), {
+    kind: 'view',
+    view: 'home',
+    card: null,
+    canonical: '#home',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#workshop'), {
+    kind: 'view',
+    view: 'archive',
+    card: null,
+    canonical: '#archive',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#market'), {
+    kind: 'view',
+    view: 'market',
+    card: null,
+    canonical: '#market',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#trophy'), {
+    kind: 'view',
+    view: 'trophy',
+    card: null,
+    canonical: '#trophy',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#main'), {
+    kind: 'anchor',
+    anchor: 'main',
+    view: null,
+    card: null,
+    canonical: '#main',
+    valid: true,
+  });
 
   const cardRoute = R.parseHash('#card/' + sampleCardId);
   assert.equal(cardRoute.kind, 'card');
@@ -576,7 +665,10 @@ test('路由历史：切视图、重复点击当前页签不冗余入栈、卡�
 
 test('dom.esc：转义 HTML 特殊字符并兼容空值', async () => {
   const { esc } = await import('../js/app/dom.js');
-  assert.equal(esc('<img src=x onerror="alert(\'1\')">&'), '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;');
+  assert.equal(
+    esc('<img src=x onerror="alert(\'1\')">&'),
+    '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;',
+  );
   assert.equal(esc(null), '');
   assert.equal(esc(undefined), '');
   assert.equal(esc(42), '42');
@@ -600,7 +692,13 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(html.includes('UR&quot; onmouseover=&quot;alert(1)'));
 
-  const svgEvil = { id: 'svg-evil-1', name_cn: 'Test', glyph: 'svg:test', number: '<svg onload=alert(1)>', rarity: 'SR' };
+  const svgEvil = {
+    id: 'svg-evil-1',
+    name_cn: 'Test',
+    glyph: 'svg:test',
+    number: '<svg onload=alert(1)>',
+    rarity: 'SR',
+  };
   const svgHtml = Face.face(svgEvil, { size: '100" onload="alert(1)' });
   assert.ok(!svgHtml.includes('<svg onload='));
   assert.ok(!svgHtml.includes('onload="alert(1)'));
@@ -611,11 +709,26 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
     'art-bad-proto': { file: '//evil.example/a.png' },
     'art-good': { file: 'img/cards/test.webp', thumb: 'img/thumbs/test.webp' },
   };
-  const badJsHtml = Face.face({ id: 'art-bad-js', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
+  const badJsHtml = Face.face({
+    id: 'art-bad-js',
+    name_cn: 'Bad',
+    glyph: '✧',
+    number: '1',
+    rarity: 'N',
+  });
   assert.ok(!badJsHtml.includes('javascript:'));
-  const badProtoHtml = Face.face({ id: 'art-bad-proto', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
+  const badProtoHtml = Face.face({
+    id: 'art-bad-proto',
+    name_cn: 'Bad',
+    glyph: '✧',
+    number: '1',
+    rarity: 'N',
+  });
   assert.ok(!badProtoHtml.includes('//evil.example'));
-  const goodHtml = Face.face({ id: 'art-good', name_cn: 'Good', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
+  const goodHtml = Face.face(
+    { id: 'art-good', name_cn: 'Good', glyph: '✧', number: '1', rarity: 'N' },
+    { size: 96 },
+  );
   assert.ok(goodHtml.includes('src="img/thumbs/test.webp"'));
   delete window.__cardArt;
 });
@@ -666,20 +779,27 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
   Binder.bstate.sort = 'count-desc';
   Binder.bstate.page = 0;
   Binder.renderBinder();
-  const ownedIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  const ownedIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(
+    m => m[1],
+  );
   assert.deepEqual(ownedIds, [nCard.id, urCard.id], '持有数从多到少：2 张 N 排在 1 张 UR 前');
 
   // 稀有度从高到低
   Binder.bstate.sort = 'rarity-desc';
   Binder.renderBinder();
-  const rarityDescIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  const rarityDescIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(
+    m => m[1],
+  );
   assert.deepEqual(rarityDescIds, [urCard.id, nCard.id], '稀有度从高到低：UR 排在 N 前');
 
   // 仅未收录
   Binder.bstate.owned = 'unowned';
   Binder.bstate.sort = '';
   Binder.renderBinder();
-  assert.match(els.get('binderCount').textContent, new RegExp(`显示 ${data.cards.length - 2} / ${data.cards.length}`));
+  assert.match(
+    els.get('binderCount').textContent,
+    new RegExp(`显示 ${data.cards.length - 2} / ${data.cards.length}`),
+  );
 
   // 优先显示未收录
   Binder.bstate.owned = '';
@@ -695,7 +815,11 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
 test('设置：弱化动效从 localStorage 恢复并在切换时持久化', async () => {
   localStorage.setItem('mystica-reduce-motion', '1');
   const Settings = await import('../js/app/views/settings.js');
-  assert.equal(document.body.classList.contains('reduce-motion'), true, '模块加载时应恢复 reduce-motion');
+  assert.equal(
+    document.body.classList.contains('reduce-motion'),
+    true,
+    '模块加载时应恢复 reduce-motion',
+  );
 
   Settings.openSettings();
   assert.match(els.get('dialogBody').innerHTML, /id="setMotion"[^>]*>开</);
@@ -713,7 +837,10 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   const Settings = await import('../js/app/views/settings.js');
   Settings.openSaveData();
   assert.match(els.get('dialogBody').innerHTML, /id="importFileBtn"/);
-  assert.match(els.get('dialogBody').innerHTML, /id="importFile"[^>]*accept="\.json,application\/json"/);
+  assert.match(
+    els.get('dialogBody').innerHTML,
+    /id="importFile"[^>]*accept="\.json,application\/json"/,
+  );
 
   const backup = { ...S.freshSave(), stardust: 777, cards: { [data.cards[0].id]: 3 } };
   const fileInput = els.get('importFile');

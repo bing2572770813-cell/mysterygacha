@@ -10,6 +10,7 @@
 - 每个字体自身的 cmap 交集
 不保留 ASCII（UI 文本走系统中文字体）。
 """
+
 import json
 import sys
 from pathlib import Path
@@ -64,11 +65,12 @@ def main():
         after = (OUT / path.name).stat().st_size if (OUT / path.name).exists() else before
         total_before += before
         total_after += after
-        print(f"{path.name:34s} 覆盖 {kept:3d} 码位  {before/1024:7.1f} KB → {after/1024:6.1f} KB")
-    print(f"合计 {total_before/1024:.0f} KB → {total_after/1024:.0f} KB")
+        print(
+            f"{path.name:34s} 覆盖 {kept:3d} 码位  {before / 1024:7.1f} KB → {after / 1024:6.1f} KB"
+        )
+    print(f"合计 {total_before / 1024:.0f} KB → {total_after / 1024:.0f} KB")
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
-

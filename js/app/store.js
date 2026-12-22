@@ -11,10 +11,25 @@ const pool = ctx.pool;
 
 export function freshSave() {
   return {
-    v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
-    cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
-    quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    v: SAVE_VERSION,
+    stardust: 220,
+    exp: 0,
+    pulls: 0,
+    synths: 0,
+    cards: {},
+    fav: [],
+    pity: Econ.newPity(),
+    achieved: [],
+    setsClaimed: [],
+    shelf: { date: '', free: false },
+    chestReady: 0,
+    chestValue: 0,
+    opened: 0,
+    sound: true,
+    quests: { date: '', items: [] },
+    milestones: [],
+    seenHint: false,
+    free: { date: '', used: 0 },
   };
 }
 // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -22,14 +37,18 @@ if (new URLSearchParams(location.search).has('nostore')) {
   try {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
-      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      get() {
+        throw new DOMException('storage disabled', 'SecurityError');
+      },
     });
   } catch {}
 }
 
 const isPlainObject = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
-const nonNegNum = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fallback);
-const nonNegInt = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback);
+const nonNegNum = (v, fallback) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fallback;
+const nonNegInt = (v, fallback) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback;
 
 /* 版本升级链：key 为旧版本号，值为 (save) => nextSave。
    升 SAVE_VERSION 时在此追加对应步骤即可，load() 与导入会自动按序执行。 */
@@ -94,7 +113,10 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   };
 
   out.shelf = isPlainObject(src.shelf)
-    ? { date: typeof src.shelf.date === 'string' ? src.shelf.date : '', free: Boolean(src.shelf.free) }
+    ? {
+        date: typeof src.shelf.date === 'string' ? src.shelf.date : '',
+        free: Boolean(src.shelf.free),
+      }
     : { date: '', free: false };
 
   if (isPlainObject(src.quests) && Array.isArray(src.quests.items)) {
@@ -102,14 +124,21 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
       date: typeof src.quests.date === 'string' ? src.quests.date : '',
       items: src.quests.items
         .filter(item => isPlainObject(item) && typeof item.id === 'string' && item.id.length > 0)
-        .map(item => ({ id: item.id, progress: nonNegInt(item.progress, 0), claimed: Boolean(item.claimed) })),
+        .map(item => ({
+          id: item.id,
+          progress: nonNegInt(item.progress, 0),
+          claimed: Boolean(item.claimed),
+        })),
     };
   } else {
     out.quests = { date: '', items: [] };
   }
 
   out.free = isPlainObject(src.free)
-    ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
+    ? {
+        date: typeof src.free.date === 'string' ? src.free.date : '',
+        used: nonNegInt(src.free.used, 0),
+      }
     : { date: '', used: 0 };
 
   return out;
@@ -119,7 +148,10 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
    - 非严格模式（默认，供 load 使用）：非对象或坏版本号安全回落到新档；
    - 严格模式（供导入使用）：非对象、坏版本号均抛明确错误；
    - 高于目标版本的未来存档一律抛明确错误，防止静默清空玩家进度。 */
-export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRATIONS, strict = false } = {}) {
+export function migrate(
+  raw,
+  { targetVersion = SAVE_VERSION, migrations = MIGRATIONS, strict = false } = {},
+) {
   if (!isPlainObject(raw)) {
     if (strict) throw new Error('存档格式无效，需要 JSON 对象');
     return freshSave();
@@ -149,9 +181,8 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     if (!isPlainObject(next)) {
       throw new Error(`迁移步骤 v${ver} 返回了无效存档`);
     }
-    const nextVer = typeof next.v === 'number' && Number.isInteger(next.v) && next.v > ver
-      ? next.v
-      : ver + 1;
+    const nextVer =
+      typeof next.v === 'number' && Number.isInteger(next.v) && next.v > ver ? next.v : ver + 1;
     ver = nextVer;
     cur = { ...next, v: ver };
   }
@@ -164,10 +195,17 @@ function load() {
     const raw = localStorage.getItem(STORE);
     if (!raw) return freshSave();
     return migrate(JSON.parse(raw));
-  } catch { return freshSave(); }
+  } catch {
+    return freshSave();
+  }
 }
 
-export const persist = () => { ctx.rev++; try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {} };
+export const persist = () => {
+  ctx.rev++;
+  try {
+    localStorage.setItem(STORE, JSON.stringify(ctx.save));
+  } catch {}
+};
 
 export function levelState() {
   const ls = Econ.levelFromExp(ctx.save.exp);
@@ -199,7 +237,7 @@ export function gainExp(amount) {
       value += Econ.chestFor(lv).stardust;
       ctx.save.chestReady += 1;
     }
-    ctx.save.chestValue += value;   // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
+    ctx.save.chestValue += value; // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
     toast(`升到 ${after} 级 · 宝箱 ×${after - before}（+${value} 星辰）`);
   }
 }
@@ -208,7 +246,11 @@ export function gainExp(amount) {
 export function collect(id) {
   const tier = pool.tierIndex(id);
   const isNew = !ctx.save.cards[id];
-  if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
+  if (isNew) {
+    ctx.save.cards[id] = 1;
+    ctx.save.stardust += 10;
+    return { isNew, dust: 10, tier };
+  }
   ctx.save.cards[id] += 1;
   const dust = Econ.stardustFor(tier);
   ctx.save.stardust += dust;
@@ -221,7 +263,8 @@ export function grantCard(id) {
   const res = collect(id);
   if (res.isNew) questTrack('collect');
   checkTrophies();
-  persist(); ctx.renderAll();
+  persist();
+  ctx.renderAll();
   return res;
 }
 
@@ -233,7 +276,9 @@ export function checkTrophies() {
   }
   if (got.length) {
     sfx.trophy();
-    toast(`奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
+    toast(
+      `奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`,
+    );
   }
   return got;
 }
@@ -259,7 +304,8 @@ export function claimQuest(id) {
   item.claimed = true;
   ctx.save.stardust += def.reward;
   sfx.coin();
-  persist(); ctx.renderAll();
+  persist();
+  ctx.renderAll();
   toast(`委托完成：${def.name} +${def.reward} 星辰`);
 }
 
@@ -302,4 +348,3 @@ export function importSave(raw, opts = {}) {
   persist();
   return ctx.save;
 }
-
