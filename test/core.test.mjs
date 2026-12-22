@@ -353,3 +353,21 @@ test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵
   assert.deepEqual(Trophy.progress(c800, { unique: 420 }), { cur: 420, need: 800, done: false });
   assert.deepEqual(Trophy.progress(c800, { unique: 800 }), { cur: 800, need: 800, done: true });
 });
+
+const Resonance = require('../js/core/resonance.js');
+
+test('跨传统共鸣：严格来自异传统、返回 2–4 张且确定性稳定', () => {
+  const sample = data.cards.slice(0, 40);
+  for (const c of sample) {
+    const res1 = Resonance.findResonant(c, data.cards, { limit: 3 });
+    const res2 = Resonance.findResonant(c, data.cards, { limit: 3 });
+    assert.ok(res1.length >= 2 && res1.length <= 4, `${c.id} 共鸣数量应在 2–4 之间，实际 ${res1.length}`);
+    assert.deepEqual(res1.map(r => r.card.id), res2.map(r => r.card.id), '相同输入必须返回确定性结果');
+    for (const r of res1) {
+      assert.notEqual(r.card.id, c.id, '不能关联自身');
+      assert.notEqual(r.card.tradition, c.tradition, `${c.id} (${c.tradition}) 共鸣卡 ${r.card.id} 必须来自其他传统`);
+      assert.ok(typeof r.reason === 'string' && r.reason.length > 0, '必须提供学术共鸣理由');
+    }
+  }
+});
+

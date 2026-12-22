@@ -1,16 +1,11 @@
-/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
+/* 启动顺序：精简清单 -> 挂事件 -> 填充案头与索引筛选 -> 初始化路由与烛光微尘。 */
 import { ctx } from './ctx.js';
-import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
+import { fillDeskTraditions } from './views/desk.js';
 import { fillFilters } from './views/binder.js';
-import { renderSound, renderHint } from './views/settings.js';
-import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { renderSound } from './views/settings.js';
+import { bindEvents, startCandlelight } from './wire.js';
 
-const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
-
-/* 运行时精简清单：卡面渲染与分享图只读 file/thumb，体系图版只读 file；
-   其余 Wikimedia 署名元数据已在构建期写入 sources.html，不在常驻内存里保留。
-   ctx.plates 需要原地改写，因为 entries.js 在模块载入期已抓住了对象引用。 */
 export function slimRuntimeManifests() {
   const art = window.__cardArt;
   if (art && typeof art === 'object') {
@@ -67,26 +62,16 @@ export function loadAttribution() {
 
 export function boot() {
   slimRuntimeManifests();
-  document.body.dataset.view = 'home';
+  document.body.dataset.view = 'desk';
   bindEvents();
-  mark('b-bind');
   renderSound();
-  renderHint();
-  ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
+  fillDeskTraditions();
   fillFilters();
-  mark('b-filters');
   initRouter();
-  mark('b-render');
-  startStars();
-  mark('b-stars');
-  bootDevHooks();
-  mark('b-hooks');
+  startCandlelight();
 
-  // 便于本地调试
   window.__mystica = { pool: ctx.pool, save: () => ctx.save, loadAttribution };
 
-  /* 二次访问与离线：线上（https）自动接管；本地默认不注册，免得改代码看到旧缓存，
-     需要验证时手动加 ?sw=1。 */
   if ('serviceWorker' in navigator) {
     const q = new URLSearchParams(location.search);
     const wanted = location.protocol === 'https:' || q.has('sw');

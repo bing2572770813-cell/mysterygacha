@@ -1,79 +1,60 @@
-/* 著录派生数据：体系卡数、著录分、搜索串、单抽概率、体系图版。只读卡池与存档。 */
+/* 著录派生数据：搜索索引、图版卷号、未启封线索与体系图版节点（零 innerHTML）。 */
 import { ctx } from './ctx.js';
-import { levelState } from './store.js';
+import { h } from './dom.js';
 
-const Econ = window.MysticaEconomy;
 const pool = ctx.pool;
-const data = ctx.data;
 const plates = ctx.plates;
-const save = ctx.save;
 
-/* 著录完备度：只统计可核查的字段覆盖与经典序列归属，不代表「重要性」。 */
-const CANON_SIZE = {
-  '易经六十四卦': 64, '老弗萨克': 24, '塔罗大阿卡纳': 22,
-  '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
-};
-const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
-/* 这些符号在其传统里本就没有元素/行星一类的对应表，
-   低著录不是资料缺失——留白是有意的。 */
-const NO_TABLE = new Set([
-  'ea-mudang', 'meso-longcount', 'celt-knot', 'kab-adam-kadmon', 'kab-ein-sof',
-  'poly-tapu', 'mes-qingu', 'india-hrih', 'india-hum', 'india-kalachakra',
-  'afr-veve', 'ea-abe-seimei',
-]);
+const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
 
-// 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
-const SYS_COUNT = new Map();
-const SCORE_CACHE = new Map();
-function systemCount(system) {
-  let n = SYS_COUNT.get(system);
-  if (n === undefined) {
-    n = 0;
-    for (const x of data.cards) if (x.system === system) n++;
-    SYS_COUNT.set(system, n);
-  }
-  return n;
-}
-export function entryScore(c) {
-  let hit = SCORE_CACHE.get(c.id);
-  if (hit) return hit;
-  const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
-  const canon = (systemCount(c.system) === CANON_SIZE[c.system]) ? 1 : 0;
-  hit = { filled, canon, total: filled + canon };
-  SCORE_CACHE.set(c.id, hit);
-  return hit;
+export function isFilled(v) {
+  return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
 
-// 搜索用的拼接串也只建一次
+export function folioCode(c) {
+  const setIds = pool.set(c.set)?.ids || [];
+  const seq = (SEQ_SETS.has(c.set) && /^\d+$/.test(String(c.number)))
+    ? String(c.number)
+    : String(Math.max(1, setIds.indexOf(c.id) + 1));
+  const no = seq.padStart(3, '0');
+  const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'NG';
+  return `${prefix}-${no}`;
+}
+
+/* 未启封图版的学术线索：不直接剧透名称，而以传统、时代与象数属性引导学者主动探寻。 */
+export function clueOf(c) {
+  const parts = [];
+  if (isFilled(c.tradition)) parts.push(c.tradition);
+  if (isFilled(c.era)) parts.push(c.era);
+  if (isFilled(c.element)) parts.push(`${c.element}象`);
+  else if (isFilled(c.planet)) parts.push(`应${c.planet}`);
+  else if (isFilled(c.system)) parts.push(c.system);
+  return parts.join(' · ') || '古籍散见线索';
+}
+
 const HAY = new Map();
 export function hayOf(c) {
-  let h = HAY.get(c.id);
-  if (h === undefined) {
-    h = (c.name_cn + ' ' + c.name_orig + ' ' + c.meaning + ' ' + c.system + ' ' + c.source).toLowerCase();
-    HAY.set(c.id, h);
+  let hay = HAY.get(c.id);
+  if (hay === undefined) {
+    hay = [c.name_cn, c.name_orig, c.meaning, c.flavor, c.tradition, c.system, c.source, c.element, c.planet]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    HAY.set(c.id, hay);
   }
-  return h;
+  return hay;
 }
 
-/* 一次撕开遇到这张卡的概率：本档概率 ÷ 本档张数（基础包）。随等级浮动。 */
-export function oddsOf(c) {
-  const t = pool.TIERS.indexOf(c.rarity);
-  const p = Econ.levelOdds(levelState().level)[t] / 100;
-  const n = (pool.byTier[t] || []).length || 1;
-  return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
-}
-
-/* 体系图版：卡详情里的一张公有领域原图，只标来源与许可，不做解释性编排。 */
-export function plateHtml(c) {
+/* 体系图版：公有领域原图，使用安全 DOM 构造，绝不拼接 HTML。 */
+export function plateElement(c) {
   const p = plates[c.set];
-  if (!p) return '';
+  if (!p || !p.file) return null;
   const set = pool.set(c.set);
   const label = set ? set.name : c.system;
-  return `<figure class="plate">
-    <a class="plate-shot" href="${p.file}" target="_blank" rel="noopener">
-      <img src="${p.file}" alt="${label}体系图版" loading="lazy" decoding="async">
-    </a>
-  </figure>`;
+  return h('figure', { class: 'plate' },
+    h('a', { class: 'plate-shot', href: p.file, target: '_blank', rel: 'noopener noreferrer' },
+      h('img', { src: p.file, alt: `${label}体系图版`, loading: 'lazy', decoding: 'async' }),
+    ),
+    h('figcaption', { class: 'plate-cap', text: `${label} · 公共领域体系图版` }),
+  );
 }
-
-

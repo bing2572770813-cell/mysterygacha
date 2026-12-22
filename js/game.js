@@ -106,5 +106,8 @@ async function loadArt() {
   boot();
   mark('boot');
 })().catch(err => {
-  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
+  const pre = document.createElement('pre');
+  pre.style.cssText = 'color:#f0a8a8;padding:16px';
+  pre.textContent = '加载失败：' + (err && err.message ? err.message : String(err));
+  document.body.prepend(pre);
 });

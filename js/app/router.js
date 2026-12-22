@@ -1,48 +1,30 @@
-/* 视图切换、URL hash 路由、卡片深链与浏览器历史同步。 */
+/* 视图切换、URL hash 路由、图版深链与浏览器历史同步。 */
 import { ctx } from './ctx.js';
 import { $ } from './dom.js';
-import { FEATURES } from './features.js';
 import { openCard } from './card.js';
-import { renderHome } from './views/home.js';
+import { renderDesk, summonCardToDesk } from './views/desk.js';
 import { renderBinder } from './views/binder.js';
-import { renderArchive } from './views/archive.js';
-import { renderTrophy } from './views/trophy.js';
-import { renderMarket } from './views/market.js';
 
-export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
+export const DEFAULT_VIEW = 'desk';
+export const VIEWS = new Set(['desk', 'index']);
 
-/* 兼容常用别名：#draw -> home，#workshop -> archive */
 const VIEW_ALIASES = {
-  draw: 'home',
-  workshop: 'archive',
-};
-
-/* 受 features.js 守门开关控制的路由 */
-const FEATURE_GATES = {
-  synth: 'synth',
-  craft: 'synth',
-  rarepack: 'rarePack',
-  rotateshelf: 'rotateShelf',
-  craftsort: 'craftSort',
+  home: 'desk',
+  draw: 'desk',
+  spread: 'desk',
+  binder: 'index',
+  clues: 'index',
 };
 
 let activeCardId = null;
 let silentCloseCount = 0;
 let routerBound = false;
 
-function isGatedOff(key, features = FEATURES) {
-  if (!key || !features) return false;
-  const flag = FEATURE_GATES[key] || (key in features ? key : null);
-  return !!(flag && !features[flag]);
-}
-
-export function resolveView(raw, features = FEATURES) {
+export function resolveView(raw) {
   if (typeof raw !== 'string') return null;
   const key = raw.trim().toLowerCase();
-  if (!key || isGatedOff(key, features)) return null;
+  if (!key) return null;
   const view = VIEW_ALIASES[key] || key;
-  if (isGatedOff(view, features)) return null;
   return VIEWS.has(view) ? view : null;
 }
 
@@ -58,7 +40,7 @@ export function cardUrl(id) {
   return base ? base + hash : hash;
 }
 
-export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
+export function parseHash(rawHash, { pool = ctx.pool } = {}) {
   const str = String(rawHash || '').replace(/^#\/?/, '').trim();
   if (!str) {
     return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
@@ -72,17 +54,11 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
     try { id = decodeURIComponent(cardMatch[1]).trim(); } catch { id = ''; }
     const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
     if (card) {
-      return {
-        kind: 'card',
-        view: null,
-        card: card.id,
-        canonical: cardHash(card.id),
-        valid: true,
-      };
+      return { kind: 'card', view: null, card: card.id, canonical: cardHash(card.id), valid: true };
     }
     return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
   }
-  const view = resolveView(str, features);
+  const view = resolveView(str);
   if (view) {
     return { kind: 'view', view, card: null, canonical: '#' + view, valid: true };
   }
@@ -133,9 +109,7 @@ function applyView(next, { scroll = true } = {}) {
 export function go(next, opts = {}) {
   const target = resolveView(next) || DEFAULT_VIEW;
   const historyMode = opts.history || 'push';
-  if (target === ctx.view && !activeCardId && !opts.force) {
-    return;
-  }
+  if (target === ctx.view && !activeCardId && !opts.force) return;
   if (activeCardId) {
     activeCardId = null;
     closeDialogSilently();
@@ -161,9 +135,7 @@ function syncFromLocation(state, { initial = false } = {}) {
   if (route.kind === 'card') {
     const stateView = state && resolveView(state.view);
     const bgView = stateView || (VIEWS.has(ctx.view) ? ctx.view : DEFAULT_VIEW);
-    if (initial || ctx.view !== bgView) {
-      applyView(bgView, { scroll: false });
-    }
+    if (initial || ctx.view !== bgView) applyView(bgView, { scroll: false });
     const dlg = typeof document !== 'undefined' ? $('dialog') : null;
     const needsOpen = activeCardId !== route.card || !(dlg && dlg.open);
     activeCardId = route.card;
@@ -176,16 +148,13 @@ function syncFromLocation(state, { initial = false } = {}) {
     return;
   }
 
-  // 'view' 或 'fallback'
   const dlg = typeof document !== 'undefined' ? $('dialog') : null;
   if (activeCardId || (dlg && dlg.open)) {
     activeCardId = null;
     closeDialogSilently();
   }
   const target = route.view || DEFAULT_VIEW;
-  if (initial || ctx.view !== target) {
-    applyView(target, { scroll: false });
-  }
+  if (initial || ctx.view !== target) applyView(target, { scroll: false });
   if (route.kind === 'fallback') {
     writeHistory('replace', { view: DEFAULT_VIEW, card: null }, route.canonical);
   } else if (initial) {
@@ -204,10 +173,7 @@ export function initRouter() {
     const dlg = typeof document !== 'undefined' ? $('dialog') : null;
     if (dlg && typeof dlg.addEventListener === 'function') {
       dlg.addEventListener('close', () => {
-        if (silentCloseCount > 0) {
-          silentCloseCount--;
-          return;
-        }
+        if (silentCloseCount > 0) { silentCloseCount--; return; }
         if (dlg.open || !activeCardId) return;
         activeCardId = null;
         writeHistory('replace', { view: ctx.view, card: null }, '#' + ctx.view);
@@ -218,26 +184,21 @@ export function initRouter() {
 }
 
 export function renderAll() {
-  renderHome();
-  if (ctx.view === 'binder') renderBinder();
-  if (ctx.view === 'archive') renderArchive();
-  if (ctx.view === 'trophy') renderTrophy();
-  if (ctx.view === 'market') renderMarket();
+  renderDesk();
+  if (ctx.view === 'index') renderBinder();
 }
 
 ctx.renderAll = renderAll;
 ctx.closeCardSilently = closeDialogSilently;
 ctx.cardUrl = cardUrl;
+ctx.summonCard = id => {
+  if (summonCardToDesk(id)) go('desk', { force: true });
+};
 ctx.onCardOpen = (id, opts = {}) => {
   const mode = opts.history || 'push';
-  if (mode === 'none') {
-    activeCardId = id;
-    return;
-  }
+  if (mode === 'none') { activeCardId = id; return; }
   const alreadySame = activeCardId === id;
   activeCardId = id;
   if (alreadySame) return;
   writeHistory(mode, { view: ctx.view, card: id }, cardHash(id));
 };
-
-
