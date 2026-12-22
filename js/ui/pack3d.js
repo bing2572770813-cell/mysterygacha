@@ -1,5 +1,5 @@
 /* WebGL 糖纸卡包：程序化网格 + 片元着色，无任何贴图资源。
-   提供 create(canvas) → { ok, setTilt, tear, destroy }；失败时返回 { ok:false }，由 CSS 卡包兜底。 */
+   提供 create(canvas) → { ok, setTilt, tear, reset, pause, resume, renderOnce, destroy }；失败时返回 { ok:false }，由 CSS 卡包兜底。 */
 (function (root) {
   'use strict';
 
@@ -216,23 +216,36 @@
       gl.clearColor(0, 0, 0, 0);
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      viewportW = 0;
+      viewportH = 0;
       return true;
     }
 
+    let viewportW = 0, viewportH = 0;
     if (!initGL()) return { ok: false };
     ready = true;
 
     let tear = 0, scale = 1, tiltX = 0, tiltY = 0, wantX = 0, wantY = 0;
     let raf = 0, elapsed = 0, lastNow = 0;
     let tearing = false, tearTimer = 0, tearDone = null;
+    let paused = false;
     let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
     let inView = true;
 
     const mql = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let reducedMotion = !!(mql && mql.matches);
 
+    function isReducedMotion() {
+      return reducedMotion || Boolean(
+        typeof document !== 'undefined'
+        && document.body
+        && document.body.classList
+        && document.body.classList.contains('reduce-motion')
+      );
+    }
+
     function isActive() {
-      return alive && ready && !contextLost && pageVisible && inView;
+      return alive && ready && !contextLost && pageVisible && inView && (!paused || tearing);
     }
 
     function stopLoop() {
@@ -250,11 +263,15 @@
       const dpr = Math.min(2, root.devicePixelRatio || 1);
       const w = Math.max(1, Math.round(r.width * dpr));
       const h = Math.max(1, Math.round(r.height * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
+      if (canvas.width !== w || canvas.height !== h || viewportW !== w || viewportH !== h) {
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
+        viewportW = w;
+        viewportH = h;
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
       return true;
     }
 
@@ -264,6 +281,7 @@
         handleContextLost();
         return;
       }
+      const reduced = isReducedMotion();
       const step = dt > 0 ? dt * 60 : 1;
       const lerp = 1 - Math.pow(0.92, step);
       tiltX += (wantX - tiltX) * lerp;
@@ -276,8 +294,8 @@
 
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(uTime, elapsed);
-      const idleX = reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12;
-      const idleY = reducedMotion ? 0 : Math.cos(elapsed * 0.7) * 0.10;
+      const idleX = reduced ? 0 : Math.sin(elapsed * 0.9) * 0.12;
+      const idleY = reduced ? 0 : Math.cos(elapsed * 0.7) * 0.10;
       gl.uniform2f(uTilt, tiltX + idleX, tiltY + idleY);
       gl.uniform1f(uTear, tear);
       gl.uniform1f(uScale, scale);
@@ -287,14 +305,15 @@
     function frame(now) {
       raf = 0;
       if (!isActive()) { lastNow = 0; return; }
+      const reduced = isReducedMotion();
       const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
       lastNow = now;
-      if (!reducedMotion) elapsed += dt;
+      if (!reduced) elapsed += dt;
 
       drawFrame(dt);
 
       const tearFinished = tearing && tear >= 1 && scale <= 0.56;
-      if (!tearFinished && (!reducedMotion || tearing)) {
+      if (!tearFinished && (!reduced || tearing)) {
         raf = requestAnimationFrame(frame);
       } else {
         lastNow = 0;
@@ -303,7 +322,7 @@
 
     function startLoop() {
       if (!isActive()) return;
-      if (reducedMotion && !tearing) {
+      if (isReducedMotion() && !tearing) {
         drawFrame(0);
         return;
       }
@@ -362,8 +381,10 @@
           pouch.classList.add('has-3d');
           pouch.dataset.gl = 'ok';
         }
-        resize();
-        startLoop();
+        if (isActive()) {
+          resize();
+          startLoop();
+        }
       } else {
         contextLost = true;
         ready = false;
@@ -376,7 +397,7 @@
 
     function onResize() {
       if (!isActive()) return;
-      if (resize() && reducedMotion && !tearing) drawFrame(0);
+      if (resize() && isReducedMotion() && !tearing) drawFrame(0);
     }
 
     function onVisibilityChange() {
@@ -386,7 +407,7 @@
 
     function onMotionChange(e) {
       reducedMotion = !!(e && e.matches);
-      if (reducedMotion && !tearing) {
+      if (isReducedMotion() && !tearing) {
         stopLoop();
         wantX = 0;
         wantY = 0;
@@ -398,8 +419,7 @@
 
     canvas.addEventListener('webglcontextlost', handleContextLost, false);
     canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
-    root.addEventListener('resize', onResize, { passive: true });
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
     if (mql) {
@@ -411,13 +431,15 @@
     if (typeof ResizeObserver === 'function') {
       resizeObs = new ResizeObserver(onResize);
       resizeObs.observe(canvas);
+    } else if (typeof root.addEventListener === 'function') {
+      root.addEventListener('resize', onResize, { passive: true });
     }
 
     let interObs = null;
     if (typeof IntersectionObserver === 'function') {
       interObs = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          if (entry.target === canvas) {
+          if (entry.target === canvas && inView !== entry.isIntersecting) {
             inView = entry.isIntersecting;
             syncActivity();
           }
@@ -432,10 +454,33 @@
     return {
       get ok() { return alive && ready && !contextLost; },
       setTilt(x, y) {
-        if (!isActive() || reducedMotion) return;
+        if (!isActive() || isReducedMotion()) return;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         wantX = Math.max(-1, Math.min(1, x));
         wantY = Math.max(-1, Math.min(1, y));
+      },
+      pause() {
+        paused = true;
+        stopLoop();
+        wantX = 0;
+        wantY = 0;
+      },
+      resume() {
+        const wasPaused = paused;
+        paused = false;
+        if (!inView && alive && ready && !contextLost) {
+          const r = canvas.getBoundingClientRect();
+          const vh = root.innerHeight || Infinity;
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh) {
+            inView = true;
+          }
+        }
+        if (wasPaused || !raf) syncActivity();
+      },
+      renderOnce() {
+        if (!alive || !ready || contextLost) return;
+        if (!resize()) return;
+        drawFrame(0);
       },
       tear(done) {
         if (!alive || !ready || contextLost) {
@@ -481,8 +526,10 @@
         tearDone = null;
         canvas.removeEventListener('webglcontextlost', handleContextLost, false);
         canvas.removeEventListener('webglcontextrestored', handleContextRestored, false);
-        root.removeEventListener('resize', onResize);
-        if (typeof document !== 'undefined') {
+        if (!resizeObs && typeof root.removeEventListener === 'function') {
+          root.removeEventListener('resize', onResize);
+        }
+        if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
           document.removeEventListener('visibilitychange', onVisibilityChange);
         }
         if (mql) {

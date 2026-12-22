@@ -8,6 +8,7 @@ import { renderBinder } from './views/binder.js';
 import { renderArchive } from './views/archive.js';
 import { renderTrophy } from './views/trophy.js';
 import { renderMarket } from './views/market.js';
+import { syncHomeStage } from './stage.js';
 
 export const DEFAULT_VIEW = 'home';
 export const VIEWS = new Set(['home', 'binder', 'archive', 'trophy', 'market']);
@@ -113,6 +114,7 @@ function applyView(next, { scroll = true } = {}) {
     }
   }
   renderAll();
+  syncHomeStage();
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

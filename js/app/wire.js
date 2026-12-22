@@ -8,6 +8,7 @@ import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
 import { openHelp, openSettings, openSaveData } from './views/settings.js';
+import { syncHomeStage } from './stage.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -34,9 +35,9 @@ export function bindEvents() {
   $('pouch').onclick = () => tearAndDraw();
   $('drawOne').onclick = () => tearAndDraw();
   const dt = $('drawTen'); if (dt) dt.onclick = () => tenPull(Econ.TEN_PULL_COST);
-  $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
-  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
-  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
+  $('tenClose').onclick = () => { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); };
+  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); } };
+  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; syncHomeStage(); tenPull(Econ.TEN_PULL_COST); };
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
   ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
   $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
@@ -49,6 +50,7 @@ export function bindEvents() {
     if (e.target !== $('resultOverlay')) return;
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
     $('resultOverlay').hidden = true;
+    syncHomeStage();
     renderAll();
   };
   
@@ -57,8 +59,8 @@ export function bindEvents() {
     if (e.key === 'Escape') {
       /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
       if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
-      if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; renderAll(); }
-      else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; renderAll(); }
+      if (!$('tenOverlay').hidden) { $('tenOverlay').hidden = true; syncHomeStage(); renderAll(); }
+      else if (!$('resultOverlay').hidden) { $('resultOverlay').hidden = true; syncHomeStage(); renderAll(); }
     }
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
@@ -70,78 +72,117 @@ export function bindEvents() {
 }
 
 export function startStars() {
-  (function stars() {
-    const cv = $('fx');
-    if (!cv) return;
-    const g = cv.getContext('2d');
-    if (!g) return;
-    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
-    let w = 0, h = 0, dots = [], rafId = 0;
-    const resize = () => {
-      const r = cv.getBoundingClientRect();
-      w = cv.width = r.width * devicePixelRatio;
-      h = cv.height = r.height * devicePixelRatio;
+  const noop = { pause() {}, resume() {}, renderOnce() {}, destroy() {} };
+  const cv = $('fx');
+  if (!cv || typeof cv.getContext !== 'function') return noop;
+  const g = cv.getContext('2d');
+  if (!g) return noop;
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList && document.body.classList.contains('reduce-motion')));
+  let w = 0, h = 0, dots = [], rafId = 0, paused = false, alive = true;
+  const resize = () => {
+    const r = cv.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const dpr = window.devicePixelRatio || 1;
+    const nextW = Math.max(1, Math.round(r.width * dpr));
+    const nextH = Math.max(1, Math.round(r.height * dpr));
+    if (w !== nextW || h !== nextH || dots.length === 0) {
+      w = cv.width = nextW;
+      h = cv.height = nextH;
       dots = Array.from({ length: 40 }, () => ({
         x: Math.random() * w, y: Math.random() * h,
-        r: (Math.random() * 1.4 + 0.4) * devicePixelRatio,
+        r: (Math.random() * 1.4 + 0.4) * dpr,
         a: Math.random(), s: 0.002 + Math.random() * 0.004,
       }));
-    };
-    const parts = [];
-    setBurst(() => {
-      if (isReduced()) return;
-      const cx = w / 2, cy = h * 0.44;
-      for (let i = 0; i < 30; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-        const sp = (2 + Math.random() * 6) * devicePixelRatio;
-        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * devicePixelRatio });
-      }
-    });
-    const drawFrame = animate => {
-      g.clearRect(0, 0, w, h);
-      for (const d of dots) {
-        if (animate) d.a += d.s;
-        const o = 0.25 + Math.sin(d.a) * 0.22;
-        g.beginPath();
-        g.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
-        g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        g.fill();
-      }
-      if (!animate) return;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.x += p.vx; p.y += p.vy; p.vy += 0.16 * devicePixelRatio; p.vx *= 0.99; p.life -= 0.016;
-        if (p.life <= 0) { parts.splice(i, 1); continue; }
-        g.beginPath();
-        g.fillStyle = `rgba(214,178,96,${(p.life * 0.9).toFixed(3)})`;
-        g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-        g.fill();
-      }
-    };
-    const loop = () => {
+    }
+    return true;
+  };
+  const parts = [];
+  setBurst(() => {
+    if (paused || isReduced() || w <= 0 || h <= 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cx = w / 2, cy = h * 0.44;
+    for (let i = 0; i < 30; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+      const sp = (2 + Math.random() * 6) * dpr;
+      parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * dpr });
+    }
+  });
+  const drawFrame = animate => {
+    if (w <= 0 || h <= 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    g.clearRect(0, 0, w, h);
+    for (const d of dots) {
+      if (animate) d.a += d.s;
+      const o = 0.25 + Math.sin(d.a) * 0.22;
+      g.beginPath();
+      g.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
+      g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (!animate) return;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.16 * dpr; p.vx *= 0.99; p.life -= 0.016;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      g.beginPath();
+      g.fillStyle = `rgba(214,178,96,${(p.life * 0.9).toFixed(3)})`;
+      g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      g.fill();
+    }
+  };
+  const stop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
       rafId = 0;
-      if (isReduced()) { parts.length = 0; drawFrame(false); return; }
-      drawFrame(true);
-      rafId = requestAnimationFrame(loop);
-    };
-    const syncMotion = () => {
+    }
+  };
+  const loop = () => {
+    rafId = 0;
+    if (!alive || paused) return;
+    if (isReduced()) { parts.length = 0; drawFrame(false); return; }
+    drawFrame(true);
+    rafId = requestAnimationFrame(loop);
+  };
+  const onResize = () => {
+    if (!alive) return;
+    if (!resize()) return;
+    if (!paused && isReduced()) drawFrame(false);
+  };
+  const controller = {
+    pause() {
+      paused = true;
+      stop();
+    },
+    resume() {
+      if (!alive) return;
+      paused = false;
+      if (!resize()) return;
       if (isReduced()) {
-        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        stop();
         parts.length = 0;
         drawFrame(false);
-      } else if (!rafId) {
-        loop();
+        return;
       }
-    };
-    resize();
-    addEventListener('resize', () => { resize(); if (isReduced()) drawFrame(false); });
-    if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    }
-    syncMotion();
-  })();
+      if (!rafId) rafId = requestAnimationFrame(loop);
+    },
+    renderOnce() {
+      if (!alive) return;
+      if (!resize()) return;
+      parts.length = 0;
+      drawFrame(false);
+    },
+    destroy() {
+      if (!alive) return;
+      alive = false;
+      paused = true;
+      stop();
+      if (typeof removeEventListener === 'function') removeEventListener('resize', onResize);
+    },
+  };
+  if (typeof addEventListener === 'function') addEventListener('resize', onResize, { passive: true });
+  controller.resume();
+  return controller;
 }
 
 export function bootDevHooks() {
@@ -211,7 +252,7 @@ export function bootDevHooks() {
         out.sortBinder = Math.round(performance.now() - t4);
         bstate.sort = '';
         const t5 = performance.now();
-        tenPull(0); $('tenOverlay').hidden = true;
+        tenPull(0); $('tenOverlay').hidden = true; syncHomeStage();
         out.ten = Math.round(performance.now() - t5);
         { const a = performance.now(); applyDraw('base', 10); out.tenApply = Math.round(performance.now() - a); }
         { const a = performance.now(); persist(); out.persist1 = Math.round(performance.now() - a); }
@@ -263,6 +304,7 @@ export function bootDevHooks() {
         drawAndShow('base', 0);
         setTimeout(() => {
           $('resultOverlay').hidden = true;
+          syncHomeStage();
           tenPull(Econ.TEN_PULL_COST);
           setTimeout(() => {
             const s = save;

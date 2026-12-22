@@ -6,6 +6,7 @@ import { persist, collect, gainExp, checkTrophies, questTrack, levelState } from
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 import { saveCardImage, saveTenImage } from './share.js';
+import { registerPack3D, syncHomeStage } from './stage.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -30,6 +31,7 @@ export const pack3d = (function initPack() {
     return p;
   } catch (e) { return { ok: false }; }
 })();
+registerPack3D(pack3d);
 
 export const rng = Math.random;
 // 低端机：内存与核心数偏低时跳过多段演出，只保留结果
@@ -138,7 +140,7 @@ function celebrate(tier) {
 
 function bindResultActions(res) {
   const again = $('resultAgain');
-  if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
+  if (again) again.onclick = () => { $('resultOverlay').hidden = true; syncHomeStage(); tearAndDraw(); };
   const fav = $('resultBody').querySelector('[data-fav]');
   if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
   const shareBtn = $('resultBody').querySelector('[data-share]');
@@ -181,12 +183,13 @@ export function showResult(res) {
     ov.hidden = false;
     pstate.revealing = false;
   }
+  syncHomeStage();
 
   // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
   const tl = window.MysticaTimeline.create();
   if (big) {
     tl.at(0, () => celebrate(c.rarity))
-      .at(640, () => { ov.hidden = false; })
+      .at(640, () => { ov.hidden = false; syncHomeStage(); })
       .at(700, flip)
       .at(1180, () => sfx.reveal(c.rarity))
       .at(1700, () => { $('cutin').hidden = true; $('skipCeremony').hidden = true; });
@@ -196,6 +199,7 @@ export function showResult(res) {
   tl.onEnd(() => {
     pstate.revealing = false;
     ov.hidden = false;
+    syncHomeStage();
     $('skipCeremony').hidden = true;
     const w = $('flipWrap');
     if (w && !w.classList.contains('is-front')) w.classList.add('is-front');
@@ -215,6 +219,7 @@ function showTen(list) {
   }
   $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
   $('tenOverlay').hidden = false;
+  syncHomeStage();
   $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
   $('tenGrid').querySelectorAll('[data-card]').forEach(btn => {
     btn.onclick = () => {

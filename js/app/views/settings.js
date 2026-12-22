@@ -4,6 +4,7 @@ import { $, toast, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
+import { syncHomeStage } from './../stage.js';
 
 const Econ = window.MysticaEconomy;
 const save = ctx.save;
@@ -23,6 +24,7 @@ function applyMotionPref(on) {
   if (document.body && document.body.classList) {
     document.body.classList.toggle('reduce-motion', !!on);
   }
+  syncHomeStage();
 }
 
 applyMotionPref(readMotionPref());
@@ -56,6 +58,7 @@ export function openSettings() {
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     writeMotionPref(on);
+    syncHomeStage();
     $('setMotion').textContent = on ? '开' : '关';
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
   };

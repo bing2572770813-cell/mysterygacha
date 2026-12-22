@@ -730,3 +730,300 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+/* ── 首页画布生命周期协调、Pack3D 暂停/ResizeObserver 与星空控制器测试 ── */
+const Stage = await import('../js/app/stage.js');
+
+test('stage：视图切换、遮罩、弹窗、标签页隐藏与弱化动效正确协调首页画布', () => {
+  reset();
+  const log = [];
+  const makeCtrl = name => ({
+    pause: () => log.push(`${name}:pause`),
+    resume: () => log.push(`${name}:resume`),
+    renderOnce: () => log.push(`${name}:renderOnce`),
+  });
+  document.body.classList.remove('reduce-motion');
+  els.get('resultOverlay').hidden = true;
+  els.get('tenOverlay').hidden = true;
+  els.get('dialog').open = false;
+  document.hidden = false;
+  ctx.view = 'home';
+
+  Stage.registerPack3D(makeCtrl('pack'));
+  Stage.registerStars(makeCtrl('stars'));
+
+  log.length = 0;
+  assert.equal(Stage.syncHomeStage(), 'running');
+  assert.deepEqual(log, ['pack:resume', 'stars:resume']);
+
+  // 切到图鉴：暂停
+  log.length = 0;
+  R.go('binder');
+  assert.equal(Stage.evaluateHomeStage(), 'paused');
+  assert.deepEqual(log, ['pack:pause', 'stars:pause']);
+
+  // 切回首页：恢复
+  log.length = 0;
+  R.go('home');
+  assert.equal(Stage.evaluateHomeStage(), 'running');
+  assert.deepEqual(log, ['pack:resume', 'stars:resume']);
+
+  // 打开结果遮罩 / 十连遮罩 / 对话框：暂停
+  for (const [openFn, closeFn] of [
+    [() => { els.get('resultOverlay').hidden = false; }, () => { els.get('resultOverlay').hidden = true; }],
+    [() => { els.get('tenOverlay').hidden = false; }, () => { els.get('tenOverlay').hidden = true; }],
+    [() => { els.get('dialog').open = true; }, () => { els.get('dialog').open = false; }],
+  ]) {
+    log.length = 0;
+    openFn();
+    assert.equal(Stage.syncHomeStage(), 'paused');
+    assert.deepEqual(log, ['pack:pause', 'stars:pause']);
+    log.length = 0;
+    closeFn();
+    assert.equal(Stage.syncHomeStage(), 'running');
+    assert.deepEqual(log, ['pack:resume', 'stars:resume']);
+  }
+
+  // 标签页隐藏：暂停；非首页回到前台仍保持暂停
+  document.hidden = true;
+  assert.equal(Stage.syncHomeStage(), 'paused');
+  ctx.view = 'binder';
+  document.hidden = false;
+  assert.equal(Stage.syncHomeStage(), 'paused');
+  ctx.view = 'home';
+
+  // 弱化动效：暂停循环并渲染单帧静态画面
+  log.length = 0;
+  document.body.classList.add('reduce-motion');
+  assert.equal(Stage.syncHomeStage(), 'static');
+  assert.deepEqual(log, ['pack:pause', 'pack:renderOnce', 'stars:pause', 'stars:renderOnce']);
+
+  document.body.classList.remove('reduce-motion');
+  Stage.registerPack3D(null);
+  Stage.registerStars(null);
+});
+
+test('MysticaPack3D：支持 pause/resume/renderOnce，稳态帧零布局读取，仅尺寸变化调用 gl.viewport', () => {
+  require('../js/ui/pack3d.js');
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCaf = globalThis.cancelAnimationFrame;
+  const origRO = globalThis.ResizeObserver;
+  const origIO = globalThis.IntersectionObserver;
+  const origDpr = globalThis.devicePixelRatio;
+  const origMatchMedia = globalThis.matchMedia;
+
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  globalThis.requestAnimationFrame = fn => {
+    const id = nextRafId++;
+    rafQueue.set(id, fn);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = id => { rafQueue.delete(id); };
+  globalThis.devicePixelRatio = 2;
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+
+  let roCallback = null;
+  globalThis.ResizeObserver = class {
+    constructor(cb) { roCallback = cb; }
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.IntersectionObserver = undefined;
+
+  let rect = { width: 200, height: 280, top: 0, bottom: 280 };
+  let rectCalls = 0;
+  let viewportCalls = 0;
+  let drawCalls = 0;
+
+  const fakeGl = {
+    VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
+    ARRAY_BUFFER: 5, ELEMENT_ARRAY_BUFFER: 6, STATIC_DRAW: 7, FLOAT: 8,
+    BLEND: 9, SRC_ALPHA: 10, ONE_MINUS_SRC_ALPHA: 11, ONE: 12,
+    COLOR_BUFFER_BIT: 13, DEPTH_BUFFER_BIT: 14, TRIANGLES: 15, UNSIGNED_SHORT: 16,
+    createShader: () => ({}),
+    shaderSource() {},
+    compileShader() {},
+    getShaderParameter: () => true,
+    deleteShader() {},
+    createProgram: () => ({}),
+    attachShader() {},
+    linkProgram() {},
+    getProgramParameter: () => true,
+    deleteProgram() {},
+    useProgram() {},
+    createBuffer: () => ({}),
+    bindBuffer() {},
+    bufferData() {},
+    deleteBuffer() {},
+    getAttribLocation: () => 0,
+    enableVertexAttribArray() {},
+    vertexAttribPointer() {},
+    getUniformLocation: () => ({}),
+    clearColor() {},
+    enable() {},
+    blendFuncSeparate() {},
+    clear() {},
+    uniform1f() {},
+    uniform2f() {},
+    viewport() { viewportCalls++; },
+    drawElements() { drawCalls++; },
+    isContextLost: () => false,
+  };
+
+  const fakeCanvas = {
+    width: 0,
+    height: 0,
+    getContext: () => fakeGl,
+    getBoundingClientRect: () => { rectCalls++; return rect; },
+    addEventListener() {},
+    removeEventListener() {},
+    closest: () => null,
+  };
+
+  try {
+    document.hidden = false;
+    document.body.classList.remove('reduce-motion');
+    const ctrl = window.MysticaPack3D.create(fakeCanvas);
+    assert.equal(ctrl.ok, true);
+    assert.equal(typeof ctrl.pause, 'function');
+    assert.equal(typeof ctrl.resume, 'function');
+    assert.equal(typeof ctrl.renderOnce, 'function');
+    assert.equal(fakeCanvas.width, 400);
+    assert.equal(fakeCanvas.height, 560);
+    assert.equal(viewportCalls, 1);
+
+    // 稳态帧循环：不调用 getBoundingClientRect() 或 gl.viewport()
+    rectCalls = 0;
+    viewportCalls = 0;
+    const [firstId, firstFn] = [...rafQueue.entries()][0];
+    rafQueue.delete(firstId);
+    firstFn(16);
+    const [secondId, secondFn] = [...rafQueue.entries()][0];
+    rafQueue.delete(secondId);
+    secondFn(32);
+    assert.equal(rectCalls, 0, '稳态 frame() 不得调用 getBoundingClientRect');
+    assert.equal(viewportCalls, 0, '稳态 frame() 不得调用 gl.viewport');
+    assert.equal(rafQueue.size, 1, '仅保持单个活跃 rAF');
+
+    // ResizeObserver 遇到 0x0 时跳过，不破坏画布尺寸
+    rect = { width: 0, height: 0, top: 0, bottom: 0 };
+    roCallback();
+    assert.equal(fakeCanvas.width, 400);
+    assert.equal(fakeCanvas.height, 560);
+    assert.equal(viewportCalls, 0);
+
+    // ResizeObserver 遇到新尺寸时更新缓冲并调用 gl.viewport 一次；重复同尺寸不再调用
+    rect = { width: 250, height: 350, top: 0, bottom: 350 };
+    roCallback();
+    assert.equal(fakeCanvas.width, 500);
+    assert.equal(fakeCanvas.height, 700);
+    assert.equal(viewportCalls, 1);
+    roCallback();
+    assert.equal(viewportCalls, 1, '像素尺寸未变时不重复调用 gl.viewport');
+
+    // pause() 取消 rAF，且暂停期间 reset() 不会重启循环
+    ctrl.pause();
+    assert.equal(rafQueue.size, 0, 'pause 应取消待执行 rAF');
+    ctrl.reset();
+    assert.equal(rafQueue.size, 0, '暂停态下 reset 不得重启 rAF');
+
+    // renderOnce() 画单帧且不调度 rAF
+    const drawsBefore = drawCalls;
+    ctrl.renderOnce();
+    assert.equal(drawCalls, drawsBefore + 1);
+    assert.equal(rafQueue.size, 0, 'renderOnce 不得启动 rAF 循环');
+
+    // 多次 resume() 不产生重复循环
+    ctrl.resume();
+    ctrl.resume();
+    assert.equal(rafQueue.size, 1, '重复 resume 不得产生多个并发 rAF');
+
+    ctrl.destroy();
+    assert.equal(rafQueue.size, 0);
+  } finally {
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.cancelAnimationFrame = origCaf;
+    globalThis.ResizeObserver = origRO;
+    globalThis.IntersectionObserver = origIO;
+    globalThis.devicePixelRatio = origDpr;
+    globalThis.matchMedia = origMatchMedia;
+  }
+});
+
+test('startStars：返回控制器，跳过 0x0 隐藏尺寸，resume 同步尺寸且无重复 rAF', async () => {
+  const Wire = await import('../js/app/wire.js');
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCaf = globalThis.cancelAnimationFrame;
+  const origDpr = globalThis.devicePixelRatio;
+  const origMatchMedia = globalThis.matchMedia;
+
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  globalThis.requestAnimationFrame = fn => {
+    const id = nextRafId++;
+    rafQueue.set(id, fn);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = id => { rafQueue.delete(id); };
+  globalThis.devicePixelRatio = 1;
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+
+  let rect = { width: 320, height: 600 };
+  let clearCalls = 0;
+  const fxCanvas = fakeEl('fx');
+  fxCanvas.width = 0;
+  fxCanvas.height = 0;
+  fxCanvas.getBoundingClientRect = () => rect;
+  fxCanvas.getContext = () => ({
+    clearRect() { clearCalls++; },
+    beginPath() {},
+    arc() {},
+    fill() {},
+    fillStyle: '',
+  });
+  els.set('fx', fxCanvas);
+
+  try {
+    document.body.classList.remove('reduce-motion');
+    const stars = Wire.startStars();
+    assert.equal(typeof stars.pause, 'function');
+    assert.equal(typeof stars.resume, 'function');
+    assert.equal(typeof stars.renderOnce, 'function');
+    assert.equal(fxCanvas.width, 320);
+    assert.equal(fxCanvas.height, 600);
+    assert.equal(rafQueue.size, 1);
+
+    // 暂停后取消 rAF
+    stars.pause();
+    assert.equal(rafQueue.size, 0);
+
+    // 隐藏态下 window resize 返回 0x0：不把画布清零
+    rect = { width: 0, height: 0 };
+    emitWindow('resize');
+    assert.equal(fxCanvas.width, 320);
+    assert.equal(fxCanvas.height, 600);
+
+    // 返回首页且视口已变更：resume 同步到新尺寸并只开 1 个 rAF
+    rect = { width: 480, height: 800 };
+    stars.resume();
+    stars.resume();
+    assert.equal(fxCanvas.width, 480);
+    assert.equal(fxCanvas.height, 800);
+    assert.equal(rafQueue.size, 1);
+
+    // pause + renderOnce：画单帧且不调度 rAF
+    stars.pause();
+    const before = clearCalls;
+    stars.renderOnce();
+    assert.equal(clearCalls, before + 1);
+    assert.equal(rafQueue.size, 0);
+
+    stars.destroy();
+  } finally {
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.cancelAnimationFrame = origCaf;
+    globalThis.devicePixelRatio = origDpr;
+    globalThis.matchMedia = origMatchMedia;
+  }
+});

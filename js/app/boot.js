@@ -5,6 +5,7 @@ import { initRouter } from './router.js';
 import { fillFilters } from './views/binder.js';
 import { renderSound, renderHint } from './views/settings.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { registerStars, initStageLifecycle } from './stage.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 
@@ -19,7 +20,8 @@ export function boot() {
   mark('b-filters');
   initRouter();
   mark('b-render');
-  startStars();
+  registerStars(startStars());
+  initStageLifecycle();
   mark('b-stars');
   bootDevHooks();
   mark('b-hooks');
