@@ -7,9 +7,21 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  /* 将任意种子归一化为非零 uint32（支持整数、负整数、大整数、字符串，拒绝 NaN/Infinity）。 */
+  function normalizeSeed(seed) {
+    if (typeof seed === 'string') return hash(seed) || 1;
+    if (typeof seed !== 'number' || !Number.isFinite(seed)) return 1;
+    if (seed < -0x80000000 || seed > 0xffffffff) {
+      const lo = seed >>> 0;
+      const hi = Math.floor(seed / 4294967296) >>> 0;
+      return (lo ^ hi) || 1;
+    }
+    return (seed >>> 0) || 1;
+  }
+
   /* Mulberry32 确定性 PRNG：将 seed 归一化为非零 uint32，返回 [0, 1) 浮点数生成器。 */
   function rngFrom(seed) {
-    let a = (seed >>> 0) || 1;
+    let a = normalizeSeed(seed);
     return function () {
       a = (a + 0x6d2b79f5) >>> 0;
       let t = a;
@@ -42,7 +54,10 @@
   function pick(list, rng) {
     if (!list || !list.length) return null;
     const r = typeof rng === 'function' ? rng : Math.random;
-    return list[Math.floor(r() * list.length)];
+    let idx = Math.floor(r() * list.length);
+    if (!(idx >= 0)) idx = 0;
+    else if (idx >= list.length) idx = list.length - 1;
+    return list[idx];
   }
 
   return { rngFrom, mulberry32: rngFrom, hash, hashKey, pick };
