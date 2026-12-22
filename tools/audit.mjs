@@ -64,3 +64,4 @@ if (process.argv.includes('--json')) {
   writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), total: cards.length, findings }, null, 1));
   console.log('写入', out);
 }
+if (count('error') > 0 || count('warn') > 0) process.exitCode = 1;
