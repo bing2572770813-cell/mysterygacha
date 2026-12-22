@@ -1,10 +1,10 @@
-/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
+/* 启动顺序：先挂事件，再把首屏画出来，最后开粒子。 */
 import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
 import { fillFilters } from './views/binder.js';
 import { renderSound, renderHint } from './views/settings.js';
-import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { bindEvents, startStars } from './wire.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
 
@@ -21,8 +21,6 @@ export function boot() {
   mark('b-render');
   startStars();
   mark('b-stars');
-  bootDevHooks();
-  mark('b-hooks');
 
   // 便于本地调试
   window.__mystica = { pool: ctx.pool, save: () => ctx.save };

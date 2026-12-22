@@ -55,9 +55,13 @@ await page.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
   const p2 = await browser.newPage({ viewport: { width: 430, height: 900 } });
   const errs2 = [];
   p2.on('pageerror', e => errs2.push(String(e)));
-  await p2.goto(base + '/index.html?act=ur', { waitUntil: 'load' });   // 强制 UR 演出（本地钩子）
+  await p2.goto(base + '/index.html', { waitUntil: 'load' });
   await p2.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
-  await p2.waitForTimeout(300);
+  await p2.evaluate(async () => {
+    const { showResult } = await import('./js/app/pull.js');
+    showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
+  });
+  await p2.waitForTimeout(150);
   const cutinShown = await p2.evaluate(() => !document.getElementById('cutin').hidden);
   await p2.keyboard.press('Escape');
   await p2.waitForTimeout(900);

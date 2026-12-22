@@ -42,14 +42,15 @@ node tools/smoke.mjs --python python   # 对 dist 起服务，跑 13 项 HTTP �
 
 `smoke.mjs` 也可以指向已有服务：`node tools/smoke.mjs --url https://你的域名`，发版后用它验证线上。
 
-浏览器层（交互）的检查用无头浏览器手动跑一遍：
+浏览器层（交互与离线）检查直接使用仓库自带的 Playwright 自动化脚本：
 
 ```bash
-msedge --headless=new --window-size=430,940 --virtual-time-budget=9000 \
-  --dump-dom "https://你的域名/?smoke=phone&act=draw" | findstr card-name
+npm run check     # 构建 → 接线 → 单测 → 审计 → 体积 → dist
+npm run smoke     # 对 dist 起服务，跑 HTTP 冒烟检查
+npm run ui        # 关键视图与无水平溢出检查
+npm run edges     # 交互边界（连点、快捷键、UR 演出跳过、存图与存档往返）
+npm run verify    # 一键跑完回归、冒烟、UI、离线、边界与性能预算
 ```
-
-`?smoke=phone&act=` 支持 `draw` / `ten` / `binder` / `archive` / `market` / `trophy` / `quests` / `ur` / `share` / `tenshare`。
 
 
 ## 已知：push 不触发 Actions
