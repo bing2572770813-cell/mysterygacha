@@ -9,9 +9,10 @@ import { startServer } from './lib/harness.mjs';
 
 const DIST = fromRoot('dist');
 const PORT = 8897;
-const EXTERNAL = arg('--url', '');
+const EXTERNAL = arg('--url', '').replace(/\/+$/, '');
+const RETRIES = Math.max(0, Number(arg('--retries', '0')) || 0);
 
-if (!existsSync(DIST)) {
+if (!EXTERNAL && !existsSync(DIST)) {
   console.error('没有 dist/，先跑 node tools/build-site.mjs');
   process.exit(1);
 }
@@ -22,17 +23,29 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); lo
 
 /* 用 node:http 而非 fetch：对静态服务做字节级校验（长度、原文）时，
    undici 会在某些响应上做自己的解码，原生 request 拿到的是磁盘上那份。 */
-function httpGet(url) {
-  return new Promise((resolve, reject) => {
-    const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, res => {
-      const chunks = [];
-      res.on('data', c => chunks.push(c));
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, buf: Buffer.concat(chunks) }));
-    });
-    req.on('error', reject);
-    req.on('timeout', () => req.destroy(new Error('timeout')));
-    req.end();
-  });
+async function httpGet(url, retries = RETRIES) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await new Promise((resolve, reject) => {
+        const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, r => {
+          const chunks = [];
+          r.on('data', c => chunks.push(c));
+          r.on('end', () => resolve({ status: r.statusCode, headers: r.headers, buf: Buffer.concat(chunks) }));
+        });
+        req.on('error', reject);
+        req.on('timeout', () => req.destroy(new Error('timeout')));
+        req.end();
+      });
+      if (res.status < 500 || attempt === retries) return res;
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (e) {
+      lastErr = e;
+      if (attempt === retries) throw e;
+    }
+    await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+  }
+  throw lastErr;
 }
 
 async function main() {
@@ -129,9 +142,11 @@ async function main() {
   const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
-  // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）
-  const files = walkFiles(DIST);
-  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
+  // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）；仅本地校验 dist 目录时检查
+  if (!EXTERNAL) {
+    const files = walkFiles(DIST);
+    check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
+  }
 
   if (server) server.stop();
   const failed = checks.filter(c => !c.ok).length;
