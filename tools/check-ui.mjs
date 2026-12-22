@@ -2,7 +2,7 @@
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
 import { arg } from './lib/common.mjs';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
 const PORT = 8898;
 
@@ -30,7 +30,7 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.
 
 try {
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 15000 });
+  await waitFor(page, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 15000 });
 
   const poolSize = await page.evaluate(() => window.__mystica.pool.size);
   check('首屏图版目录规模已载入', poolSize === 800, String(poolSize));
@@ -163,7 +163,7 @@ try {
     await c2.route('**/data/index.json', r => r.abort());
     await c2.route('**/data/cards.json', r => r.abort());
     await p2.goto(base + '/index.html', { waitUntil: 'load' });
-    await p2.waitForFunction(() => document.title === '卡池加载失败', null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p2, () => document.title === '卡池加载失败', { timeout: 15000 }).catch(() => {});
     const fail = await p2.evaluate(() => ({
       title: document.title,
       shown: !document.getElementById('loadFail')?.hidden,
@@ -179,7 +179,7 @@ try {
     const p3 = await c3.newPage();
     await c3.route('**/img/cards/manifest.json', r => r.abort());
     await p3.goto(base + '/index.html', { waitUntil: 'load' });
-    await p3.waitForFunction(() => window.__mystica, null, { timeout: 15000 }).catch(() => {});
+    await waitFor(p3, () => window.__mystica, { timeout: 15000 }).catch(() => {});
     const ok = await p3.evaluate(() => ({
       booted: !!window.__mystica,
       pool: window.__mystica?.pool?.size || 0,

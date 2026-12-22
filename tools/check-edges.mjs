@@ -1,6 +1,6 @@
 // 交互边界：连点翻牌、研读窗快捷键、无 SW / SW 被拒、无 localStorage / 配额满、存档导出/清空/导入往返（含 v1->v2 迁移）。
 // 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
 const PORT = 8861;
 const exe = needBrowser('交互边界自检');
@@ -11,7 +11,15 @@ const { base, stop } = await startServer({ dir: 'dist', port: PORT });
 const browser = await chromium.launch({ executablePath: exe, headless: true });
 const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
 const errors = [];
+const cspViolations = [];
 page.on('pageerror', e => errors.push(String(e)));
+page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+await page.addInitScript(() => {
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', e => {
+    window.__cspViolations.push(`${e.violatedDirective}:${e.blockedURI || 'inline'}`);
+  });
+});
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`); };
@@ -26,7 +34,7 @@ const state = () => page.evaluate(() => {
 });
 
 await page.goto(base + '/index.html', { waitUntil: 'load' });
-await page.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 20000 });
+await waitFor(page, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 20000 });
 
 /* 1. 连点同一张未翻开的图版：只启封该张且不报错 */
 {
@@ -63,7 +71,7 @@ await page.waitForFunction(() => window.__mystica && document.querySelectorAll('
     delete Navigator.prototype.serviceWorker;
   });
   await p5.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
-  await p5.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 20000 });
+  await waitFor(p5, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 20000 });
   const before = await p5.evaluate(() => Object.keys(window.__mystica.save().cards).length);
   await p5.locator('#spreadTable .plate-flipper').first().click();
   await p5.waitForSelector('#spreadTable .plate-flipper.is-flipped', { timeout: 8000 }).catch(() => {});
@@ -88,7 +96,7 @@ await page.waitForFunction(() => window.__mystica && document.querySelectorAll('
     }
   });
   await p6.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
-  await p6.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  await waitFor(p6, () => window.__mystica, { timeout: 20000 });
   await p6.waitForTimeout(400);
   const ok = await p6.evaluate(() => ({
     booted: !!window.__mystica,
@@ -99,7 +107,10 @@ await page.waitForFunction(() => window.__mystica && document.querySelectorAll('
   await p6.close();
 }
 
-check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '));
+const mainCsp = await page.evaluate(() => window.__cspViolations || []);
+cspViolations.push(...mainCsp);
+check('全程没有报错', errors.length === 0 && cspViolations.length === 0,
+  [...errors, ...cspViolations.map(v => 'CSP: ' + v)].slice(0, 2).join(' | '));
 
 /* 5. 浏览器禁用存储（Safari 无痕、隐私拦截）：应当照常能启封，只是不落盘 */
 {
@@ -113,7 +124,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
     });
   });
   await p3.goto(base + '/index.html', { waitUntil: 'load' });
-  await p3.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 20000 });
+  await waitFor(p3, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 20000 });
   const before = await p3.evaluate(() => Object.keys(window.__mystica.save().cards).length);
   await p3.locator('#spreadTable .plate-flipper').first().click();
   await p3.waitForSelector('#spreadTable .plate-flipper.is-flipped', { timeout: 8000 }).catch(() => {});
@@ -144,7 +155,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
     Object.defineProperty(window, 'localStorage', { configurable: true, get: () => proxy });
   });
   await p4.goto(base + '/index.html', { waitUntil: 'load' });
-  await p4.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 20000 });
+  await waitFor(p4, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 20000 });
   const before = await p4.evaluate(() => Object.keys(window.__mystica.save().cards).length);
   await p4.locator('#spreadTable .plate-flipper').first().click();
   await p4.waitForSelector('#spreadTable .plate-flipper.is-flipped', { timeout: 8000 }).catch(() => {});
@@ -162,7 +173,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   p7.on('console', m => { if (m.type() === 'error') errs7.push('console: ' + m.text()); });
 
   await p7.goto(base + '/index.html', { waitUntil: 'load' });
-  await p7.waitForFunction(() => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, null, { timeout: 20000 });
+  await waitFor(p7, () => window.__mystica && document.querySelectorAll('#spreadTable .plate-flipper').length > 0, { timeout: 20000 });
 
   // 翻开第一张、加书签并写入批注
   await p7.locator('#spreadTable .plate-flipper').first().click();
@@ -198,7 +209,7 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   const armedText = await p7.textContent('#clearSave');
   const midUnique = await p7.evaluate(() => Object.keys(window.__mystica.save().cards).length);
   await p7.click('#clearSave');
-  await p7.waitForFunction(() => !document.getElementById('dialog').open, null, { timeout: 5000 });
+  await waitFor(p7, () => !document.getElementById('dialog').open, { timeout: 5000 });
   const cleared = await snapshot();
 
   // 重新打开存档框，粘贴导出的 JSON 并导入
@@ -206,12 +217,12 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   await p7.waitForSelector('#saveBox', { timeout: 5000 });
   await p7.fill('#saveBox', exportedRaw);
   await p7.click('#importSave');
-  await p7.waitForFunction(() => !document.getElementById('dialog').open, null, { timeout: 5000 });
+  await waitFor(p7, () => !document.getElementById('dialog').open, { timeout: 5000 });
   const restored = await snapshot();
 
   // 刷新页面确认导入结果确实落盘到 localStorage
   await p7.reload({ waitUntil: 'load' });
-  await p7.waitForFunction(() => window.__mystica, null, { timeout: 20000 });
+  await waitFor(p7, () => window.__mystica, { timeout: 20000 });
   const afterReload = await snapshot();
 
   const sameState = (a, b) =>
@@ -228,6 +239,64 @@ check('全程没有报错', errors.length === 0, errors.slice(0, 2).join(' | '))
   check('存档导出/清空/导入往返还原启封、书签与批注', roundTripOk,
     `原 ${before.unique}版/${before.noteCount}注 → 清空 ${cleared.unique}版/${cleared.noteCount}注 → 还原 ${restored.unique}版/${restored.noteCount}注（刷新后 ${afterReload.unique}版/${afterReload.noteCount}注），错误=${errs7.length}`);
   await p7.close();
+}
+
+/* 10. 安全策略校验：5 个构建 HTML 页面均含有效 meta CSP（无 frame-ancestors）与 referrer，
+       且无头浏览器加载所有页面 + 激活 Service Worker + 内联 poolIndex JSON 全程 0 CSP 违规 / 0 控制台报错。 */
+{
+  const p8 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const errs8 = [];
+  const csp8 = [];
+  p8.on('pageerror', e => errs8.push(String(e)));
+  p8.on('console', m => { if (m.type() === 'error') errs8.push('console: ' + m.text()); });
+  await p8.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', e => {
+      window.__cspViolations.push(`${location.pathname}:${e.violatedDirective}:${e.blockedURI || 'inline'}`);
+    });
+  });
+
+  const staticPages = ['/about.html', '/privacy.html', '/sources.html', '/404.html', '/index.html?sw=1'];
+  const metaProblems = [];
+  let swActive = false;
+  let poolIndexOk = false;
+
+  for (const path of staticPages) {
+    await p8.goto(base + path, { waitUntil: 'load' });
+    if (path.startsWith('/index.html')) {
+      await waitFor(p8, () => window.__mystica, { timeout: 20000 });
+      const idxState = await p8.evaluate(async () => {
+        const script = document.getElementById('poolIndex');
+        let parsed = false;
+        try { parsed = Boolean(script && script.type === 'application/json' && JSON.parse(script.textContent)); } catch {}
+        let active = false;
+        if ('serviceWorker' in navigator) {
+          const r = await navigator.serviceWorker.ready;
+          active = Boolean(r && r.active);
+        }
+        return { parsed, active };
+      });
+      poolIndexOk = idxState.parsed;
+      swActive = idxState.active;
+    }
+    const info = await p8.evaluate(() => {
+      const cspEl = document.querySelector('meta[http-equiv="Content-Security-Policy" i]');
+      const refEl = document.querySelector('meta[name="referrer" i]');
+      return {
+        csp: cspEl?.getAttribute('content') || '',
+        ref: refEl?.getAttribute('content') || '',
+        violations: window.__cspViolations || [],
+      };
+    });
+    if (!info.csp || /\bframe-ancestors\b/i.test(info.csp)) metaProblems.push(`${path}: meta CSP 异常`);
+    if (info.ref !== 'strict-origin-when-cross-origin') metaProblems.push(`${path}: meta referrer=${info.ref || '无'}`);
+    csp8.push(...info.violations);
+  }
+
+  check('5 页 meta CSP/referrer 与 SW/poolIndex 零违规加载',
+    metaProblems.length === 0 && poolIndexOk && swActive && csp8.length === 0 && errs8.length === 0,
+    [...metaProblems, ...(poolIndexOk ? [] : ['poolIndex 异常']), ...(swActive ? [] : ['SW 未激活']), ...csp8, ...errs8].slice(0, 3).join(' | ') || '5/5 页 0 违规，SW active');
+  await p8.close();
 }
 
 await browser.close();
