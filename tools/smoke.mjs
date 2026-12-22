@@ -104,9 +104,9 @@ async function main() {
   const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
-  // 产物清单
+  // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）
   const files = walkFiles(DIST);
-  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 900, `${files.length} 个文件`);
+  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
 
   if (server) server.stop();
   const failed = checks.filter(c => !c.ok).length;

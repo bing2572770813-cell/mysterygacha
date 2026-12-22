@@ -1,0 +1,515 @@
+{
+  "celt-dagda": {
+    "file": "img/cards/celt-dagda.webp",
+    "thumb": "img/thumbs/celt-dagda.webp",
+    "title": "达格达 (Dagda) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-brigid": {
+    "file": "img/cards/celt-brigid.webp",
+    "thumb": "img/thumbs/celt-brigid.webp",
+    "title": "布里吉德 (Brigid) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-lugh": {
+    "file": "img/cards/celt-lugh.webp",
+    "thumb": "img/thumbs/celt-lugh.webp",
+    "title": "鲁格 (Lugh) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-nuada": {
+    "file": "img/cards/celt-nuada.webp",
+    "thumb": "img/thumbs/celt-nuada.webp",
+    "title": "努阿达 (Nuada) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-badb": {
+    "file": "img/cards/celt-badb.webp",
+    "thumb": "img/thumbs/celt-badb.webp",
+    "title": "巴德布 (Badb) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-macha": {
+    "file": "img/cards/celt-macha.webp",
+    "thumb": "img/thumbs/celt-macha.webp",
+    "title": "玛查 (Macha) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-aengus": {
+    "file": "img/cards/celt-aengus.webp",
+    "thumb": "img/thumbs/celt-aengus.webp",
+    "title": "安格斯 (Aengus) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-manannan": {
+    "file": "img/cards/celt-manannan.webp",
+    "thumb": "img/thumbs/celt-manannan.webp",
+    "title": "曼南南 (Manannán) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-ogma": {
+    "file": "img/cards/celt-ogma.webp",
+    "thumb": "img/thumbs/celt-ogma.webp",
+    "title": "奥格玛 (Ogma) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-goibniu": {
+    "file": "img/cards/celt-goibniu.webp",
+    "thumb": "img/thumbs/celt-goibniu.webp",
+    "title": "戈伊布尼乌 (Goibniu) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-dian-cecht": {
+    "file": "img/cards/celt-dian-cecht.webp",
+    "thumb": "img/thumbs/celt-dian-cecht.webp",
+    "title": "迪安·凯赫特 (Dian Cécht) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-balor": {
+    "file": "img/cards/celt-balor.webp",
+    "thumb": "img/thumbs/celt-balor.webp",
+    "title": "巴罗尔 (Balor) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-bres": {
+    "file": "img/cards/celt-bres.webp",
+    "thumb": "img/thumbs/celt-bres.webp",
+    "title": "布雷斯 (Bres) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-elatha": {
+    "file": "img/cards/celt-elatha.webp",
+    "thumb": "img/thumbs/celt-elatha.webp",
+    "title": "埃拉塔 (Elatha) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-fionn": {
+    "file": "img/cards/celt-fionn.webp",
+    "thumb": "img/thumbs/celt-fionn.webp",
+    "title": "芬恩 (Fionn) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-diarmuid": {
+    "file": "img/cards/celt-diarmuid.webp",
+    "thumb": "img/thumbs/celt-diarmuid.webp",
+    "title": "迪尔米德 (Diarmuid) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-grainne": {
+    "file": "img/cards/celt-grainne.webp",
+    "thumb": "img/thumbs/celt-grainne.webp",
+    "title": "格拉妮 (Gráinne) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-conchobar": {
+    "file": "img/cards/celt-conchobar.webp",
+    "thumb": "img/thumbs/celt-conchobar.webp",
+    "title": "康纳尔 (Conchobar) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-fergus": {
+    "file": "img/cards/celt-fergus.webp",
+    "thumb": "img/thumbs/celt-fergus.webp",
+    "title": "弗格斯 (Fergus) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-scathach": {
+    "file": "img/cards/celt-scathach.webp",
+    "thumb": "img/thumbs/celt-scathach.webp",
+    "title": "斯卡哈 (Scáthach) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-druid": {
+    "file": "img/cards/celt-druid.webp",
+    "thumb": "img/thumbs/celt-druid.webp",
+    "title": "德鲁伊 (Druí) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-lia-fail": {
+    "file": "img/cards/celt-lia-fail.webp",
+    "thumb": "img/thumbs/celt-lia-fail.webp",
+    "title": "命运之石 (Lia Fáil) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-claiomh-solais": {
+    "file": "img/cards/celt-claiomh-solais.webp",
+    "thumb": "img/thumbs/celt-claiomh-solais.webp",
+    "title": "光之剑 (Claíomh Solais) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-gae-bulg": {
+    "file": "img/cards/celt-gae-bulg.webp",
+    "thumb": "img/thumbs/celt-gae-bulg.webp",
+    "title": "盖·博尔加 (Gáe Bulg) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-dagda-club": {
+    "file": "img/cards/celt-dagda-club.webp",
+    "thumb": "img/thumbs/celt-dagda-club.webp",
+    "title": "达格达之杵 (Lorg Mór) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-cauldron": {
+    "file": "img/cards/celt-cauldron.webp",
+    "thumb": "img/thumbs/celt-cauldron.webp",
+    "title": "丰饶之锅 (Coire Ansic) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-knot": {
+    "file": "img/cards/celt-knot.webp",
+    "thumb": "img/thumbs/celt-knot.webp",
+    "title": "凯尔特结 — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "celt-mistletoe": {
+    "file": "img/cards/celt-mistletoe.webp",
+    "thumb": "img/thumbs/celt-mistletoe.webp",
+    "title": "槲寄生 — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-beith": {
+    "file": "img/cards/ogam-beith.webp",
+    "thumb": "img/thumbs/ogam-beith.webp",
+    "title": "桦 (Beith) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-luis": {
+    "file": "img/cards/ogam-luis.webp",
+    "thumb": "img/thumbs/ogam-luis.webp",
+    "title": "花楸 (Luis) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-fearn": {
+    "file": "img/cards/ogam-fearn.webp",
+    "thumb": "img/thumbs/ogam-fearn.webp",
+    "title": "桤木 (Fearn) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-saille": {
+    "file": "img/cards/ogam-saille.webp",
+    "thumb": "img/thumbs/ogam-saille.webp",
+    "title": "柳 (Saille) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-nion": {
+    "file": "img/cards/ogam-nion.webp",
+    "thumb": "img/thumbs/ogam-nion.webp",
+    "title": "梣 (Nion) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-uath": {
+    "file": "img/cards/ogam-uath.webp",
+    "thumb": "img/thumbs/ogam-uath.webp",
+    "title": "山楂 (Uath) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-dair": {
+    "file": "img/cards/ogam-dair.webp",
+    "thumb": "img/thumbs/ogam-dair.webp",
+    "title": "橡 (Dair) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-tinne": {
+    "file": "img/cards/ogam-tinne.webp",
+    "thumb": "img/thumbs/ogam-tinne.webp",
+    "title": "冬青 (Tinne) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-coll": {
+    "file": "img/cards/ogam-coll.webp",
+    "thumb": "img/thumbs/ogam-coll.webp",
+    "title": "榛 (Coll) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-muin": {
+    "file": "img/cards/ogam-muin.webp",
+    "thumb": "img/thumbs/ogam-muin.webp",
+    "title": "葡萄 (Muin) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-gort": {
+    "file": "img/cards/ogam-gort.webp",
+    "thumb": "img/thumbs/ogam-gort.webp",
+    "title": "常春藤 (Gort) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-ngetal": {
+    "file": "img/cards/ogam-ngetal.webp",
+    "thumb": "img/thumbs/ogam-ngetal.webp",
+    "title": "芦苇 (Ngetal) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-ruis": {
+    "file": "img/cards/ogam-ruis.webp",
+    "thumb": "img/thumbs/ogam-ruis.webp",
+    "title": "接骨木 (Ruis) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-ailm": {
+    "file": "img/cards/ogam-ailm.webp",
+    "thumb": "img/thumbs/ogam-ailm.webp",
+    "title": "榆 (Ailm) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-onn": {
+    "file": "img/cards/ogam-onn.webp",
+    "thumb": "img/thumbs/ogam-onn.webp",
+    "title": "金雀花 (Onn) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-ur": {
+    "file": "img/cards/ogam-ur.webp",
+    "thumb": "img/thumbs/ogam-ur.webp",
+    "title": "石南 (Ur) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-eadhadh": {
+    "file": "img/cards/ogam-eadhadh.webp",
+    "thumb": "img/thumbs/ogam-eadhadh.webp",
+    "title": "白杨 (Eadhadh) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-iodhadh": {
+    "file": "img/cards/ogam-iodhadh.webp",
+    "thumb": "img/thumbs/ogam-iodhadh.webp",
+    "title": "紫杉 (Iodhadh) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-eabhadh": {
+    "file": "img/cards/ogam-eabhadh.webp",
+    "thumb": "img/thumbs/ogam-eabhadh.webp",
+    "title": "白桦丛 (Eabhadh) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "ogam-or": {
+    "file": "img/cards/ogam-or.webp",
+    "thumb": "img/thumbs/ogam-or.webp",
+    "title": "欧甘金 (Ór) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-perun": {
+    "file": "img/cards/slav-perun.webp",
+    "thumb": "img/thumbs/slav-perun.webp",
+    "title": "佩伦 (Перун) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-veles": {
+    "file": "img/cards/slav-veles.webp",
+    "thumb": "img/thumbs/slav-veles.webp",
+    "title": "韦莱斯 (Велес) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-dazhbog": {
+    "file": "img/cards/slav-dazhbog.webp",
+    "thumb": "img/thumbs/slav-dazhbog.webp",
+    "title": "达日博格 (Дажьбог) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-svarog": {
+    "file": "img/cards/slav-svarog.webp",
+    "thumb": "img/thumbs/slav-svarog.webp",
+    "title": "斯瓦罗格 (Сварог) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-rod": {
+    "file": "img/cards/slav-rod.webp",
+    "thumb": "img/thumbs/slav-rod.webp",
+    "title": "罗得 (Род) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-lada": {
+    "file": "img/cards/slav-lada.webp",
+    "thumb": "img/thumbs/slav-lada.webp",
+    "title": "拉达 (Лада) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-chernobog": {
+    "file": "img/cards/slav-chernobog.webp",
+    "thumb": "img/thumbs/slav-chernobog.webp",
+    "title": "切尔诺博格 (Чернобог) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-belobog": {
+    "file": "img/cards/slav-belobog.webp",
+    "thumb": "img/thumbs/slav-belobog.webp",
+    "title": "贝洛博格 (Белбог) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-mat-syra": {
+    "file": "img/cards/slav-mat-syra.webp",
+    "thumb": "img/thumbs/slav-mat-syra.webp",
+    "title": "大地母亲 (Мать Сыра Земля) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-alkonost": {
+    "file": "img/cards/slav-alkonost.webp",
+    "thumb": "img/thumbs/slav-alkonost.webp",
+    "title": "阿勒科诺斯特 (Алконост) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": "",
+    "v": 2
+  },
+  "slav-needle": {
+    "file": "img/cards/slav-needle.webp",
+    "thumb": "img/thumbs/slav-needle.webp",
+    "title": "不死的针 (игла) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-kupala": {
+    "file": "img/cards/slav-kupala.webp",
+    "thumb": "img/thumbs/slav-kupala.webp",
+    "title": "库帕拉之花 (цветок папоротника) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-kolovrat": {
+    "file": "img/cards/slav-kolovrat.webp",
+    "thumb": "img/thumbs/slav-kolovrat.webp",
+    "title": "太阳轮 (Коловрат) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-perun-axe": {
+    "file": "img/cards/slav-perun-axe.webp",
+    "thumb": "img/thumbs/slav-perun-axe.webp",
+    "title": "雷斧 (топор Перуна) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-rozhany": {
+    "file": "img/cards/slav-rozhany.webp",
+    "thumb": "img/thumbs/slav-rozhany.webp",
+    "title": "罗扎尼察 (Рожаницы) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  },
+  "slav-alatyr": {
+    "file": "img/cards/slav-alatyr.webp",
+    "thumb": "img/thumbs/slav-alatyr.webp",
+    "title": "阿拉特尔石 (Алатырь) — Printmaking Plate",
+    "license": "CC0",
+    "artist": "Symbol Gacha Guild 5 (Celtic, Ogham & Slavic)",
+    "page": ""
+  }
+}
