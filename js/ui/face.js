@@ -96,7 +96,10 @@
   function faceUncached(card, opts = {}) {
     const size = Number.isFinite(Number(opts.size)) && Number(opts.size) > 0 ? Number(opts.size) : 0;
     const art = root.__cardArt && root.__cardArt[card.id];
-    const imgUrl = art ? safeImgUrl(size <= 128 && art.thumb ? art.thumb : art.file) : '';
+    const baseUrl = art ? safeImgUrl(size <= 128 && art.thumb ? art.thumb : art.file) : '';
+    const imgUrl = baseUrl && art && art.v
+      ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}v=${encodeURIComponent(art.v)}`
+      : baseUrl;
     if (art && imgUrl) {
       /* 格子里的卡面只有 96px 宽，用 180px 缩略图就够；详情页才取 480px 原图。
          一页图鉴 60 张，原图 3MB 左右，缩略图不到 0.5MB。 */
