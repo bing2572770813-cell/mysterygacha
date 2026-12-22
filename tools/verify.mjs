@@ -2,16 +2,16 @@
 // 每轮改动后跑这个，避免漏掉某一项（上一轮就是漏看了 CI 的结论才发现）。
 // 用法：node tools/verify.mjs [--url https://...]
 import { execFileSync } from 'node:child_process';
-import { arg, ROOT } from './lib/common.mjs';
+import { arg, isTruthyEnv, ROOT } from './lib/common.mjs';
 import { findChrome } from './lib/harness.mjs';
 
 const URL_ = arg('--url', '');
-const REQUIRE_BROWSER = Boolean(process.env.MYSTICA_REQUIRE_BROWSER);
+const REQUIRE_BROWSER = isTruthyEnv('MYSTICA_REQUIRE_BROWSER');
 
 /* 环境：浏览器路径可以显式给；缺了就由各工具自己以「跳过」退出（码 2）。
    跳过在这里显示成 ◌ 并单独计数——以前它显示成 ✔，等于绿勾但零覆盖。
    CI 中设置 MYSTICA_REQUIRE_BROWSER=1 时，缺失浏览器或跳过一律视为失败。 */
-const hasBrowser = !process.env.MYSTICA_NO_BROWSER && Boolean(findChrome());
+const hasBrowser = !isTruthyEnv('MYSTICA_NO_BROWSER') && Boolean(findChrome());
 
 const steps = [
   ['回归（构建/接线/单测/审计/资产/体积/dist）', ['tools/regression.mjs'], false],

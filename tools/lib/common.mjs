@@ -56,12 +56,21 @@ export function dirStats(dir) {
   return { files, bytes };
 }
 
-/* 解析 `--name value` 形式的 CLI 参数；未提供时返回 fallback。 */
+/* 解析 `--name value` 或 `--name=value` 形式的 CLI 参数；未提供时返回 fallback。 */
 export function arg(name, fallback = '', argv = process.argv) {
+  const prefix = `${name}=`;
+  const eq = argv.find(a => a.startsWith(prefix));
+  if (eq !== undefined) return eq.slice(prefix.length);
   const i = argv.indexOf(name);
-  return i > 0 && i + 1 < argv.length ? argv[i + 1] : fallback;
+  return i > 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback;
 }
 
 export function hasFlag(name, argv = process.argv) {
-  return argv.includes(name);
+  const prefix = `${name}=`;
+  return argv.some(a => a === name || a.startsWith(prefix));
+}
+
+export function isTruthyEnv(name, env = process.env) {
+  const v = env[name];
+  return Boolean(v && v !== '0' && v !== 'false');
 }

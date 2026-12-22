@@ -5,16 +5,16 @@
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fromRoot, readJSON } from './lib/common.mjs';
+import { arg, fromRoot, readJSON } from './lib/common.mjs';
 import { downloadFile, fetchImageInfo, sleep } from './lib/wikimedia.mjs';
 
 const OUT = fromRoot('_tmp/art');
 const UA = { 'user-agent': 'symbol-gacha/1.2 (static symbol card game)' };
 const TARGET_W = 640;
 
-const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1];
-const DELAY = Number(arg('delay') || 1500);
-const ONLY = arg('only') ? new Set(arg('only').split(',')) : null;
+const DELAY = Number(arg('--delay', '1500'));
+const onlyArg = arg('--only', '');
+const ONLY = onlyArg ? new Set(onlyArg.split(',')) : null;
 const PY = process.env.MYSTICA_PY || 'python';
 
 /* 当前宽度。node 解不了 webp 尺寸，借 python 报一遍。 */

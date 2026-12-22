@@ -139,8 +139,9 @@ const artTable = [...new Set(stats.cards.map(c => c.set))]
 const indexPath = join(DIST, 'data/index.json');
 let inlineIndex = '';
 if (existsSync(indexPath)) {
-  const full = JSON.parse(readFileSync(indexPath, 'utf8'));
-  const { notes, arts, ...slim } = full;
+  const slim = readJSON(indexPath);
+  delete slim.notes;
+  delete slim.arts;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;

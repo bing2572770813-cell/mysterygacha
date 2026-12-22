@@ -25,7 +25,7 @@ const flavors = cards.map(c => (c.flavor || '').length);
 /* 2. 图像 */
 const artIds = Object.keys(art);
 const artMissingFile = artIds.filter(id => !exists(`img/cards/${id}.webp`));
-const orphanFiles = fs.readdirSync('img/cards')
+const orphanFiles = fs.readdirSync(fromRoot('img/cards'))
   .filter(n => n.endsWith('.webp'))
   .map(n => n.replace(/\.webp$/, ''))
   .filter(id => !art[id]);

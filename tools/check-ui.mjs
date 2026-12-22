@@ -1,12 +1,12 @@
 // 界面自检：真浏览器把首屏、抽卡、图鉴、工坊、奖杯、集市、详情对话框各走一遍。
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
-import { arg } from './lib/common.mjs';
+import { arg, fromRoot } from './lib/common.mjs';
 import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
 import { readFileSync as readSrc } from 'node:fs';
 
 /* 自检跟着发布开关走：功能关着就断言它确实隐藏，开着再跑它自己的用例 */
-const FLAGS = readSrc('js/app/features.js', 'utf8');
+const FLAGS = readSrc(fromRoot('js/app/features.js'), 'utf8');
 const ON = k => new RegExp(k + '\\s*:\\s*true').test(FLAGS);
 
 const PORT = 8898;

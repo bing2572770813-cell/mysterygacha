@@ -28,13 +28,12 @@ function dayIncome(mode) {
 }
 
 function run(mode) {
-  let wallet = 0, owned = 0, days = [];
+  let wallet = 0, owned = 0;
   for (let d = 0; d < DAYS; d++) {
     const { stardust, newCards } = dayIncome(mode);
     wallet += stardust; owned += newCards;
-    days.push(wallet);
   }
-  return { wallet, owned, days };
+  return { wallet, owned };
 }
 
 console.log(`30 天模拟（每日免费抽 ${FREE_PER_DAY} 次 vs 当前无限，按每日 30 抽估计）`);

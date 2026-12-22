@@ -17,6 +17,7 @@ const kind = p => {
   if (e === '.js') return 'JS';
   if (e === '.json') return '数据';
   if (e === '.ttf' || e === '.woff2') return '字体';
+  if (e === '.webp' || e === '.png' || e === '.jpg' || e === '.jpeg' || e === '.svg') return '图像';
   return '其他';
 };
 

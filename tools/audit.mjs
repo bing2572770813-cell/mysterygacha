@@ -1,6 +1,6 @@
 // 内容审计：扫描 data/cards.json，报告可疑条目；有 error 或 warn 时退非零。
 // 用法：node tools/audit.mjs [--json out.json]
-import { fromRoot, hasFlag, readJSON, writeJSON } from './lib/common.mjs';
+import { arg, fromRoot, hasFlag, readJSON, writeJSON } from './lib/common.mjs';
 
 const data = readJSON(fromRoot('data/cards.json'));
 const cards = data.cards;
@@ -62,9 +62,7 @@ const warns = count('warn');
 console.log(`审计 ${cards.length} 张：error ${errors} / warn ${warns} / info ${count('info')}`);
 for (const f of findings) if (f.level !== 'info') console.log(`[${f.level}] ${f.id}: ${f.msg}`);
 if (hasFlag('--json')) {
-  const idx = process.argv.indexOf('--json');
-  const next = process.argv[idx + 1];
-  const out = next && !next.startsWith('--') ? next : 'data/audit.json';
+  const out = arg('--json', 'data/audit.json') || 'data/audit.json';
   writeJSON(out, { at: new Date().toISOString(), total: cards.length, findings }, 1);
   console.log('写入', out);
 }
