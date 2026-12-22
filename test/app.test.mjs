@@ -52,6 +52,9 @@ const fakeEl = (id = '') => {
 };
 const winListeners = new Map();
 globalThis.window = globalThis;
+if (typeof globalThis.navigator === 'undefined') {
+  globalThis.navigator = { deviceMemory: 8, hardwareConcurrency: 4 };
+}
 globalThis.addEventListener = (ev, fn) => {
   if (!winListeners.has(ev)) winListeners.set(ev, []);
   winListeners.get(ev).push(fn);
@@ -100,6 +103,9 @@ ctx.data = data;
 ctx.plates = {};
 const S = await import('../js/app/store.js');
 S.initSave();
+const R = await import('../js/app/router.js');
+const { openCard } = await import('../js/app/card.js');
+const sampleCardId = data.cards[0].id;
 
 const reset = () => {
   S.resetSave(S.freshSave());
@@ -227,10 +233,6 @@ test('载入：卡池里不存在的卡会被清掉', () => {
   localStorage.removeItem('mystica-save-1');
   reset();
 });
-
-const R = await import('../js/app/router.js');
-const { openCard } = await import('../js/app/card.js');
-const sampleCardId = data.cards[0].id;
 
 test('路由解析：顶层视图、别名、卡片深链、锚点与兜底', () => {
   assert.deepEqual(R.parseHash(''), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
