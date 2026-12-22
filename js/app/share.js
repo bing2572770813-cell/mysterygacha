@@ -340,9 +340,97 @@ function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
   return y0 + Math.max(1, lines.length) * lineH;
 }
 
-export async function renderCardImage(id) {
+const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
+
+function cardCode(card) {
+  const setIds = pool.set(card.set)?.ids || [];
+  const seq = (SEQ_SETS.has(card.set) && /^\d+$/.test(String(card.number)))
+    ? String(card.number)
+    : String(Math.max(1, setIds.indexOf(card.id) + 1));
+  const prefix = (card.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'MY';
+  return `${prefix}-${seq.padStart(3, '0')}`;
+}
+
+function formatDateStamp(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}.${m}.${d}`;
+}
+
+function collectorBadgeText(card) {
+  const save = ctx.save;
+  if (!save || !save.cards) return '';
+  const count = save.cards[card.id] || 0;
+  const unique = Object.keys(save.cards).length;
+  const total = pool.size || 0;
+  const isFav = Array.isArray(save.fav) && save.fav.includes(card.id);
+  const parts = [];
+  if (count > 0) parts.push(count > 1 ? `已收录 ×${count}` : '已收录');
+  else parts.push('图鉴藏品');
+  if (isFav) parts.push('★');
+  if (total > 0 && unique > 0) parts.push(`${unique}/${total}`);
+  return parts.join(' · ');
+}
+
+function dataUrlToBlob(dataUrl) {
+  const [header, b64] = String(dataUrl).split(',');
+  const mime = (header.match(/data:([^;]+)/) || [, 'image/png'])[1];
+  const bin = atob(b64 || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+function canvasToBlob(cv, dataUrl) {
+  if (typeof cv.toBlob === 'function') {
+    return new Promise(resolve => {
+      try {
+        cv.toBlob(blob => resolve(blob || dataUrlToBlob(dataUrl)), 'image/png');
+      } catch {
+        resolve(dataUrlToBlob(dataUrl));
+      }
+    });
+  }
+  return Promise.resolve(dataUrlToBlob(dataUrl));
+}
+
+async function exportCanvasPng(cv, { filename, title, text, fallbackToast, shareToast = '已调起分享' }) {
+  const url = cv.toDataURL('image/png');
+  const canWebShare = typeof navigator !== 'undefined'
+    && typeof navigator.share === 'function'
+    && typeof navigator.canShare === 'function'
+    && typeof File === 'function';
+
+  if (canWebShare) {
+    try {
+      const blob = await canvasToBlob(cv, url);
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title, text });
+        toast(shareToast);
+        return { method: 'share', url };
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { method: 'abort', url };
+      }
+      // Fall through cleanly to direct PNG download on unsupported/policy errors
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  toast(fallbackToast);
+  return { method: 'download', url };
+}
+
+async function buildCardCanvas(id) {
   const c = pool.card(id);
   const tier = tierOf(c.rarity);
+  const code = cardCode(c);
   const W = 520, H = 820;
   const cv = document.createElement('canvas');
   cv.width = W * SCALE;
@@ -370,6 +458,10 @@ export async function renderCardImage(id) {
     cardGrad.addColorStop(0, '#fffdfa');
     cardGrad.addColorStop(0.45, '#fbf2e2');
     cardGrad.addColorStop(1, '#f4ecff');
+  } else if (c.rarity === 'SSR') {
+    cardGrad.addColorStop(0, '#fffdf7');
+    cardGrad.addColorStop(0.55, '#faf3e3');
+    cardGrad.addColorStop(1, '#f3e8d2');
   } else {
     cardGrad.addColorStop(0, '#fdfbf6');
     cardGrad.addColorStop(1, '#f1ece1');
@@ -378,21 +470,41 @@ export async function renderCardImage(id) {
   x.fill();
   x.restore();
 
+  // UR 顶部虹彩微光带
+  if (c.rarity === 'UR') {
+    x.save();
+    roundRectPath(x, m, top, cw, ch, 18);
+    x.clip();
+    const sheen = x.createLinearGradient(m, top, m + cw, top + 140);
+    sheen.addColorStop(0, 'rgba(215,84,154,0.12)');
+    sheen.addColorStop(0.35, 'rgba(200,137,42,0.10)');
+    sheen.addColorStop(0.7, 'rgba(47,127,216,0.10)');
+    sheen.addColorStop(1, 'rgba(138,91,208,0.12)');
+    x.fillStyle = sheen;
+    x.fillRect(m, top, cw, 120);
+    x.restore();
+  }
+
   roundRectPath(x, m, top, cw, ch, 18);
   x.strokeStyle = tier.border;
   x.lineWidth = c.rarity === 'SSR' || c.rarity === 'UR' ? 2.2 : 1.6;
   x.stroke();
 
-  // 内高光边
+  // 典藏双细线内框 + 角饰
+  roundRectPath(x, m + 5, top + 5, cw - 10, ch - 10, 14);
+  x.strokeStyle = c.rarity === 'SSR' || c.rarity === 'UR' ? 'rgba(201,168,86,0.45)' : 'rgba(201,189,166,0.42)';
+  x.lineWidth = 1;
+  x.stroke();
+
   roundRectPath(x, m + 1.5, top + 1.5, cw - 3, ch - 3, 16.5);
-  x.strokeStyle = 'rgba(255,255,255,0.75)';
+  x.strokeStyle = 'rgba(255,255,255,0.78)';
   x.lineWidth = 1;
   x.stroke();
 
   const px = m + 24;
   const innerW = cw - 48;
 
-  // 顶行：传统 · 体系 + 稀有度徽章
+  // 顶行：传统 · 体系 + 卡号 + 稀有度徽章
   const badgeText = String(c.rarity || 'N');
   x.font = `700 11.5px ${FONT_SANS}`;
   const badgeW = Math.max(40, x.measureText(badgeText).width + 20);
@@ -420,32 +532,70 @@ export async function renderCardImage(id) {
   x.font = `700 11.5px ${FONT_SANS}`;
   x.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2 + 0.5);
 
+  // 卡号胶囊（紧贴稀有度徽章左侧）
+  x.font = `600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  const codeW = x.measureText(code).width + 14;
+  const codeX = badgeX - 6 - codeW;
+  roundRectPath(x, codeX, badgeY + 2, codeW, badgeH - 4, 10);
+  x.fillStyle = 'rgba(255,255,255,0.72)';
+  x.fill();
+  x.strokeStyle = 'rgba(201,189,166,0.5)';
+  x.lineWidth = 0.8;
+  x.stroke();
+  x.fillStyle = '#6f6458';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(code, codeX + codeW / 2, badgeY + badgeH / 2 + 0.5);
+
   x.fillStyle = '#736a62';
   x.textAlign = 'left';
   x.textBaseline = 'middle';
-  x.font = `500 12.5px ${FONT_SANS}`;
-  x.fillText(fitText(x, `${c.tradition} · ${c.system}`, innerW - badgeW - 12), px, badgeY + badgeH / 2 + 0.5);
+  x.font = `500 12px ${FONT_SANS}`;
+  const titleMaxW = Math.max(80, codeX - px - 10);
+  x.fillText(fitText(x, `${c.tradition} · ${c.system}`, titleMaxW), px, badgeY + badgeH / 2 + 0.5);
 
   // 卡面画框
-  const fx = px, fy = top + 56, fw = innerW, fh = 328;
+  const fx = px, fy = top + 54, fw = innerW, fh = 320;
   roundRectPath(x, fx, fy, fw, fh, 12);
   const faceGrad = x.createLinearGradient(fx, fy, fx, fy + fh);
   faceGrad.addColorStop(0, '#fffdf8');
   faceGrad.addColorStop(1, '#f6efe1');
   x.fillStyle = faceGrad;
   x.fill();
-  x.strokeStyle = 'rgba(201,189,166,0.45)';
+  x.strokeStyle = 'rgba(201,189,166,0.5)';
   x.lineWidth = 1;
   x.stroke();
 
   // 画框四角细折线装饰
-  x.strokeStyle = 'rgba(201,189,166,0.65)';
+  x.strokeStyle = 'rgba(201,189,166,0.72)';
   x.lineWidth = 1.2;
   const br = 12, bo = 8;
   x.beginPath();
   x.moveTo(fx + bo, fy + bo + br); x.lineTo(fx + bo, fy + bo); x.lineTo(fx + bo + br, fy + bo);
+  x.moveTo(fx + fw - bo - br, fy + bo); x.lineTo(fx + fw - bo, fy + bo); x.lineTo(fx + fw - bo, fy + bo + br);
+  x.moveTo(fx + bo, fy + fh - bo - br); x.lineTo(fx + bo, fy + fh - bo); x.lineTo(fx + bo + br, fy + fh - bo);
   x.moveTo(fx + fw - bo - br, fy + fh - bo); x.lineTo(fx + fw - bo, fy + fh - bo); x.lineTo(fx + fw - bo, fy + fh - bo - br);
   x.stroke();
+
+  // 体系印章水印（左上角）
+  const sealChars = String(c.system || '').slice(0, 2);
+  if (sealChars) {
+    x.save();
+    roundRectPath(x, fx + 12, fy + 12, 30, 30, 6);
+    x.fillStyle = 'rgba(255,253,248,0.82)';
+    x.fill();
+    x.strokeStyle = tier.border;
+    x.globalAlpha = 0.65;
+    x.lineWidth = 1;
+    x.stroke();
+    x.globalAlpha = 0.82;
+    x.fillStyle = tier.seal;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `600 11px ${FONT_SERIF}`;
+    x.fillText(sealChars, fx + 27, fy + 27.5);
+    x.restore();
+  }
 
   // 绘制真图 / SVG 符印 / 系统字形
   const artPad = visual.kind === 'img' ? 14 : 20;
@@ -454,15 +604,15 @@ export async function renderCardImage(id) {
     imgShadow: true,
     svgPad: 4,
     showSealNum: true,
-    glyphSize: 156,
+    glyphSize: 152,
   });
 
   // 名称与原名
-  let y = fy + fh + 38;
+  let y = fy + fh + 36;
   x.textAlign = 'left';
   x.textBaseline = 'alphabetic';
   x.fillStyle = '#1f1a17';
-  x.font = `800 30px ${FONT_SANS}`;
+  x.font = `800 29px ${FONT_SANS}`;
   x.fillText(fitText(x, c.name_cn, innerW), px, y);
 
   if (c.name_orig && c.name_orig !== '—') {
@@ -474,10 +624,10 @@ export async function renderCardImage(id) {
 
   // 引言文案
   if (c.flavor) {
-    y += 32;
+    y += 30;
     x.fillStyle = '#4a3d55';
-    x.font = `italic 15.5px ${FONT_SERIF}`;
-    y = wrapText(x, `「${c.flavor}」`, px, y, innerW, 24, 3);
+    x.font = `italic 15px ${FONT_SERIF}`;
+    y = wrapText(x, `「${c.flavor}」`, px, y, innerW, 23, 3);
   }
 
   // 分割线
@@ -489,44 +639,75 @@ export async function renderCardImage(id) {
   x.lineTo(px + innerW, y);
   x.stroke();
 
-  // 释义（动态计算剩余行数，避免与底部水印重叠）
-  const footerY = top + ch - 22;
+  // 底部典藏栏预留区（避免与释义重叠）
+  const footerDividerY = top + ch - 52;
+  const metaRowY = top + ch - 34;
+  const footerY = top + ch - 16;
+
+  // 释义（动态计算剩余行数）
   if (c.meaning) {
-    y += 24;
-    const lineH = 22;
-    const availLines = Math.max(1, Math.floor((footerY - 18 - y) / lineH) + 1);
+    y += 22;
+    const lineH = 21;
+    const availLines = Math.max(1, Math.floor((footerDividerY - 12 - y) / lineH) + 1);
     x.fillStyle = '#574c60';
-    x.font = `400 13.5px ${FONT_SANS}`;
-    wrapText(x, c.meaning, px, y, innerW, lineH, Math.min(5, availLines));
+    x.font = `400 13px ${FONT_SANS}`;
+    wrapText(x, c.meaning, px, y, innerW, lineH, Math.min(4, availLines));
   }
 
-  // 底部水印
+  // 底部典藏分割线 + 收藏状态 / 里程碑 / 时间戳
+  x.strokeStyle = 'rgba(201,189,166,0.38)';
+  x.lineWidth = 1;
+  x.beginPath();
+  x.moveTo(px, footerDividerY);
+  x.lineTo(px + innerW, footerDividerY);
+  x.stroke();
+
+  const badgeInfo = collectorBadgeText(c);
+  const stamp = formatDateStamp();
+  x.textBaseline = 'alphabetic';
+  x.font = `600 10.5px ${FONT_SANS}`;
+  if (badgeInfo) {
+    x.fillStyle = tier.badge;
+    x.textAlign = 'left';
+    x.fillText(fitText(x, badgeInfo, innerW * 0.62), px, metaRowY);
+  }
+  x.fillStyle = '#8b7f6e';
+  x.textAlign = 'right';
+  x.font = `500 10.5px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  x.fillText(stamp, px + innerW, metaRowY);
+
+  // 底部水印 + 时代
   x.fillStyle = '#a89c86';
   x.textAlign = 'left';
-  x.textBaseline = 'alphabetic';
-  x.font = `500 11px ${FONT_SANS}`;
-  x.fillText('符号抽卡 · MYSTICA', px, footerY);
+  x.font = `500 10.5px ${FONT_SANS}`;
+  x.fillText(`符号抽卡 · MYSTICA · ${code}`, px, footerY);
   if (c.era && c.era !== '—') {
     x.textAlign = 'right';
-    x.fillText(fitText(x, c.era, innerW * 0.45), px + innerW, footerY);
+    x.fillText(fitText(x, c.era, innerW * 0.42), px + innerW, footerY);
   }
 
+  return cv;
+}
+
+export async function renderCardImage(id) {
+  const cv = await buildCardCanvas(id);
   return cv.toDataURL('image/png');
 }
 
-function downloadPng(url, filename, message) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  toast(message);
-}
-
 export async function saveCardImage(id) {
-  downloadPng(await renderCardImage(id), `symbol-${id}.png`, '卡面已保存');
+  const c = pool.card(id);
+  const cv = await buildCardCanvas(id);
+  return exportCanvasPng(cv, {
+    filename: `symbol-${id}.png`,
+    title: c ? `${c.tradition} · ${c.name_cn}` : '符号抽卡',
+    text: c ? `${c.name_cn}（${c.rarity} · ${c.system}）` : '符号抽卡典藏卡面',
+    fallbackToast: '卡面已保存',
+  });
 }
 
-export async function renderTenImage(list) {
+export const shareCardImage = saveCardImage;
+
+async function buildTenCanvas(list) {
   const items = list.slice(0, 10);
   const cards = items.map(r => pool.card(r.id));
   const W = 1080, H = 760;
@@ -645,16 +826,30 @@ export async function renderTenImage(list) {
     x.fillText(`${c.rarity} · ${fitText(x, c.system, cw - 60)}`, cx + cw / 2, cy + ch - 16);
   });
 
-  // 底部水印
+  // 底部水印 + 日期
   x.textAlign = 'left';
   x.textBaseline = 'alphabetic';
   x.fillStyle = '#a89c86';
   x.font = `500 12.5px ${FONT_SANS}`;
   x.fillText('符号抽卡 · MYSTICA', padX, H - 28);
+  x.textAlign = 'right';
+  x.font = `500 12px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  x.fillText(formatDateStamp(), W - padX, H - 28);
 
+  return cv;
+}
+
+export async function renderTenImage(list) {
+  const cv = await buildTenCanvas(list);
   return cv.toDataURL('image/png');
 }
 
 export async function saveTenImage(list) {
-  downloadPng(await renderTenImage(list), 'symbols-ten.png', '十连图已保存');
+  const cv = await buildTenCanvas(list);
+  return exportCanvasPng(cv, {
+    filename: 'symbols-ten.png',
+    title: '符号抽卡 · 十连结果',
+    text: `十连抽卡 · 新收录 ${list.filter(r => r.isNew).length} 张`,
+    fallbackToast: '十连图已保存',
+  });
 }
