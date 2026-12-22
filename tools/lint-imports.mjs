@@ -2,21 +2,9 @@
 // 同时检查 js/ 内的未使用的具名导入、零调用方的导出、ES 模块循环依赖，以及 window.Mystica* 全局引用是否都有对应导出。
 // 拆模块之后最容易出错的就是这类「名字对不上 / 死导出 / 死导入 / 循环依赖 / 全局漏挂」，构建和单测都不会报，只有浏览器点了才炸。
 // 用法：node tools/lint-imports.mjs
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-
-function walk(dir, exts = ['.js'], out = []) {
-  if (!existsSync(dir)) return out;
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n);
-    if (statSync(p).isDirectory()) walk(p, exts, out);
-    else if (exts.some(ext => n.endsWith(ext))) out.push(p);
-  }
-  return out;
-}
+import { fromRoot, ROOT, walkFiles } from './lib/common.mjs';
 
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -77,7 +65,7 @@ function extractBraceKeys(src, openIdx) {
   return null;
 }
 
-const files = walk(join(ROOT, 'js')).map(normalize).sort();
+const files = walkFiles(fromRoot('js'), { ext: '.js' }).map(normalize).sort();
 const rel = p => relative(ROOT, p).replace(/\\/g, '/');
 
 /* 收集每个文件的导出名与 Mystica* 全局定义 */
@@ -289,8 +277,8 @@ for (const f of files) {
 
 /* 补充扫描 test/ 与 tools/ 对 js/ 导出的引用，避免单测专用导出被误报为零调用方 */
 const extraConsumers = [
-  ...walk(join(ROOT, 'test'), ['.js', '.mjs']),
-  ...walk(join(ROOT, 'tools'), ['.js', '.mjs']),
+  ...walkFiles(fromRoot('test'), { ext: ['.js', '.mjs'] }),
+  ...walkFiles(fromRoot('tools'), { ext: ['.js', '.mjs'] }),
 ].map(normalize);
 
 for (const f of extraConsumers) {

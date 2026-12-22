@@ -1,15 +1,16 @@
 // 项目质量体检：把「质量」拆成可测量的几项，输出当前值与总分。
 // 用法：node tools/quality.mjs
 import fs from 'node:fs';
-import path from 'node:path';
+import { dirStats, fromRoot, readJSON, walkFiles } from './lib/common.mjs';
 
-const read = p => fs.readFileSync(p, 'utf8');
-const exists = p => fs.existsSync(p);
+const read = p => fs.readFileSync(fromRoot(p), 'utf8');
+const exists = p => fs.existsSync(fromRoot(p));
 
-const cards = JSON.parse(read('data/cards.json')).cards;
-const sets = JSON.parse(read('data/cards.json')).sets;
-const art = exists('img/cards/manifest.json') ? JSON.parse(read('img/cards/manifest.json')) : {};
-const plates = exists('img/plates/plates.json') ? JSON.parse(read('img/plates/plates.json')) : {};
+const data = readJSON(fromRoot('data/cards.json'));
+const cards = data.cards;
+const sets = data.sets;
+const art = readJSON(fromRoot('img/cards/manifest.json'), {});
+const plates = readJSON(fromRoot('img/plates/plates.json'), {});
 
 const pct = (a, b) => (b ? (a / b) * 100 : 0);
 const round = n => Math.round(n * 10) / 10;
@@ -24,7 +25,7 @@ const flavors = cards.map(c => (c.flavor || '').length);
 /* 2. 图像 */
 const artIds = Object.keys(art);
 const artMissingFile = artIds.filter(id => !exists(`img/cards/${id}.webp`));
-const orphanFiles = fs.readdirSync('img/cards')
+const orphanFiles = fs.readdirSync(fromRoot('img/cards'))
   .filter(n => n.endsWith('.webp'))
   .map(n => n.replace(/\.webp$/, ''))
   .filter(id => !art[id]);
@@ -38,41 +39,26 @@ const badSet = cards.filter(c => !setIds.has(c.set)).length;
 const dupName = cards.length - new Set(cards.map(c => c.set + '|' + c.name_cn)).size;
 
 /* 4. 代码 */
-const walkJs = d => (exists(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
-  const p = path.join(d, e.name);
-  return e.isDirectory() ? walkJs(p) : (e.name.endsWith('.js') ? [p] : []);
-}) : []);
-const jsFiles = ['js/game.js', ...walkJs('js/core'), ...walkJs('js/ui'), ...walkJs('js/app')].filter(exists);
-const jsLines = jsFiles.reduce((n, f) => n + read(f).split('\n').length, 0);
-const biggest = jsFiles.map(f => [f, read(f).split('\n').length]).sort((a, b) => b[1] - a[1])[0];
+const jsFiles = [
+  ...(exists('js/game.js') ? [fromRoot('js/game.js')] : []),
+  ...walkFiles(fromRoot('js/core'), { ext: '.js' }),
+  ...walkFiles(fromRoot('js/ui'), { ext: '.js' }),
+  ...walkFiles(fromRoot('js/app'), { ext: '.js' }),
+];
+const jsLines = jsFiles.reduce((n, f) => n + fs.readFileSync(f, 'utf8').split('\n').length, 0);
+const biggest = jsFiles.map(f => [f.slice(fromRoot().length + 1).replace(/\\/g, '/'), fs.readFileSync(f, 'utf8').split('\n').length]).sort((a, b) => b[1] - a[1])[0];
 const testCount = ['test/core.test.mjs', 'test/app.test.mjs'].filter(exists).reduce((n, f) => n + (read(f).match(/^test\(/gm) || []).length, 0);
 
 /* 5. 产物：只看首屏必须加载的东西（图片是懒加载，不算进首屏成本） */
-const firstLoad = ['index.html', 'css/style.css', 'css/page.css', 'js/game.js', 'data/index.json', 'data/pool.json']
-  .filter(p => exists(path.join('dist', p)))
-  .map(p => fs.statSync(path.join('dist', p)).size);
+const firstLoad = ['index.html', 'css/style.css', 'js/game.js', 'js/lib.js', 'data/pool.json']
+  .map(p => fromRoot('dist', p))
+  .filter(p => fs.existsSync(p))
+  .map(p => fs.statSync(p).size);
 for (const d of ['js/core', 'js/ui', 'js/app', 'fonts/sub', 'data/sets']) {
-  const walkDist = dir => {
-    if (!exists(dir)) return;
-    for (const n of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, n.name);
-      if (n.isDirectory()) walkDist(p); else firstLoad.push(fs.statSync(p).size);
-    }
-  };
-  walkDist(path.join('dist', d));
+  for (const p of walkFiles(fromRoot('dist', d))) firstLoad.push(fs.statSync(p).size);
 }
 const firstBytes = firstLoad.reduce((a, b) => a + b, 0);
-let distFiles = 0, distBytes = 0;
-const walk = d => {
-  if (!exists(d)) return;
-  for (const n of fs.readdirSync(d)) {
-    const p = path.join(d, n);
-    const st = fs.statSync(p);
-    if (st.isDirectory()) walk(p);
-    else { distFiles++; distBytes += st.size; }
-  }
-};
-walk('dist');
+const { files: distFiles, bytes: distBytes } = dirStats(fromRoot('dist'));
 
 /* 评分：每项 0–100，加权 */
 const metrics = [
