@@ -1,82 +1,82 @@
 {
-  "metal-gold": {
+  "cn-taiji": {
     "v": 4,
-    "file": "img/cards/metal-gold.svg",
-    "title": "Aurum (Sol) — Solar-in-Splendour & Refining Pedestal Copperplate",
+    "file": "img/cards/cn-taiji.webp",
+    "title": "Taijitu (太极) — Song-Ming Woodblock Yin-Yang & Xiantian Bagua Cosmogram",
     "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
     "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
-    "thumb": "img/thumbs/metal-gold.webp",
-    "notes": "Radiating burin sunbeams, anthropomorphized Sol face, crowned golden orb (☉), laurel fronds, and crucible flame niche on laid rag paper."
-  },
-  "metal-silver": {
-    "v": 4,
-    "file": "img/cards/metal-silver.svg",
-    "title": "Argentum (Luna) — Nocturnal Crescent & Silver Reflection Basin Copperplate",
-    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
-    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
-    "thumb": "img/thumbs/metal-silver.webp",
-    "notes": "Cross-hatched Prussian-indigo starlit sky, engraved lunar crescent (☽) with Morning Star, scalloped silver mirror-basin, and Albedo lilies."
-  },
-  "metal-quicksilver": {
-    "v": 4,
-    "file": "img/cards/metal-quicksilver.svg",
-    "title": "Hydrargyrum (Mercurius) — Winged Caduceus & Glass Alembic Copperplate",
-    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
-    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
-    "thumb": "img/thumbs/metal-quicksilver.webp",
-    "notes": "Diagonal workshop hatching, winged Hermetic Mercury emblem (☿) with intertwined serpents rising from a bulbous alembic into twin receiving phials."
+    "thumb": "img/thumbs/cn-taiji.webp",
+    "notes": "Authentic Chinese antique woodblock print (四周双边) with spandrel cloud scrolls, radiating vermilion chisel ticks, accurate Xiantian Eight Trigrams, bold Taiji whirl, and twin cinnabar seals."
   },
   "metal-copper": {
     "v": 4,
-    "file": "img/cards/metal-copper.svg",
+    "file": "img/cards/metal-copper.webp",
     "title": "Cuprum (Venus) — Chased Copper Hand-Mirror & Cyprian Rose Arbor Copperplate",
     "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
     "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
     "thumb": "img/thumbs/metal-copper.webp",
     "notes": "Verdigris-framed Renaissance botanical niche, chased copper hand-mirror (♀), entwined climbing roses, and Cyprian sea-shell plinth."
   },
+  "metal-gold": {
+    "v": 4,
+    "file": "img/cards/metal-gold.webp",
+    "title": "Aurum (Sol) — Solar-in-Splendour & Refining Pedestal Copperplate",
+    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/metal-gold.webp",
+    "notes": "Radiating burin sunbeams, anthropomorphized Sol face, crowned golden orb (☉), laurel fronds, and crucible flame niche on laid rag paper."
+  },
   "metal-iron": {
     "v": 4,
-    "file": "img/cards/metal-iron.svg",
+    "file": "img/cards/metal-iron.webp",
     "title": "Ferrum (Mars) — Forged Anvil, Buckler Shield & Martial Spear Copperplate",
     "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
     "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
     "thumb": "img/thumbs/metal-iron.webp",
     "notes": "Cross-hatched forge interior, crimson ember glow, riveted iron buckler pierced by a diagonal spear (♂), smithing anvil, hammer, and rising sparks."
   },
-  "metal-tin": {
-    "v": 4,
-    "file": "img/cards/metal-tin.svg",
-    "title": "Stannum (Iuppiter) — Storm Clouds, Jovian Fulmen & Pewter Chalice Copperplate",
-    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
-    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
-    "thumb": "img/thumbs/metal-tin.webp",
-    "notes": "Engraved storm-slate sky, swirling cumulus clouds, double-barbed golden fulmen thunderbolt with Jupiter glyph (♃), royal pewter chalice, ingots, and oak leaves."
-  },
   "metal-lead": {
     "v": 4,
-    "file": "img/cards/metal-lead.svg",
+    "file": "img/cards/metal-lead.webp",
     "title": "Plumbum (Saturnus) — Nigredo Crypt, Hourglass & Saturnian Scythe Copperplate",
     "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
     "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
     "thumb": "img/thumbs/metal-lead.webp",
     "notes": "Vaulted stone crypt masonry, crossed Saturnian iron scythe and antique hourglass with hidden golden seed, plumb-bob weight, and carved Saturn glyph (♄)."
   },
-  "cn-taiji": {
+  "metal-quicksilver": {
     "v": 4,
-    "file": "img/cards/cn-taiji.svg",
-    "title": "Taijitu (太极) — Song-Ming Woodblock Yin-Yang & Xiantian Bagua Cosmogram",
+    "file": "img/cards/metal-quicksilver.webp",
+    "title": "Hydrargyrum (Mercurius) — Winged Caduceus & Glass Alembic Copperplate",
     "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
-    "license": "CC0 / Original Archival Copperplate & Woodblock SVG",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
     "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
-    "thumb": "img/thumbs/cn-taiji.webp",
-    "notes": "Authentic Chinese antique woodblock print (四周双边) with spandrel cloud scrolls, radiating vermilion chisel ticks, accurate Xiantian Eight Trigrams, bold Taiji whirl, and twin cinnabar seals."
+    "thumb": "img/thumbs/metal-quicksilver.webp",
+    "notes": "Diagonal workshop hatching, winged Hermetic Mercury emblem (☿) with intertwined serpents rising from a bulbous alembic into twin receiving phials."
+  },
+  "metal-silver": {
+    "v": 4,
+    "file": "img/cards/metal-silver.webp",
+    "title": "Argentum (Luna) — Nocturnal Crescent & Silver Reflection Basin Copperplate",
+    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/metal-silver.webp",
+    "notes": "Cross-hatched Prussian-indigo starlit sky, engraved lunar crescent (☽) with Morning Star, scalloped silver mirror-basin, and Albedo lilies."
+  },
+  "metal-tin": {
+    "v": 4,
+    "file": "img/cards/metal-tin.webp",
+    "title": "Stannum (Iuppiter) — Storm Clouds, Jovian Fulmen & Pewter Chalice Copperplate",
+    "artist": "Wave 2 Archival Engraving Atelier — Batch 17",
+    "license": "CC0 / Original Archival Copperplate & Woodblock Plate",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/metal-tin.webp",
+    "notes": "Engraved storm-slate sky, swirling cumulus clouds, double-barbed golden fulmen thunderbolt with Jupiter glyph (♃), royal pewter chalice, ingots, and oak leaves."
   }
 }
