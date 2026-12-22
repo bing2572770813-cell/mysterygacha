@@ -1,11 +1,9 @@
 // 发版前回归：构建 → 单测 → 内容审计 → 组装 dist，并检查产物。
 // 用法：node tools/regression.mjs
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { dirStats, fromRoot, ROOT } from './lib/common.mjs';
 const steps = [];
 let failed = 0;
 
@@ -28,7 +26,7 @@ function run(name, cmd, check) {
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
 run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('接线完整'));
 /* 除了「没有失败」，还要求真的跑到了测试：命令写错时 --test 可能零测试通过 */
-run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs', out => {
+run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs', out => {
   const pass = Number((out.match(/pass (\d+)/) || [0, 0])[1]);
   return /fail 0/.test(out) && pass >= 30;
 });
@@ -46,23 +44,14 @@ try {
 steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: statusLine });
 
 // 产物检查
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html',
-  'css/style.css', 'js/game.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
+  'css/style.css', 'js/game.js', 'js/lib.js', 'sw.js', 'data/index.json', 'data/pool.json', 'fonts/sub'];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;
-function walk(dir) {
-  let n = 0, b = 0;
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) { const r = walk(p); n += r.n; b += r.b; } else { n++; b += st.size; }
-  }
-  return { n, b };
-}
-const size = existsSync(DIST) ? walk(DIST) : { n: 0, b: 0 };
-steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
+const size = existsSync(DIST) ? dirStats(DIST) : { files: 0, bytes: 0 };
+steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.files} 个文件 ${(size.bytes / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
 
 console.log('\n发版回归');
 for (const s of steps) {

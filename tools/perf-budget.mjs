@@ -3,12 +3,10 @@
 // 需要 playwright-core + 本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/perf-budget.mjs
 import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { needBrowser, loadChromium, startServer } from './lib/harness.mjs';
+import { fromRoot } from './lib/common.mjs';
+import { needBrowser, loadChromium, startServer, waitFor } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const PORT = 8893;
 
 /* CI 机器抖动大，允许用倍数放宽（默认 1.0） */
@@ -54,7 +52,7 @@ async function cold() {
     });
     const t0 = Date.now();
     await page.goto(base + '/index.html', { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.__mystica, null, { timeout: 60000 });
+    await waitFor(page, () => window.__mystica, { timeout: 60000, interval: 16 });
     const ms = Date.now() - t0;
     await page.waitForTimeout(400);
     const { count, cls, lcp } = await page.evaluate(() => ({
@@ -76,10 +74,10 @@ async function warm() {
   const context = await browser.newContext({ viewport: { width: 430, height: 900 } });
   const page = await context.newPage();
   await page.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 30000 });
+  await waitFor(page, () => window.__mystica, { timeout: 30000, interval: 16 });
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 30000 });
+  await waitFor(page, () => window.__mystica, { timeout: 30000, interval: 16 });
   const runs = [];
   for (let i = 0; i < 3; i++) {
     const t0 = Date.now();
@@ -109,7 +107,7 @@ async function interactions() {
     }).observe({ type: 'event', buffered: true, durationThreshold: 8 });
   });
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mystica, null, { timeout: 30000 });
+  await waitFor(page, () => window.__mystica, { timeout: 30000, interval: 16 });
   await page.waitForTimeout(400);
 
   const worstOf = async fn => {
@@ -132,10 +130,10 @@ async function interactions() {
 
   const binder = await worstOf(() => page.click('.dock-btn[data-view="binder"]'));
   // 等图鉴首屏图片就位，免得把「图片还在下载」算成交互处理耗时
-  await page.waitForFunction(() => {
+  await waitFor(page, () => {
     const imgs = [...document.querySelectorAll('#binderGrid img')];
     return imgs.length > 0 && imgs.every(i => i.complete);
-  }, null, { timeout: 5000 }).catch(() => {});
+  }, { timeout: 5000 }).catch(() => {});
   const card = await worstOf(async () => {
     await page.locator('#binderGrid [data-card]').first().click();
     await page.waitForSelector('#dialog[open]', { timeout: 5000 });

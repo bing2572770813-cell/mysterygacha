@@ -1,21 +1,14 @@
 // 部署形态检查：对 dist/ 起的静态服务做 HTTP 层校验（不依赖浏览器）。
 // 用法：node tools/smoke.mjs [--url https://...]（给 --url 就检查线上，不起本地服务）
 // 浏览器层的交互检查见 deploy/README.md 的「交互冒烟」小节。
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 import { startServer } from './lib/harness.mjs';
 
-const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
-const DIST = join(ROOT, 'dist');
+const DIST = fromRoot('dist');
 const PORT = 8897;
-
-const arg = (name, def) => {
-  const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : def;
-};
 const EXTERNAL = arg('--url', '');
 
 if (!existsSync(DIST)) {
@@ -34,7 +27,7 @@ function httpGet(url) {
     const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, res => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
-      res.on('end', () => resolve({ status: res.statusCode, buf: Buffer.concat(chunks) }));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, buf: Buffer.concat(chunks) }));
     });
     req.on('error', reject);
     req.on('timeout', () => req.destroy(new Error('timeout')));
@@ -51,7 +44,7 @@ async function main() {
   }
   const get = async p => {
     const r = await httpGet(base + p);
-    return { status: r.status, text: r.buf.toString('utf8'), len: r.buf.length };
+    return { status: r.status, headers: r.headers, text: r.buf.toString('utf8'), len: r.buf.length };
   };
 
   const home = await get('/');
@@ -104,6 +97,31 @@ async function main() {
   const headers = await get('/_headers');
   check('_headers 随 dist 分发', headers.status === 200 && headers.text.includes('Content-Security-Policy'));
 
+  /* 5 个静态 HTML 页都必须带 meta CSP（剔除 frame-ancestors）与 meta referrer；
+     本地 serve.mjs 还应附带 _headers 里的 HTTP 安全头。 */
+  const htmlPages = ['/index.html', '/about.html', '/privacy.html', '/sources.html', '/404.html'];
+  const metaIssues = [];
+  const httpHeaderIssues = [];
+  for (const p of htmlPages) {
+    const r = await get(p);
+    const cspMatch = r.text.match(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*content\s*=\s*"([^"]+)"[^>]*>/i);
+    const refMatch = r.text.match(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i);
+    if (!cspMatch) metaIssues.push(`${p}: 缺 meta CSP`);
+    else if (/\bframe-ancestors\b/i.test(cspMatch[1])) metaIssues.push(`${p}: meta CSP 含 frame-ancestors`);
+    else if (!cspMatch[1].includes("script-src 'self'") || !cspMatch[1].includes("object-src 'none'")) metaIssues.push(`${p}: meta CSP 缺关键指令`);
+    if (!refMatch) metaIssues.push(`${p}: 缺 meta referrer`);
+
+    if (!EXTERNAL) {
+      for (const h of ['content-security-policy', 'referrer-policy', 'x-frame-options', 'x-content-type-options']) {
+        if (!r.headers[h]) httpHeaderIssues.push(`${p}: 缺 HTTP ${h}`);
+      }
+    }
+  }
+  check('5 个 HTML 页均注入 meta CSP 与 referrer', metaIssues.length === 0, metaIssues.slice(0, 3).join('；') || '5/5 ok');
+  if (!EXTERNAL) {
+    check('本地服务返回 HTTP 安全头', httpHeaderIssues.length === 0, httpHeaderIssues.slice(0, 3).join('；') || '5/5 ok');
+  }
+
   const font = await httpGet(base + '/fonts/sub/NotoSansRunic-Regular.woff2');
   check('子集字体可下载', font.status === 200, `${font.buf.length}B`);
 
@@ -111,15 +129,9 @@ async function main() {
   const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
   check('sw.js 已注入版本号', sw.status === 200 && !!swVersion, swVersion ? 'v' + swVersion[1] : '没有版本');
 
-  // 产物清单
-  const files = [];
-  (function walk(d) {
-    for (const n of readdirSync(d)) {
-      const p = join(d, n);
-      if (statSync(p).isDirectory()) walk(p); else files.push(p);
-    }
-  })(DIST);
-  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 900, `${files.length} 个文件`);
+  // 产物清单（800 卡面 + 800 缩略图 + ~70 站点与图版文件 ≈ 1670）
+  const files = walkFiles(DIST);
+  check('dist 文件数在预期范围', files.length >= 40 && files.length <= 1800, `${files.length} 个文件`);
 
   if (server) server.stop();
   const failed = checks.filter(c => !c.ok).length;
