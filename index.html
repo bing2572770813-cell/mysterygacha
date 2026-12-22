@@ -34,7 +34,22 @@
 <div class="paper-grid" aria-hidden="true"></div>
 <div class="glow" aria-hidden="true"></div>
 
-<aside class="wallet-mini" aria-label="星辰余额" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust" role="status" aria-live="polite" aria-atomic="true">0</b></aside>
+<div class="top-bar">
+  <div class="top-tools" role="toolbar" aria-label="快捷工具">
+    <button class="top-tool-btn" id="topSoundToggle" type="button" aria-pressed="false" aria-label="开启音效" title="切换拟音音效">
+      <svg class="tool-ico" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 7.5h3.2L11 4v12l-4.3-3.5H3.5z"/>
+        <path class="ico-wave" d="M14 7.2a4 4 0 0 1 0 5.6M16.2 5a7 7 0 0 1 0 10"/>
+        <path class="ico-mute" d="M14 7.5l4 5m0-5l-4 5"/>
+      </svg>
+      <span class="top-tool-label" id="topSoundLabel">静音</span>
+    </button>
+    <button class="top-tool-btn top-tool-key" id="openShortcuts" type="button" aria-label="键盘快捷键" title="键盘快捷键 (?)">
+      <span aria-hidden="true">?</span>
+    </button>
+  </div>
+  <aside class="wallet-mini" aria-label="星辰余额" title="星辰：重复卡、委托与奖杯的奖励，用来买卡包和兑换卡"><span>星辰</span><b id="stardust" role="status" aria-live="polite" aria-atomic="true">0</b></aside>
+</div>
 
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>

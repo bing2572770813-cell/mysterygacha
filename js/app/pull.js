@@ -1,7 +1,8 @@
 /* 抽卡：撕包演出 → 结算 → 结果层。纯逻辑在 core/draw.js，这边只管表现与落账。 */
 import { ctx } from './ctx.js';
-import { $, toast } from './dom.js';
+import { $, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
+import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
@@ -11,8 +12,8 @@ const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 
-/* 演出层的跨模块可见状态：跳过演出、遮罩点击判断都要用。 */
-export const pstate = { ceremony: null, revealing: false };
+/* 演出层的跨模块可见状态：跳过演出、遮罩点击判断与十连卡阵步进都要用。 */
+export const pstate = { ceremony: null, revealing: false, spreadList: null, spreadIndex: -1 };
 
 // WebGL 糖纸：不可用时返回 { ok:false }，自动退回 CSS 卡包
 export const pack3d = (function initPack() {
@@ -114,6 +115,7 @@ export function drawAndShow(kind, cost) {
 
 export function tenPull(cost) {
   if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  sfx.tear();
   let out;
   batch(() => {
     ctx.save.stardust -= cost;
@@ -151,7 +153,11 @@ function bindResultActions(res) {
   if (shareBtn) shareBtn.onclick = () => saveCardImage(shareBtn.dataset.share).catch(() => toast('存图失败'));
 }
 
-export function showResult(res) {
+export function showResult(res, { fromSpread = false } = {}) {
+  if (!fromSpread) {
+    pstate.spreadList = null;
+    pstate.spreadIndex = -1;
+  }
   const c = pool.card(res.id);
   const od = oddsOf(c);
   const report = `<p class="result-report">单抽命中这张的概率 <b>1/${od.oneIn}</b></p>`;
@@ -177,7 +183,11 @@ export function showResult(res) {
   const idx = pool.TIERS.indexOf(c.rarity);
   const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
   const big = idx >= 3 && !slow;
-  const flip = () => { const w = $('flipWrap'); if (w) w.classList.add('is-front'); };
+  const flip = () => {
+    const w = $('flipWrap');
+    if (w) w.classList.add('is-front');
+    sfx.flip();
+  };
 
   if (big) {
     ov.hidden = true;
@@ -209,11 +219,14 @@ export function showResult(res) {
   pstate.ceremony = tl;
   tl.run();
   if (!big) $('skipCeremony').hidden = true;
+  announce(formatDrawAnnouncement([res], pool));
 }
 
 function showTen(list) {
   const news = list.filter(r => r.isNew).length;
   const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
+  const bestTierIdx = list.reduce((m, r) => Math.max(m, pool.tierIndex(r.id)), 0);
+  sfx.reveal(pool.TIERS[bestTierIdx] || 'N');
   $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;
   const sum = $('tenSummary');
   if (sum) {
@@ -221,14 +234,31 @@ function showTen(list) {
   }
   $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
   $('tenOverlay').hidden = false;
+  pstate.spreadList = list;
+  pstate.spreadIndex = -1;
+  announce(formatDrawAnnouncement(list, pool));
   $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
-  $('tenGrid').querySelectorAll('[data-card]').forEach(btn => {
+  $('tenGrid').querySelectorAll('[data-card]').forEach((btn, i) => {
     btn.onclick = () => {
+      const r = list[i];
       const id = btn.dataset.card;
       $('tenOverlay').hidden = true;
-      showResult({ id, isNew: false, dust: 0, tier: pool.tierIndex(id) });
+      pstate.spreadList = list;
+      pstate.spreadIndex = i;
+      showResult({ id, isNew: Boolean(r && r.isNew), dust: r ? r.dust : 0, tier: pool.tierIndex(id) }, { fromSpread: true });
     };
   });
+}
+
+export function stepSpread(delta) {
+  const list = pstate.spreadList;
+  if (!Array.isArray(list) || list.length < 2) return false;
+  const nextIdx = (pstate.spreadIndex + delta + list.length) % list.length;
+  const r = list[nextIdx];
+  if (!r) return false;
+  pstate.spreadIndex = nextIdx;
+  showResult({ id: r.id, isNew: Boolean(r.isNew), dust: r.dust || 0, tier: pool.tierIndex(r.id) }, { fromSpread: true });
+  return true;
 }
 
 export const setBurst = fn => { fxBurst = fn; };

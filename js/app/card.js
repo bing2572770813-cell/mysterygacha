@@ -1,6 +1,6 @@
 /* 单张卡：卡面标记、典藏详情检视器（3D 审视 / 著录 / 统计 / 快捷切换 / 分享 / 深链）、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, esc, toast, openDialog } from './dom.js';
+import { $, esc, toast, announce, openDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf } from './entries.js';
@@ -440,6 +440,11 @@ export function openCard(id, opts = {}) {
   }
   if (dlg && dlg.dataset) dlg.dataset.inspCard = c.id;
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
+  if (opts.history !== 'none') sfx.flip();
+  if (opts.inPlace && opts.history !== 'none') {
+    const pos = navList.indexOf(c.id);
+    if (pos >= 0) announce(`第 ${pos + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
+  }
 
   const cardEl = $('dialogBody')?.querySelector?.('.card');
   if (cardEl) cleanupTilt = bindCardTilt(cardEl);

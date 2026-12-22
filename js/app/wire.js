@@ -1,13 +1,15 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $, announce } from './dom.js';
+import { $ } from './dom.js';
+import { sfx } from './sfx.js';
+import { resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
-import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
+import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
 import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
-import { openHelp, openSettings, openSaveData } from './views/settings.js';
+import { openHelp, openSettings, openSaveData, openShortcuts } from './views/settings.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -17,7 +19,7 @@ const renderAll = () => ctx.renderAll();
 
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [role="button"], [role="link"], [role="tab"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
-const BG_LANDMARK_SEL = 'header.hero, main#main, nav.dock, footer.foot, aside.wallet-mini';
+const BG_LANDMARK_SEL = '.top-bar, header.hero, main#main, nav.dock, footer.foot';
 
 function onEl(id, prop, fn) {
   const el = $(id);
@@ -71,6 +73,7 @@ function bindCoreControls() {
   onEl('openData', 'onclick', openSaveData);
   onEl('openAbout', 'onclick', () => openSettings());
   onEl('openHelp', 'onclick', openHelp);
+  onEl('openShortcuts', 'onclick', openShortcuts);
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -216,20 +219,36 @@ function bindOverlayFocusManagement() {
     }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
   };
 
-  watchOverlay('resultOverlay', 'resultClose', () => {
-    const name = $('resultBody')?.querySelector('.card-name')?.textContent?.trim();
-    const tier = $('resultBody')?.querySelector('.tier-badge')?.textContent?.trim();
-    if (name) announce(`抽卡结果：${tier ? tier + ' ' : ''}${name}`);
-  });
-  watchOverlay('tenOverlay', 'tenClose', () => {
-    const title = $('tenTitle')?.textContent?.trim();
-    const sum = $('tenSummary')?.textContent?.trim();
-    if (title) announce([title, sum].filter(Boolean).join('，'));
-  });
+  watchOverlay('resultOverlay', 'resultClose');
+  watchOverlay('tenOverlay', 'tenClose');
+}
+
+function getActiveModalKind() {
+  const dlg = $('dialog');
+  if (dlg && dlg.open) return 'dialog';
+  const ten = $('tenOverlay');
+  if (ten && !ten.hidden) return 'ten';
+  const res = $('resultOverlay');
+  if (res && !res.hidden) return 'result';
+  return null;
+}
+
+function focusTenSpreadCard(delta) {
+  const grid = $('tenGrid');
+  if (!grid) return false;
+  const items = [...grid.querySelectorAll('[data-card]')];
+  if (!items.length) return false;
+  const cur = items.indexOf(document.activeElement);
+  const next = cur < 0
+    ? (delta > 0 ? 0 : items.length - 1)
+    : (cur + delta + items.length) % items.length;
+  items[next].focus({ preventScroll: true });
+  sfx.flip();
+  return true;
 }
 
 function bindKeyboardShortcuts() {
-  // 键盘：焦点陷阱 + Escape 关闭 + 空白处空格撕包（不劫持按钮/链接等交互控件）
+  // 键盘：焦点陷阱 + Escape 关闭 + 1/0/Space 抽卡 + ? 快捷键速查表 + ←/→ 切卡
   document.addEventListener('keydown', e => {
     const activeModal = getActiveModal();
     if (e.key === 'Tab' && activeModal) {
@@ -259,25 +278,71 @@ function bindKeyboardShortcuts() {
       }
       return;
     }
-    if (e.key === 'Escape') {
-      /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
-      if (pstate.revealing && pstate.ceremony) { e.preventDefault(); pstate.ceremony.skip(); return; }
+
+    const dlg = $('dialog');
+    const filterPanel = $('binderFilterPanel');
+    const target = e.target;
+    const interactive = Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
+    const action = resolveShortcut(e, {
+      view: ctx.view,
+      activeModal: getActiveModalKind(),
+      shortcutsOpen: Boolean(dlg && dlg.open && dlg.dataset && dlg.dataset.shortcutsDialog === '1'),
+      revealing: Boolean(pstate.revealing && pstate.ceremony),
+      filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
+      interactive,
+    });
+    if (!action) return;
+
+    if (action === 'skip-ceremony') {
+      e.preventDefault();
+      pstate.ceremony.skip();
+      return;
+    }
+    if (action === 'close-modal') {
+      if (dlg && dlg.open) { e.preventDefault(); dlg.close(); return; }
       if ($('tenOverlay') && !$('tenOverlay').hidden) { e.preventDefault(); $('tenOverlay').hidden = true; renderAll(); return; }
       if ($('resultOverlay') && !$('resultOverlay').hidden) { e.preventDefault(); $('resultOverlay').hidden = true; renderAll(); return; }
+      return;
     }
-    const target = e.target;
-    const tag = (target && target.tagName || '').toLowerCase();
-    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || !!(target && target.isContentEditable);
-    const interactive = typing || Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
-    if (
-      e.code === 'Space'
-      && !e.altKey && !e.ctrlKey && !e.metaKey
-      && !interactive
-      && !activeModal
-      && ctx.view === 'home'
-    ) {
+    if (action === 'close-filter') {
+      e.preventDefault();
+      filterPanel.hidden = true;
+      const toggle = $('filterToggle');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+        if (toggle.classList) toggle.classList.remove('is-open');
+        toggle.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (action === 'open-shortcuts') {
+      e.preventDefault();
+      openShortcuts();
+      return;
+    }
+    if (action === 'close-shortcuts') {
+      e.preventDefault();
+      if (dlg && dlg.open) dlg.close();
+      return;
+    }
+    if (action === 'draw-one' || action === 'draw-space') {
       e.preventDefault();
       tearAndDraw();
+      return;
+    }
+    if (action === 'draw-ten') {
+      e.preventDefault();
+      if (tenPull(Econ.TEN_PULL_COST)) renderAll();
+      return;
+    }
+    if (action === 'modal-prev' || action === 'modal-next') {
+      const delta = action === 'modal-prev' ? -1 : 1;
+      const kind = getActiveModalKind();
+      if (kind === 'ten' && focusTenSpreadCard(delta)) {
+        e.preventDefault();
+      } else if (kind === 'result' && stepSpread(delta)) {
+        e.preventDefault();
+      }
     }
   });
 }

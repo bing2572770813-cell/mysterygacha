@@ -1,6 +1,7 @@
 /* 图鉴：分册、档位、筛选、搜索、翻页。 */
 import { ctx } from './../ctx.js';
-import { $, esc } from './../dom.js';
+import { $, esc, announce } from './../dom.js';
+import { formatBinderAnnouncement } from './../shortcuts.js';
 import { entryScore, hayOf } from './../entries.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
@@ -37,6 +38,7 @@ let searchTimer = 0;
 let lastStatsSig = '';
 let lastVolSig = '';
 let lastTierSig = '';
+let lastFilterAnnounceSig = '';
 
 function scheduleSearchRender() {
   const input = $('search');
@@ -408,6 +410,11 @@ export function renderBinder() {
   $('tabFav').classList.toggle('is-on', bstate.tab === 'fav');
   $('tabSys').classList.toggle('is-on', bstate.tab === 'sys');
   $('binderCount').textContent = `显示 ${list.length} / ${pool.size} · 已收录 ${ownedCount} · 收藏 ${save.fav.length}`;
+  const filterAnnounceSig = [bstate.tab, bstate.tier, bstate.volume, bstate.owned, system, element, q].join('|');
+  if (lastFilterAnnounceSig && filterAnnounceSig !== lastFilterAnnounceSig && ctx.view === 'binder') {
+    announce(formatBinderAnnouncement(list.length, pool.size));
+  }
+  lastFilterAnnounceSig = filterAnnounceSig;
   const cardHtml = c => Face.miniCard(c, { owned: !!save.cards[c.id], fav: favSet.has(c.id) });
   if (bstate.tab === 'sys') {
     const groups = new Map();
