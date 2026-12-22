@@ -2146,8 +2146,8 @@ CARDS: List[Tuple[str, Tuple[int, int], Callable[[], str], str, str]] = [
     ("ea-kagura", (480, 640), gen_ea_kagura, "Kagura Suzu — Edo Woodblock Bell-Tree & Ritual Fan Plate", "Archival Engraving Studio — Batch 01"),
     # Group B (3 Goetia seals, 450x450)
     ("decarabia", (450, 450), gen_decarabia, "69-Decarabia — Archival Goetic Circular Seal Plate", "Archival Engraving Studio — Batch 01"),
-    ("alloces", (450, 450), gen_alloces, "52-Alloces — Archival Goetic Circular Seal Plate", "Archival Engraving Studio — Batch 01"),
-    ("marbas", (450, 450), gen_marbas, "05-Marbas — Archival Goetic Circular Seal Plate", "Archival Engraving Studio — Batch 01"),
+    ("alloces", (480, 480), gen_alloces, "52-Alloces — Archival Goetic Circular Seal Plate", "Archival Engraving Studio — Batch 01"),
+    ("marbas", (480, 480), gen_marbas, "05-Marbas — Archival Goetic Circular Seal Plate", "Archival Engraving Studio — Batch 01"),
     # Group C (13 cards, 480x640)
     ("mes-shamash", (480, 640), gen_mes_shamash, "Shamash Enthroned — Sippar Tablet Archaeological Engraving", "Archival Engraving Studio — Batch 01"),
     ("mes-tablet", (480, 640), gen_mes_tablet, "Tabula Cuneiformis — Archaeological Clay Tablet Copperplate", "Archival Engraving Studio — Batch 01"),
@@ -2232,7 +2232,7 @@ def save_webp_under_budget(im: Image.Image, out_path: Path, max_bytes: int = 55 
 
 def render_one(card_entry: Tuple[str, Tuple[int, int], Callable[[], str], str, str], tmp_root: Path, idx: int) -> Tuple[str, int]:
     card_id, (w, h), gen_fn, _, _ = card_entry
-    is_goetia = (w, h) == (450, 450)
+    is_goetia = (w == h)
     svg_text = gen_fn()
     work_dir = tmp_root / card_id
     work_dir.mkdir(parents=True, exist_ok=True)
