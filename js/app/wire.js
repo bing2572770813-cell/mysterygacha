@@ -39,6 +39,8 @@ export function bindEvents() {
   $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; tenPull(Econ.TEN_PULL_COST); };
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
   ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
+  const filterOwned = $('filterOwned');
+  if (filterOwned) filterOwned.onchange = () => { bstate.owned = filterOwned.value; bstate.page = 0; renderBinder(); };
   $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
   $('tabFav').onclick = () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); };
   $('tabSys').onclick = () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); };

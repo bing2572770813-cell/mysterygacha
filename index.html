@@ -87,7 +87,19 @@
       <input type="search" id="search" placeholder="搜索名称 / 原文 / 释义" aria-label="搜索卡牌" autocomplete="off">
       <select id="filterSystem" aria-label="按体系筛选"><option value="">全部体系</option></select>
       <select id="filterElement" aria-label="按元素筛选"><option value="">全部元素</option></select>
-      <select id="sortBy" aria-label="排序方式"></select>
+      <select id="filterOwned" aria-label="按拥有状态筛选">
+        <option value="">全部状态</option>
+        <option value="owned">已收录</option>
+        <option value="unowned">未收录</option>
+      </select>
+      <select id="sortBy" aria-label="排序方式">
+        <option value="">默认顺序</option>
+        <option value="rarity-desc">稀有度从高到低</option>
+        <option value="rarity-asc">稀有度从低到高</option>
+        <option value="count-desc">持有数从多到少</option>
+        <option value="unowned-first">优先显示未收录</option>
+        <option value="queue" id="sortQueue" hidden>按资料完整度</option>
+      </select>
     </div>
     <p class="binder-count" id="binderCount"></p>
     <div class="grid" id="binderGrid"></div>

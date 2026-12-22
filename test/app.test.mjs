@@ -692,6 +692,124 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
   Binder.bstate.sort = '';
 });
 
+test('图鉴：空结果时显示重置筛选按钮，点击后清空所有筛选并恢复卡片', () => {
+  reset();
+  Binder.bstate.tab = 'all';
+  Binder.bstate.volume = 'cn';
+  Binder.bstate.tier = 'UR';
+  Binder.bstate.owned = 'owned';
+  Binder.bstate.sort = 'rarity-desc';
+  Binder.bstate.page = 2;
+  els.get('filterSystem').value = data.cards[0].system;
+  els.get('filterElement').value = data.cards.find(c => c.element && c.element !== '—').element;
+  els.get('search').value = '不存在的符号关键字';
+  Binder.renderBinder();
+
+  const emptyEl = els.get('binderEmpty');
+  assert.equal(emptyEl.hidden, false, '空结果时应展示 #binderEmpty');
+  assert.match(emptyEl.innerHTML, /id="binderReset"/, '有激活筛选时应渲染重置筛选按钮');
+  assert.match(emptyEl.innerHTML, /class="btn tiny"/);
+  assert.match(emptyEl.innerHTML, /重置筛选/);
+
+  // 触发重置按钮
+  els.get('binderReset').onclick();
+
+  assert.equal(Binder.bstate.volume, '');
+  assert.equal(Binder.bstate.tier, '');
+  assert.equal(Binder.bstate.owned, '');
+  assert.equal(Binder.bstate.sort, '');
+  assert.equal(Binder.bstate.page, 0);
+  assert.equal(els.get('filterSystem').value, '');
+  assert.equal(els.get('filterElement').value, '');
+  assert.equal(els.get('filterOwned').value, '');
+  assert.equal(els.get('sortBy').value, '');
+  assert.equal(els.get('search').value, '');
+  assert.equal(emptyEl.hidden, true, '重置后恢复卡片并隐藏空状态');
+  assert.match(els.get('binderCount').textContent, new RegExp(`显示 ${data.cards.length} / ${data.cards.length}`));
+});
+
+test('图鉴：已收藏页签无筛选且无收藏时保留原提示且不显示重置按钮', () => {
+  reset();
+  Binder.resetBinderFilters();
+  Binder.bstate.tab = 'fav';
+  Binder.bstate.sig = '';
+  Binder.renderBinder();
+
+  const emptyEl = els.get('binderEmpty');
+  assert.equal(emptyEl.hidden, false);
+  assert.equal(emptyEl.textContent, '还没有收藏 · 点开一张卡按「收藏」');
+  assert.doesNotMatch(emptyEl.innerHTML, /binderReset/, '无激活筛选时不显示误导性的重置按钮');
+
+  // 若激活筛选（如按档位筛选），则应提供重置筛选按钮
+  Binder.bstate.tier = 'UR';
+  Binder.renderBinder();
+  assert.match(emptyEl.innerHTML, /id="binderReset"/);
+
+  Binder.bstate.tab = 'all';
+  Binder.resetBinderFilters();
+});
+
+test('图鉴：按体系分组前先应用拥有状态筛选与排序，隐藏空分组并保持组内排序', () => {
+  reset();
+  // 在同一体系内收录一张 N 和一张 UR，验证分组前已按稀有度降序且只渲染有卡的体系
+  const sysGroup = new Map();
+  for (const c of data.cards) {
+    if (!sysGroup.has(c.system)) sysGroup.set(c.system, []);
+    sysGroup.get(c.system).push(c);
+  }
+  let targetN = null;
+  let targetUR = null;
+  for (const arr of sysGroup.values()) {
+    const n = arr.find(c => c.rarity === 'N');
+    const ur = arr.find(c => c.rarity === 'UR');
+    if (n && ur) { targetN = n; targetUR = ur; break; }
+  }
+  assert.ok(targetN && targetUR, '应存在同时包含 N 与 UR 的体系');
+  S.collect(targetN.id);
+  S.collect(targetUR.id);
+
+  Binder.resetBinderFilters();
+  Binder.bstate.tab = 'sys';
+  Binder.bstate.owned = 'owned';
+  Binder.bstate.sort = 'rarity-desc';
+  Binder.renderBinder();
+
+  const html = els.get('binderGrid').innerHTML;
+  const titles = [...html.matchAll(/<h3 class="group-title">([^<]+)/g)].map(m => m[1]);
+  assert.deepEqual(titles, [targetN.system], '按体系视图只应渲染包含匹配卡片的体系');
+  const cardIds = [...html.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(cardIds, [targetUR.id, targetN.id], '体系分组内应遵循选定的稀有度降序');
+
+  Binder.bstate.tab = 'all';
+  Binder.resetBinderFilters();
+});
+
+test('图鉴：更改 bstate.owned 或 bstate.sort 会使渲染缓存签名 sig 失效并重绘', () => {
+  reset();
+  const nCard = data.cards.find(c => c.rarity === 'N');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  S.collect(nCard.id);
+  S.collect(urCard.id);
+
+  Binder.bstate.tab = 'all';
+  Binder.resetBinderFilters();
+  const sigAll = Binder.bstate.sig;
+
+  Binder.bstate.owned = 'owned';
+  Binder.renderBinder();
+  const sigOwned = Binder.bstate.sig;
+  assert.notEqual(sigOwned, sigAll, '切换 owned 应改变缓存签名');
+
+  Binder.bstate.sort = 'rarity-desc';
+  Binder.renderBinder();
+  const sigSorted = Binder.bstate.sig;
+  assert.notEqual(sigSorted, sigOwned, '切换 sort 应改变缓存签名');
+  const ids = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, [urCard.id, nCard.id]);
+
+  Binder.resetBinderFilters();
+});
+
 test('设置：弱化动效从 localStorage 恢复并在切换时持久化', async () => {
   localStorage.setItem('mystica-reduce-motion', '1');
   const Settings = await import('../js/app/views/settings.js');

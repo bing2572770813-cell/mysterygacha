@@ -31,16 +31,18 @@ const showCompletenessSort = () => !!(FEATURES.craftSort || FEATURES.sortComplet
 function ensureFilterControls() {
   const sb = $('sortBy');
   if (sb && !sb.dataset.ready) {
-    const showQueue = showCompletenessSort();
-    sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
-      + `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
+    if (!sb.options || !sb.options.length) {
+      const showQueue = showCompletenessSort();
+      sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
+        + `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
+    }
     sb.dataset.ready = '1';
   }
   let fo = $('filterOwned');
   if (!fo && sb && sb.parentElement) {
     fo = document.createElement('select');
     fo.id = 'filterOwned';
-    fo.setAttribute('aria-label', '按收录状态筛选');
+    fo.setAttribute('aria-label', '按拥有状态筛选');
     fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     sb.parentElement.appendChild(fo);
   }
@@ -48,6 +50,20 @@ function ensureFilterControls() {
     fo.value = bstate.owned;
     fo.onchange = () => { bstate.owned = fo.value; bstate.page = 0; renderBinder(); };
   }
+}
+
+export function resetBinderFilters() {
+  bstate.volume = '';
+  bstate.tier = '';
+  bstate.owned = '';
+  bstate.sort = '';
+  bstate.page = 0;
+  bstate.sig = '';
+  for (const id of ['filterSystem', 'filterElement', 'filterOwned', 'sortBy', 'search']) {
+    const el = $(id);
+    if (el) el.value = '';
+  }
+  renderBinder();
 }
 
 const VOLUMES = [
@@ -205,12 +221,24 @@ export function renderBinder() {
     grid.innerHTML = pageList.map(cardHtml).join('');
   }
   grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
-  $('binderEmpty').hidden = list.length > 0;
-  $('binderEmpty').textContent = bstate.tab === 'fav'
-    ? '还没有收藏 · 点开一张卡按「收藏」'
-    : bstate.owned === 'owned' ? '暂无已收录卡片'
-    : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
-    : '暂无卡片';
+  const emptyEl = $('binderEmpty');
+  emptyEl.hidden = list.length > 0;
+  if (list.length === 0) {
+    const hasFilter = Boolean(bstate.volume || bstate.tier || bstate.owned || system || element || q);
+    const msg = bstate.tab === 'fav'
+      ? (hasFilter ? '当前筛选下暂无收藏卡片' : '还没有收藏 · 点开一张卡按「收藏」')
+      : bstate.owned === 'owned' ? '暂无已收录卡片'
+      : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
+      : '暂无卡片';
+    if (hasFilter) {
+      emptyEl.innerHTML = `<p class="empty-msg">${esc(msg)}</p><button class="btn tiny" id="binderReset" type="button">重置筛选</button>`;
+      const resetBtn = $('binderReset') || emptyEl.querySelector('#binderReset');
+      if (resetBtn) resetBtn.onclick = resetBinderFilters;
+    } else {
+      emptyEl.innerHTML = '';
+      emptyEl.textContent = msg;
+    }
+  }
   renderPager(bstate.tab === 'sys' ? 1 : pages);
 }
 
