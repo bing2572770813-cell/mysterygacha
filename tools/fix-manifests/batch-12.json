@@ -1,0 +1,218 @@
+{
+  "rune-fehu": {
+    "v": 4,
+    "file": "img/cards/rune-fehu.webp",
+    "title": "菲胡 (Fehu) — Carved Bog-Oak Cattle & Ring-Hoard Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-fehu.webp"
+  },
+  "rune-uruz": {
+    "v": 4,
+    "file": "img/cards/rune-uruz.webp",
+    "title": "乌鲁兹 (Uruz) — Gotland Granite Charging Aurochs Runestone",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-uruz.webp"
+  },
+  "rune-thurisaz": {
+    "v": 4,
+    "file": "img/cards/rune-thurisaz.webp",
+    "title": "苏里萨兹 (Thurisaz) — Basalt Hawthorn & Crag Lightning Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-thurisaz.webp"
+  },
+  "rune-ansuz": {
+    "v": 4,
+    "file": "img/cards/rune-ansuz.webp",
+    "title": "安苏兹 (Ansuz) — Icelandic Vellum Twin Ravens & Scroll Woodcut",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-ansuz.webp"
+  },
+  "rune-raido": {
+    "v": 4,
+    "file": "img/cards/rune-raido.webp",
+    "title": "莱多 (Raidho) — Red Sandstone Chariot Wheel & Polaris Stela",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-raido.webp"
+  },
+  "rune-kaunan": {
+    "v": 4,
+    "file": "img/cards/rune-kaunan.webp",
+    "title": "卡南 (Kaunan) — Smoked Ashwood Hearth Torch & Brazier Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-kaunan.webp"
+  },
+  "rune-gebo": {
+    "v": 4,
+    "file": "img/cards/rune-gebo.webp",
+    "title": "盖博 (Gebo) — Gilded Bracteate Interlocking Oath-Rings Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-gebo.webp"
+  },
+  "rune-wunjo": {
+    "v": 4,
+    "file": "img/cards/rune-wunjo.webp",
+    "title": "温究 (Wunjo) — Vellum Viking Wind-Vane Banner & Wheat Folio",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-wunjo.webp"
+  },
+  "rune-hagalaz": {
+    "v": 4,
+    "file": "img/cards/rune-hagalaz.webp",
+    "title": "哈格拉兹 (Hagalaz) — Frost Slate Hexagonal Hailstorm Woodcut",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-hagalaz.webp"
+  },
+  "rune-naudiz": {
+    "v": 4,
+    "file": "img/cards/rune-naudiz.webp",
+    "title": "瑙迪兹 (Naudiz) — Charred Bog-Oak Friction Fire-Drill Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-naudiz.webp"
+  },
+  "rune-isa": {
+    "v": 4,
+    "file": "img/cards/rune-isa.webp",
+    "title": "伊萨 (Isa) — Arctic Basalt Glacier Spires & Aurora Stonecut",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-isa.webp"
+  },
+  "rune-jera": {
+    "v": 4,
+    "file": "img/cards/rune-jera.webp",
+    "title": "耶拉 (Jera) — Sandstone Harvest Sickles & Seasonal Wheel Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-jera.webp"
+  },
+  "rune-eihwaz": {
+    "v": 4,
+    "file": "img/cards/rune-eihwaz.webp",
+    "title": "艾瓦兹 (Eihwaz) — Mossy Granite Sacred Yew & Longbow Relief",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-eihwaz.webp"
+  },
+  "rune-perthro": {
+    "v": 4,
+    "file": "img/cards/rune-perthro.webp",
+    "title": "佩索 (Perthro) — Fjord Slate Bone Lot-Cup & Rune-Lots Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-perthro.webp"
+  },
+  "rune-algiz": {
+    "v": 4,
+    "file": "img/cards/rune-algiz.webp",
+    "title": "阿尔吉兹 (Algiz) — Weathered Granite Crowned Elk & Sedge Relief",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-algiz.webp"
+  },
+  "rune-sowilo": {
+    "v": 4,
+    "file": "img/cards/rune-sowilo.webp",
+    "title": "索维洛 (Sowilo) — Hammered Gold Sun-Wheel & Longship Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-sowilo.webp"
+  },
+  "rune-tiwaz": {
+    "v": 4,
+    "file": "img/cards/rune-tiwaz.webp",
+    "title": "提瓦兹 (Tiwaz) — Red Sandstone Forged Spearhead & Polaris Stela",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-tiwaz.webp"
+  },
+  "rune-berkanan": {
+    "v": 4,
+    "file": "img/cards/rune-berkanan.webp",
+    "title": "贝卡南 (Berkanan) — Icelandic Vellum Silver Birch Grove Woodcut",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-berkanan.webp"
+  },
+  "rune-ehwaz": {
+    "v": 4,
+    "file": "img/cards/rune-ehwaz.webp",
+    "title": "埃瓦兹 (Ehwaz) — Carved Bog-Oak Twin Mirrored Stallions Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-ehwaz.webp"
+  },
+  "rune-mannaz": {
+    "v": 4,
+    "file": "img/cards/rune-mannaz.webp",
+    "title": "曼纳兹 (Mannaz) — Folio Vellum Stave Pillars & Mirror Pool Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-mannaz.webp"
+  },
+  "rune-laguz": {
+    "v": 4,
+    "file": "img/cards/rune-laguz.webp",
+    "title": "拉古兹 (Laguz) — Fjord Basalt Dragon-Prow Longship & Surf Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-laguz.webp"
+  },
+  "rune-ingwaz": {
+    "v": 4,
+    "file": "img/cards/rune-ingwaz.webp",
+    "title": "英格瓦兹 (Ingwaz) — Patinated Bronze Seed Kernel & Wagon Plate",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-ingwaz.webp"
+  },
+  "rune-dagaz": {
+    "v": 4,
+    "file": "img/cards/rune-dagaz.webp",
+    "title": "达加兹 (Dagaz) — Gilded Fjord Dawn Horizon & Night-Split Folio",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-dagaz.webp"
+  },
+  "rune-othala": {
+    "v": 4,
+    "file": "img/cards/rune-othala.webp",
+    "title": "奥萨拉 (Othala) — Red Sandstone Viking Longhouse & Hearth Stela",
+    "artist": "Nordic Runestone & Woodcut Folio Workshop (Batch 12)",
+    "license": "CC BY-SA 4.0 (Original Project Plate)",
+    "page": "https://bing2572770813-cell.github.io/mysterygacha/sources.html",
+    "thumb": "img/thumbs/rune-othala.webp"
+  }
+}
