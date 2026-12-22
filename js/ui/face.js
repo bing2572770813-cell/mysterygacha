@@ -1,4 +1,5 @@
-/* 卡面渲染：ASCII/Unicode 字形走字体，缺字形的走程序化符印（纯 SVG，无外部图片）。 */
+/* 卡面渲染：ASCII/Unicode 字形走字体，缺字形的走程序化符印（纯 SVG，无外部图片）。
+   同时为 R / SR / SSR / UR 大卡提供顺滑 3D 指针微倾与克制的全息箔光折射（自动遵守弱化动效）。 */
 (function (root) {
   'use strict';
 
@@ -133,5 +134,208 @@
     </button>`;
   }
 
-  root.MysticaFace = { face, sealSvg, miniCard, isSvgGlyph, hash };
+  /* ── 3D 指针微倾 + 全息箔光控制器（仅在浏览器真实 DOM 激活，按需驱动 rAF，静置即停） ── */
+  const HOLO_SELECTOR = '.card.r-R, .card.r-SR, .card.r-SSR, .card.r-UR';
+  let activeCard = null;
+  let curRx = 0, curRy = 0, targetRx = 0, targetRy = 0;
+  let curHx = 50, curHy = 50, targetHx = 50, targetHy = 50;
+  let curOp = 0, targetOp = 0;
+  let holoRaf = 0;
+
+  function isReducedMotion() {
+    try {
+      if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    } catch {}
+    try {
+      if (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('reduce-motion')) {
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function clearCardStyle(card) {
+    if (!card || !card.style) return;
+    card.style.transform = '';
+    card.style.removeProperty('--holo-x');
+    card.style.removeProperty('--holo-y');
+    card.style.removeProperty('--holo-angle');
+    card.style.removeProperty('--holo-op');
+    if (card.classList) card.classList.remove('is-holo-active');
+  }
+
+  function resetHolo() {
+    if (holoRaf) {
+      cancelAnimationFrame(holoRaf);
+      holoRaf = 0;
+    }
+    if (activeCard) clearCardStyle(activeCard);
+    activeCard = null;
+    curRx = curRy = targetRx = targetRy = 0;
+    curHx = curHy = targetHx = targetHy = 50;
+    curOp = targetOp = 0;
+  }
+
+  function initHoloController() {
+    if (typeof document === 'undefined' || !document.head || typeof document.addEventListener !== 'function') return;
+    if (document.getElementById('mystica-holo-style')) return;
+
+    const st = document.createElement('style');
+    st.id = 'mystica-holo-style';
+    st.textContent = `
+      .card.is-holo-active { will-change: transform; }
+      .card.r-R::before, .card.r-SR::before, .card.r-SSR::before, .card.r-UR::before {
+        z-index: 2;
+      }
+      .card.is-holo-active.r-R::before {
+        background:
+          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(164,202,255,.32), transparent 56%),
+          linear-gradient(var(--holo-angle, 118deg), transparent 34%, rgba(255,255,255,.46) 49%, transparent 64%);
+        background-size: 100% 100%; background-position: 0 0;
+        opacity: var(--holo-op, 0);
+        mix-blend-mode: soft-light;
+        transition: none;
+      }
+      .card.is-holo-active.r-SR::before {
+        background:
+          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(198,166,255,.36), transparent 54%),
+          linear-gradient(var(--holo-angle, 118deg), transparent 30%, rgba(242,232,255,.52) 48%, rgba(180,152,248,.22) 56%, transparent 68%);
+        background-size: 100% 100%; background-position: 0 0;
+        opacity: var(--holo-op, 0);
+        mix-blend-mode: soft-light;
+        transition: none;
+      }
+      .card.is-holo-active.r-SSR::before {
+        background:
+          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(255,232,158,.46), transparent 52%),
+          linear-gradient(var(--holo-angle, 118deg), transparent 26%, rgba(255,244,204,.58) 46%, rgba(226,176,66,.26) 54%, transparent 70%);
+        background-size: 100% 100%; background-position: 0 0;
+        opacity: var(--holo-op, 0);
+        mix-blend-mode: soft-light;
+        transition: none;
+      }
+      .card.is-holo-active.r-UR::before {
+        background:
+          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(255,255,255,.52), transparent 48%),
+          linear-gradient(var(--holo-angle, 120deg),
+            transparent 18%,
+            rgba(228,116,178,.28) 34%,
+            rgba(246,204,106,.30) 44%,
+            rgba(116,214,186,.26) 54%,
+            rgba(112,172,244,.28) 64%,
+            rgba(176,132,238,.24) 72%,
+            transparent 84%);
+        background-size: 100% 100%; background-position: 0 0;
+        opacity: var(--holo-op, 0);
+        mix-blend-mode: color-dodge;
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card.is-holo-active { transform: none !important; will-change: auto !important; }
+        .card.is-holo-active::before { opacity: 0 !important; }
+      }
+      body.reduce-motion .card.is-holo-active { transform: none !important; will-change: auto !important; }
+      body.reduce-motion .card.is-holo-active::before { opacity: 0 !important; }
+    `;
+    document.head.appendChild(st);
+
+    function stepHolo() {
+      holoRaf = 0;
+      if (!activeCard || isReducedMotion() || (document.hidden)) {
+        resetHolo();
+        return;
+      }
+      // 如果卡片已从 DOM 移除或所在遮罩已关闭，立即停帧释放
+      if (!activeCard.isConnected || activeCard.offsetParent === null) {
+        resetHolo();
+        return;
+      }
+      curRx += (targetRx - curRx) * 0.16;
+      curRy += (targetRy - curRy) * 0.16;
+      curHx += (targetHx - curHx) * 0.18;
+      curHy += (targetHy - curHy) * 0.18;
+      curOp += (targetOp - curOp) * 0.18;
+
+      const settled = Math.abs(targetRx - curRx) < 0.03
+        && Math.abs(targetRy - curRy) < 0.03
+        && Math.abs(targetOp - curOp) < 0.01;
+
+      if (settled && targetOp === 0) {
+        clearCardStyle(activeCard);
+        activeCard = null;
+        return;
+      }
+
+      const angle = 112 + curRy * 4.5 - curRx * 2.5;
+      activeCard.style.transform = `perspective(960px) rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+      activeCard.style.setProperty('--holo-x', curHx.toFixed(1) + '%');
+      activeCard.style.setProperty('--holo-y', curHy.toFixed(1) + '%');
+      activeCard.style.setProperty('--holo-angle', angle.toFixed(1) + 'deg');
+      activeCard.style.setProperty('--holo-op', curOp.toFixed(3));
+
+      if (!settled) {
+        holoRaf = requestAnimationFrame(stepHolo);
+      }
+    }
+
+    function kickHolo() {
+      if (!holoRaf && activeCard) {
+        holoRaf = requestAnimationFrame(stepHolo);
+      }
+    }
+
+    document.addEventListener('pointermove', e => {
+      if (isReducedMotion() || document.hidden) return;
+      if (e.pointerType === 'touch') return;
+      const target = e.target && typeof e.target.closest === 'function' ? e.target.closest(HOLO_SELECTOR) : null;
+      if (!target) {
+        if (activeCard) {
+          targetRx = 0; targetRy = 0; targetOp = 0;
+          kickHolo();
+        }
+        return;
+      }
+      if (activeCard && activeCard !== target) {
+        clearCardStyle(activeCard);
+        curRx = curRy = curOp = 0;
+      }
+      activeCard = target;
+      if (activeCard.classList) activeCard.classList.add('is-holo-active');
+
+      const rect = target.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+      const highTier = target.classList.contains('r-SSR') || target.classList.contains('r-UR');
+      const maxDeg = highTier ? 8.5 : 6.0;
+
+      targetRx = -ny * maxDeg;
+      targetRy = nx * maxDeg;
+      targetHx = (nx * 0.5 + 0.5) * 100;
+      targetHy = (ny * 0.5 + 0.5) * 100;
+      targetOp = highTier ? 0.92 : 0.72;
+      kickHolo();
+    }, { passive: true });
+
+    const release = () => {
+      if (!activeCard) return;
+      targetRx = 0; targetRy = 0; targetOp = 0;
+      kickHolo();
+    };
+    document.addEventListener('pointerleave', release, { passive: true });
+    document.addEventListener('pointercancel', release, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetHolo();
+    });
+
+    if (typeof MutationObserver === 'function' && document.body) {
+      new MutationObserver(() => {
+        if (isReducedMotion()) resetHolo();
+      }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  initHoloController();
+
+  root.MysticaFace = { face, sealSvg, miniCard, isSvgGlyph, hash, resetHolo };
 })(window);
