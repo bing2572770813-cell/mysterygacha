@@ -73,6 +73,40 @@ if (existsSync(setsDir)) {
   rmSync(setsDir, { recursive: true, force: true });
 }
 
+/* 卡面清单与图版表精简：源目录保留完整署名字段（供 sources.html 与编辑脚本用），
+   dist/ 仅保留运行时需要的路径信息，并在计算 sw.js 版本哈希前写入，使缓存版本跟踪清单变化。 */
+{
+  const distManifest = join(DIST, 'img/cards/manifest.json');
+  if (existsSync(distManifest)) {
+    const raw = JSON.parse(readFileSync(distManifest, 'utf8'));
+    const ids = [];
+    const ex = {};
+    for (const [id, entry] of Object.entries(raw)) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (entry.file === `img/cards/${id}.webp` && entry.thumb === `img/thumbs/${id}.webp`) {
+        ids.push(id);
+      } else {
+        const compact = {};
+        if (entry.file) compact.file = entry.file;
+        if (entry.thumb) compact.thumb = entry.thumb;
+        ex[id] = compact;
+      }
+    }
+    writeFileSync(distManifest, JSON.stringify({ v: 1, ids, ex }));
+  }
+
+  const distPlates = join(DIST, 'img/plates/plates.json');
+  if (existsSync(distPlates)) {
+    const raw = JSON.parse(readFileSync(distPlates, 'utf8'));
+    const compact = {};
+    for (const [setId, entry] of Object.entries(raw)) {
+      const file = typeof entry === 'string' ? entry : entry && entry.file;
+      if (file) compact[setId] = file;
+    }
+    writeFileSync(distPlates, JSON.stringify(compact));
+  }
+}
+
 /* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
    任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
 {

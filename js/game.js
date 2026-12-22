@@ -52,11 +52,53 @@ async function loadPoolData() {
   }
 }
 
+/* 兼容发布态精简图版表（{ [setId]: file }）与源码完整表（{ [setId]: { file, ... } }） */
+export function expandPlates(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [setId, val] of Object.entries(raw)) {
+    const file = typeof val === 'string' ? val : val && typeof val === 'object' ? val.file : '';
+    if (typeof file === 'string' && file) out[setId] = { file };
+  }
+  return out;
+}
+
+/* 兼容发布态精简卡面清单（{ v: 1, ids, ex }）与源码完整清单（{ [id]: { file, thumb?, ... } }） */
+export function expandArt(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  if (raw.v === 1 && Array.isArray(raw.ids)) {
+    for (const id of raw.ids) {
+      if (typeof id === 'string' && id) {
+        out[id] = { file: `img/cards/${id}.webp`, thumb: `img/thumbs/${id}.webp` };
+      }
+    }
+    if (raw.ex && typeof raw.ex === 'object') {
+      for (const [id, e] of Object.entries(raw.ex)) {
+        if (!e || typeof e !== 'object') continue;
+        const item = {};
+        if (e.file) item.file = e.file;
+        if (e.thumb) item.thumb = e.thumb;
+        out[id] = item;
+      }
+    }
+    return out;
+  }
+  for (const [id, e] of Object.entries(raw)) {
+    if (!e || typeof e !== 'object') continue;
+    const item = {};
+    if (e.file) item.file = e.file;
+    if (e.thumb) item.thumb = e.thumb;
+    out[id] = item;
+  }
+  return out;
+}
+
 /* 体系图版：可选资源。取不到就整段不渲染，卡池与抽卡不受影响。 */
 async function loadPlates() {
   try {
     const pr = await fetch('img/plates/plates.json');
-    if (pr.ok) return (await pr.json()) || {};
+    if (pr.ok) return expandPlates(await pr.json());
   } catch {}
   return {};
 }
@@ -65,11 +107,12 @@ async function loadPlates() {
 async function loadArt() {
   try {
     const ar = await fetch('img/cards/manifest.json');
-    if (ar.ok) return (await ar.json()) || {};
+    if (ar.ok) return expandArt(await ar.json());
   } catch {}
   return {};
 }
 
+if (!globalThis.__MYSTICA_TEST__) {
 (async () => {
   /* 图版表与卡面清单和卡池互不依赖，一开始就一起发，
      别让两个小 JSON 串行等两轮往返。 */
@@ -108,3 +151,4 @@ async function loadArt() {
 })().catch(err => {
   document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#f88;padding:16px">加载失败：${err.message}</pre>`);
 });
+}

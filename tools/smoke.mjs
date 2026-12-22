@@ -98,6 +98,30 @@ async function main() {
     check(`${p} 200`, r.status === 200 && r.text.includes(hint), `${r.text.length}B`);
   }
 
+  /* 精简图源清单：确认发布态已剔除署名字段且条目完整 */
+  const STRIPPED = ['title', 'license', 'licenseUrl', 'artist', 'page', 'label'];
+  const artRes = await get('/img/cards/manifest.json');
+  let artOk = false, artDetail = '';
+  try {
+    const art = JSON.parse(artRes.text);
+    const hasStripped = STRIPPED.some(k => artRes.text.includes(`"${k}"`));
+    const count = (Array.isArray(art.ids) ? art.ids.length : 0) + Object.keys(art.ex || {}).length;
+    artOk = artRes.status === 200 && art.v === 1 && Array.isArray(art.ids) && count >= 300 && !hasStripped;
+    artDetail = `${count} 条，${artRes.len}B`;
+  } catch { artDetail = '无法解析'; }
+  check('卡面清单已精简', artOk, artDetail);
+
+  const plateRes = await get('/img/plates/plates.json');
+  let plateOk = false, plateDetail = '';
+  try {
+    const plates = JSON.parse(plateRes.text);
+    const vals = Object.values(plates);
+    const hasStripped = STRIPPED.some(k => plateRes.text.includes(`"${k}"`));
+    plateOk = plateRes.status === 200 && vals.length === 21 && vals.every(v => typeof v === 'string') && !hasStripped;
+    plateDetail = `${vals.length} 套，${plateRes.len}B`;
+  } catch { plateDetail = '无法解析'; }
+  check('图版表已精简', plateOk, plateDetail);
+
   const robots = await get('/robots.txt');
   check('robots.txt 存在', robots.status === 200 && robots.text.includes('User-agent'));
 

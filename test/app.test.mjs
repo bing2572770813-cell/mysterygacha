@@ -730,3 +730,89 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   assert.equal(els.get('toast').textContent, '存档无法识别');
   reset();
 });
+
+test('清单展开：expandArt 与 expandPlates 对精简态和完整源码输出一致', async () => {
+  globalThis.__MYSTICA_TEST__ = true;
+  const { expandArt, expandPlates } = await import('../js/game.js');
+  delete globalThis.__MYSTICA_TEST__;
+
+  const rawArt = JSON.parse(readFileSync(new URL('../img/cards/manifest.json', import.meta.url), 'utf8'));
+  const ids = [];
+  const ex = {};
+  for (const [id, entry] of Object.entries(rawArt)) {
+    if (entry.file === `img/cards/${id}.webp` && entry.thumb === `img/thumbs/${id}.webp`) {
+      ids.push(id);
+    } else {
+      const compact = {};
+      if (entry.file) compact.file = entry.file;
+      if (entry.thumb) compact.thumb = entry.thumb;
+      ex[id] = compact;
+    }
+  }
+  const compactArt = { v: 1, ids, ex };
+  const expandedCompactArt = expandArt(compactArt);
+  const expandedRawArt = expandArt(rawArt);
+  assert.deepEqual(expandedCompactArt, expandedRawArt, '精简卡面清单与完整源码展开结果必须一致');
+  assert.equal(Object.keys(expandedCompactArt).length, Object.keys(rawArt).length);
+  assert.deepEqual(expandedCompactArt['meso-ahpuch'], { file: 'img/cards/meso-ahpuch.webp' });
+  assert.equal('thumb' in expandedCompactArt['meso-ahpuch'], false, 'meso-ahpuch 不应凭空补出 thumb');
+
+  const rawPlates = JSON.parse(readFileSync(new URL('../img/plates/plates.json', import.meta.url), 'utf8'));
+  const compactPlates = Object.fromEntries(Object.entries(rawPlates).map(([k, v]) => [k, v.file]));
+  const expandedCompactPlates = expandPlates(compactPlates);
+  const expandedRawPlates = expandPlates(rawPlates);
+  assert.deepEqual(expandedCompactPlates, expandedRawPlates, '精简图版表与完整源码展开结果必须一致');
+  assert.equal(Object.keys(expandedCompactPlates).length, Object.keys(rawPlates).length);
+
+  for (const bad of [null, undefined, [], 'bad', 123]) {
+    assert.deepEqual(expandArt(bad), {});
+    assert.deepEqual(expandPlates(bad), {});
+  }
+});
+
+test('首屏体积审计：统计 js/lib.js 与双清单，排除 page.css 与已内联的 data/index.json', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { collectBootFiles } = await import('../tools/size-audit.mjs');
+
+  const dir = mkdtempSync(join(tmpdir(), 'mystica-size-audit-'));
+  try {
+    const put = (rel, body) => {
+      const p = join(dir, rel);
+      mkdirSync(join(p, '..'), { recursive: true });
+      writeFileSync(p, body);
+    };
+    put('index.html', '<!doctype html><script id="poolIndex" type="application/json">{}</script>');
+    put('css/style.css', 'body{}');
+    put('css/page.css', 'main{}');
+    put('js/game.js', 'console.log(1);');
+    put('js/lib.js', 'window.MysticaPool={};');
+    put('js/core/pool.js', 'window.MysticaPool={};');
+    put('js/ui/face.js', 'window.MysticaFace={};');
+    put('js/app/boot.js', 'export function boot(){}');
+    put('data/index.json', '{}');
+    put('data/pool.json', '{"v":1,"keys":[],"col":{}}');
+    put('img/cards/manifest.json', '{"v":1,"ids":[],"ex":{}}');
+    put('img/plates/plates.json', '{}');
+
+    const merged = new Set(collectBootFiles(dir).map(r => r.rel));
+    assert.ok(merged.has('js/lib.js'), '合并态应统计 js/lib.js');
+    assert.ok(merged.has('img/cards/manifest.json'), '应统计卡面清单');
+    assert.ok(merged.has('img/plates/plates.json'), '应统计图版表');
+    assert.ok(!merged.has('css/page.css'), '不应统计静态页 css/page.css');
+    assert.ok(!merged.has('data/index.json'), '已内联 poolIndex 时不应重复统计 data/index.json');
+    assert.ok(!merged.has('js/core/pool.js'), '存在 js/lib.js 时不应重复统计 js/core');
+
+    // 未合并且未内联 poolIndex 的形态
+    rmSync(join(dir, 'js/lib.js'));
+    put('index.html', '<!doctype html><body></body>');
+    const unmerged = new Set(collectBootFiles(dir).map(r => r.rel));
+    assert.ok(unmerged.has('js/core/pool.js'), '未合并态应统计 js/core');
+    assert.ok(unmerged.has('js/ui/face.js'), '未合并态应统计 js/ui');
+    assert.ok(unmerged.has('data/index.json'), '未内联 poolIndex 时应统计 data/index.json');
+    assert.ok(!unmerged.has('css/page.css'), '仍不应统计 css/page.css');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -1,7 +1,7 @@
 // 发版前回归：构建 → 单测 → 内容审计 → 组装 dist，并检查产物。
 // 用法：node tools/regression.mjs
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -63,6 +63,32 @@ function walk(dir) {
 }
 const size = existsSync(DIST) ? walk(DIST) : { n: 0, b: 0 };
 steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? `${size.n} 个文件 ${(size.b / 1024).toFixed(0)}KB` : `缺：${missing.join(', ')}` });
+
+// 发布态图源清单必须已精简（不含构建期署名字段）
+{
+  const STRIPPED = ['title', 'license', 'licenseUrl', 'artist', 'page', 'label'];
+  const artPath = join(DIST, 'img/cards/manifest.json');
+  const platePath = join(DIST, 'img/plates/plates.json');
+  let ok = false;
+  let detail = '';
+  try {
+    const artRaw = readFileSync(artPath, 'utf8');
+    const plateRaw = readFileSync(platePath, 'utf8');
+    const art = JSON.parse(artRaw);
+    const plates = JSON.parse(plateRaw);
+    const leaked = STRIPPED.filter(k => artRaw.includes(`"${k}"`) || plateRaw.includes(`"${k}"`));
+    const platesFlat = Object.values(plates).length > 0 && Object.values(plates).every(v => typeof v === 'string');
+    const artCompact = art && art.v === 1 && Array.isArray(art.ids) && art.ex && typeof art.ex === 'object';
+    ok = leaked.length === 0 && platesFlat && artCompact;
+    detail = ok
+      ? `卡面 ${(artRaw.length / 1024).toFixed(1)}KB · 图版 ${(plateRaw.length / 1024).toFixed(1)}KB`
+      : (leaked.length ? `残留字段：${leaked.join(', ')}` : '清单格式非精简态');
+  } catch (e) {
+    detail = e.message;
+  }
+  if (!ok) failed++;
+  steps.push({ name: 'dist 图源清单已精简', ok, ms: 0, tail: detail });
+}
 
 console.log('\n发版回归');
 for (const s of steps) {
