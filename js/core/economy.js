@@ -10,13 +10,26 @@
   const ODDS_START = Object.freeze([51, 30, 14, 4, 1]);
   const ODDS_LIMIT = Object.freeze([39, 30, 20, 8, 3]);
   const ODDS_K = 0.0246;
+  const MAX_LEVEL = 99;
+
+  function computeOdds(lv) {
+    const f = -Math.expm1(-ODDS_K * (lv - 1));
+    const o1 = ODDS_START[1];
+    const o2 = ODDS_START[2] + (ODDS_LIMIT[2] - ODDS_START[2]) * f;
+    const o3 = ODDS_START[3] + (ODDS_LIMIT[3] - ODDS_START[3]) * f;
+    const o4 = ODDS_START[4] + (ODDS_LIMIT[4] - ODDS_START[4]) * f;
+    const o0 = 100 - o1 - o2 - o3 - o4;
+    return Object.freeze([o0, o1, o2, o3, o4]);
+  }
+
+  const ODDS_TABLE = new Array(MAX_LEVEL + 1);
+  for (let lv = 1; lv <= MAX_LEVEL; lv++) ODDS_TABLE[lv] = computeOdds(lv);
 
   function levelOdds(level) {
-    const lv = Number.isFinite(level) && level > 1 ? level : 1;
-    const f = -Math.expm1(-ODDS_K * (lv - 1));
-    const odds = ODDS_START.map((s, t) => (t < 2 ? s : s + (ODDS_LIMIT[t] - s) * f));
-    odds[0] = 100 - odds[1] - odds[2] - odds[3] - odds[4];
-    return odds;
+    if (!Number.isFinite(level) || level <= 1) return ODDS_TABLE[1];
+    const lv = level | 0;
+    if (lv === level && lv >= 1 && lv <= MAX_LEVEL) return ODDS_TABLE[lv];
+    return computeOdds(level);
   }
 
   // 保底：10 抽内必出 SR+，50 抽内必出 SSR+，首张 UR 前 50 抽、之后 80 抽
@@ -31,22 +44,25 @@
 
   /* 成套包按张数定价：套越大越贵。定价只在这里定义，界面不得另写一套。 */
   function setPackCost(size) {
-    if (size <= 10) return 60;
+    if (!Number.isFinite(size) || size <= 10) return 60;
     if (size <= 30) return 100;
     if (size <= 60) return 150;
     return 200;
   }
 
   function newPity() { return { sr: 0, ssr: 0, ur: 0, urSeen: false }; }
-  const urLimit = pity => (pity.urSeen ? PITY.ur : PITY.urFirst);
+  const urLimit = pity => (pity && pity.urSeen ? PITY.ur : PITY.urFirst);
 
   /* 抽卡前把计数器推一格，并把达到上限的档位作为 floor 返回。 */
   function advancePity(pity) {
-    pity.sr += 1; pity.ssr += 1; pity.ur += 1;
+    const sr = (Number.isFinite(pity.sr) && pity.sr > 0 ? Math.floor(pity.sr) : 0) + 1;
+    const ssr = (Number.isFinite(pity.ssr) && pity.ssr > 0 ? Math.floor(pity.ssr) : 0) + 1;
+    const ur = (Number.isFinite(pity.ur) && pity.ur > 0 ? Math.floor(pity.ur) : 0) + 1;
+    pity.sr = sr; pity.ssr = ssr; pity.ur = ur;
     let floor = 0;
-    if (pity.sr >= PITY.sr) floor = Math.max(floor, 2);
-    if (pity.ssr >= PITY.ssr) floor = Math.max(floor, 3);
-    if (pity.ur >= urLimit(pity)) floor = Math.max(floor, 4);
+    if (sr >= PITY.sr) floor = 2;
+    if (ssr >= PITY.ssr) floor = 3;
+    if (ur >= (pity.urSeen ? PITY.ur : PITY.urFirst)) floor = 4;
     return floor;
   }
 
@@ -58,14 +74,33 @@
     return pity;
   }
 
-  // 等级曲线：升到下一级所需经验，前期快后期慢
-  function expToNext(level) { return 80 + 45 * (level - 1) + Math.floor(level * level * 1.6); }
-  function levelFromExp(totalExp) {
-    let lv = 1, left = totalExp;
-    while (left >= expToNext(lv) && lv < 99) { left -= expToNext(lv); lv += 1; }
-    return { level: lv, exp: left, need: expToNext(lv) };
+  // 等级曲线：升到下一级所需经验，前期快后期慢（预计算 1..99 级查表）
+  const EXP_NEED_TABLE = new Array(MAX_LEVEL + 1);
+  const CUM_EXP_TABLE = new Array(MAX_LEVEL + 1);
+  CUM_EXP_TABLE[1] = 0;
+  for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+    EXP_NEED_TABLE[lv] = 80 + 45 * (lv - 1) + Math.floor(lv * lv * 1.6);
+    if (lv < MAX_LEVEL) CUM_EXP_TABLE[lv + 1] = CUM_EXP_TABLE[lv] + EXP_NEED_TABLE[lv];
   }
-  const MAX_LEVEL = 99;
+
+  function expToNext(level) {
+    const lv = Number.isFinite(level) && level >= 1 ? Math.floor(level) : 1;
+    if (lv <= MAX_LEVEL) return EXP_NEED_TABLE[lv];
+    return 80 + 45 * (lv - 1) + Math.floor(lv * lv * 1.6);
+  }
+
+  function levelFromExp(totalExp) {
+    if (!Number.isFinite(totalExp) || totalExp <= 0) {
+      return { level: 1, exp: 0, need: EXP_NEED_TABLE[1] };
+    }
+    let lo = 1, hi = MAX_LEVEL;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (CUM_EXP_TABLE[mid] <= totalExp) lo = mid;
+      else hi = mid - 1;
+    }
+    return { level: lo, exp: totalExp - CUM_EXP_TABLE[lo], need: EXP_NEED_TABLE[lo] };
+  }
 
   /* 十连：第 10 抽至少 SR；返回本次每一抽的 floor 序列。 */
   function tenPullFloors() {
@@ -80,7 +115,8 @@
 
   // 宝箱：每升一级给一份
   function chestFor(level) {
-    return { stardust: 40 + level * 12, pack: level % 5 === 0 ? 1 : 0 };
+    const lv = Number.isFinite(level) && level >= 1 ? Math.floor(level) : 1;
+    return { stardust: 40 + lv * 12, pack: lv % 5 === 0 ? 1 : 0 };
   }
 
   return {
