@@ -1,37 +1,26 @@
 // 进度模拟：一个只靠免费单抽的玩家，要抽多少次才能收齐 800 张、收齐某一档。
 // 用来回答玩法的两个问题：内容有多长、长尾卡在哪一档。数字都是实测，不是估算。
 // 用法：node tools/sim-progress.mjs [--runs 20] [--cap 20000]
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { arg, fromRoot, readJSON } from './lib/common.mjs';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
 const Econ = require('../js/core/economy.js');
 const Draw = require('../js/core/draw.js');
+const { rngFrom } = require('../js/core/prng.js');
 
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? Number(process.argv[i + 1]) : d; };
-const RUNS = arg('--runs', 20);
-const CAP = arg('--cap', 20000);
+const RUNS = Number(arg('--runs', '20'));
+const CAP = Number(arg('--cap', '20000'));
 
-const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
+const data = readJSON(fromRoot('data/cards.json'));
 const pool = Pool.createPool(data);
-
-/* 固定种子的 RNG：同一次运行可复现，便于比较改动前后的曲线 */
-function mulberry32(a) {
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const TIERS = pool.TIERS;
 const tierTotal = Object.fromEntries(TIERS.map(t => [t, pool.byTier[TIERS.indexOf(t)].length]));
 
 function playOne(seed) {
-  const rng = mulberry32(seed);
+  const rng = rngFrom(seed);
   const owned = {};
   let pity = Econ.newPity();
   let exp = 0;
