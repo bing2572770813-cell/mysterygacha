@@ -612,6 +612,7 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
     'art-bad-js': { file: 'javascript:alert(1)' },
     'art-bad-proto': { file: '//evil.example/a.png' },
     'art-good': { file: 'img/cards/test.webp', thumb: 'img/thumbs/test.webp' },
+    'art-v2': { file: 'img/cards/test2.webp', thumb: 'img/thumbs/test2.webp', v: 2 },
   };
   const badJsHtml = Face.face({ id: 'art-bad-js', name_cn: 'Bad', glyph: '✧', number: '1', rarity: 'N' });
   assert.ok(!badJsHtml.includes('javascript:'));
@@ -619,6 +620,10 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
   assert.ok(!badProtoHtml.includes('//evil.example'));
   const goodHtml = Face.face({ id: 'art-good', name_cn: 'Good', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
   assert.ok(goodHtml.includes('src="img/thumbs/test.webp"'));
+  const v2ThumbHtml = Face.face({ id: 'art-v2', name_cn: 'V2', glyph: '✧', number: '1', rarity: 'N' }, { size: 96 });
+  assert.ok(v2ThumbHtml.includes('src="img/thumbs/test2.webp?v=2"'));
+  const v2FullHtml = Face.face({ id: 'art-v2', name_cn: 'V2', glyph: '✧', number: '1', rarity: 'N' }, { size: 220 });
+  assert.ok(v2FullHtml.includes('src="img/cards/test2.webp?v=2"'));
   delete window.__cardArt;
 });
 
@@ -739,25 +744,25 @@ test('清单展开：expandArt 与 expandPlates 对精简态和完整源码输�
   delete globalThis.__MYSTICA_TEST__;
 
   const rawArt = JSON.parse(readFileSync(new URL('../img/cards/manifest.json', import.meta.url), 'utf8'));
-  const ids = [];
-  const ex = {};
-  for (const [id, entry] of Object.entries(rawArt)) {
-    if (entry.file === `img/cards/${id}.webp` && entry.thumb === `img/thumbs/${id}.webp`) {
-      ids.push(id);
-    } else {
-      const compact = {};
-      if (entry.file) compact.file = entry.file;
-      if (entry.thumb) compact.thumb = entry.thumb;
-      ex[id] = compact;
-    }
+  const ids = Object.keys(rawArt).sort();
+  const noThumb = [];
+  const v2 = [];
+  for (const id of ids) {
+    const entry = rawArt[id];
+    if (!entry.thumb) noThumb.push(id);
+    if (entry.v === 2) v2.push(id);
   }
-  const compactArt = { v: 1, ids, ex };
+  const compactArt = { _c: 1, ids, noThumb, v2 };
   const expandedCompactArt = expandArt(compactArt);
   const expandedRawArt = expandArt(rawArt);
   assert.deepEqual(expandedCompactArt, expandedRawArt, '精简卡面清单与完整源码展开结果必须一致');
   assert.equal(Object.keys(expandedCompactArt).length, Object.keys(rawArt).length);
-  assert.deepEqual(expandedCompactArt['meso-ahpuch'], { file: 'img/cards/meso-ahpuch.webp' });
-  assert.equal('thumb' in expandedCompactArt['meso-ahpuch'], false, 'meso-ahpuch 不应凭空补出 thumb');
+
+  // 验证 noThumb 与 v2 在 _c: 1 格式下的精确还原
+  const synth = expandArt({ _c: 1, ids: ['a', 'b'], noThumb: ['a'], v2: ['b'] });
+  assert.deepEqual(synth.a, { file: 'img/cards/a.webp' });
+  assert.equal('thumb' in synth.a, false, 'noThumb 条目不应凭空补出 thumb');
+  assert.deepEqual(synth.b, { file: 'img/cards/b.webp', thumb: 'img/thumbs/b.webp', v: 2 });
 
   const rawPlates = JSON.parse(readFileSync(new URL('../img/plates/plates.json', import.meta.url), 'utf8'));
   const compactPlates = Object.fromEntries(Object.entries(rawPlates).map(([k, v]) => [k, v.file]));
@@ -869,4 +874,26 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   );
   R.go('home');
   reset();
+});
+
+test('boot.slimRuntimeManifests：解码紧凑清单 (_c: 1) 并兼容未压缩对象清单', async () => {
+  const { slimRuntimeManifests } = await import('../js/app/boot.js');
+  window.__cardArt = {
+    _c: 1,
+    ids: ['a', 'b', 'c'],
+    noThumb: ['b'],
+    v2: ['b', 'c'],
+  };
+  slimRuntimeManifests();
+  assert.deepEqual(window.__cardArt.a, { file: 'img/cards/a.webp', thumb: 'img/thumbs/a.webp', v: undefined });
+  assert.deepEqual(window.__cardArt.b, { file: 'img/cards/b.webp', thumb: '', v: 2 });
+  assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 2 });
+
+  // 未压缩开发态清单兼容
+  window.__cardArt = {
+    x: { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2, artist: 'Ignored' },
+  };
+  slimRuntimeManifests();
+  assert.deepEqual(window.__cardArt.x, { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2 });
+  delete window.__cardArt;
 });

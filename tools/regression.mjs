@@ -26,7 +26,7 @@ function run(name, cmd, check) {
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
 run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('接线完整'));
 /* 除了「没有失败」，还要求真的跑到了测试：命令写错时 --test 可能零测试通过 */
-run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs', out => {
+run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs', out => {
   const pass = Number((out.match(/pass (\d+)/) || [0, 0])[1]);
   return /fail 0/.test(out) && pass >= 30;
 });
@@ -67,7 +67,7 @@ steps.push({ name: 'dist 关键文件齐全', ok: distOk, ms: 0, tail: distOk ? 
     const plates = JSON.parse(plateRaw);
     const leaked = STRIPPED.filter(k => artRaw.includes(`"${k}"`) || plateRaw.includes(`"${k}"`));
     const platesFlat = Object.values(plates).length > 0 && Object.values(plates).every(v => typeof v === 'string');
-    const artCompact = art && art.v === 1 && Array.isArray(art.ids) && art.ex && typeof art.ex === 'object';
+    const artCompact = art && art._c === 1 && Array.isArray(art.ids) && Array.isArray(art.noThumb) && Array.isArray(art.v2);
     ok = leaked.length === 0 && platesFlat && artCompact;
     detail = ok
       ? `卡面 ${(artRaw.length / 1024).toFixed(1)}KB · 图版 ${(plateRaw.length / 1024).toFixed(1)}KB`

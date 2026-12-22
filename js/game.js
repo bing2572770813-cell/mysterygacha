@@ -63,10 +63,22 @@ export function expandPlates(raw) {
   return out;
 }
 
-/* 兼容发布态精简卡面清单（{ v: 1, ids, ex }）与源码完整清单（{ [id]: { file, thumb?, ... } }） */
+/* 兼容发布态精简卡面清单（{ _c: 1, ids, noThumb, v2 } 或 { v: 1, ids, ex }）与源码完整清单（{ [id]: { file, thumb?, v?, ... } }） */
 export function expandArt(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out = {};
+  if (raw._c === 1 && Array.isArray(raw.ids)) {
+    const noThumb = new Set(Array.isArray(raw.noThumb) ? raw.noThumb : []);
+    const v2 = new Set(Array.isArray(raw.v2) ? raw.v2 : []);
+    for (const id of raw.ids) {
+      if (typeof id !== 'string' || !id) continue;
+      const item = { file: `img/cards/${id}.webp` };
+      if (!noThumb.has(id)) item.thumb = `img/thumbs/${id}.webp`;
+      if (v2.has(id)) item.v = 2;
+      out[id] = item;
+    }
+    return out;
+  }
   if (raw.v === 1 && Array.isArray(raw.ids)) {
     for (const id of raw.ids) {
       if (typeof id === 'string' && id) {
@@ -79,6 +91,7 @@ export function expandArt(raw) {
         const item = {};
         if (e.file) item.file = e.file;
         if (e.thumb) item.thumb = e.thumb;
+        if (e.v) item.v = e.v;
         out[id] = item;
       }
     }
@@ -89,6 +102,7 @@ export function expandArt(raw) {
     const item = {};
     if (e.file) item.file = e.file;
     if (e.thumb) item.thumb = e.thumb;
+    if (e.v) item.v = e.v;
     out[id] = item;
   }
   return out;
