@@ -41,7 +41,11 @@ export const MIGRATIONS = {
 export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
-  const out = Object.assign(base, src);
+  const out = { ...base };
+  for (const [k, v] of Object.entries(src)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = v;
+  }
   out.v = targetVersion;
 
   out.stardust = nonNegNum(src.stardust, 220);
@@ -58,6 +62,7 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   if (isPlainObject(src.cards)) {
     // 卡池换版本后可能有不存在的 id：静默丢弃，避免后续按档位取值时炸掉
     for (const [id, count] of Object.entries(src.cards)) {
+      if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
       if (pool.cards.has(id) && typeof count === 'number' && Number.isFinite(count) && count >= 1) {
         cards[id] = Math.floor(count);
       }

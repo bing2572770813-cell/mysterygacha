@@ -8,11 +8,47 @@ import { FEATURES } from './../features.js';
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 const data = ctx.data;
-const save = ctx.save;
 
 /* 筛选项集中在一个对象里，外部（自检钩子）改它再重画。 */
-export const bstate = { tab: 'all', tier: '', volume: '', sort: '', page: 0, sig: '' };
+export const bstate = { tab: 'all', tier: '', volume: '', owned: '', sort: '', page: 0, sig: '' };
 const PAGE_SIZE = 60;
+const RARITY_RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
+const SORT_OPTIONS = [
+  ['', '默认顺序'],
+  ['rarity-desc', '稀有度从高到低'],
+  ['rarity-asc', '稀有度从低到高'],
+  ['count-desc', '持有数从多到少'],
+  ['unowned-first', '优先显示未收录'],
+];
+const OWNED_OPTIONS = [
+  ['', '全部状态'],
+  ['owned', '已收录'],
+  ['unowned', '未收录'],
+];
+
+const showCompletenessSort = () => !!(FEATURES.craftSort || FEATURES.sortCompleteness);
+
+function ensureFilterControls() {
+  const sb = $('sortBy');
+  if (sb && !sb.dataset.ready) {
+    const showQueue = showCompletenessSort();
+    sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
+      + `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
+    sb.dataset.ready = '1';
+  }
+  let fo = $('filterOwned');
+  if (!fo && sb && sb.parentElement) {
+    fo = document.createElement('select');
+    fo.id = 'filterOwned';
+    fo.setAttribute('aria-label', '按收录状态筛选');
+    fo.innerHTML = OWNED_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    sb.parentElement.appendChild(fo);
+  }
+  if (fo) {
+    fo.value = bstate.owned;
+    fo.onchange = () => { bstate.owned = fo.value; bstate.page = 0; renderBinder(); };
+  }
+}
 
 const VOLUMES = [
   { id: 'cn', name: '中国册', sets: ['set-hexagrams', 'set-taoist'] },
@@ -43,6 +79,7 @@ function renderPager(pages) {
 }
 
 function renderVolumes() {
+  const save = ctx.save;
   const el3 = $('volumeRow');
   if (!el3) return;
   const count = id => {
@@ -65,9 +102,10 @@ function renderVolumes() {
 }
 
 function renderTierPills() {
+  ensureFilterControls();
   const sb = $('sortBy');
   const sq = $('sortQueue');
-  if (sq) sq.hidden = !FEATURES.craftSort;
+  if (sq) sq.hidden = !showCompletenessSort();
   if (sb) { sb.value = bstate.sort; sb.onchange = () => { bstate.sort = sb.value; bstate.page = 0; renderBinder(); }; }
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
   $('tierPills').innerHTML = items
@@ -79,6 +117,7 @@ function renderTierPills() {
 }
 
 function renderBinderStats() {
+  const save = ctx.save;
   const el = $('binderStats');
   if (!el) return;
   const owned = Object.keys(save.cards).length;
@@ -102,8 +141,9 @@ function renderBinderStats() {
 }
 
 export function renderBinder() {
+  const save = ctx.save;
   renderBinderStats();
-  const sig = [bstate.tab, bstate.tier, bstate.volume, bstate.sort, bstate.page,
+  const sig = [bstate.tab, bstate.tier, bstate.volume, bstate.owned, bstate.sort, bstate.page,
     $('filterSystem').value, $('filterElement').value, $('search').value,
     save.fav.length, Object.keys(save.cards).length, ctx.rev].join('|');
   if (sig === bstate.sig && $('binderGrid') && $('binderGrid').childElementCount) return;
@@ -115,26 +155,32 @@ export function renderBinder() {
   const volSets = vol ? new Set(vol.sets) : null;
   const list = data.cards.filter(c => {
     if (volSets && !volSets.has(c.set)) return false;
-    
     if (bstate.tab === 'fav' && !save.fav.includes(c.id)) return false;
+    if (bstate.owned === 'owned' && !save.cards[c.id]) return false;
+    if (bstate.owned === 'unowned' && save.cards[c.id]) return false;
     if (system && c.system !== system) return false;
     if (element && c.element !== element) return false;
     if (bstate.tier && c.rarity !== bstate.tier) return false;
     if (q && !hayOf(c).includes(q)) return false;
     return true;
-  })
+  });
   if (bstate.sort) {
-    const dir = bstate.sort === 'score-desc' ? -1 : 1;
-    const key = c => {
-      const base = entryScore(c).total;
-      if (bstate.sort === 'queue' && NO_TABLE.has(c.id)) return base + 999;
-      return base;
-    };
-    const scored = list.map(c => ({ c, s: key(c) }));
-    scored.sort((a, b) => (a.s - b.s) * dir);
-    list.splice(0, list.length, ...scored.map(x => x.c));
+    const indexed = list.map((c, i) => ({ c, i }));
+    if (bstate.sort === 'rarity-desc' || bstate.sort === 'rarity-asc') {
+      const dir = bstate.sort === 'rarity-desc' ? -1 : 1;
+      indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
+    } else if (bstate.sort === 'count-desc') {
+      indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
+        || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
+        || (a.i - b.i));
+    } else if (bstate.sort === 'unowned-first') {
+      indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
+    } else if (bstate.sort === 'score-desc' || bstate.sort === 'queue') {
+      const dir = bstate.sort === 'score-desc' ? -1 : 1;
+      indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
+    }
+    list.splice(0, list.length, ...indexed.map(x => x.c));
   }
-;
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (bstate.page >= pages) bstate.page = pages - 1;
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
@@ -160,7 +206,11 @@ export function renderBinder() {
   }
   grid.querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
   $('binderEmpty').hidden = list.length > 0;
-  $('binderEmpty').textContent = bstate.tab === 'fav' ? '还没有收藏 · 点开一张卡按「收藏」' : '暂无卡片';
+  $('binderEmpty').textContent = bstate.tab === 'fav'
+    ? '还没有收藏 · 点开一张卡按「收藏」'
+    : bstate.owned === 'owned' ? '暂无已收录卡片'
+    : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
+    : '暂无卡片';
   renderPager(bstate.tab === 'sys' ? 1 : pages);
 }
 
