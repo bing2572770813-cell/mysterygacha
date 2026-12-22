@@ -1,0 +1,466 @@
+{
+  "egypt-ammit": {
+    "file": "img/cards/egypt-ammit.webp",
+    "title": "Ammit Devourer Vignette Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-ammit.webp"
+  },
+  "egypt-ankh": {
+    "file": "img/cards/egypt-ankh.webp",
+    "title": "Ankh Key of Life Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-ankh.webp"
+  },
+  "egypt-anubis": {
+    "file": "img/cards/egypt-anubis.webp",
+    "title": "Anubis Jackal on Shrine Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-anubis.webp"
+  },
+  "egypt-aten": {
+    "file": "img/cards/egypt-aten.webp",
+    "title": "Aten Solar Disk Relief Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-aten.webp"
+  },
+  "egypt-ba": {
+    "file": "img/cards/egypt-ba.webp",
+    "title": "Ba Human-Headed Soul Bird Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-ba.webp"
+  },
+  "egypt-benben": {
+    "file": "img/cards/egypt-benben.webp",
+    "title": "Benben Primeval Stone Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-benben.webp"
+  },
+  "egypt-canopic": {
+    "file": "img/cards/egypt-canopic.webp",
+    "title": "Four Canopic Jars Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-canopic.webp"
+  },
+  "egypt-cartouche": {
+    "file": "img/cards/egypt-cartouche.webp",
+    "title": "Royal Cartouche Stele Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-cartouche.webp"
+  },
+  "egypt-crook": {
+    "file": "img/cards/egypt-crook.webp",
+    "title": "Royal Crook & Serekh Facade Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-crook.webp"
+  },
+  "egypt-djed": {
+    "file": "img/cards/egypt-djed.webp",
+    "title": "Djed Pillar of Stability Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-djed.webp"
+  },
+  "egypt-eye-ra": {
+    "file": "img/cards/egypt-eye-ra.webp",
+    "title": "Eye of Ra Fiery Medallion Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-eye-ra.webp"
+  },
+  "egypt-heart": {
+    "file": "img/cards/egypt-heart.webp",
+    "title": "Ib Heart Hieroglyph Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-heart.webp"
+  },
+  "egypt-heka": {
+    "file": "img/cards/egypt-heka.webp",
+    "title": "Heka Royal Crook Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-heka.webp"
+  },
+  "egypt-horus": {
+    "file": "img/cards/egypt-horus.webp",
+    "title": "Horus Crowned Falcon Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-horus.webp"
+  },
+  "egypt-horus-eye": {
+    "file": "img/cards/egypt-horus-eye.webp",
+    "title": "Wedjat Eye of Horus Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-horus-eye.webp"
+  },
+  "egypt-ka": {
+    "file": "img/cards/egypt-ka.webp",
+    "title": "Ka Vital Spirit Arms Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-ka.webp"
+  },
+  "egypt-lotus": {
+    "file": "img/cards/egypt-lotus.webp",
+    "title": "Nile Blue Lotus Creation Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-lotus.webp"
+  },
+  "egypt-maat-feather": {
+    "file": "img/cards/egypt-maat-feather.webp",
+    "title": "Feather of Maat Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-maat-feather.webp"
+  },
+  "egypt-menat": {
+    "file": "img/cards/egypt-menat.webp",
+    "title": "Hathor Menat Collar Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-menat.webp"
+  },
+  "egypt-nefer": {
+    "file": "img/cards/egypt-nefer.webp",
+    "title": "Nefer Beauty & Goodness Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-nefer.webp"
+  },
+  "egypt-nekhakha": {
+    "file": "img/cards/egypt-nekhakha.webp",
+    "title": "Nekhakha Royal Flail Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-nekhakha.webp"
+  },
+  "egypt-obelisk": {
+    "file": "img/cards/egypt-obelisk.webp",
+    "title": "Karnak Solar Obelisk Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-obelisk.webp"
+  },
+  "egypt-osiris": {
+    "file": "img/cards/egypt-osiris.webp",
+    "title": "Osiris Lord of Duat Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-osiris.webp"
+  },
+  "egypt-papyrus": {
+    "file": "img/cards/egypt-papyrus.webp",
+    "title": "Lower Egypt Papyrus Umbel Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-papyrus.webp"
+  },
+  "egypt-pyramid": {
+    "file": "img/cards/egypt-pyramid.webp",
+    "title": "Great Pyramid of Giza Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-pyramid.webp"
+  },
+  "egypt-scales": {
+    "file": "img/cards/egypt-scales.webp",
+    "title": "Weighing of the Heart Scales Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-scales.webp"
+  },
+  "egypt-scarab": {
+    "file": "img/cards/egypt-scarab.webp",
+    "title": "Khepri Scarab Solar Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-scarab.webp"
+  },
+  "egypt-seker": {
+    "file": "img/cards/egypt-seker.webp",
+    "title": "Seker Henu-Barque Underworld Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-seker.webp"
+  },
+  "egypt-sekhem": {
+    "file": "img/cards/egypt-sekhem.webp",
+    "title": "Sekhem Power Scepter Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-sekhem.webp"
+  },
+  "egypt-set": {
+    "file": "img/cards/egypt-set.webp",
+    "title": "Set Storm Animal Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-set.webp"
+  },
+  "egypt-shen": {
+    "file": "img/cards/egypt-shen.webp",
+    "title": "Shen Eternity Ring Relief Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-shen.webp"
+  },
+  "egypt-sistrum": {
+    "file": "img/cards/egypt-sistrum.webp",
+    "title": "Hathor Sistrum Rattle Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-sistrum.webp"
+  },
+  "egypt-thoth": {
+    "file": "img/cards/egypt-thoth.webp",
+    "title": "Thoth Sacred Ibis & Lunar Disk Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-thoth.webp"
+  },
+  "egypt-tyet": {
+    "file": "img/cards/egypt-tyet.webp",
+    "title": "Tyet Knot of Isis Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-tyet.webp"
+  },
+  "egypt-uraeus": {
+    "file": "img/cards/egypt-uraeus.webp",
+    "title": "Uraeus Sacred Cobra Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-uraeus.webp"
+  },
+  "egypt-was": {
+    "file": "img/cards/egypt-was.webp",
+    "title": "Was Scepter of Dominion Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/egypt-was.webp"
+  },
+  "mes-anu": {
+    "file": "img/cards/mes-anu.webp",
+    "title": "Anu Dingir Celestial Star Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-anu.webp"
+  },
+  "mes-anzu": {
+    "file": "img/cards/mes-anzu.webp",
+    "title": "Anzu Lion-Headed Eagle Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-anzu.webp"
+  },
+  "mes-apkallu": {
+    "file": "img/cards/mes-apkallu.webp",
+    "title": "Apkallu Fish-Cloaked Sage Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-apkallu.webp"
+  },
+  "mes-apsu": {
+    "file": "img/cards/mes-apsu.webp",
+    "title": "Apsu Freshwater Abyss Medallion",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-apsu.webp"
+  },
+  "mes-astrolabe": {
+    "file": "img/cards/mes-astrolabe.webp",
+    "title": "Babylonian Circular Astrolabe Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-astrolabe.webp"
+  },
+  "mes-dumuzi": {
+    "file": "img/cards/mes-dumuzi.webp",
+    "title": "Dumuzi Reed Standards & Barley Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-dumuzi.webp"
+  },
+  "mes-enki": {
+    "file": "img/cards/mes-enki.webp",
+    "title": "Enki Twin-Rivers Cylinder Seal Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-enki.webp"
+  },
+  "mes-enlil": {
+    "file": "img/cards/mes-enlil.webp",
+    "title": "Enlil Horned Tiara & Kur Mountain Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-enlil.webp"
+  },
+  "mes-ereshkigal": {
+    "file": "img/cards/mes-ereshkigal.webp",
+    "title": "Ereshkigal Seven Gates of Irkalla",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-ereshkigal.webp"
+  },
+  "mes-extispicy": {
+    "file": "img/cards/mes-extispicy.webp",
+    "title": "Babylonian Clay Liver Omen Model",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-extispicy.webp"
+  },
+  "mes-flood-tablet": {
+    "file": "img/cards/mes-flood-tablet.webp",
+    "title": "Nineveh Flood Tablet XI Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-flood-tablet.webp"
+  },
+  "mes-gilgamesh": {
+    "file": "img/cards/mes-gilgamesh.webp",
+    "title": "Gilgamesh Master of Lions Relief",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-gilgamesh.webp"
+  },
+  "mes-lamassu": {
+    "file": "img/cards/mes-lamassu.webp",
+    "title": "Lamassu Five-Legged Winged Bull",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-lamassu.webp"
+  },
+  "mes-nerigal": {
+    "file": "img/cards/mes-nerigal.webp",
+    "title": "Nergal Twin-Scimitar & Mars Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-nerigal.webp"
+  },
+  "mes-ninurta": {
+    "file": "img/cards/mes-ninurta.webp",
+    "title": "Ninurta Sharur Mace & Plow Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-ninurta.webp"
+  },
+  "mes-qingu": {
+    "file": "img/cards/mes-qingu.webp",
+    "title": "Qingu Tablet of Destinies Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-qingu.webp"
+  },
+  "mes-sexagesimal": {
+    "file": "img/cards/mes-sexagesimal.webp",
+    "title": "Sexagesimal Base-60 Wheel Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-sexagesimal.webp"
+  },
+  "mes-shedu": {
+    "file": "img/cards/mes-shedu.webp",
+    "title": "Shedu Gate Guardian Relief Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-shedu.webp"
+  },
+  "mes-sin": {
+    "file": "img/cards/mes-sin.webp",
+    "title": "Sin Crescent Moon & 30 Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-sin.webp"
+  },
+  "mes-tree-life": {
+    "file": "img/cards/mes-tree-life.webp",
+    "title": "Assyrian Sacred Tree Relief Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-tree-life.webp"
+  },
+  "mes-utnapishtim": {
+    "file": "img/cards/mes-utnapishtim.webp",
+    "title": "Utnapishtim Flood Ark Plate",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-utnapishtim.webp"
+  },
+  "mes-zodiac": {
+    "file": "img/cards/mes-zodiac.webp",
+    "title": "Babylonian Twelve-Sign Zodiac Wheel",
+    "license": "CC0",
+    "artist": "Guild 6 Near East Printmaking Workshop",
+    "page": "",
+    "thumb": "img/thumbs/mes-zodiac.webp"
+  }
+}
