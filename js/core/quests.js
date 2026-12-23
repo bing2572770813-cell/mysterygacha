@@ -102,8 +102,9 @@
     for (const item of items) {
       if (!item) continue;
       const d = def(item.id);
-      if (!d || d.type !== type || item.claimed || item.progress >= d.target) continue;
-      item.progress = Math.min(d.target, (Number(item.progress) || 0) + n);
+      const cur = Number.isFinite(item.progress) && item.progress > 0 ? item.progress : 0;
+      if (!d || d.type !== type || item.claimed || cur >= d.target) continue;
+      item.progress = Math.min(d.target, cur + n);
       changed = true;
     }
     return changed;
@@ -112,7 +113,8 @@
   const isDone = item => {
     if (!item) return false;
     const d = def(item.id);
-    return !!d && (Number(item.progress) || 0) >= d.target;
+    const cur = Number.isFinite(item.progress) && item.progress > 0 ? item.progress : 0;
+    return !!d && cur >= d.target;
   };
 
   /* 汇总当前每日委托进度，供视图展示完成数、可领数与全清奖励资格。 */

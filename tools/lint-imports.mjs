@@ -106,20 +106,62 @@ if (existsSync(indexPath)) {
 
 const problems = [];
 const deps = new Map(files.map(f => [f, new Set()]));
-let checkedImports = 0, checkedFiles = 0, checkedGlobals = 0;
+let checkedImports = 0, checkedFiles = 0, checkedGlobals = 0, dagEdges = 0;
+
+/* 严格模块分层约束（DAG 边界）：
+   - js/core/：纯逻辑核心，禁止依赖 js/ui/、js/app/、js/game.js
+   - js/ui/：通用 UI 组件，禁止依赖 js/app/（含 views）或 js/game.js
+   - js/app/views/：视图层，禁止跨视图互相依赖，禁止反向依赖入口/编排器（boot/router/wire/game）
+   - js/app/（非编排器）：共享应用层，禁止反向依赖 js/app/views/ 或 js/game.js */
+const ORCHESTRATORS = new Set(['js/app/boot.js', 'js/app/router.js', 'js/app/wire.js']);
+
+function classifyLayer(relPath) {
+  if (relPath.startsWith('js/core/')) return 'core';
+  if (relPath.startsWith('js/ui/')) return 'ui';
+  if (relPath.startsWith('js/app/views/')) return 'view';
+  if (ORCHESTRATORS.has(relPath)) return 'orchestrator';
+  if (relPath.startsWith('js/app/')) return 'app';
+  if (relPath === 'js/game.js') return 'entry';
+  return 'other';
+}
+
+function checkLayerBoundary(fromFile, toFile, kind) {
+  const fromRel = rel(fromFile);
+  const toRel = rel(toFile);
+  const fromLayer = classifyLayer(fromRel);
+  const toLayer = classifyLayer(toRel);
+
+  if (fromLayer === 'core' && (toLayer === 'ui' || toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
+    problems.push(`分层违规(${kind})：${fromRel} (core) 禁止导入 ${toRel} (${toLayer})`);
+  } else if (fromLayer === 'ui' && (toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
+    problems.push(`分层违规(${kind})：${fromRel} (ui) 禁止导入 ${toRel} (${toLayer})`);
+  } else if (fromLayer === 'view' && (toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
+    problems.push(`分层违规(${kind})：${fromRel} (view) 禁止导入 ${toRel} (${toLayer})`);
+  } else if (fromLayer === 'app' && (toLayer === 'view' || toLayer === 'entry')) {
+    problems.push(`分层违规(${kind})：${fromRel} (app) 禁止导入 ${toRel} (${toLayer})`);
+  }
+}
+
+function isRelativeSpec(spec) {
+  return spec.startsWith('./') || spec.startsWith('../');
+}
 
 for (const f of files) {
   const src = cleanSrcOf.get(f);
   checkedFiles++;
 
-  /* 静态 import：文件存在 + 名字有导出 + 记录依赖边 */
+  /* 静态 import：必须为相对路径 + 文件存在 + 名字有导出 + 分层检查 + 记录依赖边 */
   for (const m of src.matchAll(/\bimport\s+(?:([^'"\n;]+?)\s+from\s+)?['"]([^'"]+)['"]/g)) {
     const clause = (m[1] || '').trim();
     const spec = m[2];
-    if (!spec.startsWith('.')) continue;                      // 第三方/浏览器内置不查
+    if (!isRelativeSpec(spec)) {
+      problems.push(`${rel(f)}: 禁止使用非相对/外部裸说明符 import "${spec}"`);
+      continue;
+    }
     const target = normalize(join(dirname(f), spec));
     if (!existsSync(target)) { problems.push(`${rel(f)}: 找不到 ${spec}`); continue; }
-    deps.get(f).add(target);
+    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    checkLayerBoundary(f, target, 'import');
     if (!clause) continue;
     const named = /\{([^}]*)\}/.exec(clause);
     if (!named) continue;                                     // `import x from` 这种本项目没有
@@ -135,10 +177,14 @@ for (const f of files) {
   /* 静态 re-export：export { ... } from './...' / export * from './...' */
   for (const m of src.matchAll(/\bexport\s+(?:\*|\{([^}]*)\})\s+from\s+['"]([^'"]+)['"]/g)) {
     const spec = m[2];
-    if (!spec.startsWith('.')) continue;
+    if (!isRelativeSpec(spec)) {
+      problems.push(`${rel(f)}: 禁止使用非相对/外部裸说明符 re-export "${spec}"`);
+      continue;
+    }
     const target = normalize(join(dirname(f), spec));
     if (!existsSync(target)) { problems.push(`${rel(f)}: re-export 找不到 ${spec}`); continue; }
-    deps.get(f).add(target);
+    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    checkLayerBoundary(f, target, 're-export');
     if (m[1]) {
       const set = exportsOf.get(target);
       for (const part of m[1].split(',')) {
@@ -150,12 +196,17 @@ for (const f of files) {
     }
   }
 
-  /* 动态 import：路径要存在 */
+  /* 动态 import：必须为相对路径 + 路径要存在 + 纳入分层与循环依赖检测 */
   for (const m of src.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) {
     const spec = m[1];
-    if (!spec.startsWith('.')) continue;
+    if (!isRelativeSpec(spec)) {
+      problems.push(`${rel(f)}: 禁止使用非相对/外部裸说明符动态 import("${spec}")`);
+      continue;
+    }
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) problems.push(`${rel(f)}: 动态 import 找不到 ${spec}`);
+    if (!existsSync(target)) { problems.push(`${rel(f)}: 动态 import 找不到 ${spec}`); continue; }
+    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    checkLayerBoundary(f, target, 'dynamic import');
   }
 
   /* 全局引用检查：window.Mystica* / globalThis.Mystica* / root.Mystica*（排除赋值左侧） */
@@ -227,7 +278,7 @@ for (const f of files) {
   if (!color.get(f)) dfs(f);
 }
 
-console.log(`检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`);
+console.log(`检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${dagEdges} 条 DAG 依赖边、${seenCycles.size} 个循环依赖、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`);
 if (problems.length) {
   for (const p of problems) console.log('✖ ' + p);
   console.log(`\n${problems.length} 处接线问题`);

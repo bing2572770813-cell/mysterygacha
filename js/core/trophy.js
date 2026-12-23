@@ -88,12 +88,18 @@
   function evaluate(stats, achieved, exclude) {
     const got = new Set(achieved || []);
     const skip = new Set(exclude || []);
-    const st = stats || {};
-    return TROPHIES.filter(t => !got.has(t.id) && !skip.has(t.id) && (st[t.stat] || 0) >= t.need);
+    const st = stats && typeof stats === 'object' ? stats : {};
+    return TROPHIES.filter(t => {
+      if (got.has(t.id) || skip.has(t.id)) return false;
+      const v = Number(st[t.stat]);
+      return Number.isFinite(v) && v >= t.need;
+    });
   }
 
   function progress(trophy, stats) {
-    const cur = (stats && stats[trophy.stat]) || 0;
+    if (!trophy) return { cur: 0, need: 0, done: false };
+    const raw = stats && typeof stats === 'object' ? Number(stats[trophy.stat]) : 0;
+    const cur = Number.isFinite(raw) && raw > 0 ? raw : 0;
     return { cur: Math.min(cur, trophy.need), need: trophy.need, done: cur >= trophy.need };
   }
 
@@ -101,7 +107,8 @@
   function nextInCategory(stat, curValue, achieved, exclude) {
     const got = new Set(achieved || []);
     const skip = new Set(exclude || []);
-    const val = Number(curValue) || 0;
+    const raw = Number(curValue);
+    const val = Number.isFinite(raw) && raw > 0 ? raw : 0;
     return TROPHIES
       .filter(t => t.stat === stat && !skip.has(t.id) && !got.has(t.id))
       .sort((a, b) => a.need - b.need)

@@ -49,6 +49,48 @@ export function toHttpHeaders(headers = {}) {
   return out;
 }
 
+/* 解析 CSP 字符串为 Map<directiveName, tokens[]>（指令名统一小写） */
+export function parseCsp(csp) {
+  const directives = new Map();
+  if (!csp || typeof csp !== 'string') return directives;
+  for (const part of csp.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const tokens = trimmed.split(/\s+/);
+    const name = tokens[0].toLowerCase();
+    if (!directives.has(name)) directives.set(name, tokens.slice(1));
+  }
+  return directives;
+}
+
+/* 将 _headers 中的路由模式（支持 * 通配符）转为正则 */
+function routePatternToRegExp(pattern) {
+  const escaped = pattern
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*');
+  return new RegExp(`^${escaped}$`);
+}
+
+/* 按 Cloudflare Pages / Netlify _headers 语义解析指定路径命中的所有响应头 */
+export function resolveHeadersForPath(sections, reqPath) {
+  if (!(sections instanceof Map) || typeof reqPath !== 'string' || !reqPath.trim()) return {};
+  const clean = reqPath.split(/[?#]/)[0];
+  const normalized = clean.startsWith('/') ? clean : `/${clean}`;
+  const candidates = [normalized];
+  if (normalized.length > 1 && normalized.endsWith('/')) {
+    candidates.push(normalized.replace(/\/+$/, ''));
+  }
+
+  const out = {};
+  for (const [pattern, hdrMap] of sections.entries()) {
+    const re = routePatternToRegExp(pattern);
+    if (candidates.some(c => re.test(c))) {
+      for (const [k, v] of hdrMap.entries()) out[k] = v;
+    }
+  }
+  return out;
+}
+
 /* 从完整 HTTP CSP 派生可放入 <meta http-equiv="Content-Security-Policy"> 的策略串 */
 export function deriveMetaCsp(csp) {
   if (!csp || typeof csp !== 'string') return '';

@@ -31,14 +31,9 @@ function markClaimed(key) {
   }, 1100);
 }
 
-function claimFlashStyle(key) {
-  if (!justClaimed.has(key)) return '';
-  return 'border-color:#c9a856;box-shadow:0 0 0 2px #c9a85644,0 10px 20px -16px #7e5f2388;background:#fffaf0';
-}
-
-function readyCardStyle(isReady, isClaimed) {
-  if (isClaimed) return '';
-  if (isReady) return 'border-color:#c9a856aa;box-shadow:0 10px 22px -18px #7e5f2377,inset 0 1px 0 #fff';
+function cardStateClass(key, isReady, isClaimed) {
+  if (justClaimed.has(key)) return ' is-just-claimed';
+  if (!isClaimed && isReady) return ' is-ready';
   return '';
 }
 
@@ -154,15 +149,15 @@ function renderQuests() {
   const bonusReady = qSum.allDone && !bonusClaimed;
   const bonusPct = qSum.total > 0 ? Math.round((qSum.done / qSum.total) * 100) : 0;
 
-  const summaryHtml = `<div class="quest-summary" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;border-radius:14px;background:#fffdf8;border:1px solid ${bonusReady ? '#c9a856aa' : '#ece2cf'};${claimFlashStyle('daily-bonus')}">
-    <div style="min-width:0;flex:1 1 180px">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <b style="font-size:12.5px;color:var(--ink)">每日全清奖励</b>
-        <span style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums">今日完成 ${qSum.done} / ${qSum.total}</span>
+  const summaryHtml = `<div class="quest-summary${cardStateClass('daily-bonus', bonusReady, bonusClaimed)}">
+    <div class="quest-summary-main">
+      <div class="quest-summary-head">
+        <b>每日全清奖励</b>
+        <span>今日完成 ${qSum.done} / ${qSum.total}</span>
       </div>
-      <div class="quest-bar" role="progressbar" aria-label="每日委托全清进度" aria-valuenow="${qSum.done}" aria-valuemin="0" aria-valuemax="${Math.max(1, qSum.total)}" style="margin:6px 0 0"><i style="width:${bonusPct}%"></i></div>
+      <div class="quest-bar quest-summary-bar" role="progressbar" aria-label="每日委托全清进度" aria-valuenow="${qSum.done}" aria-valuemin="0" aria-valuemax="${Math.max(1, qSum.total)}"><i style="width:${bonusPct}%"></i></div>
     </div>
-    <button class="btn${bonusReady ? ' primary' : ''}" type="button" id="claimDailyBonus" style="flex:0 0 auto;min-height:40px;padding:6px 13px;font-size:11.5px;border-radius:9px" ${bonusReady ? '' : 'disabled'}>${bonusClaimed ? '今日已领取' : (bonusReady ? `领取 +${bonusReward} 星辰` : `全清 +${bonusReward} 星辰`)}</button>
+    <button class="btn quest-summary-btn${bonusReady ? ' primary' : ''}" type="button" id="claimDailyBonus" ${bonusReady ? '' : 'disabled'}>${bonusClaimed ? '今日已领取' : (bonusReady ? `领取 +${bonusReward} 星辰` : `全清 +${bonusReward} 星辰`)}</button>
   </div>`;
 
   const rowsHtml = items.map(item => {
@@ -175,18 +170,18 @@ function renderQuests() {
     const pct = Math.max(0, Math.min(100, Math.round((progress / target) * 100)));
     const reward = Number(def.reward) || 0;
     const flashKey = 'q:' + def.id;
-    const style = claimFlashStyle(flashKey) || readyCardStyle(ready, item.claimed);
+    const stateCls = cardStateClass(flashKey, ready, item.claimed);
     const badge = def.category
-      ? `<span style="display:inline-block;padding:1px 7px;border-radius:99px;background:#f4eefb;color:var(--violet);font-size:10px;font-weight:600;margin-right:6px">${esc(def.category)}</span>`
+      ? `<span class="quest-cat">${esc(def.category)}</span>`
       : '';
     const descHtml = def.desc
-      ? `<p style="margin:3px 0 0;font-size:11px;color:var(--faint);line-height:1.45">${esc(def.desc)}</p>`
+      ? `<p class="quest-desc">${esc(def.desc)}</p>`
       : '';
     const btnText = item.claimed
       ? (justClaimed.has(flashKey) ? '已到账 ✓' : '已领取')
       : (ready ? `领取 +${reward} 星辰` : '进行中');
 
-    return `<div class="quest${item.claimed ? ' is-claimed' : ''}"${style ? ` style="${style}"` : ''}>
+    return `<div class="quest${item.claimed ? ' is-claimed' : ''}${stateCls}">
       <div class="quest-head">
         <span class="quest-name">${badge}${esc(def.name)}</span>
         <span class="quest-count">${progress} / ${target}</span>
@@ -246,16 +241,16 @@ function renderMilestones() {
     : '已达成全部图鉴收集里程碑';
 
   const claimAllHtml = pendingCount >= 2
-    ? `<button class="btn primary" type="button" id="claimAllArchive" style="flex:0 0 auto;min-height:36px;padding:5px 12px;font-size:11.5px;border-radius:9px">一键领取 ${pendingCount} 项（+${fmt(pending.totalDust)} 星辰）</button>`
-    : `<span style="font-size:11px;font-weight:600;color:${pendingCount > 0 ? 'var(--violet)' : 'var(--faint)'}" role="status" aria-live="polite">${pendingCount > 0 ? `有 ${pendingCount} 项奖励可领取` : '暂无待领奖励'}</span>`;
+    ? `<button class="btn primary claim-all-btn" type="button" id="claimAllArchive">一键领取 ${pendingCount} 项（+${fmt(pending.totalDust)} 星辰）</button>`
+    : `<span class="ms-status${pendingCount > 0 ? ' is-accent' : ''}" role="status" aria-live="polite">${pendingCount > 0 ? `有 ${pendingCount} 项奖励可领取` : '暂无待领奖励'}</span>`;
 
-  const overviewHtml = `<div style="grid-column:1 / -1;padding:11px 14px;border-radius:14px;background:#fffdf8;border:1px solid ${pendingCount > 0 ? '#c9a856aa' : '#ece2cf'};box-shadow:0 8px 18px -18px #4a423085,inset 0 1px 0 #fff">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-size:12.5px;font-weight:700;color:var(--ink)">图鉴总进度 · <span style="color:var(--gold);font-variant-numeric:tabular-nums">${owned} / ${total}</span>（${overallPct}%）</span>
+  const overviewHtml = `<div class="ms-overview${pendingCount > 0 ? ' is-ready' : ''}">
+    <div class="ms-overview-head">
+      <span class="ms-overview-title">图鉴总进度 · <span class="is-gold tnum">${owned} / ${total}</span>（${overallPct}%）</span>
       ${claimAllHtml}
     </div>
-    <div class="ms-bar" role="progressbar" aria-label="图鉴总收集进度" aria-valuenow="${owned}" aria-valuemin="0" aria-valuemax="${total}" style="height:5px;margin:7px 0 6px"><i style="width:${overallPct}%"></i></div>
-    <div style="font-size:11px;color:var(--muted)">${esc(nextHint)}</div>
+    <div class="ms-bar ms-overview-bar" role="progressbar" aria-label="图鉴总收集进度" aria-valuenow="${owned}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${overallPct}%"></i></div>
+    <div class="ms-overview-hint">${esc(nextHint)}</div>
   </div>`;
 
   const cardsHtml = MILESTONES.map(m => {
@@ -265,12 +260,12 @@ function renderMilestones() {
     const ready = done && !claimed;
     const pct = Math.max(0, Math.min(100, Math.round((owned / need) * 100)));
     const flashKey = 'ms:' + m.at;
-    const style = claimFlashStyle(flashKey) || readyCardStyle(ready, claimed);
+    const stateCls = cardStateClass(flashKey, ready, claimed);
     const btnText = claimed
       ? (justClaimed.has(flashKey) ? '已到账 ✓' : '已领取')
       : (ready ? `领取 +${m.reward}` : `+${m.reward} 星辰`);
 
-    return `<div class="milestone${claimed ? ' is-claimed' : ''}"${style ? ` style="${style}"` : ''}>
+    return `<div class="milestone${claimed ? ' is-claimed' : ''}${stateCls}">
       <div class="ms-head"><span>${esc(m.name)}</span><b>${Math.round(m.at * 100)}%</b></div>
       <div class="ms-bar" role="progressbar" aria-label="${esc(m.name)}里程碑进度" aria-valuenow="${Math.min(owned, need)}" aria-valuemin="0" aria-valuemax="${need}"><i style="width:${pct}%"></i></div>
       <div class="ms-foot">
@@ -339,17 +334,17 @@ export function renderArchive() {
     return a.idx - b.idx;
   });
 
-  const headerHtml = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px;border-radius:14px;background:#fffdf8;border:1px solid #ece2cf;font-size:11.5px;color:var(--muted)">
-    <span>已集齐 <b style="color:var(--ink);font-variant-numeric:tabular-nums">${setsDoneCount} / ${pool.sets.length}</b> 套${setsReadyCount > 0 ? ` · <b style="color:var(--violet)">${setsReadyCount} 套可领奖</b>` : ''}</span>
-    <span style="font-size:11px;color:var(--gold)">${esc(trophyHint)}</span>
+  const headerHtml = `<div class="set-summary">
+    <span>已集齐 <b class="tnum">${setsDoneCount} / ${pool.sets.length}</b> 套${setsReadyCount > 0 ? ` · <b class="is-accent">${setsReadyCount} 套可领奖</b>` : ''}</span>
+    <span class="set-summary-hint">${esc(trophyHint)}</span>
   </div>`;
 
   const rowsHtml = entries.map(({ s, total, owned, miss, done, claimed, ready, pct }) => {
     const dust = Number(s.reward && s.reward.stardust) || 0;
     const flashKey = 'set:' + s.id;
-    const style = claimFlashStyle(flashKey) || readyCardStyle(ready, claimed);
+    const stateCls = cardStateClass(flashKey, ready, claimed);
     const pityTag = !done && miss <= 2 && total >= 4
-      ? '<span style="display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;background:#f4eefb;color:var(--violet);font-size:10px;font-weight:600">市场保底缺卡</span>'
+      ? '<span class="pity-pill">市场保底缺卡</span>'
       : '';
     const statusText = done
       ? (claimed ? '成套奖励已领取' : `成套奖励：+${fmt(dust)} 星辰`)
@@ -358,7 +353,7 @@ export function renderArchive() {
       ? (justClaimed.has(flashKey) ? '已到账 ✓' : '已领取')
       : (ready ? `领取 +${dust}` : '未齐');
 
-    return `<div class="set-row"${style ? ` style="${style}"` : ''}>
+    return `<div class="set-row${stateCls}">
       <div class="set-head">
         <span class="set-name">${esc(s.name)}${pityTag}</span>
         <span class="set-count">${owned} / ${total}</span>

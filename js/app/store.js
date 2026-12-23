@@ -38,7 +38,7 @@ export const MIGRATIONS = {
 };
 
 /* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
-export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
+function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
   const out = { ...base };
@@ -74,13 +74,13 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
     ? [...new Set(src.fav.filter(id => typeof id === 'string' && pool.cards.has(id)))]
     : [];
   out.achieved = Array.isArray(src.achieved)
-    ? [...new Set(src.achieved.filter(id => typeof id === 'string'))]
+    ? [...new Set(src.achieved.filter(id => typeof id === 'string' && id.length > 0))]
     : [];
   out.setsClaimed = Array.isArray(src.setsClaimed)
-    ? [...new Set(src.setsClaimed.filter(id => typeof id === 'string'))]
+    ? [...new Set(src.setsClaimed.filter(id => typeof id === 'string' && id.length > 0))]
     : [];
   out.milestones = Array.isArray(src.milestones)
-    ? [...new Set(src.milestones.filter(n => typeof n === 'number' && Number.isFinite(n)))]
+    ? [...new Set(src.milestones.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0))]
     : [];
 
   const basePity = Econ.newPity();
@@ -98,11 +98,16 @@ export function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
     : { date: '', free: false };
 
   if (isPlainObject(src.quests) && Array.isArray(src.quests.items)) {
+    const seenQuests = new Set();
+    const items = [];
+    for (const item of src.quests.items) {
+      if (!isPlainObject(item) || typeof item.id !== 'string' || !item.id.length || seenQuests.has(item.id)) continue;
+      seenQuests.add(item.id);
+      items.push({ id: item.id, progress: nonNegInt(item.progress, 0), claimed: Boolean(item.claimed) });
+    }
     out.quests = {
       date: typeof src.quests.date === 'string' ? src.quests.date : '',
-      items: src.quests.items
-        .filter(item => isPlainObject(item) && typeof item.id === 'string' && item.id.length > 0)
-        .map(item => ({ id: item.id, progress: nonNegInt(item.progress, 0), claimed: Boolean(item.claimed) })),
+      items,
     };
   } else {
     out.quests = { date: '', items: [] };
@@ -159,12 +164,52 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
   return sanitizeSave(cur, targetVersion);
 }
 
-function load() {
+let storageError = null;
+export function storageStatus() {
+  return { ok: storageError === null, error: storageError };
+}
+
+function safeSetItem(key, value) {
   try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return freshSave();
-    return migrate(JSON.parse(raw));
-  } catch { return freshSave(); }
+    localStorage.setItem(key, value);
+    storageError = null;
+    return true;
+  } catch (err) {
+    storageError = (err && err.name) ? err.name : 'StorageError';
+    return false;
+  }
+}
+
+function load() {
+  let raw;
+  try {
+    raw = localStorage.getItem(STORE);
+    storageError = null;
+  } catch (err) {
+    storageError = (err && err.name) ? err.name : 'SecurityError';
+    return freshSave();
+  }
+  if (!raw) return freshSave();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // 损坏 JSON：自愈为新档并尝试回写，避免每次刷新重复报错
+    const healed = freshSave();
+    safeSetItem(STORE, JSON.stringify(healed));
+    return healed;
+  }
+
+  try {
+    const clean = migrate(parsed);
+    const serialized = JSON.stringify(clean);
+    if (serialized !== raw) safeSetItem(STORE, serialized);
+    return clean;
+  } catch {
+    // 高于当前版本的未来存档或异常迁移：仅内存回落新档，不覆盖本地存储中的未来存档
+    return freshSave();
+  }
 }
 
 let batchDepth = 0;
@@ -174,10 +219,12 @@ let microtaskScheduled = false;
 function writeSaveNow() {
   persistDirty = false;
   ctx.rev++;
-  try { localStorage.setItem(STORE, JSON.stringify(ctx.save)); } catch {}
+  const clean = sanitizeSave(ctx.save, SAVE_VERSION);
+  applySave(clean);
+  safeSetItem(STORE, JSON.stringify(ctx.save));
 }
 
-export function flushPersist() {
+function flushPersist() {
   if (!persistDirty) return;
   writeSaveNow();
 }
@@ -194,11 +241,11 @@ function schedulePersist() {
   else Promise.resolve().then(run);
 }
 
-export function beginBatch() {
+function beginBatch() {
   batchDepth++;
 }
 
-export function endBatch() {
+function endBatch() {
   if (batchDepth > 0) batchDepth--;
   if (batchDepth === 0 && persistDirty) writeSaveNow();
 }

@@ -27,31 +27,29 @@ const PITY_BOOSTS = Object.freeze([
   { id: 'boost-ur', stat: 'ur', name: 'UR 至臻共振', step: 15, cost: 360, desc: 'UR 保底进度 +15 抽' },
 ]);
 
-const GLYPH_FONT = '"Mystica Egypt","Mystica Runic","Mystica Sym2","Mystica Sym1","Mystica Hebrew","Mystica Deva",var(--serif)';
-
-/* 各套卡包的专属箔面配色：压暗饱和度以贴合方格纸与印金基调，同时保证浅金符印高对比可读。 */
+/* 各套卡包的专属典藏函套配色：深靛墨与矿物颜料基调，搭配印金细框与朱砂封印。 */
 const PACK_THEMES = {
-  ten: { bg: 'linear-gradient(165deg,#7460d8,#4d3aa8 55%,#7c5ac8)', shadow: '#4d3aa8cc', accent: '#6b4ec8' },
-  'set-runes': { bg: 'linear-gradient(165deg,#4a6484,#334a66 55%,#536f91)', shadow: '#334a66cc', accent: '#4a6484' },
-  'set-hexagrams': { bg: 'linear-gradient(165deg,#3d6b66,#274d49 55%,#477a74)', shadow: '#274d49cc', accent: '#3d6b66' },
-  'set-metals': { bg: 'linear-gradient(165deg,#9c7830,#75561b 55%,#ab8438)', shadow: '#75561bcc', accent: '#9c7830' },
-  'set-tarot': { bg: 'linear-gradient(165deg,#56499e,#3b3078 55%,#6556b0)', shadow: '#3b3078cc', accent: '#56499e' },
-  'set-alchemy': { bg: 'linear-gradient(165deg,#99533b,#733925 55%,#a85e44)', shadow: '#733925cc', accent: '#99533b' },
-  'set-kabbalah': { bg: 'linear-gradient(165deg,#3b5a94,#263f6e 55%,#4669a8)', shadow: '#263f6ecc', accent: '#3b5a94' },
-  'set-goetia': { bg: 'linear-gradient(165deg,#7d3955,#59233a 55%,#8f4463)', shadow: '#59233acc', accent: '#7d3955' },
-  'set-egypt': { bg: 'linear-gradient(165deg,#36647d,#23475c 55%,#427691)', shadow: '#23475ccc', accent: '#36647d' },
-  'set-taoist': { bg: 'linear-gradient(165deg,#9e423b,#752b25 55%,#ad4d45)', shadow: '#752b25cc', accent: '#9e423b' },
-  'set-norse': { bg: 'linear-gradient(165deg,#3c6670,#264952 55%,#487680)', shadow: '#264952cc', accent: '#3c6670' },
-  'set-ogham': { bg: 'linear-gradient(165deg,#4b6e49,#324f31 55%,#577d55)', shadow: '#324f31cc', accent: '#4b6e49' },
-  'set-mesopotamia': { bg: 'linear-gradient(165deg,#8f613b,#6b4525 55%,#9e6d44)', shadow: '#6b4525cc', accent: '#8f613b' },
-  'set-mesoamerica': { bg: 'linear-gradient(165deg,#2f7068,#1e524b 55%,#398279)', shadow: '#1e524bcc', accent: '#2f7068' },
-  'set-eastasia': { bg: 'linear-gradient(165deg,#964b47,#6e312e 55%,#a65753)', shadow: '#6e312ecc', accent: '#964b47' },
-  'set-slavic': { bg: 'linear-gradient(165deg,#546b4c,#394d33 55%,#617a58)', shadow: '#394d33cc', accent: '#546b4c' },
-  'set-africa': { bg: 'linear-gradient(165deg,#96642e,#6e461b 55%,#a67137)', shadow: '#6e461bcc', accent: '#96642e' },
-  'set-celtic': { bg: 'linear-gradient(165deg,#396e57,#254f3d 55%,#447d64)', shadow: '#254f3dcc', accent: '#396e57' },
-  'set-polynesia': { bg: 'linear-gradient(165deg,#326785,#204a63 55%,#3d7796)', shadow: '#204a63cc', accent: '#326785' },
-  'set-inuit': { bg: 'linear-gradient(165deg,#516c82,#384f63 55%,#5d7b94)', shadow: '#384f63cc', accent: '#516c82' },
-  'set-mantra': { bg: 'linear-gradient(165deg,#854c75,#613254 55%,#945783)', shadow: '#613254cc', accent: '#854c75' },
+  ten: { bg: 'linear-gradient(165deg,#352d62,#2b2450 56%,#211b40)', shadow: '#2b245088', accent: '#2b2450' },
+  'set-runes': { bg: 'linear-gradient(165deg,#3b506b,#2a3b52 56%,#212f42)', shadow: '#2a3b5288', accent: '#3b506b' },
+  'set-hexagrams': { bg: 'linear-gradient(165deg,#2f5652,#21403d 56%,#193230)', shadow: '#21403d88', accent: '#2f5652' },
+  'set-metals': { bg: 'linear-gradient(165deg,#7c5e25,#5e4519 56%,#4a3612)', shadow: '#5e451988', accent: '#7c5e25' },
+  'set-tarot': { bg: 'linear-gradient(165deg,#3f3670,#2d2654 56%,#231d42)', shadow: '#2d265488', accent: '#3f3670' },
+  'set-alchemy': { bg: 'linear-gradient(165deg,#7d422f,#5e2f20 56%,#4a2418)', shadow: '#5e2f2088', accent: '#7d422f' },
+  'set-kabbalah': { bg: 'linear-gradient(165deg,#2e4978,#20355a 56%,#182947)', shadow: '#20355a88', accent: '#2e4978' },
+  'set-goetia': { bg: 'linear-gradient(165deg,#6b2e46,#4f2033 56%,#3d1827)', shadow: '#4f203388', accent: '#6b2e46' },
+  'set-egypt': { bg: 'linear-gradient(165deg,#2a5266,#1d3c4d 56%,#162f3d)', shadow: '#1d3c4d88', accent: '#2a5266' },
+  'set-taoist': { bg: 'linear-gradient(165deg,#87352c,#66251f 56%,#521c17)', shadow: '#66251f88', accent: '#87352c' },
+  'set-norse': { bg: 'linear-gradient(165deg,#2f535c,#213e45 56%,#193036)', shadow: '#213e4588', accent: '#2f535c' },
+  'set-ogham': { bg: 'linear-gradient(165deg,#3c593a,#2b422a 56%,#213320)', shadow: '#2b422a88', accent: '#3c593a' },
+  'set-mesopotamia': { bg: 'linear-gradient(165deg,#734d2e,#573920 56%,#452d19)', shadow: '#57392088', accent: '#734d2e' },
+  'set-mesoamerica': { bg: 'linear-gradient(165deg,#245952,#19423d 56%,#12332f)', shadow: '#19423d88', accent: '#245952' },
+  'set-eastasia': { bg: 'linear-gradient(165deg,#7d3c39,#5e2b29 56%,#4a211f)', shadow: '#5e2b2988', accent: '#7d3c39' },
+  'set-slavic': { bg: 'linear-gradient(165deg,#43573d,#31422c 56%,#263322)', shadow: '#31422c88', accent: '#43573d' },
+  'set-africa': { bg: 'linear-gradient(165deg,#785024,#593b18 56%,#472f13)', shadow: '#593b1888', accent: '#785024' },
+  'set-celtic': { bg: 'linear-gradient(165deg,#2d5946,#1f4233 56%,#173327)', shadow: '#1f423388', accent: '#2d5946' },
+  'set-polynesia': { bg: 'linear-gradient(165deg,#27536b,#1c3e52 56%,#153040)', shadow: '#1c3e5288', accent: '#27536b' },
+  'set-inuit': { bg: 'linear-gradient(165deg,#3f5669,#2e4152 56%,#243340)', shadow: '#2e415288', accent: '#3f5669' },
+  'set-mantra': { bg: 'linear-gradient(165deg,#6e3c60,#522b47 56%,#402037)', shadow: '#522b4788', accent: '#6e3c60' },
 };
 
 function packTheme(id) {
@@ -78,12 +76,12 @@ function setEmblem(set) {
   const textCard = cards.find(c => isSafeTextGlyph(c.glyph));
   let html = '✧';
   if (textCard) {
-    html = `<span style="font-family:${GLYPH_FONT};font-size:23px;line-height:1">${esc(textCard.glyph)}</span>`;
+    html = `<span class="tile-glyph">${esc(textCard.glyph)}</span>`;
   } else if (cards[0] && Face && Face.sealSvg) {
     const raw = Face.sealSvg(cards[0], { size: 36 });
-    /* 小尺寸箔面内适当加粗线条与不透明度，让各体系程序符印清晰可辨 */
+    /* 小尺寸函套内适当加粗线条与不透明度，让各体系程序符印清晰可辨 */
     html = raw
-      .replace('<svg ', '<svg style="width:34px;height:34px;display:block" ')
+      .replace('<svg ', '<svg class="tile-svg" ')
       .replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${Math.max(3.6, Number(w) * 3).toFixed(1)}"`)
       .replace(/opacity="(\.?\d*\.?\d+)"/g, (_, o) => `opacity="${Math.min(1, Math.max(0.75, Number(o) + 0.25)).toFixed(2)}"`);
   }
@@ -143,8 +141,8 @@ function ensureMarketBar() {
   if (!note || !note.parentNode) return null;
   bar = document.createElement('div');
   bar.id = 'marketWallet';
+  bar.className = 'market-wallet';
   bar.setAttribute('aria-live', 'polite');
-  bar.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fffdf8;border:1px solid #ece2cf;box-shadow:0 8px 18px -18px #4a423085,inset 0 1px 0 #fff';
   note.parentNode.insertBefore(bar, note);
   return bar;
 }
@@ -166,23 +164,23 @@ function renderMarketBar(packSets) {
       : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`);
 
   bar.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;align-items:baseline;gap:8px">
-        <span style="font-size:11px;letter-spacing:.14em;color:var(--faint)">当前星辰</span>
-        <b id="marketStardust" style="font-size:20px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums">${esc(fmt(dust))}</b>
+    <div class="market-wallet-top">
+      <div class="market-wallet-bal">
+        <span class="market-wallet-label">当前星辰</span>
+        <b id="marketStardust" class="market-wallet-val">${esc(fmt(dust))}</b>
       </div>
-      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums">
-        <span style="color:${save.shelf.free ? 'var(--faint)' : 'var(--violet)'};font-weight:${save.shelf.free ? '500' : '600'}">${esc(freeBadge)}</span>
-        <span aria-hidden="true" style="opacity:.4">·</span>
+      <div class="market-wallet-meta">
+        <span class="${save.shelf.free ? 'is-muted' : 'is-accent'}">${esc(freeBadge)}</span>
+        <span class="meta-dot" aria-hidden="true">·</span>
         <span>成套 ${doneSets}/${packSets.length}</span>
-        ${pitySets > 0 ? `<span aria-hidden="true" style="opacity:.4">·</span><span style="color:var(--violet);font-weight:600">保底缺卡 ${pitySets} 套</span>` : ''}
+        ${pitySets > 0 ? `<span class="meta-dot" aria-hidden="true">·</span><span class="is-accent">保底缺卡 ${pitySets} 套</span>` : ''}
       </div>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:9px;border-top:1px solid #ece2cf88">
-      <div style="font-size:11px;color:var(--muted);line-height:1.45">
-        <b style="color:var(--ink-soft)">重复卡兑换</b> · 保留每张首卡，多余副本按稀有度换星辰（N 1 / R 2 / SR 5 / SSR 20 / UR 100）
+    <div class="market-salvage">
+      <div class="market-salvage-desc">
+        <b>重复卡兑换</b> · 保留每张首卡，多余副本按稀有度换星辰（N 1 / R 2 / SR 5 / SSR 20 / UR 100）
       </div>
-      <button class="btn${dupes.copies > 0 && salvageArmed ? ' primary' : ''}" id="salvageDupes" type="button" style="flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:11.5px;border-radius:9px" ${dupes.copies > 0 ? '' : 'disabled'}>${esc(salvageBtnText)}</button>
+      <button class="btn market-salvage-btn${dupes.copies > 0 && salvageArmed ? ' primary' : ''}" id="salvageDupes" type="button" ${dupes.copies > 0 ? '' : 'disabled'}>${esc(salvageBtnText)}</button>
     </div>`;
 
   const salvageBtn = $('salvageDupes');
@@ -251,7 +249,7 @@ function ensureLateGameVault() {
   if (!shelf || !shelf.parentNode) return null;
   box = document.createElement('div');
   box.id = 'lateGameVault';
-  box.style.cssText = 'margin:14px 0 6px';
+  box.className = 'vault-section';
   shelf.parentNode.insertBefore(box, shelf.nextSibling);
   return box;
 }
@@ -273,14 +271,14 @@ function renderLateGameVault() {
     const disabled = done || lack > 0;
     const sub = done ? '该档已全收录' : `未收录剩余 ${missing.length} 张`;
     const btnText = done ? '已全收录' : (lack > 0 ? `${fmt(v.cost)} 星辰（缺 ${fmt(lack)}）` : `开启 · ${fmt(v.cost)} 星辰`);
-    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid ${!disabled ? '#c9a85688' : '#ece2cf'}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
-        <b style="font-size:12.5px;color:var(--ink)">${esc(v.name)}</b>
-        <span style="font-size:10px;color:var(--violet);font-weight:600;white-space:nowrap">${done ? '完结' : `剩 ${missing.length}`}</span>
+    return `<div class="shop-row vault-card${!disabled ? ' is-ready' : ''}">
+      <div class="vault-card-head">
+        <b>${esc(v.name)}</b>
+        <span class="vault-card-left">${done ? '完结' : `剩 ${missing.length}`}</span>
       </div>
-      <p style="margin:0;font-size:10.5px;color:var(--gold);font-weight:600;line-height:1.35">${esc(v.tag)}</p>
-      <p style="margin:-2px 0 2px;font-size:10.5px;color:var(--faint);line-height:1.35">${esc(sub)}</p>
-      <button class="btn${!disabled ? ' primary' : ''}" type="button" data-vault="${esc(v.id)}" style="margin-top:auto;min-height:38px;font-size:11.5px;padding:5px 10px" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
+      <p class="vault-card-tag">${esc(v.tag)}</p>
+      <p class="vault-card-sub">${esc(sub)}</p>
+      <button class="btn vault-btn${!disabled ? ' primary' : ''}" type="button" data-vault="${esc(v.id)}" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
     </div>`;
   }).join('');
 
@@ -295,22 +293,22 @@ function renderLateGameVault() {
     const pct = cap > 0 ? Math.min(100, Math.round((cur / cap) * 100)) : 0;
     const statusText = alreadyReady ? '下一抽必出保底' : `当前 ${cur}/${cap}（差 ${left} 抽）`;
     const btnText = alreadyReady ? '下抽已保底' : (lack > 0 ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）` : `共振 · ${fmt(b.cost)} 星辰`);
-    return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid ${!disabled ? '#8b6fd677' : '#ece2cf'}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
-        <b style="font-size:12.5px;color:var(--ink)">${esc(b.name)}</b>
-        <span style="font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums">${esc(statusText)}</span>
+    return `<div class="shop-row boost-card${!disabled ? ' is-ready-indigo' : ''}">
+      <div class="vault-card-head">
+        <b>${esc(b.name)}</b>
+        <span class="boost-card-status">${esc(statusText)}</span>
       </div>
-      <div style="width:100%;height:4px;background:#eee7d9;border-radius:99px;overflow:hidden" role="progressbar" aria-label="${esc(b.name)}进度" aria-valuenow="${cur}" aria-valuemin="0" aria-valuemax="${cap}"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--violet),var(--gold-2))"></i></div>
-      <p style="margin:0 0 2px;font-size:10.5px;color:var(--faint);line-height:1.35">${esc(b.desc)} · 最高直达下抽必出</p>
-      <button class="btn${!disabled ? ' primary' : ''}" type="button" data-boost="${esc(b.id)}" style="margin-top:auto;min-height:38px;font-size:11.5px;padding:5px 10px" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
+      <div class="boost-bar" role="progressbar" aria-label="${esc(b.name)}进度" aria-valuenow="${cur}" aria-valuemin="0" aria-valuemax="${cap}"><i style="width:${pct}%"></i></div>
+      <p class="vault-card-sub">${esc(b.desc)} · 最高直达下抽必出</p>
+      <button class="btn vault-btn${!disabled ? ' primary' : ''}" type="button" data-boost="${esc(b.id)}" ${disabled ? 'disabled' : ''}>${esc(btnText)}</button>
     </div>`;
   }).join('');
 
   box.innerHTML = `
-    <p class="sec-title" style="margin-top:4px">高阶星匣与保底共振</p>
-    <p class="muted market-note" style="margin:0 0 10px">中后期星辰进阶去处：直接开启未收录高阶星匣，或为祭坛保底充能加速。</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin-bottom:8px">${vaultCardsHtml}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${boostCardsHtml}</div>`;
+    <p class="sec-title vault-title">高阶星匣与保底共振</p>
+    <p class="muted market-note vault-note">中后期星辰进阶去处：直接开启未收录高阶星匣，或为祭坛保底充能加速。</p>
+    <div class="vault-grid">${vaultCardsHtml}</div>
+    <div class="boost-grid">${boostCardsHtml}</div>`;
 
   box.querySelectorAll('[data-vault]').forEach(btn => {
     btn.onclick = () => {
@@ -360,9 +358,9 @@ function ensurePackFilters() {
   if (!shop || !shop.parentNode) return null;
   bar = document.createElement('div');
   bar.id = 'shopFilters';
+  bar.className = 'shop-filters';
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', '卡包筛选');
-  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px';
   shop.parentNode.insertBefore(bar, shop);
   return bar;
 }
@@ -378,7 +376,7 @@ function renderPackFilters(counts) {
   ];
   bar.innerHTML = opts.map(o => {
     const on = packFilter === o.key;
-    return `<button class="tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}" style="min-height:36px;padding:5px 12px;font-size:11.5px">${esc(o.label)}</button>`;
+    return `<button class="tab shop-filter-tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}">${esc(o.label)}</button>`;
   }).join('');
   bar.querySelectorAll('[data-pack-filter]').forEach(b => {
     b.onclick = () => {
@@ -410,9 +408,9 @@ export function renderMarket() {
       : (save.stardust < SHELF_REROLL_COST
         ? `换一批 · ${SHELF_REROLL_COST} 星辰（不足）`
         : `换一批 · ${SHELF_REROLL_COST} 星辰`);
-    note.innerHTML = `<span style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    note.innerHTML = `<span class="shelf-note-row">
       <span>每日零点更换 · 货架价为图鉴定向兑换的 1/3 · 第一张免费领取（${save.shelf.free ? '今日已领' : '今日未领'}）${reroll > 0 ? ` · 已刷新 ${reroll} 次` : ''}</span>
-      <button class="btn" id="refreshShelf" type="button" style="flex:0 0 auto;min-height:34px;padding:4px 11px;font-size:11px;border-radius:9px" ${canReroll ? '' : 'disabled'}>${esc(rerollLabel)}</button>
+      <button class="btn shelf-refresh-btn" id="refreshShelf" type="button" ${canReroll ? '' : 'disabled'}>${esc(rerollLabel)}</button>
     </span>`;
     const refreshBtn = $('refreshShelf');
     if (refreshBtn) {
@@ -461,17 +459,17 @@ export function renderMarket() {
           : (lack > 0 ? `星辰不足（缺 ${lack}）` : (price ? `兑换 · ${price} 星辰` : '免费领取')));
       const tip = lack > 0 && !owned && !freeUsed ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
 
-      return `<div class="shop-row" style="flex-direction:column;align-items:stretch;gap:7px;${!disabled && i === 0 ? 'border-color:#c9a856aa;' : ''}">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
-          <b title="${esc(c.name_cn)}" style="overflow:hidden;text-overflow:ellipsis">${esc(c.name_cn)}</b>
-          <span class="tier-badge" style="flex:0 0 auto;font-size:10px">${esc(c.rarity)}</span>
+      return `<div class="shop-row shelf-card${!disabled && i === 0 ? ' is-featured' : ''}">
+        <div class="shelf-card-head">
+          <b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b>
+          <span class="tier-badge">${esc(c.rarity)}</span>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div class="shelf-card-body">
           ${Face.face(c, { size: 64 })}
-          <span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis">${esc(c.system)}</span>
+          <span class="muted shelf-card-sys">${esc(c.system)}</span>
         </div>
-        <p style="margin:0;font-size:10.5px;color:${!owned && setMiss === 1 ? 'var(--violet)' : 'var(--gold)'};font-weight:600;line-height:1.35">${esc(valueTag)}</p>
-        <p style="margin:-2px 0 0;font-size:10.5px;color:var(--faint);line-height:1.35">${esc(setHint)}</p>
+        <p class="shelf-card-tag${!owned && setMiss === 1 ? ' is-accent' : ''}">${esc(valueTag)}</p>
+        <p class="shelf-card-hint">${esc(setHint)}</p>
         <button class="btn${!disabled ? ' primary' : ''}" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
       </div>`;
     }).join('');
@@ -523,10 +521,10 @@ export function renderMarket() {
     {
       key: 'ten',
       theme: packTheme('ten'),
-      emblem: '<span style="font-size:21px;line-height:1">✦</span>',
+      emblem: '<span class="tile-star">✦</span>',
       name: '十连',
       subHtml: '10 抽 · 第 10 抽保 SR+',
-      metaHtml: '<span style="color:var(--gold);font-weight:600">均价 10 星辰/抽</span>',
+      metaHtml: '<span class="is-gold-bold">均价 10 星辰/抽</span>',
       tip: '十连 · 一次抽 10 张，第 10 抽保底 SR 及以上',
       cost: Econ.TEN_PULL_COST,
       pct: null,
@@ -537,13 +535,13 @@ export function renderMarket() {
     ...sortedPackSets.map(({ s, total, miss, owned, pity, done, pct }) => {
       const rewardDust = Number(s.reward && s.reward.stardust) || 0;
       const subHtml = done
-        ? `<span style="font-variant-numeric:tabular-nums">${owned}/${total}</span> · <span style="color:var(--gold);font-weight:600">已齐</span>`
+        ? `<span class="tnum">${owned}/${total}</span> · <span class="is-gold-bold">已齐</span>`
         : (pity
-          ? `<span style="font-variant-numeric:tabular-nums">${owned}/${total}</span> <span style="display:inline-block;padding:0 5px;border-radius:99px;background:#f4eefb;color:var(--violet);font-weight:600;font-size:9.5px">保底缺卡</span>`
-          : `<span style="font-variant-numeric:tabular-nums">${owned}/${total}</span> · 差 ${miss} 张`);
+          ? `<span class="tnum">${owned}/${total}</span> <span class="pity-pill">保底缺卡</span>`
+          : `<span class="tnum">${owned}/${total}</span> · 差 ${miss} 张`);
       const metaHtml = done
-        ? '<span style="color:var(--faint)">套系已收录齐</span>'
-        : `<span style="color:var(--gold)">成套 +${rewardDust} 星辰</span>`;
+        ? '<span class="is-faint">套系已收录齐</span>'
+        : `<span class="is-gold">成套 +${rewardDust} 星辰</span>`;
       const tip = done
         ? `${s.name} · 已收 ${owned}/${total}（已齐）`
         : (pity
@@ -584,7 +582,7 @@ export function renderMarket() {
   const shopEl = $('shop');
   if (shopEl) {
     if (!visibleTiles.length) {
-      shopEl.innerHTML = `<div class="empty" style="grid-column:1 / -1">当前筛选下暂无卡包，可切换回「全部卡包」查看</div>`;
+      shopEl.innerHTML = `<div class="empty shop-empty">当前筛选下暂无卡包，可切换回「全部卡包」查看</div>`;
     } else {
       shopEl.innerHTML = visibleTiles.map(t => {
         const cost = Number(t.cost) || 0;
@@ -592,19 +590,19 @@ export function renderMarket() {
         const disabled = lack > 0;
         const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
         const btnLabel = disabled
-          ? `${cost} 星辰<small style="font-size:9.5px;color:var(--muted)">缺 ${lack}</small>`
+          ? `${cost} 星辰<small class="tile-lack">缺 ${lack}</small>`
           : `${cost} 星辰`;
         const barHtml = t.pct === null
           ? ''
-          : `<div style="width:100%;height:3px;background:#eee7d9;border-radius:99px;overflow:hidden;margin:2px 0 5px" aria-hidden="true"><i style="display:block;height:100%;width:${t.pct}%;background:linear-gradient(90deg,var(--violet),var(--gold-2))"></i></div>`;
+          : `<div class="tile-bar" aria-hidden="true"><i style="width:${t.pct}%"></i></div>`;
 
-        return `<div class="pack-tile" title="${esc(t.tip)}" style="display:flex;flex-direction:column;align-items:center;border-top:2px solid ${t.pity ? 'var(--violet)' : t.theme.accent + '66'}">
-          <div class="tile-mark" aria-hidden="true" style="background:${t.theme.bg};box-shadow:0 10px 16px -12px ${t.theme.shadow},inset 0 1px 0 #ffffff5c">${t.emblem}</div>
-          <p class="tile-name" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:break-word">${esc(t.name)}</p>
-          <p class="tile-sub" style="margin:2px 0 3px;line-height:1.35">${t.subHtml}</p>
+        return `<div class="pack-tile${t.pity ? ' is-pity' : ''}" title="${esc(t.tip)}" style="--pack-accent:${t.theme.accent}">
+          <div class="tile-mark" aria-hidden="true" style="--pack-bg:${t.theme.bg};--pack-shadow:${t.theme.shadow}">${t.emblem}</div>
+          <p class="tile-name">${esc(t.name)}</p>
+          <p class="tile-sub">${t.subHtml}</p>
           ${barHtml}
-          <p style="margin:0 0 8px;font-size:9.5px;line-height:1.3">${t.metaHtml}</p>
-          <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button" style="margin-top:auto"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+          <p class="tile-meta">${t.metaHtml}</p>
+          <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
         </div>`;
       }).join('');
 
@@ -625,6 +623,6 @@ export function renderMarket() {
 
   const pl = $('pityLine');
   if (pl) {
-    pl.innerHTML = `${pityLine()}<br><span style="font-size:11px;color:var(--faint)">成套卡包仅差 1–2 张时必出未收录卡 · 多余重复卡可在上方一键换星辰</span>`;
+    pl.innerHTML = `${pityLine()}<br><span class="pity-sub">成套卡包仅差 1–2 张时必出未收录卡 · 多余重复卡可在上方一键换星辰</span>`;
   }
 }
