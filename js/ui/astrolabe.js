@@ -26,11 +26,11 @@ const NUMBERS = ['1', '3', '4', '7', '8', '9', '12'];
 const COLORS = ['金', '赤', '白', '黑', '青', '紫'];
 
 const TIER_COLORS = {
-  N: '#b7b0a0',
-  R: '#72b4ff',
-  SR: '#c094ff',
-  SSR: '#f6cb67',
-  UR: '#ff8cc6',
+  N: '#7a6f5d',
+  R: '#2563a8',
+  SR: '#6d44b8',
+  SSR: '#c28412',
+  UR: '#b83276',
 };
 
 const TIER_RADIUS = { N: 2.0, R: 2.5, SR: 3.1, SSR: 3.9, UR: 4.9 };
@@ -231,54 +231,57 @@ function ensureStyle() {
   st.id = 'mystica-astrolabe-style';
   st.textContent = `
 .astro-shell{
-  position:relative;border-radius:22px;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 0%,#1d1738 0%,#0f0c20 55%,#090714 100%);
-  color:#f3ebd8;border:1px solid rgba(214,178,101,.34);
-  box-shadow:0 26px 60px -28px rgba(15,10,36,.85),inset 0 1px 0 rgba(255,236,184,.18);
+  position:relative;border-radius:18px;overflow:hidden;
+  background:linear-gradient(168deg,#ffffff 0%,#fcf9f2 62%,#f7f1e3 100%);
+  color:#1f1912;border:1px solid rgba(176,130,44,.38);
+  box-shadow:0 20px 44px -22px rgba(120,88,32,.20),inset 0 1px 0 rgba(255,255,255,.96);
   padding:14px 14px 18px;
 }
 .astro-shell::before{
-  content:"";position:absolute;inset:6px;border-radius:17px;pointer-events:none;
-  border:1px solid rgba(214,178,101,.14);
+  content:"";position:absolute;inset:6px;border-radius:13px;pointer-events:none;
+  border:1px solid rgba(184,140,56,.18);
 }
 .astro-badge{
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
-  font-size:11px;letter-spacing:.06em;color:#e7cf93;background:rgba(214,178,101,.11);
-  border:1px solid rgba(214,178,101,.28);font-variant-numeric:tabular-nums;
+  font-size:11px;letter-spacing:.06em;color:#734c0b;background:rgba(246,210,118,.24);
+  border:1px solid rgba(196,148,52,.42);font-variant-numeric:tabular-nums;
 }
 
 /* 星盘画布与控制 */
 .astro-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;position:relative;z-index:2}
 .astro-search{
-  flex:1 1 160px;min-height:36px;padding:6px 12px;border-radius:999px;
-  background:rgba(12,9,24,.75);border:1px solid rgba(214,178,101,.3);color:#f7f1e1;font-size:12.5px;
+  flex:1 1 160px;min-height:38px;padding:6px 12px;border-radius:999px;
+  background:#ffffff;border:1px solid rgba(176,130,44,.36);color:#1f1912;font-size:12.5px;
+  box-shadow:inset 0 1px 4px rgba(120,88,32,.08);
 }
-.astro-search::placeholder{color:#8f859e}
-.astro-seg{display:inline-flex;border-radius:999px;padding:2px;background:rgba(255,255,255,.06);border:1px solid rgba(214,178,101,.2)}
-.astro-seg button{min-height:30px;padding:3px 10px;border-radius:999px;border:0;background:none;color:#bfb5a4;font-size:11.5px}
-.astro-seg button.is-on{background:rgba(214,178,101,.25);color:#fff4d2;font-weight:600}
+.astro-search::placeholder{color:#675a4a}
+.astro-seg{display:inline-flex;border-radius:999px;padding:2px;background:#f4eedf;border:1px solid rgba(176,130,44,.28)}
+.astro-seg button{min-height:32px;padding:3px 11px;border-radius:999px;border:0;background:none;color:#3f3529;font-size:11.5px}
+.astro-seg button.is-on{background:linear-gradient(155deg,#fbe292,#e3b142);color:#241a0a;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,253,240,.85)}
 .astro-zbtns{display:inline-flex;gap:4px}
 .astro-zbtn{
-  min-width:34px;min-height:34px;border-radius:999px;border:1px solid rgba(214,178,101,.26);
-  background:rgba(255,255,255,.05);color:#e5d8bc;font-size:13px;display:grid;place-items:center;
+  min-width:34px;min-height:34px;border-radius:999px;border:1px solid rgba(176,130,44,.34);
+  background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#734c0b;font-size:13px;display:grid;place-items:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
 }
-.astro-zbtn:hover{background:rgba(214,178,101,.18);color:#fff}
+.astro-zbtn:hover{background:#fbf2da;color:#1f1912;border-color:#d4a23e}
 
 .astro-lenses{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;position:relative;z-index:2}
 .astro-lens-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.astro-lens-k{font-size:10.5px;letter-spacing:.1em;color:#9f93b0;min-width:44px}
+.astro-lens-k{font-size:10.5px;letter-spacing:.1em;color:#675a4a;min-width:44px}
 .astro-pill{
   min-height:28px;padding:3px 9px;border-radius:999px;font-size:11.5px;
-  background:rgba(255,255,255,.045);border:1px solid rgba(214,178,101,.18);color:#d7ccb7;
+  background:#ffffff;border:1px solid rgba(176,130,44,.26);color:#3f3529;
   transition:all .15s var(--ease);
 }
-.astro-pill:hover{border-color:rgba(245,212,126,.55);color:#fff6dc}
-.astro-pill.is-on{background:rgba(235,191,92,.24);border-color:#f4d37c;color:#fff6d6;box-shadow:0 0 12px rgba(244,211,124,.28)}
+.astro-pill:hover{border-color:#d4a23e;color:#1f1912;background:#fdf8ea}
+.astro-pill.is-on{background:linear-gradient(155deg,#fdf0c4,#f4d889);border-color:#c99226;color:#2e2008;font-weight:700;box-shadow:0 2px 8px rgba(202,152,56,.22),inset 0 1px 0 rgba(255,253,242,.88)}
 
 .astro-stage{
-  position:relative;border-radius:16px;overflow:hidden;
-  background:radial-gradient(circle at 50% 50%,#181333 0%,#0b0818 72%,#06040f 100%);
-  border:1px solid rgba(214,178,101,.26);
+  position:relative;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 50% 48%,#ffffff 0%,#fdfaf2 56%,#f5eedc 100%);
+  border:1px solid rgba(196,148,52,.46);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 10px 24px -14px rgba(120,88,32,.20);
   height:450px;touch-action:none;cursor:grab;
 }
 .astro-stage:active{cursor:grabbing}
@@ -288,59 +291,61 @@ function ensureStyle() {
   pointer-events:none;gap:8px;
 }
 .astro-banner{
-  padding:5px 11px;border-radius:999px;font-size:11.5px;color:#f7e6b8;
-  background:rgba(10,8,22,.74);border:1px solid rgba(214,178,101,.32);backdrop-filter:blur(6px);
-  max-width:80%;
+  padding:5px 11px;border-radius:999px;font-size:11.5px;color:#5c3c08;
+  background:rgba(255,254,250,.94);border:1px solid rgba(202,152,56,.52);backdrop-filter:blur(6px);
+  max-width:80%;font-weight:600;box-shadow:0 4px 12px -6px rgba(120,88,32,.22);
 }
 .astro-tooltip{
   position:absolute;pointer-events:none;z-index:5;padding:7px 10px;border-radius:10px;
-  background:rgba(13,10,28,.92);border:1px solid rgba(235,196,104,.55);
-  color:#f7eed9;font-size:11.5px;line-height:1.45;box-shadow:0 12px 28px rgba(0,0,0,.6);
+  background:rgba(255,254,250,.97);border:1px solid rgba(202,152,56,.65);
+  color:#1f1912;font-size:11.5px;line-height:1.45;box-shadow:0 12px 24px rgba(100,72,24,.18);
   max-width:210px;transform:translate(-50%,-115%);
 }
-.astro-tooltip b{color:#f7d782;font-size:12.5px}
-.astro-tooltip .t-sub{display:block;color:#b8adca;font-size:10.5px}
+.astro-tooltip b{color:#734c0b;font-size:12.5px}
+.astro-tooltip .t-sub{display:block;color:#594d3e;font-size:10.5px}
 
 /* 星辰共鸣档案 */
 .astro-dossier{
-  margin-top:12px;padding:14px;border-radius:16px;position:relative;z-index:2;
-  background:linear-gradient(155deg,rgba(31,24,56,.88),rgba(15,12,30,.92));
-  border:1px solid rgba(214,178,101,.28);
+  margin-top:12px;padding:14px;border-radius:14px;position:relative;z-index:2;
+  background:linear-gradient(160deg,#ffffff,#faf5e8);
+  border:1px solid rgba(176,130,44,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 18px -12px rgba(120,88,32,.14);
 }
 .astro-dos-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .astro-glyph-orb{
   width:58px;height:58px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
-  background:radial-gradient(circle at 35% 30%,rgba(244,210,122,.28),rgba(20,15,40,.9));
-  border:1px solid rgba(244,210,122,.5);font-size:28px;color:#fce4a2;
+  background:radial-gradient(circle at 35% 30%,#ffffff,#f8ecd0);
+  border:1px solid rgba(202,152,56,.58);font-size:28px;color:#734c0b;
   font-family:"Mystica Egypt","Mystica Hebrew","Mystica Deva","Mystica Runic","Mystica Sym1","Mystica Sym2",var(--serif);
-  box-shadow:0 0 24px -6px rgba(244,210,122,.45);
+  box-shadow:0 6px 14px -6px rgba(168,124,42,.24),inset 0 1px 0 rgba(255,255,255,.96);
 }
 .astro-dos-meta{flex:1 1 200px;min-width:0}
-.astro-dos-title{font-family:var(--serif);font-size:19px;font-weight:700;color:#fff6de;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.astro-dos-orig{font-size:12px;color:#b5a8c9;margin:2px 0 0}
-.astro-dos-flavor{font-family:var(--serif);font-style:italic;font-size:13px;color:#ebd39b;margin:8px 0 6px;padding-left:10px;border-left:2px solid rgba(235,196,104,.55)}
-.astro-dos-meaning{font-size:12px;line-height:1.65;color:#cbc2d8;margin:0 0 10px}
+.astro-dos-title{font-family:var(--serif);font-size:19px;font-weight:700;color:#1f1912;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.astro-dos-orig{font-size:12px;color:#594d3e;margin:2px 0 0}
+.astro-dos-flavor{font-family:var(--serif);font-style:italic;font-size:13px;color:#734c0b;margin:8px 0 6px;padding-left:10px;border-left:2px solid rgba(212,162,62,.68)}
+.astro-dos-meaning{font-size:12px;line-height:1.65;color:#3f3529;margin:0 0 10px}
 .astro-dos-actions{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
 .astro-btn{
   min-height:36px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;
-  background:rgba(255,255,255,.07);color:#f0e6d0;border:1px solid rgba(214,178,101,.32);
+  background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#1f1912;border:1px solid rgba(176,130,44,.36);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
   transition:all .15s var(--ease);
 }
-.astro-btn:hover{background:rgba(214,178,101,.2);border-color:#f3d27d;color:#fff}
-.astro-btn.primary{background:linear-gradient(135deg,#d6ae55,#9a6f24);color:#140e06;border-color:#f7df99}
-.astro-btn.primary:hover{filter:brightness(1.08)}
-.astro-sync-title{font-size:11px;letter-spacing:.12em;color:#d9b96f;margin:0 0 8px;text-transform:uppercase}
+.astro-btn:hover{background:#fbf2da;border-color:#d4a23e;color:#5c3c08}
+.astro-btn.primary{background:linear-gradient(155deg,#fbe292,#e3b142);color:#241a0a;border-color:#c99226;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,253,240,.85)}
+.astro-btn.primary:hover{filter:brightness(1.04)}
+.astro-sync-title{font-size:11px;letter-spacing:.12em;color:#8f6212;margin:0 0 8px;text-transform:uppercase;font-weight:700}
 .astro-sync-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:7px}
 .astro-sync-item{
   text-align:left;padding:8px 10px;border-radius:11px;
-  background:rgba(255,255,255,.045);border:1px solid rgba(214,178,101,.18);
-  color:#efe6d4;transition:all .15s var(--ease);
+  background:#ffffff;border:1px solid rgba(176,130,44,.24);
+  color:#1f1912;transition:all .15s var(--ease);
 }
-.astro-sync-item:hover{background:rgba(214,178,101,.14);border-color:rgba(244,211,124,.55);transform:translateY(-1px)}
+.astro-sync-item:hover{background:#fdf8ea;border-color:#d4a23e;transform:translateY(-1px)}
 .astro-sync-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-.astro-sync-name{font-weight:700;font-size:12.5px;color:#fff4d4}
-.astro-sync-trad{font-size:10.5px;color:#a99cc0}
-.astro-sync-why{font-size:11px;color:#e3c57b;margin-top:3px}
+.astro-sync-name{font-weight:700;font-size:12.5px;color:#1f1912}
+.astro-sync-trad{font-size:10.5px;color:#594d3e}
+.astro-sync-why{font-size:11px;color:#8f6212;margin-top:3px}
 
 @media (max-width:560px){
   .astro-stage{height:365px}
@@ -630,20 +635,20 @@ export function mountAstrolabe(container, deps) {
     bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bgCtx.clearRect(0, 0, w, h);
 
-    // 微弱星云辉光
-    const neb = bgCtx.createRadialGradient(m.cx, m.cy, m.scale * 0.05, m.cx, m.cy, m.scale * 1.12);
-    neb.addColorStop(0, 'rgba(130,96,214,0.12)');
-    neb.addColorStop(0.55, 'rgba(34,26,74,0.12)');
-    neb.addColorStop(1, 'rgba(6,4,15,0)');
+    // 日光鎏金穹顶辉光（明亮雪花石膏古星图底韵）
+    const neb = bgCtx.createRadialGradient(m.cx, m.cy, m.scale * 0.04, m.cx, m.cy, m.scale * 1.12);
+    neb.addColorStop(0, 'rgba(250,222,140,0.28)');
+    neb.addColorStop(0.55, 'rgba(244,216,142,0.10)');
+    neb.addColorStop(1, 'rgba(252,248,236,0)');
     bgCtx.fillStyle = neb;
     bgCtx.fillRect(0, 0, w, h);
 
-    // 远景微尘（离屏缓存，稳态 0 开销）
+    // 远景鎏金微尘（离屏缓存，稳态 0 开销）
     for (let i = 0; i < bgDust.length; i++) {
       const d = bgDust[i];
       const sx = w * 0.5 + d.x * w * 0.52;
       const sy = h * 0.5 + d.y * h * 0.52;
-      bgCtx.fillStyle = `rgba(240,228,200,${d.a})`;
+      bgCtx.fillStyle = `rgba(196,150,52,${(d.a * 0.55).toFixed(3)})`;
       bgCtx.beginPath();
       bgCtx.arc(sx, sy, d.s, 0, Math.PI * 2);
       bgCtx.fill();
@@ -652,19 +657,19 @@ export function mountAstrolabe(container, deps) {
     bgCtx.save();
     bgCtx.translate(m.cx, m.cy);
 
-    // 同心轨道圈（内 4 圈合批，外圈独立描边）
+    // 同心轨道圈（内 4 圈合批，外圈鎏金独立描边）
     bgCtx.beginPath();
     for (const rr of [0.24, 0.44, 0.66, 0.90]) {
       bgCtx.moveTo(m.scale * rr, 0);
       bgCtx.arc(0, 0, m.scale * rr, 0, Math.PI * 2);
     }
-    bgCtx.strokeStyle = 'rgba(214,178,101,0.11)';
-    bgCtx.lineWidth = 0.8;
+    bgCtx.strokeStyle = 'rgba(186,140,46,0.24)';
+    bgCtx.lineWidth = 0.85;
     bgCtx.stroke();
 
     bgCtx.beginPath();
     bgCtx.arc(0, 0, m.scale * 0.99, 0, Math.PI * 2);
-    bgCtx.strokeStyle = 'rgba(214,178,101,0.32)';
+    bgCtx.strokeStyle = 'rgba(182,132,38,0.52)';
     bgCtx.lineWidth = 1.4;
     bgCtx.stroke();
 
@@ -677,15 +682,15 @@ export function mountAstrolabe(container, deps) {
       bgCtx.moveTo(ca * m.scale * 0.16, sa * m.scale * 0.16);
       bgCtx.lineTo(ca * m.scale * 0.92, sa * m.scale * 0.92);
     }
-    bgCtx.strokeStyle = 'rgba(214,178,101,0.06)';
+    bgCtx.strokeStyle = 'rgba(186,140,46,0.14)';
     bgCtx.lineWidth = 0.7;
     bgCtx.stroke();
 
-    // 21 文明外环铭文
-    bgCtx.font = `${Math.max(9, Math.min(11, m.scale * 0.048))}px "PingFang SC","Noto Sans SC",sans-serif`;
+    // 21 文明外环铭文（高对比乌墨刻字）
+    bgCtx.font = `600 ${Math.max(9, Math.min(11, m.scale * 0.048))}px "PingFang SC","Noto Sans SC",sans-serif`;
     bgCtx.textAlign = 'center';
     bgCtx.textBaseline = 'middle';
-    bgCtx.fillStyle = 'rgba(226,204,158,0.68)';
+    bgCtx.fillStyle = '#4a3b26';
     for (let i = 0; i < sectorMeta.length; i++) {
       const sec = sectorMeta[i];
       bgCtx.fillText(sec.name, Math.cos(sec.angle) * m.scale * 1.07, Math.sin(sec.angle) * m.scale * 1.07);
@@ -736,8 +741,8 @@ export function mountAstrolabe(container, deps) {
       g2d.moveTo(TICK_COS[i] * rMaj, TICK_SIN[i] * rMaj);
       g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
     }
-    g2d.strokeStyle = 'rgba(235,196,104,0.38)';
-    g2d.lineWidth = 1.2;
+    g2d.strokeStyle = 'rgba(182,130,32,0.56)';
+    g2d.lineWidth = 1.25;
     g2d.stroke();
 
     g2d.beginPath();
@@ -746,7 +751,7 @@ export function mountAstrolabe(container, deps) {
       g2d.moveTo(TICK_COS[i] * rMin, TICK_SIN[i] * rMin);
       g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
     }
-    g2d.strokeStyle = 'rgba(214,178,101,0.16)';
+    g2d.strokeStyle = 'rgba(192,146,52,0.28)';
     g2d.lineWidth = 0.7;
     g2d.stroke();
     g2d.restore();
@@ -764,12 +769,12 @@ export function mountAstrolabe(container, deps) {
         g2d.moveTo(m.cx + a.x * m.scale, m.cy + a.y * m.scale);
         g2d.quadraticCurveTo(m.cx, m.cy, m.cx + b.x * m.scale, m.cy + b.y * m.scale);
       }
-      g2d.strokeStyle = 'rgba(244,205,110,0.20)';
-      g2d.lineWidth = 0.9;
+      g2d.strokeStyle = 'rgba(202,146,34,0.34)';
+      g2d.lineWidth = 0.95;
       g2d.stroke();
     }
 
-    // ── 锁定星辰的跨文明共时连线（亮金高光弧线） ──
+    // ── 锁定星辰的跨文明共时连线（鎏金紫晶弧线） ──
     const selStar = state.selectedId ? starById.get(state.selectedId) : null;
     const { selSyncs, syncIdSet, topSyncIds } = getSelSyncData(selStar ? selStar.id : null);
 
@@ -782,16 +787,16 @@ export function mountAstrolabe(container, deps) {
         const p1x = m.cx + target.x * m.scale;
         const p1y = m.cy + target.y * m.scale;
         const grad = g2d.createLinearGradient(p0x, p0y, p1x, p1y);
-        grad.addColorStop(0, 'rgba(255,226,138,0.88)');
-        grad.addColorStop(0.5, 'rgba(196,154,255,0.62)');
-        grad.addColorStop(1, 'rgba(255,212,112,0.85)');
+        grad.addColorStop(0, 'rgba(210,140,18,0.92)');
+        grad.addColorStop(0.5, 'rgba(116,70,194,0.62)');
+        grad.addColorStop(1, 'rgba(210,140,18,0.88)');
         g2d.beginPath();
         g2d.moveTo(p0x, p0y);
         const ctrlX = (p0x + p1x) * 0.35 + m.cx * 0.30;
         const ctrlY = (p0y + p1y) * 0.35 + m.cy * 0.30;
         g2d.quadraticCurveTo(ctrlX, ctrlY, p1x, p1y);
         g2d.strokeStyle = grad;
-        g2d.lineWidth = idx < 3 ? 1.8 : 1.15;
+        g2d.lineWidth = idx < 3 ? 1.85 : 1.2;
         g2d.stroke();
       }
     }
@@ -833,7 +838,7 @@ export function mountAstrolabe(container, deps) {
         g2d.moveTo(x + r, y);
         g2d.arc(x, y, r, 0, Math.PI * 2);
       }
-      g2d.fillStyle = 'rgba(190,175,255,0.11)';
+      g2d.fillStyle = 'rgba(218,168,54,0.18)';
       g2d.fill();
     }
 
@@ -855,34 +860,40 @@ export function mountAstrolabe(container, deps) {
       g2d.globalAlpha = 1;
     };
     drawBatch(dimBatches, dimAlpha);
-    drawBatch(ownedBatches, 0.88);
+    drawBatch(ownedBatches, 0.90);
 
-    // 高光/选中/UR 星辰（仅 ~10-50 颗，带呼吸脉冲、星芒十字与标牌）
+    // 高光/选中/UR 星辰（仅 ~10-50 颗，带呼吸脉冲、鎏金星芒十字与高对比标牌）
     for (let i = 0; i < specials.length; i++) {
       const { s, sx, sy, owned, isSel, isSync, isLens, isHov } = specials[i];
       const highlighted = isSel || isSync || isLens || isHov;
       const pulse = 0.86 + 0.14 * Math.sin(t * 2.2 + s.phase);
       const radius = (highlighted ? s.size * 1.45 : s.size) * (isSel ? 1.35 : 1) * pulse;
-      const alpha = highlighted ? 1 : (owned ? 0.88 : dimAlpha);
+      const alpha = highlighted ? 1 : (owned ? 0.90 : dimAlpha);
 
       g2d.beginPath();
       g2d.arc(sx, sy, radius * (isSel ? 3.4 : 2.3), 0, Math.PI * 2);
       g2d.fillStyle = isSel
-        ? 'rgba(255,222,132,0.30)'
-        : (isSync || isLens ? 'rgba(242,202,112,0.20)' : 'rgba(190,175,255,0.11)');
+        ? 'rgba(246,194,68,0.42)'
+        : (isSync || isLens ? 'rgba(232,180,62,0.26)' : 'rgba(184,50,118,0.14)');
       g2d.fill();
 
       g2d.beginPath();
-      g2d.arc(sx, sy, Math.max(1.2, radius), 0, Math.PI * 2);
+      g2d.arc(sx, sy, Math.max(1.3, radius), 0, Math.PI * 2);
       g2d.globalAlpha = alpha;
-      g2d.fillStyle = isSel ? '#fff8df' : s.color;
+      g2d.fillStyle = isSel ? '#b8760a' : s.color;
       g2d.fill();
+      if (isSel) {
+        g2d.beginPath();
+        g2d.arc(sx, sy, Math.max(1.2, radius * 0.45), 0, Math.PI * 2);
+        g2d.fillStyle = '#fffdf4';
+        g2d.fill();
+      }
       g2d.globalAlpha = 1;
 
       if (isSel || (s.card.rarity === 'UR' && (highlighted || owned))) {
         const arm = radius * (isSel ? 3.2 : 2.1);
-        g2d.strokeStyle = isSel ? 'rgba(255,244,200,0.92)' : 'rgba(255,180,224,0.55)';
-        g2d.lineWidth = isSel ? 1.2 : 0.7;
+        g2d.strokeStyle = isSel ? 'rgba(176,118,12,0.92)' : 'rgba(184,50,118,0.62)';
+        g2d.lineWidth = isSel ? 1.25 : 0.75;
         g2d.beginPath();
         g2d.moveTo(sx - arm, sy); g2d.lineTo(sx + arm, sy);
         g2d.moveTo(sx, sy - arm); g2d.lineTo(sx, sy + arm);
@@ -891,23 +902,26 @@ export function mountAstrolabe(container, deps) {
 
       if (isSel || (isSync && topSyncIds.has(s.id))) {
         g2d.font = isSel
-          ? '600 12px "Songti SC","Noto Serif SC",serif'
-          : '10.5px "PingFang SC","Noto Sans SC",sans-serif';
-        g2d.fillStyle = isSel ? '#fff4cf' : 'rgba(244,225,176,0.88)';
+          ? '700 12px "Songti SC","Noto Serif SC",serif'
+          : '600 10.5px "PingFang SC","Noto Sans SC",sans-serif';
         g2d.textAlign = 'center';
+        g2d.lineWidth = 3;
+        g2d.strokeStyle = 'rgba(255,253,246,0.92)';
+        g2d.strokeText(s.card.name_cn, sx, sy - radius - 7);
+        g2d.fillStyle = isSel ? '#24190a' : '#523c1a';
         g2d.fillText(s.card.name_cn, sx, sy - radius - 7);
       }
     }
 
-    // 锁定星辰的动态黄铜准星
+    // 锁定星辰的动态鎏金准星
     if (selStar && (state.scope === 'all' || isOwned(selStar.id))) {
       const p0x = m.cx + selStar.x * m.scale;
       const p0y = m.cy + selStar.y * m.scale;
       g2d.save();
       g2d.translate(p0x, p0y);
       g2d.rotate(-t * 0.6);
-      g2d.strokeStyle = 'rgba(255,224,132,0.82)';
-      g2d.lineWidth = 1.2;
+      g2d.strokeStyle = 'rgba(184,124,18,0.86)';
+      g2d.lineWidth = 1.25;
       g2d.setLineDash([4, 4]);
       g2d.beginPath();
       g2d.arc(0, 0, 15, 0, Math.PI * 2);
@@ -965,7 +979,7 @@ export function mountAstrolabe(container, deps) {
   function renderDossier() {
     const c = state.selectedId ? ctx.pool.card(state.selectedId) : null;
     if (!c) {
-      dossier.innerHTML = `<p class="muted" style="color:#bfb4cf;margin:0">在上方星盘点击任意一颗星辰，揭示它跨越文明与千年的隐秘共时连线。</p>`;
+      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">在上方星盘点击任意一颗星辰，揭示它跨越文明与千年的隐秘共时连线。</p>`;
       return;
     }
     const syncs = getSyncs(c.id);
@@ -997,7 +1011,7 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#a99ec0;margin:0">这枚符号独守孤星之位，试着开启上方「七曜 / 元素」滤镜发现更宏大的星网。</p>`}
+        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">这枚符号独守孤星之位，试着开启上方「七曜 / 元素」滤镜发现更宏大的星网。</p>`}
       </div>
     `;
 

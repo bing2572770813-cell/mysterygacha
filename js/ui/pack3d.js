@@ -83,101 +83,115 @@
       float d = length(q) - r;
       if (d > 0.0) discard;
 
-      // 深靛墨布面函套底色（#2b2450 锚定）
-      vec3 top = vec3(0.20, 0.165, 0.36);
-      vec3 mid = vec3(0.168, 0.141, 0.314);
-      vec3 bot = vec3(0.135, 0.112, 0.265);
+      // 明亮雪花石膏与日光象牙羊皮书函底色（#fffefb → #f9f3e4 → #f0e5cd）
+      vec3 top = vec3(0.998, 0.994, 0.982);
+      vec3 mid = vec3(0.984, 0.962, 0.916);
+      vec3 bot = vec3(0.952, 0.914, 0.836);
       vec3 col = mix(top, mid, smoothstep(0.0, 0.52, uv.y));
       col = mix(col, bot, smoothstep(0.52, 1.0, uv.y));
 
-      // 细微亚麻布纸纹（克制哑光，去除塑料反光）
-      float grain = fract(sin(dot(floor(uv * vec2(180.0, 240.0)), vec2(12.9898, 78.233))) * 43758.5453);
-      float weave = (sin(uv.x * 320.0) * sin(uv.y * 320.0)) * 0.008;
-      col += (grain - 0.5) * 0.028 + weave;
+      // 细微棉浆雪花石膏纸纹与亚麻经纬肌理（清透实体纸感）
+      float grain = fract(sin(dot(floor(uv * vec2(210.0, 280.0)), vec2(12.9898, 78.233))) * 43758.5453);
+      float fineGrain = fract(sin(dot(floor(uv * vec2(95.0, 125.0)), vec2(39.346, 11.135))) * 24634.6345);
+      float weave = (sin(uv.x * 340.0) * sin(uv.y * 340.0)) * 0.0045;
+      col += (grain - 0.5) * 0.016 + (fineGrain - 0.5) * 0.009 + weave;
 
-      // 顶部与底部典藏封口书脊带（深靛压纹 + 印金细边）
+      // 顶部与底部香槟金压褶封口带（明亮鎏金纸边）
       float crimp = clamp(smoothstep(0.115, 0.095, uv.y) + smoothstep(0.885, 0.905, uv.y), 0.0, 1.0);
-      float ridge = 0.5 + 0.5 * sin(uv.x * 110.0);
-      col = mix(col, vec3(0.125, 0.102, 0.24), crimp * 0.85);
-      col += (ridge - 0.5) * 0.045 * crimp;
+      float ridge = 0.5 + 0.5 * sin(uv.x * 116.0);
+      col = mix(col, vec3(0.942, 0.896, 0.794), crimp * 0.82);
+      col += (ridge - 0.5) * 0.036 * crimp;
 
-      // 印金双线内框（#b88933）
-      vec3 gold = vec3(0.722, 0.537, 0.200);
-      vec3 goldHi = vec3(0.86, 0.72, 0.42);
+      // 鎏金双线内框与四角星钉（#c89634 / #966a16）
+      vec3 gold = vec3(0.795, 0.605, 0.215);
+      vec3 goldHi = vec3(0.615, 0.435, 0.105);
       float inBody = smoothstep(0.12, 0.14, uv.y) * smoothstep(0.88, 0.86, uv.y);
       vec2 bp = abs(uv - vec2(0.5, 0.5));
       float outerFrame = max(
-        smoothstep(0.007, 0.001, abs(bp.x - 0.42)) * step(bp.y, 0.345),
-        smoothstep(0.006, 0.001, abs(bp.y - 0.345)) * step(bp.x, 0.42)
+        smoothstep(0.0065, 0.001, abs(bp.x - 0.42)) * step(bp.y, 0.345),
+        smoothstep(0.0055, 0.001, abs(bp.y - 0.345)) * step(bp.x, 0.42)
       );
       float innerFrame = max(
-        smoothstep(0.0045, 0.001, abs(bp.x - 0.388)) * step(bp.y, 0.315),
-        smoothstep(0.004, 0.001, abs(bp.y - 0.315)) * step(bp.x, 0.388)
+        smoothstep(0.004, 0.001, abs(bp.x - 0.386)) * step(bp.y, 0.312),
+        smoothstep(0.0035, 0.001, abs(bp.y - 0.312)) * step(bp.x, 0.386)
       );
-      col = mix(col, goldHi, outerFrame * 0.78 * inBody);
-      col = mix(col, gold, innerFrame * 0.42 * inBody);
+      float cornerRivet = smoothstep(0.014, 0.007, length(bp - vec2(0.386, 0.312)));
+      col = mix(col, goldHi, outerFrame * 0.76 * inBody);
+      col = mix(col, gold, (innerFrame * 0.52 + cornerRivet * 0.80) * inBody);
 
-      // 顶部与底部印金饰线
-      float topRule = smoothstep(0.007, 0.001, abs(uv.y - 0.878));
-      float botRule = smoothstep(0.007, 0.001, abs(uv.y - 0.122));
-      col = mix(col, goldHi, max(topRule, botRule) * 0.72);
+      // 顶部与底部鎏金饰线
+      float topRule = smoothstep(0.0065, 0.001, abs(uv.y - 0.878));
+      float botRule = smoothstep(0.0065, 0.001, abs(uv.y - 0.122));
+      col = mix(col, goldHi, max(topRule, botRule) * 0.70);
 
-      // 中央压印烫金菱星徽章
+      // 中央烫金日光星盘罗经徽章（同心细环 + 菱星 + 十二刻度）
+      vec2 ec = vec2((uv.x - 0.5) * 1.34, uv.y - 0.56);
       vec2 dc = abs(uv - vec2(0.5, 0.56));
+      float eR = length(ec);
+      float eAng = atan(ec.y, ec.x);
+      // 柔和日光金晕托衬徽章
+      float emblemGlow = exp(-eR * eR * 36.0) * inBody;
+      col += vec3(0.045, 0.032, 0.004) * emblemGlow;
       float d1 = abs(dc.x * 1.38 + dc.y - 0.185);
-      float d2 = abs(dc.x * 1.38 + dc.y - 0.145);
-      float ring = abs(length(vec2((uv.x - 0.5) * 1.34, uv.y - 0.56)) - 0.095);
-      float crossH = smoothstep(0.005, 0.001, dc.y) * smoothstep(0.14, 0.02, dc.x);
-      float crossV = smoothstep(0.004, 0.001, dc.x) * smoothstep(0.18, 0.02, dc.y);
+      float d2 = abs(dc.x * 1.38 + dc.y - 0.142);
+      float ringOuter = abs(eR - 0.148);
+      float ringInner = abs(eR - 0.094);
+      float ticks = smoothstep(0.96, 0.995, abs(cos(eAng * 6.0))) * step(0.132, eR) * step(eR, 0.162);
+      float crossH = smoothstep(0.0045, 0.001, dc.y) * smoothstep(0.16, 0.02, dc.x);
+      float crossV = smoothstep(0.0038, 0.001, dc.x) * smoothstep(0.20, 0.02, dc.y);
       float emblem = max(
-        max(smoothstep(0.007, 0.001, d1), smoothstep(0.005, 0.001, d2) * 0.55),
-        max(smoothstep(0.006, 0.001, ring) * 0.75, max(crossH, crossV) * 0.45)
+        max(smoothstep(0.0065, 0.001, d1), smoothstep(0.0045, 0.001, d2) * 0.56),
+        max(
+          max(smoothstep(0.005, 0.001, ringOuter) * 0.64, smoothstep(0.0055, 0.001, ringInner) * 0.84),
+          max(max(crossH, crossV) * 0.54, ticks * 0.68)
+        )
       ) * inBody;
-      col = mix(col, goldHi, emblem * 0.82);
+      col = mix(col, goldHi, emblem * 0.84);
 
-      // 朱砂火漆封印（#b23b2e）位于中下部封口处
+      // 明丽朱砂鎏金火漆封印位于中下部封口处
       vec2 sealUv = vec2((uv.x - 0.5) * 0.78, uv.y - 0.34);
       float sealR = length(sealUv);
       float sealWobble = 0.004 * sin(atan(sealUv.y, sealUv.x) * 7.0);
       float sealDisk = smoothstep(0.072 + sealWobble, 0.066 + sealWobble, sealR);
       float sealRim = smoothstep(0.006, 0.001, abs(sealR - 0.052)) * sealDisk;
       float sealDot = smoothstep(0.015, 0.009, sealR);
-      vec3 waxBase = vec3(0.698, 0.231, 0.180);
-      vec3 waxDark = vec3(0.49, 0.14, 0.11);
-      vec3 waxCol = mix(waxBase, waxDark, smoothstep(0.03, 0.07, sealR));
-      waxCol += vec3(0.18, 0.08, 0.06) * exp(-dot(sealUv - vec2(-0.018, 0.022), sealUv - vec2(-0.018, 0.022)) * 900.0);
-      waxCol = mix(waxCol, vec3(0.86, 0.46, 0.36), sealRim * 0.45 + sealDot * 0.35);
-      // 火漆投影
-      float sealShadow = smoothstep(0.088, 0.066, length(sealUv - vec2(0.006, -0.010))) * (1.0 - sealDisk);
-      col *= (1.0 - sealShadow * 0.38);
+      vec3 waxBase = vec3(0.765, 0.255, 0.185);
+      vec3 waxDark = vec3(0.540, 0.155, 0.108);
+      vec3 waxCol = mix(waxBase, waxDark, smoothstep(0.028, 0.07, sealR));
+      waxCol += vec3(0.28, 0.16, 0.10) * exp(-dot(sealUv - vec2(-0.018, 0.022), sealUv - vec2(-0.018, 0.022)) * 850.0);
+      waxCol = mix(waxCol, vec3(0.98, 0.76, 0.56), sealRim * 0.52 + sealDot * 0.42);
+      // 柔和火漆投影
+      float sealShadow = smoothstep(0.092, 0.066, length(sealUv - vec2(0.007, -0.011))) * (1.0 - sealDisk);
+      col *= (1.0 - sealShadow * 0.14);
       col = mix(col, waxCol, sealDisk);
 
-      // 克制的古金斜向微光（纸面与烫金质感，非霓虹全息）
+      // 柔和日光斜向鎏金掠影
       float phase = fract(uTime * 0.055);
       float tiltShift = uTilt.y * 0.24 - uTilt.x * 0.12;
       float diag = uv.x * 0.72 + uv.y * 0.44 + tiltShift;
-      float sheen = exp(-pow(diag - phase * 1.8, 2.0) * 44.0);
-      col += goldHi * sheen * (0.09 + emblem * 0.22 + outerFrame * 0.18) * (1.0 - crimp * 0.7);
+      float sheen = exp(-pow(diag - phase * 1.8, 2.0) * 42.0);
+      vec3 sunSheen = vec3(1.0, 0.982, 0.915);
+      col += sunSheen * sheen * (0.095 + emblem * 0.34 + outerFrame * 0.26) * (1.0 - crimp * 0.65);
 
       // 指针柔光漫反射
       vec2 specPos = vec2(0.5 + uTilt.y * 0.22, 0.52 - uTilt.x * 0.20);
-      float spec = exp(-dot(uv - specPos, uv - specPos) * 5.5);
-      col += vec3(0.95, 0.89, 0.75) * spec * 0.065 * (1.0 - crimp);
+      float spec = exp(-dot(uv - specPos, uv - specPos) * 4.8);
+      col += vec3(1.0, 0.990, 0.945) * spec * 0.065 * (1.0 - crimp);
 
-      // 纸函鼓起明暗
-      col += vZ * 0.15;
-      float side = smoothstep(0.0, 0.32, uv.x) * (1.0 - smoothstep(0.68, 1.0, uv.x));
-      col *= 0.86 + 0.18 * side;
+      // 纸函鼓起明暗（通透光感）
+      col += vZ * 0.085;
+      float side = smoothstep(0.0, 0.30, uv.x) * (1.0 - smoothstep(0.70, 1.0, uv.x));
+      col *= 0.955 + 0.065 * side;
 
-      // 撕口光缝：蓄力时沿封口线聚起古金辉光，撕开瞬间溢散
+      // 撕口光缝：蓄力时沿封口线聚起亮金辉光，撕开瞬间溢散
       float seamDist = abs(uv.y - 0.878);
       float tensionGlow = max(uTension * 0.55, smoothstep(0.02, 0.30, uTear));
       float seamLine = exp(-seamDist * seamDist * 2200.0) * tensionGlow;
       float burstMask = smoothstep(0.12, 0.0, seamDist) * smoothstep(0.22, 0.72, uTear);
-      col += vec3(0.98, 0.86, 0.56) * (seamLine * 0.92 + burstMask * 0.58);
+      col += vec3(1.0, 0.86, 0.44) * (seamLine * 0.82 + burstMask * 0.52);
 
-      // 边缘柔和压暗
-      col *= 1.0 - clamp(d * 2.4, 0.0, 1.0) * 0.38;
+      // 边缘柔和纸边高光与极轻压边
+      col *= 1.0 - clamp(d * 2.2, 0.0, 1.0) * 0.11;
 
       // 撕开时顶部封条沿拉链进度淡出
       float bandMask = smoothstep(0.872, 0.902, uv.y);
