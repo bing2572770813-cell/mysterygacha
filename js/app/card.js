@@ -4,7 +4,6 @@ import { $, esc, toast, announce, openDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf } from './entries.js';
-import { saveCardImage } from './share.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -401,6 +400,7 @@ export function openCard(id, opts = {}) {
 
   const actionsHtml = `<div class="result-actions insp-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
+    <button class="btn" type="button" id="cardAstro">✦ 星图共鸣</button>
     <button class="btn" type="button" id="cardShare">分享卡面</button>
     <button class="btn" type="button" id="cardCopyLink">复制链接</button>
   </div>
@@ -462,6 +462,13 @@ export function openCard(id, opts = {}) {
   const tbuy = $('targetBuy');
   if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
   $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none', inPlace: true, list: navList }); };
+  const astroBtn = $('cardAstro');
+  if (astroBtn) {
+    astroBtn.onclick = () => {
+      if (dlg && dlg.open) dlg.close();
+      if (typeof ctx.openAstrolabeCard === 'function') ctx.openAstrolabeCard(c.id);
+    };
+  }
 
   const shareBtn = $('cardShare');
   if (shareBtn) {
@@ -470,7 +477,8 @@ export function openCard(id, opts = {}) {
       shareBtn.disabled = true;
       const origLabel = shareBtn.textContent;
       shareBtn.textContent = '生成中…';
-      saveCardImage(c.id)
+      import('./share.js')
+        .then(m => m.saveCardImage(c.id))
         .catch(() => toast('存图失败'))
         .finally(() => {
           shareBtn.disabled = false;

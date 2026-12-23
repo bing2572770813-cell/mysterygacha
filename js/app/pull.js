@@ -6,7 +6,6 @@ import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
-import { saveCardImage, saveTenImage } from './share.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -150,7 +149,7 @@ function bindResultActions(res) {
   const fav = $('resultBody').querySelector('[data-fav]');
   if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
   const shareBtn = $('resultBody').querySelector('[data-share]');
-  if (shareBtn) shareBtn.onclick = () => saveCardImage(shareBtn.dataset.share).catch(() => toast('存图失败'));
+  if (shareBtn) shareBtn.onclick = () => import('./share.js').then(m => m.saveCardImage(shareBtn.dataset.share)).catch(() => toast('存图失败'));
 }
 
 export function showResult(res, { fromSpread = false } = {}) {
@@ -237,7 +236,7 @@ function showTen(list) {
   pstate.spreadList = list;
   pstate.spreadIndex = -1;
   announce(formatDrawAnnouncement(list, pool));
-  $('tenShare').onclick = () => saveTenImage(list).catch(() => toast('存图失败'));
+  $('tenShare').onclick = () => import('./share.js').then(m => m.saveTenImage(list)).catch(() => toast('存图失败'));
   $('tenGrid').querySelectorAll('[data-card]').forEach((btn, i) => {
     btn.onclick = () => {
       const r = list[i];

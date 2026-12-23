@@ -49,7 +49,7 @@ const addDir = (dir, group, skipRel = null) => {
 /* index.html 发布态已内联 poolIndex（data/index.json），避免重复计入首屏体积；
    css/page.css 仅供 about/sources/privacy 静态页使用，不属于首页首屏；
    js/ui/audio.js 在用户首次交互时按需动态加载，不属于首屏阻塞资源。 */
-const LAZY_SCRIPTS = new Set(['js/ui/audio.js']);
+const LAZY_SCRIPTS = new Set(['js/ui/audio.js', 'js/ui/astrolabe.js', 'js/ui/instrument.js', 'js/app/share.js']);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
 const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
@@ -61,7 +61,7 @@ for (const f of entryFiles) {
 add(join(DIST, 'js/lib.js'), '脚本');
 addDir(join(DIST, 'js/core'), '脚本');
 addDir(join(DIST, 'js/ui'), '脚本', LAZY_SCRIPTS);
-addDir(join(DIST, 'js/app'), '脚本');
+addDir(join(DIST, 'js/app'), '脚本', LAZY_SCRIPTS);
 addDir(join(DIST, 'data/sets'), '卡池分片');
 addDir(join(DIST, 'fonts/sub'), '字体');
 

@@ -1145,3 +1145,71 @@ test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘�
   }
 });
 
+test('星图共时秘境：路由、跨文明共振、三仪织梦、秘典封印与古符转译', async () => {
+  assert.deepEqual(R.parseHash('#astrolabe'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
+  assert.deepEqual(R.parseHash('#sky'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
+  assert.deepEqual(R.parseHash('#oracle'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
+
+  const astro = await import('../js/ui/astrolabe.js');
+  const aten = pool.card('egypt-aten');
+  assert.ok(aten, 'egypt-aten 存在于 800 卡池');
+
+  const syncs = astro.computeSynchronicities(aten, data.cards, { limit: 8, crossOnly: true });
+  assert.ok(syncs.length >= 4, '太阳圆盘至少找到 4 条跨文明共时连线');
+  assert.ok(syncs.every(s => s.card.system !== aten.system), '跨文明连线不含同体系卡片');
+  assert.ok(syncs.every(s => Array.isArray(s.reasons) && s.reasons.length > 0), '每条连线均有明确共振依据');
+
+  const triple = ['egypt-aten', 'gua-01', 'rune-fehu'].map(id => pool.card(id));
+  const prophecy = astro.weaveProphecy(triple);
+  assert.ok(prophecy && prophecy.stanzas.length === 3, '三仪织梦输出三宫残章');
+  assert.ok(prophecy.resonance >= 58 && prophecy.resonance <= 99, '共时度在合理范围');
+  assert.ok(prophecy.rootNum >= 1 && prophecy.rootNum <= 9, '归约秘数在 1-9');
+  assert.ok(prophecy.plainText.includes('太阳圆盘') && prophecy.plainText.includes('菲胡'), '残章引用真实卡名');
+
+  for (const seal of astro.CIPHER_SEALS) {
+    assert.ok(pool.card(seal.targetId), `秘典封印目标 ${seal.targetId} 存在于卡池`);
+  }
+
+  const glyphs = astro.transcribeGlyphs('星辰共时', data.cards);
+  assert.equal(glyphs.length, 4);
+  assert.ok(glyphs.every(g => g.card && g.card.glyph && !String(g.card.glyph).startsWith('svg:')), '古符转译全部使用真实 Unicode 字形');
+
+  // 星谕卷轴 PNG 渲染器与自动换行
+  const drawCalls = [];
+  const fakeCtx = {
+    font: '',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    textAlign: 'left',
+    textBaseline: 'top',
+    measureText: s => ({ width: [...String(s)].length * 14 }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    setTransform() {},
+    fillRect() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    arcTo() {},
+    fill() {},
+    stroke() {},
+    save() {},
+    restore() {},
+    setLineDash() {},
+    fillText(txt) { drawCalls.push(String(txt)); },
+  };
+  const fakeCanvas = { width: 0, height: 0, getContext: () => fakeCtx };
+  const wrapped = astro.wrapCanvasText(fakeCtx, '跨越千年的古文明符号在天球星盘上交汇共鸣', 140);
+  assert.ok(wrapped.length >= 2, '超宽中文文本按像素宽度自动换行');
+
+  const scrollCv = astro.renderOracleScrollCanvas(triple, prophecy, { width: 960, dpr: 2, illuminated: true, canvas: fakeCanvas });
+  assert.equal(scrollCv, fakeCanvas);
+  assert.equal(fakeCanvas.width, 1920, '2× DPR 卷轴宽度为 1920px');
+  assert.ok(fakeCanvas.height >= 1600, '卷轴高度按内容自适应计算');
+  assert.ok(drawCalls.some(t => t.includes(`${prophecy.resonance}%`)), '卷轴绘制共时共振百分比');
+  assert.ok(drawCalls.some(t => t.includes('太阳圆盘')), '卷轴绘制三仪卡名');
+  assert.ok(drawCalls.some(t => t.includes('启明金环')), '五印全破时落款带启明金环印记');
+});
+
