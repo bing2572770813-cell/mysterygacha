@@ -471,6 +471,37 @@ function lunarSvg(phase) {
   </svg>`;
 }
 
+const BG_LANDMARK_SEL = '.top-bar, header.hero, main#main, nav.dock, footer.foot';
+const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+function setBackgroundInert(inert) {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  if (!inert) {
+    const resOv = document.getElementById('resultOverlay');
+    const tenOv = document.getElementById('tenOverlay');
+    if ((resOv && !resOv.hidden) || (tenOv && !tenOv.hidden)) return;
+  }
+  document.querySelectorAll(BG_LANDMARK_SEL).forEach(el => {
+    if (inert) {
+      el.setAttribute('aria-hidden', 'true');
+      el.inert = true;
+    } else {
+      el.removeAttribute('aria-hidden');
+      el.inert = false;
+    }
+  });
+}
+
+function getModalFocusables(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  return [...root.querySelectorAll(FOCUSABLE_SEL)].filter(el => {
+    if (el.hidden || el.disabled) return false;
+    if (el.closest && el.closest('[hidden], [aria-hidden="true"]')) return false;
+    if (typeof el.getClientRects === 'function') return el.getClientRects().length > 0;
+    return true;
+  });
+}
+
 export function isAstrolabeOpen() {
   return Boolean(openState && overlayEl && !overlayEl.hidden);
 }
@@ -483,11 +514,13 @@ export function closeAstrolabe() {
   if (st.timerId) clearTimeout(st.timerId);
   if (st.onKey) document.removeEventListener('keydown', st.onKey);
   if (st.onResize) window.removeEventListener('resize', st.onResize);
+  if (st.onVis) document.removeEventListener('visibilitychange', st.onVis);
   st.synth.destroy();
   if (overlayEl) {
     overlayEl.hidden = true;
     overlayEl.classList.remove('has-oracle');
   }
+  setBackgroundInert(false);
   if (st.restoreEl && typeof st.restoreEl.focus === 'function') {
     try { st.restoreEl.focus({ preventScroll: true }); } catch {}
   }
@@ -557,6 +590,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     </div>
   `;
   overlayEl.hidden = false;
+  setBackgroundInert(true);
 
   const canvas = overlayEl.querySelector('#astralCanvas');
   const stage = overlayEl.querySelector('#astralStage');
@@ -800,6 +834,8 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     chords.length = 0;
     lastPluckedIdx = -1;
     oracleEl.hidden = true;
+    overlayEl.classList.remove('has-oracle');
+    resize();
     ringVel += 0.08;
     synth.gearTick();
     renderAltar();
@@ -809,6 +845,27 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
 
   const onKey = e => {
     if (!isAstrolabeOpen()) return;
+    if (e.key === 'Tab') {
+      const list = getModalFocusables(overlayEl);
+      if (!list.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const cur = document.activeElement;
+      if (!overlayEl.contains(cur)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus({ preventScroll: true });
+      } else if (e.shiftKey && cur === first) {
+        e.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!e.shiftKey && cur === last) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); closeAstrolabe(); return; }
     if (e.key >= '1' && e.key <= '7') {
       const idx = Number(e.key) - 1;
@@ -830,6 +887,9 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
 
   const draw = () => {
     if (!openState) return;
+    openState.rafId = 0;
+    openState.timerId = 0;
+    if (typeof document !== 'undefined' && document.hidden) return;
     t += 0.016;
     if (!reduced) {
       outerAngle += 0.0007;
@@ -1074,6 +1134,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
 
     g.restore();
 
+    if (typeof document !== 'undefined' && document.hidden) return;
     if (!reduced) {
       openState.rafId = requestAnimationFrame(draw);
     } else {
@@ -1081,7 +1142,18 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     }
   };
 
-  openState = { rafId: 0, timerId: 0, onKey, onResize: resize, synth, restoreEl };
+  const onVis = () => {
+    if (!openState) return;
+    if (document.hidden) {
+      if (openState.rafId) { cancelAnimationFrame(openState.rafId); openState.rafId = 0; }
+      if (openState.timerId) { clearTimeout(openState.timerId); openState.timerId = 0; }
+    } else if (!openState.rafId && !openState.timerId) {
+      draw();
+    }
+  };
+  document.addEventListener('visibilitychange', onVis);
+
+  openState = { rafId: 0, timerId: 0, onKey, onResize: resize, onVis, synth, restoreEl };
   draw();
   try { closeBtn.focus({ preventScroll: true }); } catch {}
 }

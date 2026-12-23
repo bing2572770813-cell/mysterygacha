@@ -8,13 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  const AUDIO_GLOBAL = 'MysticaAudio';
   let activeDefault = null;
-  let styleInjected = false;
-
-  function getAudio() {
-    return root && root[AUDIO_GLOBAL] ? root[AUDIO_GLOBAL] : null;
-  }
 
   function isBodyReduced() {
     return typeof document !== 'undefined'
@@ -36,51 +30,6 @@
 
   /* 浏览器端揭晓与翻牌样式已收拢至 css/style.css，不再运行时注入 <style> */
   function ensureCeremonyStyle() {}
-
-  /* 十连结果层观察器：零 rAF 编排纯合成层入场 + 按最高稀有度触发和弦音效 */
-  let tenObserverBound = false;
-  function bindTenOverlayObserver() {
-    if (tenObserverBound) return;
-    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
-    const tenOv = document.getElementById('tenOverlay');
-    if (!tenOv || typeof MutationObserver !== 'function') return;
-    tenObserverBound = true;
-    ensureCeremonyStyle();
-    const order = ['N', 'R', 'SR', 'SSR', 'UR'];
-    let wasHidden = !!tenOv.hidden;
-    new MutationObserver(() => {
-      const nowHidden = !!tenOv.hidden;
-      if (wasHidden && !nowHidden) {
-        let best = 0;
-        const grid = document.getElementById('tenGrid');
-        if (grid && typeof grid.querySelectorAll === 'function') {
-          const minis = grid.querySelectorAll('.mini');
-          for (let i = 0; i < minis.length; i++) {
-            const cls = minis[i].className || '';
-            const m = /\br-(N|R|SR|SSR|UR)\b/.exec(cls);
-            if (m) {
-              const idx = order.indexOf(m[1]);
-              if (idx > best) best = idx;
-            }
-          }
-        }
-        const audio = getAudio();
-        if (audio && typeof audio.reveal === 'function') {
-          audio.reveal(order[best]);
-        }
-      }
-      wasHidden = nowHidden;
-    }).observe(tenOv, { attributes: true, attributeFilter: ['hidden'] });
-  }
-  bindTenOverlayObserver();
-
-  function detectOverlayTier() {
-    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
-    const ov = document.getElementById('resultOverlay');
-    if (!ov || !ov.className) return null;
-    const m = /\btier-(N|R|SR|SSR|UR)\b/.exec(ov.className);
-    return m ? m[1] : null;
-  }
 
   function cleanupCeremonyDom() {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
@@ -114,8 +63,6 @@
     let running = false;
     let finished = false;
     let onDone = null;
-    let flipSoundPlayed = false;
-    let revealSoundPlayed = false;
 
     function clearAll() {
       for (const id of timers) clearT(id);
@@ -149,19 +96,14 @@
       return id;
     }
 
-    /* 浏览器端卡面揭晓增强：观察翻牌与音效触发点，避免修改 js/app/pull.js */
-    function enhanceStepAfterRun(hadFrontBefore, tier) {
+    /* 浏览器端卡面揭晓增强：观察翻牌态以追加 is-revealed 光晕类（音效由 js/app/sfx.js 统一驱动） */
+    function enhanceStepAfterRun(hadFrontBefore) {
       if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
       const wrap = document.getElementById('flipWrap');
       if (!wrap) return;
       const nowFront = wrap.classList && wrap.classList.contains('is-front');
       if (!hadFrontBefore && nowFront) {
         wrap.classList.remove('is-poised');
-        const audio = getAudio();
-        if (!flipSoundPlayed && audio && typeof audio.cardFlip === 'function') {
-          flipSoundPlayed = true;
-          audio.cardFlip();
-        }
         if (!fastMode) {
           scheduleTimer(() => {
             if (skipped || canceled) return;
@@ -169,12 +111,6 @@
           }, 180);
         } else if (wrap.classList) {
           wrap.classList.add('is-revealed');
-        }
-        if (tier && !revealSoundPlayed && audio && typeof audio.reveal === 'function') {
-          revealSoundPlayed = true;
-          const chordDelay = fastMode ? 0 : (tier === 'UR' || tier === 'SSR' ? 160 : 120);
-          if (chordDelay === 0) audio.reveal(tier);
-          else scheduleTimer(() => { if (!canceled) audio.reveal(tier); }, chordDelay);
         }
       }
     }
@@ -212,7 +148,6 @@
         if (exclusive) activeDefault = api;
 
         const isBrowserCeremony = typeof document !== 'undefined' && typeof document.getElementById === 'function' && !!document.getElementById('flipWrap');
-        const tier = isBrowserCeremony ? detectOverlayTier() : null;
         if (isBrowserCeremony) {
           ensureCeremonyStyle();
           const wrap = document.getElementById('flipWrap');
@@ -236,7 +171,7 @@
               try { s.fn(); } catch (e) { /* 单段失败不影响后续 */ }
               if (isBrowserCeremony) {
                 if (fastMode) cleanupCeremonyDom();
-                enhanceStepAfterRun(hadFront, tier);
+                enhanceStepAfterRun(hadFront);
               }
             }, delay);
           }

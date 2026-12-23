@@ -4,26 +4,6 @@
 (function (root) {
   'use strict';
 
-  const AUDIO_GLOBAL = 'MysticaAudio';
-  let audioRequested = false;
-
-  function getAudio() {
-    return root && root[AUDIO_GLOBAL] ? root[AUDIO_GLOBAL] : null;
-  }
-
-  function ensureAudioScript() {
-    if (audioRequested || getAudio()) return;
-    if (typeof document === 'undefined' || !document.head || typeof document.createElement !== 'function') return;
-    audioRequested = true;
-    try {
-      const sc = document.createElement('script');
-      sc.src = 'js/ui/audio.js';
-      sc.async = true;
-      sc.onerror = () => {};
-      document.head.appendChild(sc);
-    } catch {}
-  }
-
   const VERT = `
     precision highp float;
     attribute vec2 aPos;
@@ -263,6 +243,8 @@
       if (tenOv && tenOv.hidden === false) return true;
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
+      const astral = doc.getElementById('astralOverlay');
+      if (astral && astral.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
       if (dlg && dlg.open) return true;
     }
@@ -518,6 +500,8 @@
       if (tenOv && tenOv.hidden === false) return true;
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
+      const astral = doc.getElementById('astralOverlay');
+      if (astral && astral.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
       if (dlg && dlg.open) return true;
       return false;
@@ -726,12 +710,9 @@
     }
 
     function onPouchDown() {
-      ensureAudioScript();
       if (!isActive() || isReducedMotion() || tearing) return;
       wantTension = 0.85;
       startLoop();
-      const audio = getAudio();
-      if (audio && typeof audio.packTension === 'function') audio.packTension();
     }
 
     function onPouchRelease() {
@@ -739,17 +720,11 @@
       if (isActive() && !isReducedMotion()) startLoop();
     }
 
-    function onFirstGesture() {
-      ensureAudioScript();
-    }
-
     canvas.addEventListener('webglcontextlost', handleContextLost, false);
     canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
     root.addEventListener('resize', onResize, { passive: true });
     if (doc) {
       doc.addEventListener('visibilitychange', onVisibilityChange);
-      doc.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true, passive: true });
-      doc.addEventListener('keydown', onFirstGesture, { once: true, capture: true, passive: true });
     }
     if (pouch && typeof pouch.addEventListener === 'function') {
       pouch.addEventListener('pointerdown', onPouchDown, { passive: true });
@@ -819,10 +794,7 @@
         startLoop();
       },
       tear(done) {
-        ensureAudioScript();
         if (typeof root.__mysticaWakeFx === 'function') root.__mysticaWakeFx(2200);
-        const audio = getAudio();
-        if (audio && typeof audio.packTear === 'function') audio.packTear();
 
         if (!alive || !ready || contextLost) {
           if (done) done();
@@ -877,8 +849,6 @@
         root.removeEventListener('resize', onResize);
         if (doc) {
           doc.removeEventListener('visibilitychange', onVisibilityChange);
-          doc.removeEventListener('pointerdown', onFirstGesture, true);
-          doc.removeEventListener('keydown', onFirstGesture, true);
         }
         if (pouch && typeof pouch.removeEventListener === 'function') {
           pouch.removeEventListener('pointerdown', onPouchDown);

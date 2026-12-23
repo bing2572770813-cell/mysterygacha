@@ -1532,7 +1532,7 @@ export function mountAstrolabe(container, deps) {
     const syncs = getSyncs(c.id);
     const owned = isOwned(c.id);
     const glyphTxt = (c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦';
-    const metaBits = [c.tradition, c.system, c.era, c.element !== '—' ? '元素·' + c.element : '', c.planet !== '—' ? '行星·' + c.planet : '', c.number !== '—' ? '数·' + c.number : ''].filter(Boolean);
+    const metaBits = [c.tradition, c.system, c.era, isFilled(c.element) ? '元素·' + c.element : '', isFilled(c.planet) ? '行星·' + c.planet : '', isFilled(c.number) ? '数·' + c.number : ''].filter(Boolean);
 
     dossier.innerHTML = `
       <div class="astro-dos-head">
