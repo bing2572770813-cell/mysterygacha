@@ -10,7 +10,7 @@ import {
   cardVoiceSpec,
   analyzeConjunction,
   pickOrbitCards,
-} from '../js/ui/astrolabe.js';
+} from '../js/ui/instrument.js';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');

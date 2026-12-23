@@ -183,97 +183,12 @@
     curOp = targetOp = 0;
   }
 
-  function initHoloController() {
-    if (typeof document === 'undefined' || !document.head || typeof document.addEventListener !== 'function') return;
-    if (document.getElementById('mystica-holo-style')) return;
+  let holoBound = false;
 
-    const st = document.createElement('style');
-    st.id = 'mystica-holo-style';
-    st.textContent = `
-      .card.is-holo-active { will-change: transform; }
-      .card.r-R::before, .card.r-SR::before, .card.r-SSR::before, .card.r-UR::before {
-        z-index: 2;
-      }
-      .card.is-holo-active.r-R::before {
-        background:
-          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(220,238,255,.42), rgba(140,188,255,.14) 32%, transparent 58%),
-          linear-gradient(var(--holo-angle, 118deg), transparent 32%, rgba(255,255,255,.48) 49%, rgba(164,206,255,.18) 54%, transparent 66%);
-        background-size: 100% 100%, 180% 180%;
-        background-position: 0 0, var(--holo-bg-x, 50%) var(--holo-bg-y, 50%);
-        opacity: var(--holo-op, 0);
-        mix-blend-mode: soft-light;
-        transition: none;
-      }
-      .card.is-holo-active.r-SR::before {
-        background:
-          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(235,218,255,.46), rgba(168,128,248,.16) 34%, transparent 56%),
-          linear-gradient(var(--holo-angle, 118deg), transparent 26%, rgba(245,236,255,.54) 47%, rgba(176,144,248,.26) 55%, transparent 70%);
-        background-size: 100% 100%, 190% 190%;
-        background-position: 0 0, var(--holo-bg-x, 50%) var(--holo-bg-y, 50%);
-        opacity: var(--holo-op, 0);
-        mix-blend-mode: soft-light;
-        transition: none;
-      }
-      .card.is-holo-active.r-SR::after {
-        content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 2;
-        background:
-          radial-gradient(circle at calc(100% - var(--holo-x, 50%)) calc(100% - var(--holo-y, 50%)), rgba(186,154,255,.26), transparent 52%),
-          repeating-linear-gradient(calc(var(--holo-angle, 118deg) - 68deg), transparent 0 8px, rgba(255,255,255,.07) 8px 10px, transparent 10px 18px);
-        opacity: calc(var(--holo-op, 0) * .68);
-        mix-blend-mode: overlay;
-      }
-      .card.is-holo-active.r-SSR::before {
-        background:
-          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(255,245,204,.56), rgba(242,196,86,.22) 32%, transparent 54%),
-          linear-gradient(var(--holo-angle, 118deg), transparent 22%, rgba(255,248,214,.62) 45%, rgba(232,180,64,.30) 54%, rgba(255,232,162,.16) 62%, transparent 74%);
-        background-size: 100% 100%, 200% 200%;
-        background-position: 0 0, var(--holo-bg-x, 50%) var(--holo-bg-y, 50%);
-        opacity: var(--holo-op, 0);
-        mix-blend-mode: soft-light;
-        transition: none;
-      }
-      .card.is-holo-active.r-SSR::after {
-        content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 2;
-        background:
-          radial-gradient(circle at calc(100% - var(--holo-x, 50%)) calc(100% - var(--holo-y, 50%)), rgba(255,222,126,.34), transparent 50%),
-          repeating-linear-gradient(calc(var(--holo-angle, 118deg) - 72deg), transparent 0 7px, rgba(255,242,192,.11) 7px 9px, transparent 9px 16px);
-        opacity: calc(var(--holo-op, 0) * .78);
-        mix-blend-mode: color-dodge;
-      }
-      .card.is-holo-active.r-UR::before {
-        background:
-          radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 50%), rgba(255,255,255,.62), rgba(255,232,250,.22) 28%, transparent 50%),
-          linear-gradient(var(--holo-angle, 120deg),
-            transparent 16%,
-            rgba(232,112,182,.32) 32%,
-            rgba(248,208,108,.34) 42%,
-            rgba(116,218,188,.30) 52%,
-            rgba(110,174,248,.32) 62%,
-            rgba(182,132,242,.28) 72%,
-            transparent 84%);
-        background-size: 100% 100%, 220% 220%;
-        background-position: 0 0, var(--holo-bg-x, 50%) var(--holo-bg-y, 50%);
-        opacity: var(--holo-op, 0);
-        mix-blend-mode: color-dodge;
-        transition: none;
-      }
-      .card.is-holo-active.r-UR::after {
-        z-index: 2;
-        background:
-          radial-gradient(circle at calc(100% - var(--holo-x, 50%)) calc(100% - var(--holo-y, 50%)), rgba(255,255,255,.32), transparent 46%),
-          repeating-linear-gradient(calc(var(--holo-angle, 120deg) - 74deg), transparent 0 6px, rgba(255,255,255,.11) 6px 8px, transparent 8px 15px),
-          conic-gradient(from var(--holo-angle, 120deg), #ff7ab826, #ffe26a26, #7dffb826, #6ab8ff26, #c58bff26, #ff7ab826);
-        opacity: calc(0.45 + var(--holo-op, 0) * .55);
-        mix-blend-mode: color-dodge;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .card.is-holo-active { transform: none !important; will-change: auto !important; }
-        .card.is-holo-active::before, .card.is-holo-active::after { opacity: 0 !important; }
-      }
-      body.reduce-motion .card.is-holo-active { transform: none !important; will-change: auto !important; }
-      body.reduce-motion .card.is-holo-active::before, body.reduce-motion .card.is-holo-active::after { opacity: 0 !important; }
-    `;
-    document.head.appendChild(st);
+  function initHoloController() {
+    if (holoBound) return;
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    holoBound = true;
 
     function stepHolo(now) {
       holoRaf = 0;

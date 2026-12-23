@@ -151,14 +151,27 @@ async function interactions() {
 }
 
 const results = [];
-const check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? '✔' : '✖'} ${name}  — ${detail}`); };
+const rows = [];
+const check = (name, ok, detail, actual = '', budget = '', headroom = '') => {
+  results.push(ok);
+  rows.push({ name, ok, actual, budget, headroom });
+  console.log(`${ok ? '✔' : '✖'} ${name}  — ${detail}`);
+};
 
 try {
   const c = await cold();
-  check('冷启动（限速）', c.ms <= BUDGET.coldMs, `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`);
-  check('冷启动请求数', c.req <= BUDGET.coldReq, `${c.req} / 预算 ${BUDGET.coldReq}`);
-  check('布局抖动 CLS', c.cls <= BUDGET.cls, `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`);
-  check('最大内容渲染 LCP', c.lcp <= BUDGET.lcpMs, `${c.lcp}ms / 预算 ${BUDGET.lcpMs}ms`);
+  check('冷启动（限速）', c.ms <= BUDGET.coldMs,
+    `${c.ms}ms / 预算 ${BUDGET.coldMs}ms　${c.runs.map(r => r.ms + 'ms').join(' / ')}`,
+    `${c.ms}ms`, `${BUDGET.coldMs}ms`, `${BUDGET.coldMs - c.ms >= 0 ? '+' : ''}${BUDGET.coldMs - c.ms}ms`);
+  check('冷启动请求数', c.req <= BUDGET.coldReq,
+    `${c.req} / 预算 ${BUDGET.coldReq}`,
+    `${c.req}`, `${BUDGET.coldReq}`, `${BUDGET.coldReq - c.req >= 0 ? '+' : ''}${BUDGET.coldReq - c.req}`);
+  check('布局抖动 CLS', c.cls <= BUDGET.cls,
+    `${c.cls.toFixed(4)} / 预算 ${BUDGET.cls}`,
+    c.cls.toFixed(4), String(BUDGET.cls), `${(BUDGET.cls - c.cls) >= 0 ? '+' : ''}${(BUDGET.cls - c.cls).toFixed(4)}`);
+  check('最大内容渲染 LCP', c.lcp <= BUDGET.lcpMs,
+    `${c.lcp}ms / 预算 ${BUDGET.lcpMs}ms`,
+    `${c.lcp}ms`, `${BUDGET.lcpMs}ms`, `${BUDGET.lcpMs - c.lcp >= 0 ? '+' : ''}${BUDGET.lcpMs - c.lcp}ms`);
 
   /* 交互延迟每项跑两遍取较小值：这台机器上偶尔会有一次被别的进程抢占采样
      （实测同一个「打开卡片」在 72–232ms 之间跳），两次都慢才算真回归。
@@ -171,14 +184,22 @@ try {
   };
   i.max = Math.max(i.draw, i.binder, i.card, i.ten);
   check('交互延迟（最慢一次）', i.max <= BUDGET.inpMs,
-    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`);
+    `${i.max}ms / 预算 ${BUDGET.inpMs}ms　抽卡 ${i.draw} · 图鉴 ${i.binder} · 详情 ${i.card} · 十连 ${i.ten} · 堆 ${i.heap}MB`,
+    `${i.max}ms`, `${BUDGET.inpMs}ms`, `${BUDGET.inpMs - i.max >= 0 ? '+' : ''}${BUDGET.inpMs - i.max}ms`);
 
   const w = await warm();
-  check('Service Worker 已接管', w.controlled === true, String(w.controlled));
-  check('二次加载（缓存）', w.ms <= BUDGET.warmMs, `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`);
+  check('Service Worker 已接管', w.controlled === true, String(w.controlled), String(w.controlled), 'true', w.controlled ? 'ok' : 'fail');
+  check('二次加载（缓存）', w.ms <= BUDGET.warmMs,
+    `${w.ms}ms / 预算 ${BUDGET.warmMs}ms　${w.runs.join(' / ')}`,
+    `${w.ms}ms`, `${BUDGET.warmMs}ms`, `${BUDGET.warmMs - w.ms >= 0 ? '+' : ''}${BUDGET.warmMs - w.ms}ms`);
 } finally {
   await browser.close();
   stop();
+}
+
+console.log('\n--- 性能预算汇总（实测 vs 预算 / 余量）---');
+for (const r of rows) {
+  console.log(`  ${r.ok ? '✔' : '✖'} ${r.name.padEnd(12, '　')} 实测 ${r.actual.padStart(8)} / 预算 ${r.budget.padStart(8)}  余量 ${r.headroom.padStart(8)}`);
 }
 
 const failed = results.filter(x => !x).length;
