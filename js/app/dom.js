@@ -75,6 +75,7 @@ export function openDialog(title, html) {
     });
   }
   dlg.setAttribute('aria-labelledby', 'dialogTitle');
+  if (dlg.classList) dlg.classList.remove('is-history');
   $('dialogTitle').textContent = title;
   const body = $('dialogBody');
   body.innerHTML = html;

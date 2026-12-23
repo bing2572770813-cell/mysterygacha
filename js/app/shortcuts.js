@@ -22,6 +22,7 @@ export function resolveShortcut(e, s = {}) {
   if (activeModal || view !== 'home') return null;
   if (key === '1' && !e.shiftKey) return 'draw-one';
   if (key === '0' && !e.shiftKey) return 'draw-ten';
+  if ((key === 'h' || key === 'H') && !e.shiftKey) return 'open-history';
   if (code === 'Space' && !interactive) return 'draw-space';
   return null;
 }
@@ -52,6 +53,7 @@ export function shortcutsDialogHtml() {
     [['1'], '单抽 · 主页直接撕开一包'],
     [['0'], '十连抽 · 主页直接开启十连'],
     [['Space'], '主页空白处撕开卡包'],
+    [['h'], '主页打开抽卡记录弹窗'],
     [['←', '→'], '卡牌详情或十连结果中切换上一张 / 下一张'],
     [['?'], '打开或关闭键盘快捷键说明'],
     [['Esc'], '跳过抽卡演出，或关闭当前弹窗与筛选面板'],

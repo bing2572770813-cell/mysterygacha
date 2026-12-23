@@ -150,7 +150,8 @@ test('新档：初始星辰、空图鉴、保底就位', () => {
   assert.equal(ctx.save.stardust, 220);
   assert.deepEqual(ctx.save.cards, {});
   assert.ok(ctx.save.pity && typeof ctx.save.pity === 'object');
-  assert.equal(ctx.save.v, 1);
+  assert.equal(ctx.save.v, 2);
+  assert.deepEqual(ctx.save.history, []);
 });
 
 test('收录新卡：标记新卡、+10 星辰、入库一张', () => {
@@ -288,7 +289,8 @@ test('migrate：v1 存档保留全部进度且不修改原入参', () => {
   const snapshot = JSON.stringify(input);
   const out = S.migrate(input);
   assert.equal(JSON.stringify(input), snapshot, '原入参不被改写');
-  assert.equal(out.v, 1);
+  assert.equal(out.v, 2);
+  assert.deepEqual(out.history, []);
   assert.equal(out.stardust, 680);
   assert.equal(out.exp, 150);
   assert.equal(out.pulls, 12);
@@ -357,7 +359,8 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
     sound: 'loud',
   };
   const out = S.migrate(legacy);
-  assert.equal(out.v, 1);
+  assert.equal(out.v, 2);
+  assert.deepEqual(out.history, []);
   assert.equal(out.stardust, 0);
   assert.equal(out.exp, 0);
   assert.equal(out.pulls, 0);
@@ -378,7 +381,7 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
 test('migrate：非严格模式下非对象与损坏版本号安全回落到新档而不抛错', () => {
   for (const bad of [null, undefined, 42, 'corrupt', true, [], { v: -1 }, { v: 'v1' }, { v: 1.5 }]) {
     const out = S.migrate(bad);
-    assert.equal(out.v, 1);
+    assert.equal(out.v, 2);
     assert.equal(out.stardust, 220);
     assert.deepEqual(out.cards, {});
   }
@@ -388,14 +391,14 @@ test('载入：旧版无版本号存档自动迁移保留进度；非对象与�
   const id = data.cards[0].id;
   localStorage.setItem('mystica-save-1', JSON.stringify({ stardust: 555, cards: { [id]: 2 } }));
   const migrated = S.initSave();
-  assert.equal(migrated.v, 1);
+  assert.equal(migrated.v, 2);
   assert.equal(migrated.stardust, 555);
   assert.deepEqual(migrated.cards, { [id]: 2 });
 
   for (const payload of ['null', '[]', '123', '"hello"', JSON.stringify({ v: 99, stardust: 9999 })]) {
     localStorage.setItem('mystica-save-1', payload);
     const fallback = S.initSave();
-    assert.equal(fallback.v, 1);
+    assert.equal(fallback.v, 2);
     assert.equal(fallback.stardust, 220);
     assert.deepEqual(fallback.cards, {});
   }
@@ -438,7 +441,8 @@ test('importSave：导入旧版与残缺存档会走迁移链并清理无效字�
   const id = data.cards[0].id;
   const legacyJson = JSON.stringify({ stardust: 777, cards: { [id]: 4, 'ghost-card': 2 } });
   S.importSave(legacyJson);
-  assert.equal(ctx.save.v, 1);
+  assert.equal(ctx.save.v, 2);
+  assert.deepEqual(ctx.save.history, []);
   assert.equal(ctx.save.stardust, 777);
   assert.deepEqual(ctx.save.cards, { [id]: 4 });
   assert.ok(ctx.save.pity && typeof ctx.save.pity.sr === 'number');
@@ -818,10 +822,10 @@ test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进�
   // 1. 损坏 JSON：自动恢复默认新档并回写合法 JSON
   localStorage.setItem('mystica-save-1', '{corrupted json');
   const healed = S.initSave();
-  assert.equal(healed.v, 1);
+  assert.equal(healed.v, 2);
   assert.equal(healed.stardust, 220);
   const rewritten = JSON.parse(localStorage.getItem('mystica-save-1'));
-  assert.equal(rewritten.v, 1);
+  assert.equal(rewritten.v, 2);
   assert.equal(rewritten.stardust, 220);
 
   // 2. 部分损坏的合法 JSON：保留有效卡与设置，修复 NaN/负数/重复委托/非法类型
@@ -861,7 +865,7 @@ test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进�
   const futureRaw = JSON.stringify({ v: 99, stardust: 88888 });
   localStorage.setItem('mystica-save-1', futureRaw);
   const futureFallback = S.initSave();
-  assert.equal(futureFallback.v, 1);
+  assert.equal(futureFallback.v, 2);
   assert.equal(futureFallback.stardust, 220);
   assert.equal(localStorage.getItem('mystica-save-1'), futureRaw, '不得覆盖未来版本存档');
 
@@ -1185,5 +1189,94 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 4 });
   assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
   delete window.__cardArt;
+});
+
+test('history: 存档校验过滤无效条目并截断至最近 1,000 条，导出导入完整保留', () => {
+  reset();
+  const id0 = data.cards[0].id;
+  const id1 = data.cards[1].id;
+  const bigHistory = [];
+  for (let i = 0; i < 1025; i++) {
+    bigHistory.push({
+      ts: 1700000000000 + i * 1000,
+      id: i % 2 === 0 ? id0 : id1,
+      kind: i % 5 === 0 ? 'set:set-runes' : 'base',
+      tier: pool.tierIndex(i % 2 === 0 ? id0 : id1),
+      isNew: i === 0,
+      dust: i === 0 ? 10 : 1,
+      pityHit: i === 5,
+      pity: { sr: (i % 10) + 1, ssr: (i % 50) + 1, ur: (i % 50) + 1 },
+    });
+  }
+  bigHistory.push(null, { id: 'ghost-card', ts: 123 }, { id: id0, ts: -5, kind: '', tier: 99, dust: -3, pity: { sr: -1, ssr: 4.8, ur: 'x' } });
+
+  const out = S.migrate({ v: 2, stardust: 300, cards: { [id0]: 2 }, history: bigHistory });
+  assert.equal(out.v, 2);
+  assert.equal(out.history.length, S.MAX_HISTORY, '最多保留 1,000 条');
+  // 最后一条是被修补过的 id0，倒数第二条是原始第 1024 条（索引 1024）
+  const last = out.history[out.history.length - 1];
+  assert.equal(last.id, id0);
+  assert.equal(last.ts, 0);
+  assert.equal(last.kind, 'base');
+  assert.equal(last.tier, pool.tierIndex(id0));
+  assert.equal(last.dust, 0);
+  assert.deepEqual(last.pity, { sr: 0, ssr: 4, ur: 0 });
+  assert.equal(out.history[0].ts, 1700000000000 + 26 * 1000, '最旧的条目自动丢弃');
+
+  // 导出导入往返保留 history
+  S.importSave(JSON.stringify(out));
+  assert.equal(ctx.save.history.length, S.MAX_HISTORY);
+  assert.equal(ctx.save.history[0].ts, out.history[0].ts);
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('history: applyDraw 记录单抽、十连与成套包，并支持筛选、分页与 CSV/JSON 导出', async () => {
+  reset();
+  const P = await import('../js/app/pull.js');
+  const H = await import('../js/app/views/history.js');
+
+  P.applyDraw('base', 1);
+  P.applyDraw('base', 10);
+  P.applyDraw('set:set-runes', 1);
+
+  assert.equal(ctx.save.history.length, 12);
+  assert.equal(ctx.save.history[0].kind, 'base');
+  assert.equal(ctx.save.history[11].kind, 'set:set-runes');
+  for (const h of ctx.save.history) {
+    assert.ok(h.ts > 0);
+    assert.ok(pool.cards.has(h.id));
+    assert.ok(h.pity && h.pity.sr >= 1 && h.pity.ssr >= 1 && h.pity.ur >= 1);
+  }
+
+  // 筛选：倒序（最新在前）+ 来源筛选
+  const allDesc = H.filterHistory(ctx.save.history, { source: 'all', rarity: 'all' }, pool);
+  assert.equal(allDesc.length, 12);
+  assert.equal(allDesc[0].kind, 'set:set-runes');
+
+  const runesOnly = H.filterHistory(ctx.save.history, { source: 'set:set-runes', rarity: 'all' }, pool);
+  assert.equal(runesOnly.length, 1);
+
+  // 分页：每页 10 条
+  const page0 = H.paginateHistory(allDesc, 0, 10);
+  assert.equal(page0.items.length, 10);
+  assert.equal(page0.totalPages, 2);
+  const page1 = H.paginateHistory(allDesc, 1, 10);
+  assert.equal(page1.items.length, 2);
+
+  // CSV 导出含 UTF-8 BOM、表头和完整行
+  const csv = H.formatHistoryCsv(runesOnly, pool);
+  assert.ok(csv.startsWith('\uFEFF时间,符号卡,稀有度,来源,状态,星辰,SR保底,SSR保底,UR保底'));
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].includes(pool.set('set-runes').name));
+
+  // JSON 导出合法且字段完整
+  const parsed = JSON.parse(H.formatHistoryJson(runesOnly, pool));
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].kind, 'set:set-runes');
+  assert.equal(parsed[0].source, pool.set('set-runes').name);
+  assert.ok(typeof parsed[0].pity.sr === 'number');
+  reset();
 });
 

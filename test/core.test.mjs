@@ -694,3 +694,22 @@ test('性能基准：100,000 次完整抽卡模拟（含保底、未收录偏置
   // 本地实测 < 50ms，CI 给 500ms 宽松余量防偶发抖动
   assert.ok(ms < 500, `100,000 抽耗时过长: ${ms.toFixed(2)}ms`);
 });
+
+test('Draw.run 返回每抽结算前的保底快照（常规与批量路径一致）', () => {
+  // 距离 UR 首次保底差 1 抽：本抽 advance 后 ur=50，命中 UR 后结算为 0，但快照保留 50
+  const nearUr = { sr: 9, ssr: 49, ur: 49, urSeen: false };
+  const single = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: nearUr, rng: seqRng(0.1), owned: {} });
+  assert.equal(single.pulls[0].tierIndex, 4);
+  assert.deepEqual(single.pulls[0].pity, { sr: 10, ssr: 50, ur: 50 });
+  assert.equal(single.pity.sr, 0);
+  assert.equal(single.pity.ssr, 0);
+  assert.equal(single.pity.ur, 0);
+
+  // 批量路径（count > 32 且传入 owned）同样附带每抽结算前保底快照
+  const batchRes = Draw.run(pool, Econ, { kind: 'base', count: 40, level: 1, pity: freshPity(), rng: Prng.rngFrom(999), owned: {} });
+  assert.equal(batchRes.pulls.length, 40);
+  assert.deepEqual(batchRes.pulls[0].pity, { sr: 1, ssr: 1, ur: 1 });
+  for (const p of batchRes.pulls) {
+    assert.ok(p.pity && p.pity.sr >= 1 && p.pity.ssr >= 1 && p.pity.ur >= 1);
+  }
+});

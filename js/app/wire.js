@@ -9,6 +9,7 @@ import { openCard } from './card.js';
 import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
+import { openHistory } from './views/history.js';
 import { openHelp, openSettings, openSaveData, openShortcuts } from './views/settings.js';
 
 const Econ = window.MysticaEconomy;
@@ -61,6 +62,7 @@ function bindCoreControls() {
   onEl('openAbout', 'onclick', () => openSettings());
   onEl('openHelp', 'onclick', openHelp);
   onEl('openShortcuts', 'onclick', openShortcuts);
+  onEl('openHistory', 'onclick', openHistory);
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -322,6 +324,11 @@ function bindKeyboardShortcuts() {
       if (tenPull(Econ.TEN_PULL_COST)) renderAll();
       return;
     }
+    if (action === 'open-history') {
+      e.preventDefault();
+      openHistory();
+      return;
+    }
     if (action === 'modal-prev' || action === 'modal-next') {
       const delta = action === 'modal-prev' ? -1 : 1;
       const kind = getActiveModalKind();
@@ -568,6 +575,7 @@ const DEV_ACTIONS = {
     }, 400);
   },
   help: () => openHelp(),
+  history: () => openHistory(),
   binder: sp => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); },
   'binder-sys': () => { go('binder'); bstate.tab = 'sys'; renderBinder(); },
   archive: () => go('archive'),
