@@ -42,7 +42,6 @@ const SHELL = [
   'js/game.js',
   'js/lib.js',
   'js/ui/astrolabe.js',
-  'js/ui/audio.js',
   'js/ui/sound.js',
   'manifest.webmanifest',
   'privacy.html',

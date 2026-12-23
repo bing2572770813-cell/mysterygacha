@@ -125,6 +125,21 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   assert.match(storeSrc, /lastSavedJson/, 'store must skip redundant identical localStorage writes');
 
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(swSrc, /'js\/ui\/audio\.js'/, 'Service Worker SHELL must precache js/ui/audio.js');
+  assert.doesNotMatch(swSrc, /'js\/ui\/audio\.js'/, 'Service Worker SHELL must not precache removed legacy js/ui/audio.js');
+  assert.match(swSrc, /'js\/ui\/sound\.js'/, 'Service Worker SHELL must precache js/ui/sound.js');
   assert.doesNotMatch(swSrc, /instrument\.js/, 'Service Worker SHELL must not reference removed instrument.js');
+
+  const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
+  assert.match(pullSrc, /pstate\.ceremony\.cancel\(\)/, 'showResult must cancel active ceremony before creating a new timeline');
+  assert.match(pullSrc, /canFinishTear\(\)/, 'tearAndDraw completion must guard against navigation or overlay mid-tear');
+
+  assert.doesNotMatch(wireSrc, /patchMiniCardA11y/, 'wire.js must not monkey-patch miniCard a11y');
+  assert.match(wireSrc, /g\.globalAlpha\s*=/, 'startStars must use globalAlpha instead of per-frame rgba() strings');
+  assert.match(wireSrc, /document\.hidden \|\| ctx\.view !== 'home'/, 'startStars must auto-pause when hidden or away from home');
+
+  const faceSrc = readFileSync(new URL('../js/ui/face.js', import.meta.url), 'utf8');
+  assert.match(faceSrc, /<span class="mini-face" aria-hidden="true">/, 'face.js must bake aria-hidden="true" onto .mini-face');
+
+  const routerSrc = readFileSync(new URL('../js/app/router.js', import.meta.url), 'utf8');
+  assert.match(routerSrc, /window\.scrollY \|\| 0\) > 0/, 'router.js must skip redundant scrollTo when scrollY === 0');
 });

@@ -55,19 +55,6 @@ function getActiveModal() {
   return null;
 }
 
-function patchMiniCardA11y() {
-  if (Face && typeof Face.miniCard === 'function' && !Face.miniCard.__a11yWrapped) {
-    const origMiniCard = Face.miniCard;
-    const wrapped = function (card, state) {
-      return String(origMiniCard.call(this, card, state))
-        .replace(/\s+aria-label="[^"]*"/, '')
-        .replace('<span class="mini-face">', '<span class="mini-face" aria-hidden="true">');
-    };
-    wrapped.__a11yWrapped = true;
-    Face.miniCard = wrapped;
-  }
-}
-
 function bindCoreControls() {
   onEl('dialogClose', 'onclick', () => { const d = $('dialog'); if (d && d.open) d.close(); });
   onEl('openData', 'onclick', openSaveData);
@@ -348,7 +335,6 @@ function bindKeyboardShortcuts() {
 }
 
 export function bindEvents() {
-  patchMiniCardA11y();
   bindCoreControls();
   bindOverlayFocusManagement();
   bindKeyboardShortcuts();
@@ -362,55 +348,72 @@ export function startStars() {
     if (!g) return;
     const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
+    const isPaused = () => Boolean(document.hidden || ctx.view !== 'home');
     let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      w = cv.width = r.width * devicePixelRatio;
-      h = cv.height = r.height * devicePixelRatio;
+      if (!r || r.width <= 0 || r.height <= 0) return;
+      const dpr = devicePixelRatio || 1;
+      w = cv.width = Math.round(r.width * dpr);
+      h = cv.height = Math.round(r.height * dpr);
       dots = Array.from({ length: 40 }, () => ({
         x: Math.random() * w, y: Math.random() * h,
-        r: (Math.random() * 1.4 + 0.4) * devicePixelRatio,
+        r: (Math.random() * 1.4 + 0.4) * dpr,
         a: Math.random(), s: 0.002 + Math.random() * 0.004,
       }));
     };
     const parts = [];
     setBurst(() => {
-      if (isReduced()) return;
+      if (isReduced() || isPaused() || w <= 0 || h <= 0) return;
+      const dpr = devicePixelRatio || 1;
       const cx = w / 2, cy = h * 0.44;
       for (let i = 0; i < 30; i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-        const sp = (2 + Math.random() * 6) * devicePixelRatio;
-        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * devicePixelRatio });
+        const sp = (2 + Math.random() * 6) * dpr;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * dpr });
       }
     });
     const drawFrame = animate => {
+      if (w <= 0 || h <= 0) return;
       g.clearRect(0, 0, w, h);
+      g.fillStyle = '#d9b45a';
       for (const d of dots) {
         if (animate) d.a += d.s;
         const o = 0.25 + Math.sin(d.a) * 0.22;
+        if (o <= 0) continue;
+        g.globalAlpha = o;
         g.beginPath();
-        g.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
         g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         g.fill();
       }
-      if (!animate) return;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.x += p.vx; p.y += p.vy; p.vy += 0.16 * devicePixelRatio; p.vx *= 0.99; p.life -= 0.016;
-        if (p.life <= 0) { parts.splice(i, 1); continue; }
-        g.beginPath();
-        g.fillStyle = `rgba(214,178,96,${(p.life * 0.9).toFixed(3)})`;
-        g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-        g.fill();
+      if (animate && parts.length) {
+        const dpr = devicePixelRatio || 1;
+        g.fillStyle = '#d6b260';
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const p = parts[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.16 * dpr; p.vx *= 0.99; p.life -= 0.016;
+          if (p.life <= 0) { parts.splice(i, 1); continue; }
+          g.globalAlpha = p.life * 0.9;
+          g.beginPath();
+          g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          g.fill();
+        }
       }
+      g.globalAlpha = 1;
     };
     const loop = () => {
       rafId = 0;
+      if (isPaused()) return;
       if (isReduced()) { parts.length = 0; drawFrame(false); return; }
       drawFrame(true);
       rafId = requestAnimationFrame(loop);
     };
     const syncMotion = () => {
+      if (isPaused()) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        return;
+      }
+      if (w <= 0 || h <= 0) resize();
       if (isReduced()) {
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         parts.length = 0;
@@ -420,10 +423,11 @@ export function startStars() {
       }
     };
     resize();
-    addEventListener('resize', () => { resize(); if (isReduced()) drawFrame(false); });
+    addEventListener('resize', () => { resize(); if (!isPaused() && isReduced()) drawFrame(false); });
+    document.addEventListener('visibilitychange', syncMotion);
     if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-view'] });
     }
     syncMotion();
   })();

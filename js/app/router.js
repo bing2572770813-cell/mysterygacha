@@ -130,7 +130,7 @@ function applyView(next, { scroll = true } = {}) {
     }
   }
   renderAll();
-  if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+  if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function' && (window.scrollY || 0) > 0) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
