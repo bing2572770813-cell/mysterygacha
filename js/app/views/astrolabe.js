@@ -29,12 +29,18 @@ export function renderAstrolabe() {
     const mount = $('astrolabeRoot');
     if (!mount || typeof mod.mountAstrolabe !== 'function') return;
     ctrl = mod.mountAstrolabe(mount, { ctx, openCard, toast, isMuted: () => sfx.isMuted() });
+    if (ctx.view !== 'astrolabe') {
+      ctrl.pause();
+      return;
+    }
     if (pendingFocusId) {
       const id = pendingFocusId;
       pendingFocusId = null;
       ctrl.focusCard(id);
     }
-  }).catch(() => {});
+  }).catch(() => {
+    loader = null;
+  });
 }
 
 export function focusAstrolabeCard(id) {

@@ -245,6 +245,7 @@ function createSynth(isMutedFn) {
   let analyser = null;
   let droneNodes = null;
   let droneOn = false;
+  let droneStopTimer = 0;
 
   const ensure = () => {
     if (isMutedFn && isMutedFn()) return null;
@@ -330,13 +331,15 @@ function createSynth(isMutedFn) {
 
   const stopDrone = () => {
     droneOn = false;
+    if (droneStopTimer) { clearTimeout(droneStopTimer); droneStopTimer = 0; }
     if (!droneNodes) return;
     try {
       const now = ac ? ac.currentTime : 0;
       droneNodes.gain.gain.cancelScheduledValues(now);
       droneNodes.gain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
       const old = droneNodes;
-      setTimeout(() => {
+      droneStopTimer = setTimeout(() => {
+        droneStopTimer = 0;
         for (const o of old.oscs) { try { o.stop(); } catch {} }
         try { old.gain.disconnect(); } catch {}
       }, 300);
@@ -382,8 +385,21 @@ function createSynth(isMutedFn) {
     return true;
   };
 
+  const suspend = () => {
+    if (ac && ac.state === 'running' && typeof ac.suspend === 'function') {
+      ac.suspend().catch(() => {});
+    }
+  };
+
+  const resume = () => {
+    if (ac && ac.state === 'suspended' && (!isMutedFn || !isMutedFn()) && typeof ac.resume === 'function') {
+      ac.resume().catch(() => {});
+    }
+  };
+
   const destroy = () => {
     stopDrone();
+    if (droneStopTimer) { clearTimeout(droneStopTimer); droneStopTimer = 0; }
     if (ac && typeof ac.close === 'function') {
       try { ac.close(); } catch {}
     }
@@ -392,7 +408,7 @@ function createSynth(isMutedFn) {
     analyser = null;
   };
 
-  return { pluckCard, gearTick, alignChime, ritualChord, toggleDrone, stopDrone, isDroneOn: () => droneOn, sampleWave, destroy };
+  return { pluckCard, gearTick, alignChime, ritualChord, toggleDrone, stopDrone, isDroneOn: () => droneOn, sampleWave, suspend, resume, destroy };
 }
 
 function ensureAstrolabeStyle() {
@@ -547,6 +563,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
 
   let pageOffset = 0;
   let orbit = pickOrbitCards(pool, save, pageOffset);
+  let orbitSpecs = orbit.cards.map(cardVoiceSpec);
   let ringAngle = 0;
   let ringVel = 0;
   let outerAngle = celestial.siderealAngle * 0.2;
@@ -555,10 +572,31 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
   let alignedIdx = -1;
   let lastAlignedIdx = -1;
   let selected = []; // up to 3 cards
+  let selectedSet = new Set();
+  const syncSelectedSet = () => { selectedSet = new Set(selected.map(s => s.id)); };
   const ripples = []; // { x, y, r, maxR, color, alpha }
   const chords = []; // { fromIdx, toIdx, color, alpha }
   let lastPluckedIdx = -1;
   const waveData = new Uint8Array(64);
+
+  // 72 刻度与 64 点声波查找表（消除每帧 272 次三角函数运算）
+  const DIAL_COS = new Float64Array(72);
+  const DIAL_SIN = new Float64Array(72);
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    DIAL_COS[i] = Math.cos(a);
+    DIAL_SIN[i] = Math.sin(a);
+  }
+  const WAVE_COS = new Float64Array(64);
+  const WAVE_SIN = new Float64Array(64);
+  const WAVE_ANG = new Float64Array(64);
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    WAVE_ANG[i] = a;
+    WAVE_COS[i] = Math.cos(a);
+    WAVE_SIN[i] = Math.sin(a);
+  }
+  const PLANET_BASE_IDX = Math.max(0, PLANETS.findIndex(p => p.id === celestial.planet.id));
 
   overlayEl.innerHTML = `
     <header class="astral-head">
@@ -606,13 +644,16 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
   const g = canvas.getContext('2d');
   let size = 360;
   let dpr = Math.min(2, window.devicePixelRatio || 1);
+  let canvasRect = null;
 
   const resize = () => {
     const r = stage.getBoundingClientRect();
+    canvasRect = canvas.getBoundingClientRect();
     size = Math.max(240, Math.round(r.width || 360));
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = size * dpr;
     canvas.height = size * dpr;
+    if (openState && !openState.rafId && !openState.timerId) draw();
   };
   resize();
 
@@ -624,6 +665,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
   };
 
   const renderAltar = () => {
+    syncSelectedSet();
     const roles = ['启印', '承脉', '归元'];
     altarEl.innerHTML = [0, 1, 2].map(i => {
       const c = selected[i];
@@ -679,6 +721,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
       }
       renderAltar();
     }
+    kickDraw();
   };
 
   const invokeRitual = () => {
@@ -708,6 +751,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     `;
     oracleEl.hidden = false;
     overlayEl.classList.add('has-oracle');
+    kickDraw();
     setTimeout(resize, 260);
     const drawBtn = oracleEl.querySelector('#astralOmenDraw');
     if (drawBtn) {
@@ -744,15 +788,16 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
   /* ── 指针交互：拖动拨环 vs 点按奏符 ── */
   let drag = null;
   const pointerAngle = e => {
-    const r = canvas.getBoundingClientRect();
+    const r = canvasRect || canvas.getBoundingClientRect();
     return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
   };
   const localPos = e => {
-    const r = canvas.getBoundingClientRect();
+    const r = canvasRect || canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
   stage.onpointerdown = e => {
+    canvasRect = canvas.getBoundingClientRect();
     const p = localPos(e);
     const ang = pointerAngle(e);
     drag = { startX: p.x, startY: p.y, lastAng: ang, moved: 0, id: e.pointerId };
@@ -775,6 +820,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
       lastTickStep = step;
       synth.gearTick();
     }
+    kickDraw();
   };
   const endDrag = e => {
     if (!drag || (e.pointerId !== undefined && drag.id !== e.pointerId)) return;
@@ -797,6 +843,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
         // 点中中心法阵：轻奏当前行星主音
         synth.alignChime(celestial.planet.freq);
         ripples.push({ x: size / 2, y: size / 2, r: 10, maxR: size * 0.34, color: celestial.planet.color, alpha: 0.78 });
+        kickDraw();
       }
     }
   };
@@ -808,6 +855,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     const step = (e.deltaY > 0 ? 1 : -1) * 0.11;
     ringVel += step * 0.35;
     synth.gearTick();
+    kickDraw();
   };
 
   droneBtn.onclick = () => {
@@ -815,6 +863,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     droneBtn.classList.toggle('is-on', on);
     droneBtn.setAttribute('aria-pressed', String(on));
     droneBtn.textContent = on ? '长音共鸣中' : '共鸣长音';
+    kickDraw();
   };
   closeBtn.onclick = closeAstrolabe;
   attuneBtn.onclick = () => {
@@ -825,11 +874,13 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     let diff = ((targetAngle - ringAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     ringVel = diff * 0.16;
     synth.alignChime(celestial.planet.freq);
+    kickDraw();
     setTimeout(() => { if (isAstrolabeOpen()) pluckIndex(targetIdx, true); }, 280);
   };
   cycleBtn.onclick = () => {
     pageOffset += 1;
     orbit = pickOrbitCards(pool, save, pageOffset);
+    orbitSpecs = orbit.cards.map(cardVoiceSpec);
     selected = [];
     chords.length = 0;
     lastPluckedIdx = -1;
@@ -840,6 +891,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     synth.gearTick();
     renderAltar();
     whisperEl.innerHTML = '已切换星轨持牌 · 点按任意符印<em>奏响牌音</em>';
+    kickDraw();
   };
   invokeBtn.onclick = invokeRitual;
 
@@ -871,9 +923,9 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
       const idx = Number(e.key) - 1;
       if (idx < orbit.cards.length) { e.preventDefault(); pluckIndex(idx, true); }
     } else if (e.key === 'ArrowLeft') {
-      e.preventDefault(); ringVel -= 0.06; synth.gearTick();
+      e.preventDefault(); ringVel -= 0.06; synth.gearTick(); kickDraw();
     } else if (e.key === 'ArrowRight') {
-      e.preventDefault(); ringVel += 0.06; synth.gearTick();
+      e.preventDefault(); ringVel += 0.06; synth.gearTick(); kickDraw();
     } else if (e.key === 'Enter' && selected.length === 3) {
       e.preventDefault(); invokeRitual();
     }
@@ -940,7 +992,7 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     g.arc(cx, cy, rOuter * 1.05, 0, Math.PI * 2);
     g.fill();
 
-    // 2. 黄铜外环刻度（72 等分 + 12 宫主刻）
+    // 2. 黄铜外环刻度（72 等分 + 12 宫主刻，合批为 2 次 stroke）
     g.strokeStyle = 'rgba(217,180,90,0.42)';
     g.lineWidth = 1.2;
     g.beginPath();
@@ -951,25 +1003,35 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     g.arc(cx, cy, rOuter - 16, 0, Math.PI * 2);
     g.stroke();
 
-    for (let i = 0; i < 72; i++) {
-      const a = outerAngle + (i / 72) * Math.PI * 2;
-      const major = i % 6 === 0;
-      const len = major ? 10 : 4.5;
-      g.strokeStyle = major ? 'rgba(232,193,102,0.72)' : 'rgba(217,180,90,0.26)';
-      g.lineWidth = major ? 1.4 : 0.8;
-      g.beginPath();
-      g.moveTo(cx + Math.cos(a) * (rOuter - len), cy + Math.sin(a) * (rOuter - len));
-      g.lineTo(cx + Math.cos(a) * rOuter, cy + Math.sin(a) * rOuter);
-      g.stroke();
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(outerAngle);
+    g.beginPath();
+    for (let i = 0; i < 72; i += 6) {
+      g.moveTo(DIAL_COS[i] * (rOuter - 10), DIAL_SIN[i] * (rOuter - 10));
+      g.lineTo(DIAL_COS[i] * rOuter, DIAL_SIN[i] * rOuter);
     }
+    g.strokeStyle = 'rgba(232,193,102,0.72)';
+    g.lineWidth = 1.4;
+    g.stroke();
+
+    g.beginPath();
+    for (let i = 0; i < 72; i++) {
+      if (i % 6 === 0) continue;
+      g.moveTo(DIAL_COS[i] * (rOuter - 4.5), DIAL_SIN[i] * (rOuter - 4.5));
+      g.lineTo(DIAL_COS[i] * rOuter, DIAL_SIN[i] * rOuter);
+    }
+    g.strokeStyle = 'rgba(217,180,90,0.26)';
+    g.lineWidth = 0.8;
+    g.stroke();
+    g.restore();
 
     // 3. 七曜星印（当前当值行星置于天顶发光）
-    const pIdx = PLANETS.findIndex(p => p.id === celestial.planet.id);
     g.font = '13px Georgia, serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     for (let i = 0; i < PLANETS.length; i++) {
-      const p = PLANETS[(pIdx + i) % PLANETS.length];
+      const p = PLANETS[(PLANET_BASE_IDX + i) % PLANETS.length];
       const a = -Math.PI / 2 + (i / PLANETS.length) * Math.PI * 2;
       const px = cx + Math.cos(a) * (rOuter - 26);
       const py = cy + Math.sin(a) * (rOuter - 26);
@@ -1014,18 +1076,18 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     }
     g.restore();
 
-    // 5. 实时声波 / 克拉尼驻波环
+    // 5. 实时声波 / 克拉尼驻波环（查表消除每帧 128 次 trig）
     const hasWave = synth.sampleWave(waveData);
     g.beginPath();
-    const pts = 64;
-    for (let i = 0; i <= pts; i++) {
-      const idx = i % pts;
-      const a = (idx / pts) * Math.PI * 2;
+    const baseR = rInner * 0.68;
+    const breathAmp = reduced ? 0 : (1.8 + ritualPulse * 6);
+    for (let i = 0; i <= 64; i++) {
+      const idx = i & 63;
       const amp = hasWave ? ((waveData[idx] - 128) / 128) * 18 : 0;
-      const breath = reduced ? 0 : Math.sin(a * 6 + t * 2.4) * (1.8 + ritualPulse * 6);
-      const rr = rInner * 0.68 + amp + breath;
-      const x = cx + Math.cos(a) * rr;
-      const y = cy + Math.sin(a) * rr;
+      const breath = reduced ? 0 : Math.sin(WAVE_ANG[idx] * 6 + t * 2.4) * breathAmp;
+      const rr = baseR + amp + breath;
+      const x = cx + WAVE_COS[idx] * rr;
+      const y = cy + WAVE_SIN[idx] * rr;
       if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
     }
     g.closePath();
@@ -1091,12 +1153,12 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
       g.stroke();
     }
 
-    // 9. 七枚持牌星印节点
+    // 9. 七枚持牌星印节点（复用缓存 orbitSpecs 与 selectedSet）
     for (let i = 0; i < orbit.cards.length; i++) {
       const c = orbit.cards[i];
       const np = nodePos(i);
-      const spec = cardVoiceSpec(c);
-      const isSel = selected.some(s => s.id === c.id);
+      const spec = orbitSpecs[i] || cardVoiceSpec(c);
+      const isSel = selectedSet.has(c.id);
       const isZen = i === alignedIdx;
       const rad = isSel ? 23 : 20;
 
@@ -1137,18 +1199,25 @@ export function openAstrolabe({ pool, save, isMuted, onOpenCard, onDrawWithOmen,
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!reduced) {
       openState.rafId = requestAnimationFrame(draw);
-    } else {
+    } else if (drag || Math.abs(ringVel) > 0.001 || ritualPulse > 0 || ripples.length > 0 || synth.isDroneOn()) {
       openState.timerId = setTimeout(() => { if (openState) draw(); }, 180);
     }
   };
+
+  function kickDraw() {
+    if (!openState || (typeof document !== 'undefined' && document.hidden)) return;
+    if (!openState.rafId && !openState.timerId) draw();
+  }
 
   const onVis = () => {
     if (!openState) return;
     if (document.hidden) {
       if (openState.rafId) { cancelAnimationFrame(openState.rafId); openState.rafId = 0; }
       if (openState.timerId) { clearTimeout(openState.timerId); openState.timerId = 0; }
-    } else if (!openState.rafId && !openState.timerId) {
-      draw();
+      synth.suspend();
+    } else {
+      synth.resume();
+      if (!openState.rafId && !openState.timerId) draw();
     }
   };
   document.addEventListener('visibilitychange', onVis);

@@ -224,6 +224,9 @@ function activeBinderIds() {
 
 function resolveNavList(id, opts) {
   if (Array.isArray(opts.list) && opts.list.includes(id)) return opts.list;
+  if (ctx.view === 'binder' && Array.isArray(ctx.binderIds) && ctx.binderIds.includes(id)) {
+    return ctx.binderIds;
+  }
   const binderIds = activeBinderIds();
   if (binderIds && binderIds.includes(id)) return binderIds;
   const catalog = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];

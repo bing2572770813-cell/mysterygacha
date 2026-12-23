@@ -22,6 +22,7 @@ const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [rol
 const BG_LANDMARK_SEL = '.top-bar, header.hero, main#main, nav.dock, footer.foot';
 
 let instrumentMod = null;
+let instrumentLoading = false;
 function initAstralSeal() {
   const btn = $('astralTrigger');
   if (!btn) return;
@@ -48,6 +49,8 @@ function initAstralSeal() {
 }
 
 async function launchInstrument(restoreEl) {
+  if (instrumentLoading) return;
+  instrumentLoading = true;
   try {
     if (!instrumentMod) instrumentMod = await import('../ui/instrument.js');
     instrumentMod.openAstrolabe({
@@ -63,6 +66,8 @@ async function launchInstrument(restoreEl) {
     });
   } catch {
     toast('星盘载入失败');
+  } finally {
+    instrumentLoading = false;
   }
 }
 
@@ -146,7 +151,6 @@ function bindCoreControls() {
   onEl('tabSys', 'onclick', () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); });
   const empty = $('binderEmpty');
   if (empty) empty.hidden = true;
-  onEl('search', 'oninput', () => { bstate.page = 0; renderBinder(); });
   onEl('skipCeremony', 'onclick', e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); });
 
   const closeResult = () => {

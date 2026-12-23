@@ -165,6 +165,12 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
 }
 
 let storageError = null;
+let quotaWarned = false;
+let lastSavedJson = null;
+let saveMutationSeq = 0;
+let cachedStatsKey = '';
+let cachedStatsVal = null;
+
 export function storageStatus() {
   return { ok: storageError === null, error: storageError };
 }
@@ -173,9 +179,14 @@ function safeSetItem(key, value) {
   try {
     localStorage.setItem(key, value);
     storageError = null;
+    if (key === STORE) lastSavedJson = value;
     return true;
   } catch (err) {
     storageError = (err && err.name) ? err.name : 'StorageError';
+    if (!quotaWarned && (storageError === 'QuotaExceededError' || storageError === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+      quotaWarned = true;
+      toast('本地存储空间已满，进度暂存内存，请及时在「存档数据」中导出备份');
+    }
     return false;
   }
 }
@@ -205,6 +216,7 @@ function load() {
     const clean = migrate(parsed);
     const serialized = JSON.stringify(clean);
     if (serialized !== raw) safeSetItem(STORE, serialized);
+    else lastSavedJson = serialized;
     return clean;
   } catch {
     // 高于当前版本的未来存档或异常迁移：仅内存回落新档，不覆盖本地存储中的未来存档
@@ -219,9 +231,13 @@ let microtaskScheduled = false;
 function writeSaveNow() {
   persistDirty = false;
   ctx.rev++;
+  saveMutationSeq++;
   const clean = sanitizeSave(ctx.save, SAVE_VERSION);
   applySave(clean);
-  safeSetItem(STORE, JSON.stringify(ctx.save));
+  const json = JSON.stringify(ctx.save);
+  if (json !== lastSavedJson) {
+    safeSetItem(STORE, json);
+  }
 }
 
 function flushPersist() {
@@ -277,17 +293,32 @@ export function levelState() {
 }
 
 export function stats() {
-  const owned = Object.keys(ctx.save.cards);
-  const setsDone = pool.sets.filter(s => s.ids.every(id => ctx.save.cards[id])).length;
-  return {
-    pulls: ctx.save.pulls,
+  const s = ctx.save;
+  const key = `${saveMutationSeq}|${ctx.rev}|${s.pulls}|${s.exp}|${s.synths}|${s.fav.length}|${Object.keys(s.cards).length}`;
+  if (key === cachedStatsKey && cachedStatsVal) return cachedStatsVal;
+  const owned = Object.keys(s.cards);
+  let ur = 0;
+  for (let i = 0; i < owned.length; i++) if (pool.tier(owned[i]) === 'UR') ur++;
+  let setsDone = 0;
+  for (let i = 0; i < pool.sets.length; i++) {
+    const ids = pool.sets[i].ids;
+    let ok = true;
+    for (let j = 0; j < ids.length; j++) {
+      if (!s.cards[ids[j]]) { ok = false; break; }
+    }
+    if (ok) setsDone++;
+  }
+  cachedStatsKey = key;
+  cachedStatsVal = {
+    pulls: s.pulls,
     unique: owned.length,
-    ur: owned.filter(id => pool.tier(id) === 'UR').length,
+    ur,
     setsDone,
-    synths: ctx.save.synths,
+    synths: s.synths,
     level: levelState().level,
-    favorites: ctx.save.fav.length,
+    favorites: s.fav.length,
   };
+  return cachedStatsVal;
 }
 
 export function gainExp(amount) {
@@ -308,6 +339,7 @@ export function gainExp(amount) {
 
 /* 收录一张卡：返回是否新卡与回收的星辰。 */
 export function collect(id) {
+  saveMutationSeq++;
   const tier = pool.tierIndex(id);
   const isNew = !ctx.save.cards[id];
   if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
@@ -376,12 +408,14 @@ export function todayKey() {
 
 /* 首屏：卡池就位后建存档，并把引用放进 ctx。 */
 export function initSave() {
+  saveMutationSeq++;
   ctx.save = load();
   return ctx.save;
 }
 
 /* 原地改写 ctx.save，不换对象引用。 */
 function applySave(clean) {
+  saveMutationSeq++;
   for (const k of Object.keys(ctx.save)) delete ctx.save[k];
   Object.assign(ctx.save, clean);
   return ctx.save;
