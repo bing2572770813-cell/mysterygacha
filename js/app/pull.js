@@ -36,6 +36,14 @@ const lowPower = (navigator.deviceMemory && navigator.deviceMemory < 4)
 let tearing = false;
 let fxBurst = null;
 
+function canFinishTear() {
+  if (ctx.view !== 'home') return false;
+  if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return false;
+  const dlg = $('dialog');
+  if (dlg && dlg.open) return false;
+  return true;
+}
+
 /* 撕包：封口飞走 → 包体收缩 → 出卡。动画时长与 CSS 对齐（0.52s）。 */
 export function tearAndDraw() {
   if (tearing || pstate.revealing) return;
@@ -49,9 +57,7 @@ export function tearAndDraw() {
     // WebGL：由着色器演撕开，结束后复位卡包
     pack3d.tear(() => {
       tearing = false;
-      if (ctx.view === 'home' && $('resultOverlay').hidden && $('tenOverlay').hidden) {
-        drawAndShow('base', 0);
-      }
+      if (canFinishTear()) drawAndShow('base', 0);
       setTimeout(() => pack3d.reset(), 260);
     });
     return;
@@ -60,9 +66,7 @@ export function tearAndDraw() {
   setTimeout(() => {
     stage.classList.remove('is-tearing');
     tearing = false;
-    if (ctx.view === 'home' && $('resultOverlay').hidden && $('tenOverlay').hidden) {
-      drawAndShow('base', 0);
-    }
+    if (canFinishTear()) drawAndShow('base', 0);
   }, 520);
 }
 
@@ -157,6 +161,10 @@ function bindResultActions(res) {
 }
 
 export function showResult(res, { fromSpread = false } = {}) {
+  if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
+    pstate.ceremony.cancel();
+    pstate.ceremony = null;
+  }
   if (!fromSpread) {
     pstate.spreadList = null;
     pstate.spreadIndex = -1;
@@ -201,10 +209,7 @@ export function showResult(res, { fromSpread = false } = {}) {
     pstate.revealing = false;
   }
 
-  // 时间轴：演出一段 → 翻牌一段 → 音效一段；先取消旧时间轴防快速切换叠音，可整体跳过
-  if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
-    pstate.ceremony.cancel();
-  }
+  // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
   const tl = window.MysticaTimeline.create();
   if (big) {
     tl.at(0, () => celebrate(c.rarity))

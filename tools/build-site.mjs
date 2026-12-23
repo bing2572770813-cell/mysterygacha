@@ -198,20 +198,19 @@ if (existsSync(indexPath)) {
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
 }
 
-/* 模块预载：
-   1. 优先预载首屏核心数据（pool.json / manifest.json / plates.json），让 78 KB 卡池与 CSS/JS 并发下发，消除冷启动串行瀑布；
-   2. 摊平首屏 ES 模块图（排除按需懒加载的 js/app/share.js），减少首屏无谓请求。 */
-const LAZY_APP_MODULES = new Set(['js/app/share.js']);
-const dataPreload = [
-  '<link rel="preload" href="data/pool.json" as="fetch" crossorigin>',
-  '<link rel="preload" href="img/cards/manifest.json" as="fetch" crossorigin>',
-  '<link rel="preload" href="img/plates/plates.json" as="fetch" crossorigin>',
-];
+/* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
+   这里把清单摊平，首屏一次并发取完；优先预载入口 game.js、pool.json、manifest.json、plates.json、sound.js，
+   排除按需懒加载的 share.js。 */
+const LAZY_PRELOAD_SKIP = new Set(['js/app/share.js']);
 const modulePreload = [
-  ...dataPreload,
+  '<link rel="preload" href="data/pool.json" as="fetch" crossorigin="anonymous">',
+  '<link rel="preload" href="img/cards/manifest.json" as="fetch" crossorigin="anonymous">',
+  '<link rel="preload" href="img/plates/plates.json" as="fetch" crossorigin="anonymous">',
+  '<link rel="modulepreload" href="js/game.js">',
+  '<link rel="modulepreload" href="js/ui/sound.js">',
   ...walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
     .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
-    .filter(f => !LAZY_APP_MODULES.has(f))
+    .filter(f => !LAZY_PRELOAD_SKIP.has(f))
     .map(f => `<link rel="modulepreload" href="${f}">`),
 ].join('\n');
 
@@ -231,11 +230,175 @@ function minifyCss(css) {
   return compact.replace(/__CSS_TOK_(\d+)__/g, (_, i) => tokens[Number(i)]);
 }
 
-for (const cssRel of ['css/style.css', 'css/page.css']) {
-  const cssPath = join(DIST, cssRel);
-  if (existsSync(cssPath)) {
-    writeFileSync(cssPath, minifyCss(readFileSync(cssPath, 'utf8')));
+/* 零依赖确定性 JS 瘦身：词法级保留字符串、模板字面量与正则字面量，
+   安全剔除注释、空行与行首缩进（保留换行以 100% 兼容 ASI）。 */
+const REGEX_PREV_KW = new Set([
+  'return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete',
+  'new', 'yield', 'await', 'else', 'do', 'export', 'default',
+]);
+function minifyJs(src) {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  let prevTok = '';
+  let prevChar = '';
+  const tplStack = [];
+
+  const updatePrev = ch => {
+    prevChar = ch;
+    prevTok = '';
+  };
+
+  while (i < n) {
+    const ch = src[i];
+
+    // 单引号 / 双引号字符串
+    if (ch === '"' || ch === "'") {
+      const q = ch;
+      out += ch;
+      i++;
+      while (i < n) {
+        const c = src[i++];
+        out += c;
+        if (c === '\\' && i < n) out += src[i++];
+        else if (c === q) break;
+      }
+      updatePrev(q);
+      continue;
+    }
+
+    // 模板字符串（支持嵌套 ${...}）
+    if (ch === '`') {
+      out += ch;
+      i++;
+      while (i < n) {
+        const c = src[i++];
+        out += c;
+        if (c === '\\' && i < n) out += src[i++];
+        else if (c === '$' && src[i] === '{') {
+          out += src[i++];
+          tplStack.push(1);
+          updatePrev('{');
+          break;
+        } else if (c === '`') {
+          updatePrev('`');
+          break;
+        }
+      }
+      continue;
+    }
+
+    // 模板插值结束恢复模板字符串扫描
+    if (ch === '}' && tplStack.length > 0) {
+      const depth = tplStack[tplStack.length - 1] - 1;
+      if (depth === 0) {
+        tplStack.pop();
+        out += '}';
+        i++;
+        while (i < n) {
+          const c = src[i++];
+          out += c;
+          if (c === '\\' && i < n) out += src[i++];
+          else if (c === '$' && src[i] === '{') {
+            out += src[i++];
+            tplStack.push(1);
+            updatePrev('{');
+            break;
+          } else if (c === '`') {
+            updatePrev('`');
+            break;
+          }
+        }
+        continue;
+      }
+      tplStack[tplStack.length - 1] = depth;
+      out += ch;
+      i++;
+      updatePrev('}');
+      continue;
+    }
+    if (ch === '{' && tplStack.length > 0) {
+      tplStack[tplStack.length - 1]++;
+      out += ch;
+      i++;
+      updatePrev('{');
+      continue;
+    }
+
+    // 行注释
+    if (ch === '/' && src[i + 1] === '/') {
+      i += 2;
+      while (i < n && src[i] !== '\n') i++;
+      continue;
+    }
+
+    // 块注释
+    if (ch === '/' && src[i + 1] === '*') {
+      let hasNewline = false;
+      i += 2;
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') hasNewline = true;
+        i++;
+      }
+      i += 2;
+      out += hasNewline ? '\n' : ' ';
+      continue;
+    }
+
+    // 正则字面量判定（避免把正则里的 // 或 /* 当成注释）
+    if (ch === '/') {
+      const canBeRegex = !prevChar
+        || '([{:;,=!?&|^~+-*%<>\n'.includes(prevChar)
+        || REGEX_PREV_KW.has(prevTok);
+      if (canBeRegex) {
+        out += ch;
+        i++;
+        let inClass = false;
+        while (i < n) {
+          const c = src[i++];
+          out += c;
+          if (c === '\\' && i < n) out += src[i++];
+          else if (c === '[') inClass = true;
+          else if (c === ']') inClass = false;
+          else if (c === '/' && !inClass) break;
+          else if (c === '\n') break;
+        }
+        while (i < n && /[a-z]/i.test(src[i])) out += src[i++];
+        updatePrev('/');
+        continue;
+      }
+    }
+
+    // 标识符/关键字跟踪
+    if (/[A-Za-z_$]/.test(ch)) {
+      let start = i;
+      while (i < n && /[A-Za-z0-9_$]/.test(src[i])) i++;
+      const word = src.slice(start, i);
+      out += word;
+      prevTok = word;
+      prevChar = word[word.length - 1];
+      continue;
+    }
+
+    // 空白处理：保留换行，去掉行首缩进和连续空行
+    if (ch === '\r') { i++; continue; }
+    if (ch === '\n') {
+      if (out.length && out[out.length - 1] !== '\n') out += '\n';
+      i++;
+      while (i < n && (src[i] === ' ' || src[i] === '\t' || src[i] === '\r' || src[i] === '\n')) i++;
+      continue;
+    }
+    if (ch === ' ' || ch === '\t') {
+      while (i < n && (src[i] === ' ' || src[i] === '\t')) i++;
+      if (out.length && out[out.length - 1] !== '\n' && out[out.length - 1] !== ' ') out += ' ';
+      continue;
+    }
+
+    out += ch;
+    i++;
+    updatePrev(ch);
   }
+  return out.trim() + '\n';
 }
 
 /* 普通脚本（core/ui）在发布态合成一个文件：少多次往返。
@@ -324,6 +487,17 @@ for (const f of htmlFiles) {
   if (issues.length) {
     console.error('静态页构建校验失败：\n  - ' + issues.join('\n  - '));
     process.exit(1);
+  }
+}
+
+/* 发布态瘦身：压缩 dist/css/*.css 与 dist/js/**\/*.js（保留 sw.js 供版本号校验），
+   显著减小首屏传输字节与解析耗时，同时保持 100% 确定性与零外部依赖。 */
+if (process.env.MYSTICA_NO_MINIFY !== '1') {
+  for (const p of walkFiles(join(DIST, 'css'), { ext: '.css', sort: true })) {
+    writeFileSync(p, minifyCss(readFileSync(p, 'utf8')));
+  }
+  for (const p of walkFiles(join(DIST, 'js'), { ext: '.js', sort: true })) {
+    writeFileSync(p, minifyJs(readFileSync(p, 'utf8')));
   }
 }
 

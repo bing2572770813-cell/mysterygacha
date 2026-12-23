@@ -21,6 +21,14 @@ export function renderHome() {
   const owned = Object.keys(save.cards);
   const pity = save.pity || {};
   const sig = `${ctx.rev}|${save.stardust}|${save.exp}|${save.pulls}|${save.chestReady}|${save.chestValue}|${save.fav.length}|${owned.length}|${owned[owned.length - 1] || ''}|${save.achieved.length}|${pity.sr}|${pity.ssr}|${pity.ur}|${pity.urSeen ? 1 : 0}`;
+  const recentRow = $('recentRow');
+  if (recentRow && !recentRow.dataset.delegated) {
+    recentRow.dataset.delegated = '1';
+    recentRow.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card && (!recentRow.contains || recentRow.contains(btn))) openCard(btn.dataset.card);
+    });
+  }
   const homeStatsEl = $('homeStats');
   if (sig === lastHomeSig && homeStatsEl && homeStatsEl.childElementCount) return;
   lastHomeSig = sig;
@@ -93,21 +101,16 @@ export function renderHome() {
   // 最近收录（仅在最近 8 张或收藏变化时重绘）
   const recentIds = owned.slice(-8).reverse();
   const recentSig = `${recentIds.join(',')}|${save.fav.length}`;
-  const recentRow = $('recentRow');
-  if (recentRow && !recentRow.dataset.delegated) {
-    recentRow.dataset.delegated = '1';
-    recentRow.addEventListener('click', e => {
-      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
-      if (btn && recentRow.contains(btn)) openCard(btn.dataset.card);
-    });
-  }
   if (recentSig !== lastRecentSig || (recentIds.length > 0 && recentRow && !recentRow.childElementCount)) {
     lastRecentSig = recentSig;
     const favSet = new Set(save.fav);
     const recent = recentIds.map(id => pool.card(id)).filter(Boolean);
     $('recentWrap').hidden = recent.length === 0;
     if (recentRow) {
-      recentRow.innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) })).join('');
+      recentRow.innerHTML = recent
+        .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
+        .join('')
+        .replaceAll('loading="lazy"', 'loading="eager"');
     }
   }
 }

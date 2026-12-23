@@ -1,10 +1,6 @@
-/* 星图 · 共时秘境（按需懒加载模块）：
-   1. 天球星图：800 枚古文明符号的交互式星盘画布与跨文明共时连线；
-   2. 三仪织梦：任选三枚符号编织跨时代神话残章与星谕；
-   3. 秘典残页：五道古符密文封印与古符转译器。
+/* 星图 · 天球共时（按需懒加载模块）：
+   800 枚古文明符号的交互式天球星盘画布、共鸣滤镜、跨文明共时连线与星辰档案。
    纯前端、零外部依赖，严格遵守静音与减弱动效偏好。 */
-
-const ASTRO_STORE = 'mystica-astrolabe-1';
 
 const PLANETS = [
   { key: '太阳', sym: '☉', label: '太阳 ☉', freq: 528, lore: '王权、灼明与万物中心之火' },
@@ -63,77 +59,6 @@ const SET_SHORT = {
   'set-misc': '散见',
 };
 
-/* 秘典残页：五道真实锚定在 800 枚卡池中的跨文明密文封印 */
-export const CIPHER_SEALS = [
-  {
-    id: 'seal-1',
-    roman: 'Ⅰ',
-    title: '第一印 · 灼明之冠',
-    cipher: '𓇳 ☉ 🜂 Ⅰ',
-    riddle: '「光照到的地方，都算它的领土。」寻那古埃及圣书体中属火、应太阳、铸黄金、居首数 1 的至高圆盘。',
-    hint: '体系：埃及圣书体 · 稀有度 UR · 名称含「太阳」或原文 Aten',
-    targetId: 'egypt-aten',
-    accept: ['egypt-aten', '太阳圆盘', 'aten'],
-    stanza: '第一残章启封：当尼罗河的烈日垂下无数托举生命之手，同一道光也在美索不达米亚的青铜盘与塔罗金冠间往复折射。光从未分属任何帝国，它只是借不同民族的瞳孔凝视大地。',
-  },
-  {
-    id: 'seal-2',
-    roman: 'Ⅱ',
-    title: '第二印 · 六龙之首',
-    cipher: '䷀ ♀ 金 Ⅰ',
-    riddle: '「潜龙勿用，终见群龙无首。」寻那先秦六十四卦第一卦，以纯阳六画贯通天地，应金元素与金星之白光。',
-    hint: '体系：易经六十四卦 · 第 1 卦 · 单字卦名',
-    targetId: 'gua-01',
-    accept: ['gua-01', '乾', '乾卦', 'qian'],
-    stanza: '第二残章启封：六道不折之阳爻如天阶层叠。东方的先哲以「乾」记下无形之健行，遥远的西方炼金士则在同一刻把「一」刻作万物的第一质料——原初之力永远以最简的笔画现身。',
-  },
-  {
-    id: 'seal-3',
-    roman: 'Ⅲ',
-    title: '第三印 · 流动金环',
-    cipher: 'ᚠ 🜂 金 Ⅰ',
-    riddle: '「牛群不停蹄，金环亦须易手。」寻那北欧老弗萨克卢恩首符，双斜枝如牛角昂扬，属火、色金、数为 1。',
-    hint: '体系：老弗萨克 · 第 1 符文 · 名称「菲胡」或原文 Fehu',
-    targetId: 'rune-fehu',
-    accept: ['rune-fehu', '菲胡', 'fehu'],
-    stanza: '第三残章启封：北方寒原上的游牧火种与古中原的潜龙竟同占「一」之秘数。真正的丰饶从不在铁匣里生锈，而在流动、馈赠与交换的火光中生生不息。',
-  },
-  {
-    id: 'seal-4',
-    roman: 'Ⅳ',
-    title: '第四印 · 紫曜秘匣',
-    cipher: '⛧ ♀ 🜄 29',
-    riddle: '「秘密交给他，比锁起来安全。」寻那所罗门七十二柱第二十九位大公，属水、应金星、披紫辉，通晓过去与未来之隐秘。',
-    hint: '体系：七十二柱 · 编号 29 · 稀有度 UR · 名称「阿斯塔罗特」或 Astaroth',
-    targetId: 'goetia-astaroth',
-    accept: ['goetia-astaroth', '阿斯塔罗特', 'astaroth'],
-    stanza: '第四残章启封：从巴比伦的伊什塔尔到所罗门铜瓶中的大公，金星之名跨越三千年而变形不灭。凡被封存的秘密，终会沿着星辰的轨道寻到新的守门人。',
-  },
-  {
-    id: 'seal-5',
-    roman: 'Ⅴ',
-    title: '第五印 · 载星之笔',
-    cipher: '✦ 🜁 筆 墨',
-    riddle: '「笔墨既成，星辰循书。」寻那玛雅与阿兹特克中美洲体系中的创世司书之神，属风、稀有度 UR，执掌历法与圣书。',
-    hint: '体系：中美洲 · 稀有度 UR · 名称「伊察姆纳」或 Itzamná',
-    targetId: 'meso-itzamna',
-    accept: ['meso-itzamna', '伊察姆纳', 'itzamna', 'itzamná'],
-    stanza: '第五残章启封 · 秘典终章：所有文明的符号原是同一部失落天书的八百枚碎页。当你以目光将它们重新缝合，沉睡的启明金环便在天穹苏醒——你已是这座星图仪的守望者。',
-  },
-];
-
-const NUM_ARCHETYPES = {
-  1: { name: '太一 · 本源', desc: '万象归于孤点，意味着开端、意志与无可替代的决断。' },
-  2: { name: '两仪 · 镜照', desc: '对立与共生并存，真相往往藏在双面映照的缝隙之中。' },
-  3: { name: '三才 · 创生', desc: '天地人三极成阵，静止的张力将在此刻化作破局的新生。' },
-  4: { name: '四象 · 奠基', desc: '四方柱石落定，秩序、耐性与深沉的根基正在成形。' },
-  5: { name: '五行 · 流变', desc: '旧轨松动而新风将至，变动本身便是命运递出的钥匙。' },
-  6: { name: '六合 · 谐鸣', desc: '不同声部达成隐秘和弦，宜修补、契合与温柔守望。' },
-  7: { name: '七曜 · 启悟', desc: '神秘之数降临，帷幕之后有超越表象的深层信号。' },
-  8: { name: '八卦 · 循环', desc: '因果回环相扣，过往埋下的伏笔正沿着轨道归来。' },
-  9: { name: '九宫 · 圆满', desc: '一轮大周期行至高处，告别冗余方能迎接下一次跃迁。' },
-};
-
 function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
@@ -155,578 +80,115 @@ function esc(s) {
 
 /* ── 纯逻辑引擎（可供单测直接调用） ── */
 
+const PLANET_SYM = new Map(PLANETS.map(p => [p.key, p.sym]));
+const SYNC_INDEX_CACHE = new WeakMap();
+
+function getSyncIndex(allCards) {
+  let idx = SYNC_INDEX_CACHE.get(allCards);
+  if (idx) return idx;
+  const byId = new Map();
+  const byPlanet = new Map();
+  const byMetal = new Map();
+  const byNumber = new Map();
+  const byElement = new Map();
+  const byColor = new Map();
+  const byDirection = new Map();
+  const push = (map, key, card) => {
+    let arr = map.get(key);
+    if (!arr) { arr = []; map.set(key, arr); }
+    arr.push(card);
+  };
+  for (let i = 0; i < allCards.length; i++) {
+    const c = allCards[i];
+    if (!c || !c.id) continue;
+    byId.set(c.id, c);
+    if (isFilled(c.planet)) push(byPlanet, c.planet, c);
+    if (isFilled(c.metal)) push(byMetal, c.metal, c);
+    if (isFilled(c.number) && /^\d+$/.test(String(c.number))) push(byNumber, c.number, c);
+    if (isFilled(c.element)) push(byElement, c.element, c);
+    if (isFilled(c.color)) push(byColor, c.color, c);
+    if (isFilled(c.direction)) push(byDirection, c.direction, c);
+  }
+  idx = { byId, byPlanet, byMetal, byNumber, byElement, byColor, byDirection };
+  SYNC_INDEX_CACHE.set(allCards, idx);
+  return idx;
+}
+
 /**
  * 为全部卡片计算跨文明共时连线（优先不同文明/体系间的深层共振）。
+ * 使用 WeakMap 缓存倒排索引，仅对共享属性的候选卡打分，输出与全量扫描完全一致。
  */
 export function computeSynchronicities(card, allCards, { limit = 10, crossOnly = true } = {}) {
   if (!card || !Array.isArray(allCards)) return [];
-  const relatedSet = new Set(Array.isArray(card.related) ? card.related : []);
-  const scored = [];
-  for (const other of allCards) {
-    if (!other || other.id === card.id) continue;
-    if (crossOnly && other.system === card.system && !relatedSet.has(other.id)) continue;
-    let score = 0;
-    const reasons = [];
-    if (relatedSet.has(other.id)) { score += 50; reasons.push('典籍互证'); }
-    if (isFilled(card.planet) && other.planet === card.planet) {
-      const p = PLANETS.find(x => x.key === card.planet);
-      score += 24;
-      reasons.push(`同属${card.planet}${p ? ' ' + p.sym : ''}`);
-    }
-    if (isFilled(card.metal) && other.metal === card.metal) {
-      score += 20;
-      reasons.push(`同铸圣金属「${card.metal}」`);
-    }
-    if (isFilled(card.number) && other.number === card.number && /^\d+$/.test(String(card.number))) {
-      score += 14;
-      reasons.push(`同应秘数 ${card.number}`);
-    }
-    if (isFilled(card.element) && other.element === card.element) {
-      score += 10;
-      reasons.push(`同脉「${card.element}」元素`);
-    }
-    if (isFilled(card.color) && other.color === card.color) {
-      score += 8;
-      reasons.push(`同辉「${card.color}」色`);
-    }
-    if (isFilled(card.direction) && other.direction === card.direction) {
-      score += 9;
-      reasons.push(`同指「${card.direction}」位`);
-    }
-    if (score >= 18 || (relatedSet.has(other.id) && score > 0)) {
-      if (other.tradition !== card.tradition) score += 6; // 鼓励跨越大洲与文明
-      scored.push({ card: other, score, reasons });
+  const idx = getSyncIndex(allCards);
+  const relatedArr = Array.isArray(card.related) ? card.related : [];
+  const relatedSet = relatedArr.length ? new Set(relatedArr) : null;
+
+  const hasPlanet = isFilled(card.planet);
+  const hasMetal = isFilled(card.metal);
+  const hasNumber = isFilled(card.number) && /^\d+$/.test(String(card.number));
+  const hasElement = isFilled(card.element);
+  const hasColor = isFilled(card.color);
+  const hasDirection = isFilled(card.direction);
+  const planetReason = hasPlanet
+    ? `同属${card.planet}${PLANET_SYM.has(card.planet) ? ' ' + PLANET_SYM.get(card.planet) : ''}`
+    : '';
+
+  const candidates = new Set();
+  if (relatedSet) {
+    for (const rid of relatedSet) {
+      const target = idx.byId.get(rid);
+      if (target) candidates.add(target);
     }
   }
-  scored.sort((a, b) => (b.score - a.score) || (hashStr(card.id + a.card.id) - hashStr(card.id + b.card.id)));
+  if (hasPlanet) { const a = idx.byPlanet.get(card.planet); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasMetal) { const a = idx.byMetal.get(card.metal); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasNumber) { const a = idx.byNumber.get(card.number); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasElement) { const a = idx.byElement.get(card.element); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasColor) { const a = idx.byColor.get(card.color); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasDirection) { const a = idx.byDirection.get(card.direction); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+
+  const scored = [];
+  for (const other of candidates) {
+    if (!other || other.id === card.id) continue;
+    const isRelated = Boolean(relatedSet && relatedSet.has(other.id));
+    if (crossOnly && other.system === card.system && !isRelated) continue;
+    let score = 0;
+    const reasons = [];
+    if (isRelated) { score += 50; reasons.push('典籍互证'); }
+    if (hasPlanet && other.planet === card.planet) { score += 24; reasons.push(planetReason); }
+    if (hasMetal && other.metal === card.metal) { score += 20; reasons.push(`同铸圣金属「${card.metal}」`); }
+    if (hasNumber && other.number === card.number) { score += 14; reasons.push(`同应秘数 ${card.number}`); }
+    if (hasElement && other.element === card.element) { score += 10; reasons.push(`同脉「${card.element}」元素`); }
+    if (hasColor && other.color === card.color) { score += 8; reasons.push(`同辉「${card.color}」色`); }
+    if (hasDirection && other.direction === card.direction) { score += 9; reasons.push(`同指「${card.direction}」位`); }
+    if (score >= 18 || (isRelated && score > 0)) {
+      if (other.tradition !== card.tradition) score += 6; // 鼓励跨越大洲与文明
+      scored.push({ card: other, score, reasons, tie: hashStr(card.id + other.id) });
+    }
+  }
+  scored.sort((a, b) => (b.score - a.score) || (a.tie - b.tie));
   // 尽量覆盖不同体系，让连线星图跨越更广阔的文明
   const out = [];
   const perSys = new Map();
-  for (const item of scored) {
+  for (let i = 0; i < scored.length; i++) {
+    const item = scored[i];
     const cnt = perSys.get(item.card.system) || 0;
     if (cnt >= 2 && scored.length > limit) continue;
     perSys.set(item.card.system, cnt + 1);
-    out.push(item);
+    out.push({ card: item.card, score: item.score, reasons: item.reasons });
     if (out.length >= limit) break;
   }
   return out;
 }
 
-/**
- * 三仪织梦：根据三枚真实符号的元数据，生成跨文明共时神话残章。
- */
-export function weaveProphecy(cards) {
-  if (!Array.isArray(cards) || cards.length !== 3 || cards.some(c => !c)) return null;
-  const [c1, c2, c3] = cards;
-  const traditions = [...new Set(cards.map(c => c.tradition).filter(isFilled))];
-  const elements = cards.map(c => c.element).filter(isFilled);
-  const planets = cards.map(c => c.planet).filter(isFilled);
-  const metals = cards.map(c => c.metal).filter(isFilled);
-  const colors = cards.map(c => c.color).filter(isFilled);
-  const nums = cards.map(c => parseInt(String(c.number || ''), 10)).filter(n => Number.isFinite(n) && n > 0);
-
-  // 计算毕达哥拉斯/洛书归约秘数 (1-9)
-  const rawSum = nums.length
-    ? nums.reduce((a, b) => a + b, 0)
-    : (hashStr(c1.id + c2.id + c3.id) % 9) + 1;
-  let rootNum = rawSum;
-  while (rootNum > 9) rootNum = String(rootNum).split('').reduce((a, d) => a + Number(d), 0);
-  const archetype = NUM_ARCHETYPES[rootNum] || NUM_ARCHETYPES[7];
-
-  // 计算共振度与隐藏线索
-  let resonance = 58 + traditions.length * 6;
-  const threads = [];
-
-  const elCounts = new Map();
-  for (const e of elements) elCounts.set(e, (elCounts.get(e) || 0) + 1);
-  const sharedEl = [...elCounts.entries()].find(([, n]) => n >= 2);
-  if (sharedEl) {
-    resonance += sharedEl[1] === 3 ? 22 : 12;
-    threads.push(sharedEl[1] === 3 ? `三重「${sharedEl[0]}」元素同频合鸣` : `双星共持「${sharedEl[0]}」之气`);
-  } else if (elements.length === 3) {
-    resonance += 9;
-    threads.push(`${elements.join(' · ')} 三元相生流转`);
-  }
-
-  const plCounts = new Map();
-  for (const p of planets) plCounts.set(p, (plCounts.get(p) || 0) + 1);
-  const sharedPl = [...plCounts.entries()].find(([, n]) => n >= 2);
-  if (sharedPl) {
-    resonance += 16;
-    threads.push(`行星合相：同应「${sharedPl[0]}」轨迹`);
-  } else if (planets.length >= 2) {
-    resonance += 8;
-    threads.push(`星轨交辉：${[...new Set(planets)].join(' × ')}`);
-  }
-
-  if (metals.length) {
-    resonance += 6;
-    threads.push(`秘金淬炼：${[...new Set(metals)].join(' / ')}`);
-  }
-  if (traditions.length === 3) {
-    threads.push(`横跨三大古文明：${traditions.join(' · ')}`);
-  } else if (traditions.length === 2) {
-    threads.push(`双文明对话：${traditions.join(' × ')}`);
-  }
-  resonance = Math.min(99, resonance);
-
-  const title = `《${c1.name_cn}·${c2.name_cn}·${c3.name_cn} 共时残章》`;
-  const quote = c => (isFilled(c.flavor) ? `「${c.flavor}」` : `「${c.name_cn}沉静现形。」`);
-  const eraOf = c => (isFilled(c.era) ? c.era : '远古时代');
-
-  const stanzas = [
-    `【Ⅰ · 溯源之宫】始于${c1.tradition}（${eraOf(c1)}）的「${c1.name_cn}」${isFilled(c1.name_orig) ? `（${c1.name_orig}）` : ''}率先在星盘边缘亮起——${quote(c1)}它以${isFilled(c1.element) ? `「${c1.element}」` : '隐秘'}为底色，为你唤回一段尚未完结的旧约。`,
-    `【Ⅱ · 交汇之宫】星轨骤然折向${c2.tradition}的「${c2.name_cn}」${isFilled(c2.name_orig) ? `（${c2.name_orig}）` : ''}——${quote(c2)}${sharedEl ? `两枚远隔重洋的符号因同脉「${sharedEl[0]}」而瞬间接通，` : `异域的灵光在此交错碰撞，`}${colors.length ? `在${[...new Set(colors)].slice(0, 2).join('与')}的辉光中` : '在深蓝穹顶之下'}显露当下真正的枢纽。`,
-    `【Ⅲ · 启示之宫】最终落印于${c3.tradition}的「${c3.name_cn}」${isFilled(c3.name_orig) ? `（${c3.name_orig}）` : ''}——${quote(c3)}三仪合数归于「${rootNum} · ${archetype.name}」：${archetype.desc}`,
-  ];
-
-  const omen = `星谕：以「${c1.name_cn}」为火种，借「${c2.name_cn}」渡迷津，终在「${c3.name_cn}」处见真章。`;
-
-  return {
-    title,
-    resonance,
-    rootNum,
-    archetype,
-    threads,
-    stanzas,
-    omen,
-    plainText: `${title}\n共时度 ${resonance}% · 秘数 ${rootNum}（${archetype.name}）\n${threads.join(' / ')}\n\n${stanzas.join('\n\n')}\n\n${omen}`,
-  };
-}
-
-/**
- * 古符转译器：把任意短句或符号名映射为来自 800 枚卡池的真实 Unicode 古符串。
- */
-export function transcribeGlyphs(text, allCards) {
-  const str = String(text || '').trim();
-  if (!str || !Array.isArray(allCards)) return [];
-  const unicodeCards = allCards.filter(c => c && c.glyph && !String(c.glyph).startsWith('svg:'));
-  if (!unicodeCards.length) return [];
-  const out = [];
-  const chars = [...str].slice(0, 18);
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    if (/\s/.test(ch)) continue;
-    const direct = unicodeCards.find(c => c.name_cn && c.name_cn.includes(ch));
-    const chosen = direct || unicodeCards[hashStr(ch + ':' + i) % unicodeCards.length];
-    out.push({ ch, card: chosen });
-  }
-  return out;
-}
-
-/**
- * 画布中英文混排自动换行工具（供星谕卷轴 PNG 导出与单测复用）。
- */
-export function wrapCanvasText(g, text, maxWidth) {
-  const str = String(text || '').trim();
-  if (!str) return [];
-  const noStart = /^[，。、；：！？》」』）】,.!?;:)]$/;
-  const lines = [];
-  let line = '';
-  for (const ch of [...str]) {
-    if (ch === '\n') {
-      lines.push(line);
-      line = '';
-      continue;
-    }
-    const test = line + ch;
-    if (line && !noStart.test(ch) && g.measureText(test).width > maxWidth) {
-      lines.push(line);
-      line = ch === ' ' ? '' : ch;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function drawRoundedRect(g, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2);
-  g.beginPath();
-  g.moveTo(x + rr, y);
-  g.arcTo(x + w, y, x + w, y + h, rr);
-  g.arcTo(x + w, y + h, x, y + h, rr);
-  g.arcTo(x, y + h, x, y, rr);
-  g.arcTo(x, y, x + w, y, rr);
-  g.closePath();
-}
-
-/**
- * 三仪织梦 · 导出高 DPI 黑曜石烫金「星谕卷轴」Canvas。
- */
-export function renderOracleScrollCanvas(cards, prophecy, { width = 960, dpr = 2, illuminated = false, canvas } = {}) {
-  if (!Array.isArray(cards) || cards.length !== 3 || !prophecy) return null;
-  const cv = canvas || (typeof document !== 'undefined' ? document.createElement('canvas') : null);
-  if (!cv || typeof cv.getContext !== 'function') return null;
-  const g = cv.getContext('2d');
-  if (!g) return null;
-
-  const W = width;
-  const PAD = 68;
-  const CONTENT_W = W - PAD * 2;
-  const SERIF = '"Songti SC","Noto Serif SC","STSong",Georgia,serif';
-  const SANS = '"PingFang SC","Noto Sans SC","Helvetica Neue",sans-serif';
-  const GLYPH_FONT = '"Mystica Egypt","Mystica Hebrew","Mystica Deva","Mystica Runic","Mystica Sym1","Mystica Sym2","Songti SC","Noto Serif SC",serif';
-  const gTxt = c => ((c && c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦');
-
-  // Pass 1: 精确测量排版高度
-  g.font = `700 28px ${SERIF}`;
-  const titleLines = wrapCanvasText(g, prophecy.title, CONTENT_W - 24);
-
-  const chipTexts = [
-    `共时度 ${prophecy.resonance}%`,
-    `秘数 ${prophecy.rootNum} · ${prophecy.archetype.name}`,
-    ...(prophecy.threads || []),
-  ];
-  g.font = `500 13.5px ${SANS}`;
-  const chipRows = [];
-  let curRow = [];
-  let curRowW = 0;
-  const chipGap = 10;
-  for (const txt of chipTexts) {
-    const cw = Math.ceil(g.measureText(txt).width) + 26;
-    if (curRow.length && curRowW + chipGap + cw > CONTENT_W) {
-      chipRows.push({ items: curRow, width: curRowW });
-      curRow = [{ txt, w: cw }];
-      curRowW = cw;
-    } else {
-      curRowW = curRow.length ? curRowW + chipGap + cw : cw;
-      curRow.push({ txt, w: cw });
-    }
-  }
-  if (curRow.length) chipRows.push({ items: curRow, width: curRowW });
-
-  g.font = `400 18px ${SERIF}`;
-  const stanzaBlocks = (prophecy.stanzas || []).map(raw => {
-    const m = /^(【[^】]+】)\s*(.*)$/.exec(raw);
-    const head = m ? m[1] : '';
-    const body = m ? m[2] : raw;
-    const lines = wrapCanvasText(g, body, CONTENT_W - 28);
-    return { head, lines };
-  });
-
-  g.font = `600 19px ${SERIF}`;
-  const omenLines = wrapCanvasText(g, prophecy.omen, CONTENT_W - 64);
-
-  const headerH = 104 + titleLines.length * 40;
-  const sigilBlockH = 384;
-  const chipsH = chipRows.length * 38 + 20;
-  const dividerH = 38;
-  const stanzasH = stanzaBlocks.reduce((sum, blk) => sum + (blk.head ? 28 : 0) + blk.lines.length * 31 + 22, 0);
-  const omenBoxH = Math.max(66, omenLines.length * 32 + 34);
-  const footerH = 84;
-  const H = Math.ceil(headerH + sigilBlockH + chipsH + dividerH + stanzasH + omenBoxH + footerH + 36);
-
-  cv.width = Math.round(W * dpr);
-  cv.height = Math.round(H * dpr);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  // 1. 黑曜石深空底色与星尘
-  const bg = g.createRadialGradient(W * 0.5, headerH + 150, 20, W * 0.5, H * 0.45, Math.max(W, H) * 0.82);
-  bg.addColorStop(0, '#221a42');
-  bg.addColorStop(0.45, '#110d24');
-  bg.addColorStop(1, '#070511');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, W, H);
-
-  // 微弱烫金星尘
-  const seed = hashStr(prophecy.title || 'mystica');
-  for (let i = 0; i < 85; i++) {
-    const h1 = hashStr(`${seed}:x:${i}`);
-    const h2 = hashStr(`${seed}:y:${i}`);
-    const sx = 38 + ((h1 % 1000) / 1000) * (W - 76);
-    const sy = 38 + ((h2 % 1000) / 1000) * (H - 76);
-    const r = 0.6 + ((h1 >>> 12) % 100) / 85;
-    const a = 0.10 + ((h2 >>> 12) % 35) / 100;
-    g.fillStyle = i % 5 === 0 ? `rgba(246,214,132,${a})` : `rgba(232,222,205,${a * 0.75})`;
-    g.beginPath();
-    g.arc(sx, sy, r, 0, Math.PI * 2);
-    g.fill();
-  }
-
-  // 2. 双层档案烫金画框与四角星纹
-  g.strokeStyle = 'rgba(235,196,104,0.52)';
-  g.lineWidth = 1.5;
-  drawRoundedRect(g, 20, 20, W - 40, H - 40, 18);
-  g.stroke();
-
-  g.strokeStyle = 'rgba(214,178,101,0.22)';
-  g.lineWidth = 1;
-  drawRoundedRect(g, 30, 30, W - 60, H - 60, 12);
-  g.stroke();
-
-  const corners = [[38, 38], [W - 38, 38], [38, H - 38], [W - 38, H - 38]];
-  g.fillStyle = 'rgba(242,207,120,0.72)';
-  for (const [cx0, cy0] of corners) {
-    g.beginPath();
-    g.moveTo(cx0, cy0 - 6);
-    g.lineTo(cx0 + 6, cy0);
-    g.lineTo(cx0, cy0 + 6);
-    g.lineTo(cx0 - 6, cy0);
-    g.closePath();
-    g.fill();
-  }
-
-  // 3. 顶部题签与残章标题
-  let y = 66;
-  g.font = `600 12px ${SANS}`;
-  g.fillStyle = 'rgba(227,196,120,0.85)';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const kicker = '✦   MYSTICA · 星图共时秘境 · 三仪织梦   ✦';
-  g.fillText(kicker, W / 2, y);
-
-  g.strokeStyle = 'rgba(214,178,101,0.28)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(PAD, y);
-  g.lineTo(W / 2 - 155, y);
-  g.moveTo(W / 2 + 155, y);
-  g.lineTo(W - PAD, y);
-  g.stroke();
-
-  y += 42;
-  g.font = `700 28px ${SERIF}`;
-  g.fillStyle = '#fce4a2';
-  for (const tl of titleLines) {
-    g.fillText(tl, W / 2, y);
-    y += 40;
-  }
-
-  // 4. 中央烫金三仪星阵图腾
-  const scx = W / 2;
-  const scy = y + 194;
-  const R = 104;
-
-  // 星阵背后的柔金光晕
-  const aura = g.createRadialGradient(scx, scy, 8, scx, scy, R * 1.48);
-  aura.addColorStop(0, illuminated ? 'rgba(248,214,120,0.22)' : 'rgba(235,196,104,0.14)');
-  aura.addColorStop(0.6, 'rgba(130,96,214,0.06)');
-  aura.addColorStop(1, 'rgba(7,5,17,0)');
-  g.fillStyle = aura;
-  g.beginPath();
-  g.arc(scx, scy, R * 1.48, 0, Math.PI * 2);
-  g.fill();
-
-  // 外环刻度圈与虚线轨道
-  g.strokeStyle = 'rgba(214,178,101,0.24)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.arc(scx, scy, R + 18, 0, Math.PI * 2);
-  g.stroke();
-
-  for (let i = 0; i < 36; i++) {
-    const ang = (i * Math.PI * 2) / 36;
-    const r1 = R + (i % 3 === 0 ? 11 : 14);
-    const r2 = R + 18;
-    g.beginPath();
-    g.moveTo(scx + Math.cos(ang) * r1, scy + Math.sin(ang) * r1);
-    g.lineTo(scx + Math.cos(ang) * r2, scy + Math.sin(ang) * r2);
-    g.strokeStyle = i % 3 === 0 ? 'rgba(242,207,120,0.45)' : 'rgba(214,178,101,0.18)';
-    g.stroke();
-  }
-
-  g.save();
-  g.setLineDash([4, 5]);
-  g.strokeStyle = 'rgba(235,196,104,0.34)';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.arc(scx, scy, R, 0, Math.PI * 2);
-  g.stroke();
-  g.restore();
-
-  const verts = [
-    { x: scx, y: scy - R, house: 'Ⅰ · 溯源', align: 'center', lx: scx, ly: scy - R - 76 },
-    { x: scx - R * 0.866, y: scy + R * 0.5, house: 'Ⅱ · 交汇', align: 'right', lx: scx - R * 0.866 - 38, ly: scy + R * 0.5 - 18 },
-    { x: scx + R * 0.866, y: scy + R * 0.5, house: 'Ⅲ · 启示', align: 'left', lx: scx + R * 0.866 + 38, ly: scy + R * 0.5 - 18 },
-  ];
-
-  // 启明金环：若五印全破，叠加淡金倒三角形成六芒圣阵
-  if (illuminated) {
-    g.beginPath();
-    g.moveTo(scx, scy + R);
-    g.lineTo(scx - R * 0.866, scy - R * 0.5);
-    g.lineTo(scx + R * 0.866, scy - R * 0.5);
-    g.closePath();
-    g.strokeStyle = 'rgba(248,214,120,0.28)';
-    g.lineWidth = 1.2;
-    g.stroke();
-  }
-
-  // 主三仪三角阵
-  g.beginPath();
-  g.moveTo(verts[0].x, verts[0].y);
-  g.lineTo(verts[1].x, verts[1].y);
-  g.lineTo(verts[2].x, verts[2].y);
-  g.closePath();
-  g.fillStyle = 'rgba(235,196,104,0.09)';
-  g.fill();
-  g.strokeStyle = '#f2cf78';
-  g.lineWidth = 2;
-  g.stroke();
-
-  // 中央共时度
-  g.textAlign = 'center';
-  g.font = `700 32px ${SERIF}`;
-  g.fillStyle = '#fae09b';
-  g.fillText(`${prophecy.resonance}%`, scx, scy + 4);
-  g.font = `500 12.5px ${SANS}`;
-  g.fillStyle = '#bfb3d1';
-  g.fillText('共时共振', scx, scy + 28);
-
-  // 三个宫位星徽与铭文
-  verts.forEach((v, idx) => {
-    const c = cards[idx];
-    g.beginPath();
-    g.arc(v.x, v.y, 26, 0, Math.PI * 2);
-    g.fillStyle = '#17112e';
-    g.fill();
-    g.strokeStyle = '#f4d482';
-    g.lineWidth = 1.8;
-    g.stroke();
-
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `400 22px ${GLYPH_FONT}`;
-    g.fillStyle = '#fce4a2';
-    g.fillText(gTxt(c), v.x, v.y + 1);
-
-    g.textAlign = v.align;
-    g.font = `600 13px ${SANS}`;
-    g.fillStyle = '#d9b96f';
-    g.fillText(v.house, v.lx, v.ly);
-    g.font = `700 16px ${SERIF}`;
-    g.fillStyle = '#fff5dc';
-    g.fillText(c.name_cn || '', v.lx, v.ly + 20);
-    g.font = `400 12px ${SANS}`;
-    g.fillStyle = '#aba0bf';
-    g.fillText(`${c.tradition || ''} · ${c.rarity || ''}`, v.lx, v.ly + 38);
-  });
-
-  // 5. 共鸣徽章行
-  y = scy + R + 76;
-  g.font = `500 13.5px ${SANS}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  for (const row of chipRows) {
-    let cx = (W - row.width) / 2;
-    for (const item of row.items) {
-      drawRoundedRect(g, cx, y - 14, item.w, 28, 14);
-      g.fillStyle = 'rgba(214,178,101,0.14)';
-      g.fill();
-      g.strokeStyle = 'rgba(214,178,101,0.38)';
-      g.lineWidth = 1;
-      g.stroke();
-      g.fillStyle = '#f5dc9c';
-      g.fillText(item.txt, cx + item.w / 2, y);
-      cx += item.w + chipGap;
-    }
-    y += 38;
-  }
-
-  // 6. 分隔星纹
-  y += 8;
-  g.strokeStyle = 'rgba(214,178,101,0.28)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(PAD, y);
-  g.lineTo(W / 2 - 22, y);
-  g.moveTo(W / 2 + 22, y);
-  g.lineTo(W - PAD, y);
-  g.stroke();
-  g.font = `400 14px ${SERIF}`;
-  g.fillStyle = '#f2cf78';
-  g.textAlign = 'center';
-  g.fillText('✦', W / 2, y + 1);
-  y += 34;
-
-  // 7. 三宫神话残章
-  g.textAlign = 'left';
-  g.textBaseline = 'top';
-  for (const blk of stanzaBlocks) {
-    const startY = y;
-    const blockH = (blk.head ? 28 : 0) + blk.lines.length * 31;
-    // 左侧细金竖线
-    g.fillStyle = 'rgba(235,196,104,0.45)';
-    g.fillRect(PAD, startY + 3, 2.5, Math.max(24, blockH - 6));
-
-    if (blk.head) {
-      g.font = `700 15.5px ${SERIF}`;
-      g.fillStyle = '#f3d17a';
-      g.fillText(blk.head, PAD + 18, y);
-      y += 28;
-    }
-    g.font = `400 18px ${SERIF}`;
-    g.fillStyle = '#eee6d4';
-    for (const ln of blk.lines) {
-      g.fillText(ln, PAD + 18, y);
-      y += 31;
-    }
-    y += 22;
-  }
-
-  // 8. 终章星谕框
-  y += 4;
-  drawRoundedRect(g, PAD, y, CONTENT_W, omenBoxH, 13);
-  g.fillStyle = 'rgba(235,196,104,0.11)';
-  g.fill();
-  g.strokeStyle = 'rgba(235,196,104,0.42)';
-  g.lineWidth = 1.2;
-  g.stroke();
-
-  g.font = `600 19px ${SERIF}`;
-  g.fillStyle = '#ffeab2';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const omenStartY = y + (omenBoxH - (omenLines.length - 1) * 32) / 2;
-  omenLines.forEach((ln, idx) => {
-    g.fillText(ln, W / 2, omenStartY + idx * 32);
-  });
-
-  // 9. 底部档案落款
-  const footY = H - 56;
-  g.strokeStyle = 'rgba(214,178,101,0.22)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(PAD, footY - 22);
-  g.lineTo(W - PAD, footY - 22);
-  g.stroke();
-
-  const now = new Date();
-  const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
-  g.font = `500 12px ${SANS}`;
-  g.fillStyle = '#9e92b2';
-  g.textAlign = 'left';
-  g.fillText('MYSTICA ASTROLABE · 800 ANCIENT SYMBOLS', PAD, footY);
-  g.textAlign = 'right';
-  g.fillText(`${stamp} · 秘数 ${prophecy.rootNum}（${prophecy.archetype.name}）${illuminated ? ' · ✦ 启明金环' : ''}`, W - PAD, footY);
-
-  return cv;
-}
-
-/* ── 持久化（独立于主存档，不破坏现有存档测试） ── */
-function loadAstroState() {
-  try {
-    const raw = localStorage.getItem(ASTRO_STORE);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && typeof p === 'object') {
-        return {
-          solved: Array.isArray(p.solved) ? p.solved.filter(x => typeof x === 'string') : [],
-        };
-      }
-    }
-  } catch {}
-  return { solved: [] };
-}
-
-function saveAstroState(st) {
-  try { localStorage.setItem(ASTRO_STORE, JSON.stringify(st)); } catch {}
-}
-
 /* ── 轻灵星盘音效（尊重静音与减弱动效） ── */
 let astroAc = null;
+function suspendAstroAudio() {
+  if (astroAc && astroAc.state === 'running' && typeof astroAc.suspend === 'function') {
+    astroAc.suspend().catch(() => {});
+  }
+}
 function playChime(freqs, soundEnabled) {
   if (!soundEnabled) return;
   try {
@@ -779,25 +241,11 @@ function ensureStyle() {
   content:"";position:absolute;inset:6px;border-radius:17px;pointer-events:none;
   border:1px solid rgba(214,178,101,.14);
 }
-.astro-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2;margin-bottom:12px}
-.astro-modes{display:flex;gap:6px;flex-wrap:wrap}
-.astro-mode-btn{
-  min-height:38px;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.05em;
-  background:rgba(255,255,255,.05);color:#cbc1ac;border:1px solid rgba(214,178,101,.22);
-  transition:all .18s var(--ease);
-}
-.astro-mode-btn:hover{background:rgba(214,178,101,.14);color:#fff7e3;border-color:rgba(214,178,101,.5)}
-.astro-mode-btn.is-on{
-  background:linear-gradient(135deg,#c9a24b,#8f6722);color:#140e06;border-color:#f2d78c;
-  box-shadow:0 6px 20px -8px rgba(235,194,102,.7);
-}
 .astro-badge{
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
   font-size:11px;letter-spacing:.06em;color:#e7cf93;background:rgba(214,178,101,.11);
   border:1px solid rgba(214,178,101,.28);font-variant-numeric:tabular-nums;
 }
-.astro-badge.is-gold{background:linear-gradient(90deg,rgba(240,198,98,.28),rgba(195,126,255,.22));border-color:#f5d57e;color:#fff4ce}
-.astro-panel[hidden]{display:none}
 
 /* 星盘画布与控制 */
 .astro-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;position:relative;z-index:2}
@@ -894,100 +342,8 @@ function ensureStyle() {
 .astro-sync-trad{font-size:10.5px;color:#a99cc0}
 .astro-sync-why{font-size:11px;color:#e3c57b;margin-top:3px}
 
-/* 三仪织梦 */
-.loom-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.loom-slot{
-  padding:12px 10px;border-radius:14px;text-align:center;
-  background:linear-gradient(165deg,rgba(35,28,64,.82),rgba(16,13,32,.9));
-  border:1px solid rgba(214,178,101,.28);position:relative;
-}
-.loom-house{font-size:10.5px;letter-spacing:.14em;color:#d6b66b;margin:0 0 6px}
-.loom-glyph{
-  width:46px;height:46px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;
-  background:rgba(214,178,101,.12);border:1px solid rgba(214,178,101,.4);
-  font-size:22px;color:#fbe3a0;
-  font-family:"Mystica Egypt","Mystica Hebrew","Mystica Deva","Mystica Runic","Mystica Sym1","Mystica Sym2",var(--serif);
-}
-.loom-name{font-size:13.5px;font-weight:700;color:#fff6df;margin:0}
-.loom-sub{font-size:11px;color:#aba0bf;margin:2px 0 8px}
-.loom-slot-actions{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
-.loom-mini-btn{
-  padding:4px 9px;border-radius:999px;font-size:11px;background:rgba(255,255,255,.06);
-  border:1px solid rgba(214,178,101,.24);color:#dfd5c2;
-}
-.loom-mini-btn:hover{border-color:#f2d17a;color:#fff}
-.loom-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
-.loom-scroll{
-  padding:18px 16px;border-radius:16px;position:relative;
-  background:radial-gradient(100% 100% at 50% 0%,rgba(44,34,76,.82),rgba(14,11,28,.96));
-  border:1px solid rgba(235,196,104,.4);
-  box-shadow:inset 0 0 40px rgba(214,178,101,.08);
-}
-.loom-sigil-wrap{display:flex;justify-content:center;margin-bottom:10px}
-.loom-sigil{width:170px;height:140px;overflow:visible}
-.loom-scroll h3{font-family:var(--serif);text-align:center;font-size:18px;color:#fce4a2;margin:0 0 8px;letter-spacing:.06em}
-.loom-metrics{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}
-.loom-chip{padding:3px 10px;border-radius:999px;font-size:11px;background:rgba(214,178,101,.14);border:1px solid rgba(214,178,101,.32);color:#f3db9e}
-.loom-stanza{font-family:var(--serif);font-size:13.5px;line-height:1.85;color:#e9e1cf;margin:0 0 10px;text-indent:0}
-.loom-omen{
-  margin:12px 0 0;padding:10px 12px;border-radius:11px;text-align:center;
-  background:rgba(235,196,104,.12);border:1px solid rgba(235,196,104,.35);
-  font-family:var(--serif);font-size:13.5px;color:#ffeab2;font-weight:600;
-}
-
-/* 秘典残页 */
-.ms-intro{font-size:12.5px;line-height:1.7;color:#c9bfd8;margin:0 0 12px}
-.ms-seals{display:grid;gap:10px;margin-bottom:16px}
-.ms-seal{
-  padding:13px 14px;border-radius:14px;
-  background:rgba(255,255,255,.04);border:1px solid rgba(214,178,101,.24);
-  transition:border-color .2s var(--ease);
-}
-.ms-seal.is-open{
-  background:linear-gradient(145deg,rgba(45,35,70,.72),rgba(20,15,36,.9));
-  border-color:rgba(244,210,122,.55);
-}
-.ms-seal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.ms-seal-title{font-family:var(--serif);font-size:15px;font-weight:700;color:#fae2a0;margin:0}
-.ms-cipher{
-  font-size:15px;letter-spacing:.22em;color:#e7c56e;padding:2px 10px;border-radius:999px;
-  background:rgba(214,178,101,.12);border:1px solid rgba(214,178,101,.26);
-  font-family:"Mystica Egypt","Mystica Hebrew","Mystica Deva","Mystica Runic","Mystica Sym1","Mystica Sym2",var(--serif);
-}
-.ms-riddle{font-size:12.5px;line-height:1.7;color:#ded5c4;margin:8px 0}
-.ms-hint{font-size:11.5px;color:#b2a4c8;margin:4px 0 8px}
-.ms-decode-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.ms-input{
-  flex:1 1 160px;min-height:36px;padding:6px 12px;border-radius:999px;
-  background:rgba(10,8,20,.82);border:1px solid rgba(214,178,101,.32);color:#fff6df;font-size:12.5px;
-}
-.ms-stanza{
-  margin:10px 0 0;padding:10px 12px;border-radius:10px;
-  background:rgba(244,210,122,.09);border-left:2px solid #f2cf78;
-  font-family:var(--serif);font-size:13px;line-height:1.8;color:#f6e8c3;
-}
-.ms-transcriber{
-  padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(214,178,101,.26);
-}
-.ms-transcriber h3{font-family:var(--serif);font-size:14.5px;color:#f5da93;margin:0 0 6px}
-.ms-glyph-out{
-  display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:48px;align-items:center;
-}
-.ms-glyph-chip{
-  display:inline-flex;flex-direction:column;align-items:center;padding:6px 9px;border-radius:10px;
-  background:rgba(214,178,101,.11);border:1px solid rgba(214,178,101,.3);color:#fce4a2;
-  cursor:pointer;transition:transform .15s var(--ease);
-}
-.ms-glyph-chip:hover{transform:translateY(-2px);border-color:#fce4a2}
-.ms-glyph-sym{
-  font-size:21px;line-height:1.2;
-  font-family:"Mystica Egypt","Mystica Hebrew","Mystica Deva","Mystica Runic","Mystica Sym1","Mystica Sym2",var(--serif);
-}
-.ms-glyph-lbl{font-size:9.5px;color:#bfb4cf;margin-top:2px}
-
 @media (max-width:560px){
   .astro-stage{height:365px}
-  .loom-grid{grid-template-columns:1fr}
   .astro-sync-list{grid-template-columns:1fr}
 }
 `;
@@ -1004,11 +360,10 @@ export function mountAstrolabe(container, deps) {
     return controller;
   }
 
-  const { ctx, openCard, toast, isMuted } = deps;
+  const { ctx, openCard, isMuted } = deps;
   const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save && ctx.save.sound));
   const allCards = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards : [];
   const sets = ctx.pool ? ctx.pool.sets : [];
-  const astroSave = loadAstroState();
 
   // ── 1. 构建 800 颗星辰的确定性天球坐标（世界坐标系 [-1, 1] × [-1, 1]） ──
   const setOrder = sets.map(s => s.id);
@@ -1066,28 +421,19 @@ export function mountAstrolabe(container, deps) {
 
   // ── 2. 交互状态 ──
   const state = {
-    mode: 'sky',               // 'sky' | 'loom' | 'manuscript'
     scope: 'all',              // 'all' | 'owned'
     lens: { type: 'planet', value: '太阳' }, // 默认点亮「太阳 ☉」跨文明共鸣，开场即惊艳！
     selectedId: 'egypt-aten',  // 默认聚焦「太阳圆盘」，立刻展示跨文明连线
     hoveredId: null,
-    triangleIds: null,         // 三仪织梦在星图上点亮的三角阵
     cam: { x: 0, y: 0, zoom: 1.02 },
     dragging: false,
     dragMoved: false,
     dragStart: { x: 0, y: 0, cx: 0, cy: 0 },
-    loomSlots: ['egypt-aten', 'gua-01', 'rune-fehu'].filter(id => starById.has(id)),
-    loomResult: null,
     rafId: 0,
     rot: 0,
     needsDraw: true,
     syncCache: new Map(),
   };
-
-  if (state.loomSlots.length < 3 && allCards.length >= 3) {
-    state.loomSlots = [allCards[0].id, allCards[Math.floor(allCards.length / 3)].id, allCards[Math.floor(allCards.length * 2 / 3)].id];
-  }
-  state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
 
   function getSyncs(id) {
     if (!id) return [];
@@ -1102,81 +448,33 @@ export function mountAstrolabe(container, deps) {
     return Boolean(ctx.save && ctx.save.cards && ctx.save.cards[id]);
   }
 
-  function matchesLens(card) {
-    if (!state.lens) return false;
-    const { type, value } = state.lens;
-    return card[type] === value;
-  }
-
-  function allSealsSolved() {
-    return CIPHER_SEALS.every(s => astroSave.solved.includes(s.id));
-  }
-
   // ── 3. 初始 DOM 骨架 ──
   container.innerHTML = `
   <div class="astro-shell">
-    <div class="astro-top">
-      <div class="astro-modes" role="tablist" aria-label="星图秘境模式">
-        <button class="astro-mode-btn is-on" data-mode="sky" role="tab" aria-selected="true" type="button">✦ 天球星图</button>
-        <button class="astro-mode-btn" data-mode="loom" role="tab" aria-selected="false" type="button">⟁ 三仪织梦</button>
-        <button class="astro-mode-btn" data-mode="manuscript" role="tab" aria-selected="false" type="button">☥ 秘典残页</button>
+    <div class="astro-toolbar">
+      <input class="astro-search" id="astroSearch" type="search" placeholder="定位星辰：输入卡名 / 原文 / 文明…" aria-label="在星图中搜索并定位符号" autocomplete="off">
+      <div class="astro-seg" role="group" aria-label="视界切换">
+        <button type="button" data-scope="all" class="is-on">全知视界 800</button>
+        <button type="button" data-scope="owned">已藏星辰</button>
       </div>
-      <span class="astro-badge" id="astroStatusBadge">秘典封印 0 / 5</span>
-    </div>
-
-    <!-- 模式一：天球星图 -->
-    <div class="astro-panel" id="astroPanelSky" role="tabpanel">
-      <div class="astro-toolbar">
-        <input class="astro-search" id="astroSearch" type="search" placeholder="定位星辰：输入卡名 / 原文 / 文明…" aria-label="在星图中搜索并定位符号" autocomplete="off">
-        <div class="astro-seg" role="group" aria-label="视界切换">
-          <button type="button" data-scope="all" class="is-on">全知视界 800</button>
-          <button type="button" data-scope="owned">已藏星辰</button>
-        </div>
-        <div class="astro-zbtns">
-          <button class="astro-zbtn" id="astroZoomIn" type="button" aria-label="放大星图">＋</button>
-          <button class="astro-zbtn" id="astroZoomOut" type="button" aria-label="缩小星图">－</button>
-          <button class="astro-zbtn" id="astroReset" type="button" aria-label="重置视角">⌖</button>
-        </div>
-      </div>
-
-      <div class="astro-lenses" id="astroLenses" aria-label="跨文明共鸣滤镜"></div>
-
-      <div class="astro-stage" id="astroStage">
-        <canvas class="astro-canvas" id="astroCanvas" aria-label="800 枚古文明符号交互式天球星图"></canvas>
-        <div class="astro-hud-top">
-          <div class="astro-banner" id="astroBanner">正在观测天球共时连线…</div>
-        </div>
-        <div class="astro-tooltip" id="astroTooltip" hidden></div>
-      </div>
-
-      <div class="astro-dossier" id="astroDossier"></div>
-    </div>
-
-    <!-- 模式二：三仪织梦 -->
-    <div class="astro-panel" id="astroPanelLoom" role="tabpanel" hidden>
-      <div class="loom-grid" id="loomGrid"></div>
-      <div class="loom-controls">
-        <button class="astro-btn primary" id="loomWeave" type="button">⟁ 编织共时预言</button>
-        <button class="astro-btn" id="loomRandom" type="button">✧ 随机抽三仪</button>
-        <button class="astro-btn" id="loomFromOwned" type="button">★ 从已藏卡抽三仪</button>
-        <button class="astro-btn" id="loomProject" type="button">✦ 在星图点亮三角阵</button>
-        <button class="astro-btn" id="loomExportPng" type="button">❖ 导出星谕卷轴 PNG</button>
-        <button class="astro-btn" id="loomCopy" type="button">抄录手稿</button>
-      </div>
-      <div class="loom-scroll" id="loomScroll"></div>
-    </div>
-
-    <!-- 模式三：秘典残页 -->
-    <div class="astro-panel" id="astroPanelManuscript" role="tabpanel" hidden>
-      <p class="ms-intro">八百枚古符号之间藏有五道跨越千年的禁忌密文。你可以在下方输入对应符号名破译，或在「天球星图」中直接点击对应星辰。破除全部五印后，星图仪将永久觉醒<strong>「启明金环」</strong>。</p>
-      <div class="ms-seals" id="msSeals"></div>
-      <div class="ms-transcriber">
-        <h3>☥ 古符转译器 · Arcane Glyph Transcriber</h3>
-        <p class="ms-hint">输入任意词句或名字，以 800 枚古文明真实字形为你铭刻专属密文签（点击任意古符可跳转星图）：</p>
-        <input class="ms-input" id="msTransInput" type="text" maxlength="18" value="星辰共时" placeholder="输入词句，如：太阳、命运、守望者…" aria-label="古符转译输入">
-        <div class="ms-glyph-out" id="msGlyphOut"></div>
+      <div class="astro-zbtns">
+        <button class="astro-zbtn" id="astroZoomIn" type="button" aria-label="放大星图">＋</button>
+        <button class="astro-zbtn" id="astroZoomOut" type="button" aria-label="缩小星图">－</button>
+        <button class="astro-zbtn" id="astroReset" type="button" aria-label="重置视角">⌖</button>
       </div>
     </div>
+
+    <div class="astro-lenses" id="astroLenses" aria-label="跨文明共鸣滤镜"></div>
+
+    <div class="astro-stage" id="astroStage">
+      <canvas class="astro-canvas" id="astroCanvas" aria-label="800 枚古文明符号交互式天球星图"></canvas>
+      <div class="astro-hud-top">
+        <div class="astro-banner" id="astroBanner">正在观测天球共时连线…</div>
+      </div>
+      <div class="astro-tooltip" id="astroTooltip" hidden></div>
+    </div>
+
+    <div class="astro-dossier" id="astroDossier"></div>
   </div>`;
 
   const canvas = container.querySelector('#astroCanvas');
@@ -1185,20 +483,99 @@ export function mountAstrolabe(container, deps) {
   const banner = container.querySelector('#astroBanner');
   const dossier = container.querySelector('#astroDossier');
   const lensesEl = container.querySelector('#astroLenses');
-  const badgeEl = container.querySelector('#astroStatusBadge');
   const g2d = canvas.getContext('2d');
 
-  // ── 4. 坐标变换 ──
-  function viewMetrics() {
+  // ── 4. 空间网格索引 + 缓存布局与滤镜（O(1) 命中测试与零每帧分配） ──
+  const GRID_N = 16;
+  const spatialGrid = Array.from({ length: GRID_N * GRID_N }, () => []);
+  const cellOf = v => Math.max(0, Math.min(GRID_N - 1, Math.floor((v + 1) * 0.5 * GRID_N)));
+  const lensIndex = {
+    planet: new Map(),
+    element: new Map(),
+    metal: new Map(),
+    number: new Map(),
+    color: new Map(),
+  };
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    spatialGrid[cellOf(s.y) * GRID_N + cellOf(s.x)].push(s);
+    const c = s.card;
+    for (const k of ['planet', 'element', 'metal', 'number', 'color']) {
+      const val = c[k];
+      if (!isFilled(val)) continue;
+      let bucket = lensIndex[k].get(val);
+      if (!bucket) { bucket = []; lensIndex[k].set(val, bucket); }
+      bucket.push(s);
+    }
+  }
+
+  // 72 等分刻度三角函数查找表（零每帧 cos/sin）
+  const TICK_COS = new Float64Array(72);
+  const TICK_SIN = new Float64Array(72);
+  for (let i = 0; i < 72; i++) {
+    const ang = (i * Math.PI * 2) / 72;
+    TICK_COS[i] = Math.cos(ang);
+    TICK_SIN[i] = Math.sin(ang);
+  }
+
+  let cachedW = stage.clientWidth || 680;
+  let cachedH = stage.clientHeight || 450;
+  function syncStageSize() {
     const w = stage.clientWidth || 680;
     const h = stage.clientHeight || 450;
+    if (w !== cachedW || h !== cachedH) {
+      cachedW = w;
+      cachedH = h;
+      bgCacheKey = '';
+    }
+  }
+  if (typeof ResizeObserver === 'function') {
+    try {
+      new ResizeObserver(() => {
+        syncStageSize();
+        if (isSkyActive()) requestDraw();
+      }).observe(stage);
+    } catch {}
+  }
+
+  let lensCacheKey = '';
+  let cachedLensStars = [];
+  let cachedLensSet = new Set();
+  function getLensData() {
+    const key = `${state.lens ? state.lens.type + ':' + state.lens.value : ''}|${state.scope}|${ctx.rev || 0}`;
+    if (key === lensCacheKey) return { lensStars: cachedLensStars, lensSet: cachedLensSet };
+    lensCacheKey = key;
+    if (!state.lens) {
+      cachedLensStars = [];
+      cachedLensSet = new Set();
+      return { lensStars: cachedLensStars, lensSet: cachedLensSet };
+    }
+    const bucket = lensIndex[state.lens.type]?.get(state.lens.value) || [];
+    cachedLensStars = state.scope === 'all' ? bucket : bucket.filter(s => isOwned(s.id));
+    cachedLensSet = new Set(cachedLensStars.map(s => s.id));
+    return { lensStars: cachedLensStars, lensSet: cachedLensSet };
+  }
+
+  let selCacheKey = '';
+  let cachedSyncIdSet = new Set();
+  let cachedTopSyncIds = new Set();
+  let cachedSelSyncs = [];
+  function getSelSyncData(selId) {
+    if (!selId) return { selSyncs: [], syncIdSet: new Set(), topSyncIds: new Set() };
+    if (selId === selCacheKey) return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
+    selCacheKey = selId;
+    cachedSelSyncs = getSyncs(selId);
+    cachedSyncIdSet = new Set(cachedSelSyncs.map(x => x.card.id));
+    cachedTopSyncIds = new Set(cachedSelSyncs.slice(0, 4).map(x => x.card.id));
+    return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
+  }
+
+  function viewMetrics() {
+    const w = cachedW;
+    const h = cachedH;
     const fit = w < 460 ? 0.39 : 0.415;
     const scale = Math.min(w, h) * fit * state.cam.zoom;
     return { w, h, cx: w / 2 + state.cam.x, cy: h / 2 + state.cam.y, scale };
-  }
-
-  function worldToScreen(wx, wy, m) {
-    return { x: m.cx + wx * m.scale, y: m.cy + wy * m.scale };
   }
 
   function pickStar(clientX, clientY) {
@@ -1206,261 +583,328 @@ export function mountAstrolabe(container, deps) {
     const px = clientX - rect.left;
     const py = clientY - rect.top;
     const m = viewMetrics();
+    const invScale = m.scale > 0 ? 1 / m.scale : 1;
+    const wx = (px - m.cx) * invScale;
+    const wy = (py - m.cy) * invScale;
+    const wr = 18 * invScale;
+    const x0 = cellOf(wx - wr);
+    const x1 = cellOf(wx + wr);
+    const y0 = cellOf(wy - wr);
+    const y1 = cellOf(wy + wr);
     let best = null;
-    let bestD = 18;
-    for (const s of stars) {
-      if (state.scope === 'owned' && !isOwned(s.id)) continue;
-      const pt = worldToScreen(s.x, s.y, m);
-      const d = Math.hypot(pt.x - px, pt.y - py);
-      if (d < bestD) { bestD = d; best = s; }
+    let bestD2 = 18 * 18;
+    const ownedOnly = state.scope === 'owned';
+    for (let gy = y0; gy <= y1; gy++) {
+      const row = gy * GRID_N;
+      for (let gx = x0; gx <= x1; gx++) {
+        const bucket = spatialGrid[row + gx];
+        for (let i = 0; i < bucket.length; i++) {
+          const s = bucket[i];
+          if (ownedOnly && !isOwned(s.id)) continue;
+          const dx = m.cx + s.x * m.scale - px;
+          const dy = m.cy + s.y * m.scale - py;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) { bestD2 = d2; best = s; }
+        }
+      }
     }
     return best;
   }
 
-  // ── 5. 画布渲染（天球、星盘金环、共时弧线、星辰光晕） ──
+  // ── 5. 画布渲染（离屏静态缓存 + 批量路径合批 + 星辰光晕） ──
+  let bgCache = null;
+  let bgCtx = null;
+  let bgCacheKey = '';
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    bgCache = document.createElement('canvas');
+    bgCtx = bgCache.getContext('2d');
+  }
+
+  function ensureBgCache(w, h, dpr, m) {
+    if (!bgCache || !bgCtx) return false;
+    const key = `${w}|${h}|${dpr}|${m.cx.toFixed(1)}|${m.cy.toFixed(1)}|${m.scale.toFixed(2)}`;
+    if (key === bgCacheKey) return true;
+    bgCacheKey = key;
+    bgCache.width = Math.round(w * dpr);
+    bgCache.height = Math.round(h * dpr);
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bgCtx.clearRect(0, 0, w, h);
+
+    // 微弱星云辉光
+    const neb = bgCtx.createRadialGradient(m.cx, m.cy, m.scale * 0.05, m.cx, m.cy, m.scale * 1.12);
+    neb.addColorStop(0, 'rgba(130,96,214,0.12)');
+    neb.addColorStop(0.55, 'rgba(34,26,74,0.12)');
+    neb.addColorStop(1, 'rgba(6,4,15,0)');
+    bgCtx.fillStyle = neb;
+    bgCtx.fillRect(0, 0, w, h);
+
+    // 远景微尘（离屏缓存，稳态 0 开销）
+    for (let i = 0; i < bgDust.length; i++) {
+      const d = bgDust[i];
+      const sx = w * 0.5 + d.x * w * 0.52;
+      const sy = h * 0.5 + d.y * h * 0.52;
+      bgCtx.fillStyle = `rgba(240,228,200,${d.a})`;
+      bgCtx.beginPath();
+      bgCtx.arc(sx, sy, d.s, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+
+    bgCtx.save();
+    bgCtx.translate(m.cx, m.cy);
+
+    // 同心轨道圈（内 4 圈合批，外圈独立描边）
+    bgCtx.beginPath();
+    for (const rr of [0.24, 0.44, 0.66, 0.90]) {
+      bgCtx.moveTo(m.scale * rr, 0);
+      bgCtx.arc(0, 0, m.scale * rr, 0, Math.PI * 2);
+    }
+    bgCtx.strokeStyle = 'rgba(214,178,101,0.11)';
+    bgCtx.lineWidth = 0.8;
+    bgCtx.stroke();
+
+    bgCtx.beginPath();
+    bgCtx.arc(0, 0, m.scale * 0.99, 0, Math.PI * 2);
+    bgCtx.strokeStyle = 'rgba(214,178,101,0.32)';
+    bgCtx.lineWidth = 1.4;
+    bgCtx.stroke();
+
+    // 21 文明扇区分割线合批为单次 stroke
+    bgCtx.beginPath();
+    for (let i = 0; i < sectorMeta.length; i++) {
+      const divA = sectorMeta[i].angle - sectorArc / 2;
+      const ca = Math.cos(divA);
+      const sa = Math.sin(divA);
+      bgCtx.moveTo(ca * m.scale * 0.16, sa * m.scale * 0.16);
+      bgCtx.lineTo(ca * m.scale * 0.92, sa * m.scale * 0.92);
+    }
+    bgCtx.strokeStyle = 'rgba(214,178,101,0.06)';
+    bgCtx.lineWidth = 0.7;
+    bgCtx.stroke();
+
+    // 21 文明外环铭文
+    bgCtx.font = `${Math.max(9, Math.min(11, m.scale * 0.048))}px "PingFang SC","Noto Sans SC",sans-serif`;
+    bgCtx.textAlign = 'center';
+    bgCtx.textBaseline = 'middle';
+    bgCtx.fillStyle = 'rgba(226,204,158,0.68)';
+    for (let i = 0; i < sectorMeta.length; i++) {
+      const sec = sectorMeta[i];
+      bgCtx.fillText(sec.name, Math.cos(sec.angle) * m.scale * 1.07, Math.sin(sec.angle) * m.scale * 1.07);
+    }
+    bgCtx.restore();
+    return true;
+  }
+
   function resizeCanvas() {
+    syncStageSize();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = stage.clientWidth || 680;
-    const h = stage.clientHeight || 450;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+    const w = cachedW;
+    const h = cachedH;
+    const rw = Math.round(w * dpr);
+    const rh = Math.round(h * dpr);
+    if (canvas.width !== rw || canvas.height !== rh) {
+      canvas.width = rw;
+      canvas.height = rh;
     }
     g2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
+    return { w, h, dpr };
   }
 
   function drawSky() {
-    if (!g2d || state.mode !== 'sky') return;
-    const { w, h } = resizeCanvas();
+    if (!g2d) return;
+    const { w, h, dpr } = resizeCanvas();
     const m = viewMetrics();
     const t = state.rot;
-    const illuminated = allSealsSolved();
 
     g2d.clearRect(0, 0, w, h);
 
-    // 微弱星云辉光
-    const neb = g2d.createRadialGradient(m.cx, m.cy, m.scale * 0.05, m.cx, m.cy, m.scale * 1.12);
-    neb.addColorStop(0, illuminated ? 'rgba(246,204,104,0.14)' : 'rgba(130,96,214,0.12)');
-    neb.addColorStop(0.55, 'rgba(34,26,74,0.12)');
-    neb.addColorStop(1, 'rgba(6,4,15,0)');
-    g2d.fillStyle = neb;
-    g2d.fillRect(0, 0, w, h);
-
-    // 远景微尘
-    for (const d of bgDust) {
-      const sx = w * 0.5 + d.x * w * 0.52;
-      const sy = h * 0.5 + d.y * h * 0.52;
-      g2d.fillStyle = `rgba(240,228,200,${d.a})`;
-      g2d.beginPath();
-      g2d.arc(sx, sy, d.s, 0, Math.PI * 2);
-      g2d.fill();
+    // 1. 静态天球背景（单次 drawImage）
+    if (ensureBgCache(w, h, dpr, m)) {
+      g2d.drawImage(bgCache, 0, 0, w, h);
     }
 
-    // 旋转黄道星盘金环
+    // 2. 旋转元素（72 等分刻度合批为 2 次 stroke）
     g2d.save();
     g2d.translate(m.cx, m.cy);
 
-    // 同心轨道圈
-    [0.24, 0.44, 0.66, 0.90, 0.99].forEach((rr, idx) => {
-      g2d.beginPath();
-      g2d.arc(0, 0, m.scale * rr, 0, Math.PI * 2);
-      g2d.strokeStyle = idx === 4
-        ? (illuminated ? 'rgba(248,214,120,0.52)' : 'rgba(214,178,101,0.32)')
-        : 'rgba(214,178,101,0.11)';
-      g2d.lineWidth = idx === 4 ? 1.4 : 0.8;
-      g2d.stroke();
-    });
-
-    // 启明金环（破除 5 印后永久觉醒的隐藏几何圣环）
-    if (illuminated) {
-      g2d.save();
-      g2d.rotate(t * 0.16);
-      g2d.strokeStyle = 'rgba(248,214,120,0.24)';
-      g2d.lineWidth = 1;
-      for (let k = 0; k < 2; k++) {
-        g2d.beginPath();
-        for (let i = 0; i < 3; i++) {
-          const ang = (i * Math.PI * 2) / 3 + (k * Math.PI) / 3;
-          const px = Math.cos(ang) * m.scale * 0.95;
-          const py = Math.sin(ang) * m.scale * 0.95;
-          if (i === 0) g2d.moveTo(px, py); else g2d.lineTo(px, py);
-        }
-        g2d.closePath();
-        g2d.stroke();
-      }
-      g2d.restore();
-    }
-
-    // 刻度线（随微缓旋转）
     g2d.save();
     g2d.rotate(t * 0.06);
+    const rMaj = m.scale * 0.93;
+    const rMin = m.scale * 0.96;
+    const rOut = m.scale * 0.99;
+    g2d.beginPath();
+    for (let i = 0; i < 72; i += 6) {
+      g2d.moveTo(TICK_COS[i] * rMaj, TICK_SIN[i] * rMaj);
+      g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
+    }
+    g2d.strokeStyle = 'rgba(235,196,104,0.38)';
+    g2d.lineWidth = 1.2;
+    g2d.stroke();
+
+    g2d.beginPath();
     for (let i = 0; i < 72; i++) {
-      const ang = (i * Math.PI * 2) / 72;
-      const r1 = m.scale * (i % 6 === 0 ? 0.93 : 0.96);
-      const r2 = m.scale * 0.99;
-      g2d.beginPath();
-      g2d.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-      g2d.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
-      g2d.strokeStyle = i % 6 === 0 ? 'rgba(235,196,104,0.38)' : 'rgba(214,178,101,0.16)';
-      g2d.lineWidth = i % 6 === 0 ? 1.2 : 0.7;
-      g2d.stroke();
+      if (i % 6 === 0) continue;
+      g2d.moveTo(TICK_COS[i] * rMin, TICK_SIN[i] * rMin);
+      g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
     }
+    g2d.strokeStyle = 'rgba(214,178,101,0.16)';
+    g2d.lineWidth = 0.7;
+    g2d.stroke();
+    g2d.restore();
     g2d.restore();
 
-    // 21 文明扇区分割与外环铭文
-    g2d.font = `${Math.max(9, Math.min(11, m.scale * 0.048))}px "PingFang SC","Noto Sans SC",sans-serif`;
-    g2d.textAlign = 'center';
-    g2d.textBaseline = 'middle';
-    for (const sec of sectorMeta) {
-      const divA = sec.angle - sectorArc / 2;
-      g2d.beginPath();
-      g2d.moveTo(Math.cos(divA) * m.scale * 0.16, Math.sin(divA) * m.scale * 0.16);
-      g2d.lineTo(Math.cos(divA) * m.scale * 0.92, Math.sin(divA) * m.scale * 0.92);
-      g2d.strokeStyle = 'rgba(214,178,101,0.06)';
-      g2d.lineWidth = 0.7;
-      g2d.stroke();
-
-      const lx = Math.cos(sec.angle) * m.scale * 1.07;
-      const ly = Math.sin(sec.angle) * m.scale * 1.07;
-      g2d.fillStyle = 'rgba(226,204,158,0.68)';
-      g2d.fillText(sec.name, lx, ly);
-    }
-    g2d.restore();
-
-    // ── 共振连线（滤镜星网） ──
-    const lensStars = state.lens
-      ? stars.filter(s => matchesLens(s.card) && (state.scope === 'all' || isOwned(s.id)))
-      : [];
-
+    // ── 共振连线（滤镜星网：合批为单次 stroke） ──
+    const { lensStars, lensSet } = getLensData();
     if (lensStars.length >= 2) {
       const maxArcs = Math.min(lensStars.length, 46);
-      g2d.lineWidth = 0.9;
+      g2d.beginPath();
       for (let i = 0; i < maxArcs; i++) {
         const a = lensStars[i];
         const b = lensStars[(i + 1) % maxArcs];
         if (a.card.system === b.card.system && maxArcs > 6) continue;
-        const pa = worldToScreen(a.x, a.y, m);
-        const pb = worldToScreen(b.x, b.y, m);
-        g2d.beginPath();
-        g2d.moveTo(pa.x, pa.y);
-        g2d.quadraticCurveTo(m.cx, m.cy, pb.x, pb.y);
-        g2d.strokeStyle = 'rgba(244,205,110,0.20)';
-        g2d.stroke();
+        g2d.moveTo(m.cx + a.x * m.scale, m.cy + a.y * m.scale);
+        g2d.quadraticCurveTo(m.cx, m.cy, m.cx + b.x * m.scale, m.cy + b.y * m.scale);
       }
+      g2d.strokeStyle = 'rgba(244,205,110,0.20)';
+      g2d.lineWidth = 0.9;
+      g2d.stroke();
     }
 
     // ── 锁定星辰的跨文明共时连线（亮金高光弧线） ──
     const selStar = state.selectedId ? starById.get(state.selectedId) : null;
-    const selSyncs = selStar ? getSyncs(selStar.id) : [];
-    const syncIdSet = new Set(selSyncs.map(x => x.card.id));
+    const { selSyncs, syncIdSet, topSyncIds } = getSelSyncData(selStar ? selStar.id : null);
 
     if (selStar) {
-      const p0 = worldToScreen(selStar.x, selStar.y, m);
-      selSyncs.forEach((syn, idx) => {
-        const target = starById.get(syn.card.id);
-        if (!target) return;
-        const p1 = worldToScreen(target.x, target.y, m);
-        const grad = g2d.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+      const p0x = m.cx + selStar.x * m.scale;
+      const p0y = m.cy + selStar.y * m.scale;
+      for (let idx = 0; idx < selSyncs.length; idx++) {
+        const target = starById.get(selSyncs[idx].card.id);
+        if (!target) continue;
+        const p1x = m.cx + target.x * m.scale;
+        const p1y = m.cy + target.y * m.scale;
+        const grad = g2d.createLinearGradient(p0x, p0y, p1x, p1y);
         grad.addColorStop(0, 'rgba(255,226,138,0.88)');
         grad.addColorStop(0.5, 'rgba(196,154,255,0.62)');
         grad.addColorStop(1, 'rgba(255,212,112,0.85)');
         g2d.beginPath();
-        g2d.moveTo(p0.x, p0.y);
-        // 控制点微向中心偏移，形成优美天球弦弧
-        const ctrlX = (p0.x + p1.x) * 0.35 + m.cx * 0.30;
-        const ctrlY = (p0.y + p1.y) * 0.35 + m.cy * 0.30;
-        g2d.quadraticCurveTo(ctrlX, ctrlY, p1.x, p1.y);
+        g2d.moveTo(p0x, p0y);
+        const ctrlX = (p0x + p1x) * 0.35 + m.cx * 0.30;
+        const ctrlY = (p0y + p1y) * 0.35 + m.cy * 0.30;
+        g2d.quadraticCurveTo(ctrlX, ctrlY, p1x, p1y);
         g2d.strokeStyle = grad;
         g2d.lineWidth = idx < 3 ? 1.8 : 1.15;
         g2d.stroke();
-      });
-    }
-
-    // ── 三仪织梦三角阵投影 ──
-    if (Array.isArray(state.triangleIds) && state.triangleIds.length === 3) {
-      const pts = state.triangleIds.map(id => starById.get(id)).filter(Boolean).map(s => worldToScreen(s.x, s.y, m));
-      if (pts.length === 3) {
-        g2d.save();
-        g2d.beginPath();
-        g2d.moveTo(pts[0].x, pts[0].y);
-        g2d.lineTo(pts[1].x, pts[1].y);
-        g2d.lineTo(pts[2].x, pts[2].y);
-        g2d.closePath();
-        g2d.fillStyle = 'rgba(246,204,104,0.10)';
-        g2d.fill();
-        g2d.strokeStyle = 'rgba(255,222,128,0.92)';
-        g2d.lineWidth = 2;
-        g2d.setLineDash([5, 4]);
-        g2d.stroke();
-        g2d.restore();
       }
     }
 
-    // ── 绘制 800 颗星辰 ──
-    const lensSet = new Set(lensStars.map(s => s.id));
-    const triSet = new Set(state.triangleIds || []);
+    // ── 绘制 800 颗星辰（背景普通星按稀有度合批绘制，高光星单独绘制光晕与标牌） ──
+    const ownedOnly = state.scope === 'owned';
+    const dimAlpha = state.lens ? 0.24 : 0.48;
+    const dimBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
+    const ownedBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
+    const ownedGlows = [];
+    const specials = [];
 
-    for (const s of stars) {
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
       const owned = isOwned(s.id);
-      if (state.scope === 'owned' && !owned) continue;
-      const pt = worldToScreen(s.x, s.y, m);
-      if (pt.x < -20 || pt.x > w + 20 || pt.y < -20 || pt.y > h + 20) continue;
+      if (ownedOnly && !owned) continue;
+      const sx = m.cx + s.x * m.scale;
+      const sy = m.cy + s.y * m.scale;
+      if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
 
       const isSel = s.id === state.selectedId;
       const isSync = syncIdSet.has(s.id);
       const isLens = lensSet.has(s.id);
-      const isTri = triSet.has(s.id);
       const isHov = s.id === state.hoveredId;
-      const highlighted = isSel || isSync || isLens || isTri || isHov;
+      if (isSel || isSync || isLens || isHov || s.card.rarity === 'UR') {
+        specials.push({ s, sx, sy, owned, isSel, isSync, isLens, isHov });
+        continue;
+      }
+      const bucket = owned ? ownedBatches : dimBatches;
+      (bucket[s.card.rarity] || bucket.N).push(sx, sy, s.size);
+      if (owned) ownedGlows.push(sx, sy, s.size * 2.3);
+    }
 
-      const pulse = 0.86 + 0.14 * Math.sin(t * 2.2 + s.phase);
-      const radius = (highlighted ? s.size * 1.45 : s.size) * (isSel ? 1.35 : 1) * pulse;
-      const alpha = highlighted ? 1 : (owned ? 0.88 : (state.lens ? 0.24 : 0.48));
+    // 已藏普通星外晕合批（单次 fill）
+    if (ownedGlows.length) {
+      g2d.beginPath();
+      for (let i = 0; i < ownedGlows.length; i += 3) {
+        const x = ownedGlows[i], y = ownedGlows[i + 1], r = ownedGlows[i + 2];
+        g2d.moveTo(x + r, y);
+        g2d.arc(x, y, r, 0, Math.PI * 2);
+      }
+      g2d.fillStyle = 'rgba(190,175,255,0.11)';
+      g2d.fill();
+    }
 
-      if (highlighted || s.card.rarity === 'UR' || owned) {
+    // 普通星本体按稀有度合批（最多 10 次 fill 替代 ~750 次 draw call）
+    const drawBatch = (batches, alpha) => {
+      g2d.globalAlpha = alpha;
+      for (const tier of ['N', 'R', 'SR', 'SSR', 'UR']) {
+        const arr = batches[tier];
+        if (!arr.length) continue;
         g2d.beginPath();
-        g2d.arc(pt.x, pt.y, radius * (isSel ? 3.4 : 2.3), 0, Math.PI * 2);
-        g2d.fillStyle = isSel
-          ? 'rgba(255,222,132,0.30)'
-          : (isTri ? 'rgba(255,204,96,0.28)' : (isSync || isLens ? 'rgba(242,202,112,0.20)' : 'rgba(190,175,255,0.11)'));
+        for (let i = 0; i < arr.length; i += 3) {
+          const x = arr[i], y = arr[i + 1], r = arr[i + 2];
+          g2d.moveTo(x + r, y);
+          g2d.arc(x, y, r, 0, Math.PI * 2);
+        }
+        g2d.fillStyle = TIER_COLORS[tier];
         g2d.fill();
       }
+      g2d.globalAlpha = 1;
+    };
+    drawBatch(dimBatches, dimAlpha);
+    drawBatch(ownedBatches, 0.88);
+
+    // 高光/选中/UR 星辰（仅 ~10-50 颗，带呼吸脉冲、星芒十字与标牌）
+    for (let i = 0; i < specials.length; i++) {
+      const { s, sx, sy, owned, isSel, isSync, isLens, isHov } = specials[i];
+      const highlighted = isSel || isSync || isLens || isHov;
+      const pulse = 0.86 + 0.14 * Math.sin(t * 2.2 + s.phase);
+      const radius = (highlighted ? s.size * 1.45 : s.size) * (isSel ? 1.35 : 1) * pulse;
+      const alpha = highlighted ? 1 : (owned ? 0.88 : dimAlpha);
 
       g2d.beginPath();
-      g2d.arc(pt.x, pt.y, Math.max(1.2, radius), 0, Math.PI * 2);
+      g2d.arc(sx, sy, radius * (isSel ? 3.4 : 2.3), 0, Math.PI * 2);
+      g2d.fillStyle = isSel
+        ? 'rgba(255,222,132,0.30)'
+        : (isSync || isLens ? 'rgba(242,202,112,0.20)' : 'rgba(190,175,255,0.11)');
+      g2d.fill();
+
+      g2d.beginPath();
+      g2d.arc(sx, sy, Math.max(1.2, radius), 0, Math.PI * 2);
       g2d.globalAlpha = alpha;
-      g2d.fillStyle = isSel ? '#fff8df' : (isTri ? '#ffe082' : s.color);
+      g2d.fillStyle = isSel ? '#fff8df' : s.color;
       g2d.fill();
       g2d.globalAlpha = 1;
 
-      // UR 或锁定星芒十字
       if (isSel || (s.card.rarity === 'UR' && (highlighted || owned))) {
         const arm = radius * (isSel ? 3.2 : 2.1);
         g2d.strokeStyle = isSel ? 'rgba(255,244,200,0.92)' : 'rgba(255,180,224,0.55)';
         g2d.lineWidth = isSel ? 1.2 : 0.7;
         g2d.beginPath();
-        g2d.moveTo(pt.x - arm, pt.y); g2d.lineTo(pt.x + arm, pt.y);
-        g2d.moveTo(pt.x, pt.y - arm); g2d.lineTo(pt.x, pt.y + arm);
+        g2d.moveTo(sx - arm, sy); g2d.lineTo(sx + arm, sy);
+        g2d.moveTo(sx, sy - arm); g2d.lineTo(sx, sy + arm);
         g2d.stroke();
       }
 
-      // 锁定星辰与高光三角/共鸣星名标牌
-      if (isSel || isTri || (isSync && selSyncs.findIndex(x => x.card.id === s.id) < 4)) {
+      if (isSel || (isSync && topSyncIds.has(s.id))) {
         g2d.font = isSel
           ? '600 12px "Songti SC","Noto Serif SC",serif'
           : '10.5px "PingFang SC","Noto Sans SC",sans-serif';
         g2d.fillStyle = isSel ? '#fff4cf' : 'rgba(244,225,176,0.88)';
         g2d.textAlign = 'center';
-        g2d.fillText(s.card.name_cn, pt.x, pt.y - radius - 7);
+        g2d.fillText(s.card.name_cn, sx, sy - radius - 7);
       }
     }
 
     // 锁定星辰的动态黄铜准星
     if (selStar && (state.scope === 'all' || isOwned(selStar.id))) {
-      const p0 = worldToScreen(selStar.x, selStar.y, m);
+      const p0x = m.cx + selStar.x * m.scale;
+      const p0y = m.cy + selStar.y * m.scale;
       g2d.save();
-      g2d.translate(p0.x, p0.y);
+      g2d.translate(p0x, p0y);
       g2d.rotate(-t * 0.6);
       g2d.strokeStyle = 'rgba(255,224,132,0.82)';
       g2d.lineWidth = 1.2;
@@ -1503,13 +947,8 @@ export function mountAstrolabe(container, deps) {
   }
 
   function updateBanner() {
-    if (Array.isArray(state.triangleIds) && state.triangleIds.length === 3) {
-      const names = state.triangleIds.map(id => ctx.pool.card(id)?.name_cn || '').filter(Boolean);
-      banner.textContent = `⟁ 三仪星阵点亮：${names.join(' × ')}`;
-      return;
-    }
     if (state.lens) {
-      const matched = stars.filter(s => matchesLens(s.card) && (state.scope === 'all' || isOwned(s.id)));
+      const matched = getLensData().lensStars;
       const trads = new Set(matched.map(s => s.card.tradition));
       banner.textContent = `✦ 共鸣滤镜「${state.lens.value}」：跨越 ${trads.size} 个古文明 · ${matched.length} 枚星辰同频`;
     } else if (state.selectedId) {
@@ -1546,7 +985,6 @@ export function mountAstrolabe(container, deps) {
       ${isFilled(c.meaning) ? `<p class="astro-dos-meaning">${esc(c.meaning)}</p>` : ''}
       <div class="astro-dos-actions">
         <button class="astro-btn primary" type="button" id="astroOpenCard">检视卡面</button>
-        <button class="astro-btn" type="button" id="astroSendLoom">⟁ 送入三仪织梦</button>
         ${syncs.length ? `<button class="astro-btn" type="button" id="astroHopSync">✦ 沿星轨漫游</button>` : ''}
       </div>
       <p class="astro-sync-title">跨文明共时连线（${syncs.length} 处隐秘共振）</p>
@@ -1565,15 +1003,6 @@ export function mountAstrolabe(container, deps) {
 
     const openBtn = dossier.querySelector('#astroOpenCard');
     if (openBtn) openBtn.onclick = () => openCard(c.id);
-    const loomBtn = dossier.querySelector('#astroSendLoom');
-    if (loomBtn) loomBtn.onclick = () => {
-      if (!state.loomSlots.includes(c.id)) {
-        state.loomSlots = [c.id, state.loomSlots[0], state.loomSlots[1]].filter(Boolean);
-      }
-      state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
-      setMode('loom');
-      toast(`已将「${c.name_cn}」置入溯源之宫`);
-    };
     const hopBtn = dossier.querySelector('#astroHopSync');
     if (hopBtn && syncs.length) {
       hopBtn.onclick = () => {
@@ -1584,19 +1013,6 @@ export function mountAstrolabe(container, deps) {
     dossier.querySelectorAll('[data-jump]').forEach(b => {
       b.onclick = () => selectStar(b.dataset.jump, true);
     });
-  }
-
-  // ── 8. 检查秘典残页破译（在星图点到答案星辰自动破印！） ──
-  function tryUnlockSealByCard(cardId) {
-    const seal = CIPHER_SEALS.find(s => s.targetId === cardId && !astroSave.solved.includes(s.id));
-    if (!seal) return false;
-    astroSave.solved.push(seal.id);
-    saveAstroState(astroSave);
-    updateBadge();
-    renderManuscript();
-    playChime([392, 493.9, 587.3, 784], isSoundOn());
-    toast(allSealsSolved() ? '☥ 五印尽破！星图仪「启明金环」已觉醒！' : `☥ 破译秘典封印：${seal.title}`);
-    return true;
   }
 
   function selectStar(id, panTo = false) {
@@ -1610,192 +1026,12 @@ export function mountAstrolabe(container, deps) {
     }
     const el = ELEMENTS.find(e => e.key === star.card.element);
     playChime(el ? el.freq : 523.3, isSoundOn());
-    tryUnlockSealByCard(id);
     updateBanner();
     renderDossier();
     requestDraw();
   }
 
-  // ── 9. 渲染三仪织梦 ──
-  function renderLoom() {
-    const grid = container.querySelector('#loomGrid');
-    const scroll = container.querySelector('#loomScroll');
-    const houses = ['Ⅰ · 溯源之宫', 'Ⅱ · 交汇之宫', 'Ⅲ · 启示之宫'];
-
-    grid.innerHTML = state.loomSlots.map((id, idx) => {
-      const c = ctx.pool.card(id);
-      if (!c) return '';
-      const glyphTxt = (c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦';
-      return `
-        <div class="loom-slot">
-          <p class="loom-house">${houses[idx]}</p>
-          <div class="loom-glyph" aria-hidden="true">${esc(glyphTxt)}</div>
-          <p class="loom-name">${esc(c.name_cn)}</p>
-          <p class="loom-sub">${esc(c.tradition)} · ${esc(c.rarity)}</p>
-          <div class="loom-slot-actions">
-            <button class="loom-mini-btn" type="button" data-reroll="${idx}">换一星</button>
-            <button class="loom-mini-btn" type="button" data-inspect="${esc(c.id)}">卡面</button>
-          </div>
-        </div>`;
-    }).join('');
-
-    grid.querySelectorAll('[data-reroll]').forEach(b => {
-      b.onclick = () => {
-        const idx = Number(b.dataset.reroll);
-        const poolIds = stars.map(s => s.id).filter(id => !state.loomSlots.includes(id));
-        if (poolIds.length) {
-          state.loomSlots[idx] = poolIds[Math.floor(Math.random() * poolIds.length)];
-          state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
-          playChime([392, 523.3, 659.3], isSoundOn());
-          renderLoom();
-        }
-      };
-    });
-    grid.querySelectorAll('[data-inspect]').forEach(b => {
-      b.onclick = () => openCard(b.dataset.inspect);
-    });
-
-    const res = state.loomResult;
-    if (!res) { scroll.innerHTML = ''; return; }
-    const cards = state.loomSlots.map(id => ctx.pool.card(id));
-    const gTxt = c => ((c && c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦');
-
-    scroll.innerHTML = `
-      <div class="loom-sigil-wrap" aria-hidden="true">
-        <svg class="loom-sigil" viewBox="0 0 180 145">
-          <circle cx="90" cy="76" r="56" fill="none" stroke="rgba(235,196,104,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-          <polygon points="90,18 32,118 148,118" fill="rgba(235,196,104,0.08)" stroke="#f2cf78" stroke-width="1.4"/>
-          <circle cx="90" cy="18" r="13" fill="#181230" stroke="#f2cf78" stroke-width="1.2"/>
-          <circle cx="32" cy="118" r="13" fill="#181230" stroke="#f2cf78" stroke-width="1.2"/>
-          <circle cx="148" cy="118" r="13" fill="#181230" stroke="#f2cf78" stroke-width="1.2"/>
-          <text x="90" y="23" text-anchor="middle" fill="#fce4a2" font-size="13" font-family="'Mystica Egypt','Mystica Hebrew','Mystica Deva','Mystica Runic','Mystica Sym1','Mystica Sym2',serif">${esc(gTxt(cards[0]))}</text>
-          <text x="32" y="123" text-anchor="middle" fill="#fce4a2" font-size="13" font-family="'Mystica Egypt','Mystica Hebrew','Mystica Deva','Mystica Runic','Mystica Sym1','Mystica Sym2',serif">${esc(gTxt(cards[1]))}</text>
-          <text x="148" y="123" text-anchor="middle" fill="#fce4a2" font-size="13" font-family="'Mystica Egypt','Mystica Hebrew','Mystica Deva','Mystica Runic','Mystica Sym1','Mystica Sym2',serif">${esc(gTxt(cards[2]))}</text>
-          <text x="90" y="84" text-anchor="middle" fill="#f5d47e" font-size="15" font-weight="700">${res.resonance}%</text>
-          <text x="90" y="99" text-anchor="middle" fill="#b7aac9" font-size="9">共时共振</text>
-        </svg>
-      </div>
-      <h3>${esc(res.title)}</h3>
-      <div class="loom-metrics">
-        <span class="loom-chip">共时度 ${res.resonance}%</span>
-        <span class="loom-chip">秘数 ${res.rootNum} · ${esc(res.archetype.name)}</span>
-        ${res.threads.map(th => `<span class="loom-chip">${esc(th)}</span>`).join('')}
-      </div>
-      ${res.stanzas.map(st => `<p class="loom-stanza">${esc(st)}</p>`).join('')}
-      <p class="loom-omen">${esc(res.omen)}</p>
-    `;
-  }
-
-  // ── 10. 渲染秘典残页 ──
-  function renderManuscript() {
-    const sealsEl = container.querySelector('#msSeals');
-    sealsEl.innerHTML = CIPHER_SEALS.map(s => {
-      const open = astroSave.solved.includes(s.id);
-      return `
-        <article class="ms-seal${open ? ' is-open' : ''}">
-          <div class="ms-seal-head">
-            <h3 class="ms-seal-title">${esc(s.title)} ${open ? '· 已启封 ✓' : '· 封印中'}</h3>
-            <span class="ms-cipher" aria-hidden="true">${esc(s.cipher)}</span>
-          </div>
-          <p class="ms-riddle">${esc(s.riddle)}</p>
-          ${open
-            ? `<p class="ms-stanza">${esc(s.stanza)}</p>
-               <div class="ms-decode-row"><button class="astro-btn" type="button" data-locate="${esc(s.targetId)}">✦ 在星图瞻仰此星</button></div>`
-            : `<p class="ms-hint" data-hint-box="${esc(s.id)}" hidden>星象线索：${esc(s.hint)}</p>
-               <div class="ms-decode-row">
-                 <input class="ms-input" type="text" data-seal-input="${esc(s.id)}" placeholder="输入对应的符号中文名或原文…" aria-label="破译 ${esc(s.title)}">
-                 <button class="astro-btn primary" type="button" data-seal-try="${esc(s.id)}">破印</button>
-                 <button class="astro-btn" type="button" data-seal-hint="${esc(s.id)}">偷窥线索</button>
-               </div>`
-          }
-        </article>`;
-    }).join('');
-
-    sealsEl.querySelectorAll('[data-seal-hint]').forEach(b => {
-      b.onclick = () => {
-        const box = sealsEl.querySelector(`[data-hint-box="${b.dataset.sealHint}"]`);
-        if (box) box.hidden = !box.hidden;
-      };
-    });
-    sealsEl.querySelectorAll('[data-seal-try]').forEach(b => {
-      const attempt = () => {
-        const seal = CIPHER_SEALS.find(x => x.id === b.dataset.sealTry);
-        const inp = sealsEl.querySelector(`[data-seal-input="${b.dataset.sealTry}"]`);
-        const val = String(inp?.value || '').trim().toLowerCase();
-        if (!seal || !val) return;
-        const ok = seal.accept.some(a => val === a.toLowerCase() || val.includes(a.toLowerCase()));
-        if (ok) {
-          tryUnlockSealByCard(seal.targetId);
-        } else {
-          toast('密文未应，不妨点击「偷窥线索」或去星图里寻找');
-        }
-      };
-      b.onclick = attempt;
-      const inp = sealsEl.querySelector(`[data-seal-input="${b.dataset.sealTry}"]`);
-      if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') attempt(); });
-    });
-    sealsEl.querySelectorAll('[data-locate]').forEach(b => {
-      b.onclick = () => {
-        setMode('sky');
-        selectStar(b.dataset.locate, true);
-      };
-    });
-
-    renderTranscriber();
-  }
-
-  function renderTranscriber() {
-    const inp = container.querySelector('#msTransInput');
-    const out = container.querySelector('#msGlyphOut');
-    if (!inp || !out) return;
-    const list = transcribeGlyphs(inp.value, allCards);
-    out.innerHTML = list.length
-      ? list.map(item => `
-          <button class="ms-glyph-chip" type="button" data-tg="${esc(item.card.id)}" title="${esc(item.card.name_cn)} · ${esc(item.card.tradition)}">
-            <span class="ms-glyph-sym">${esc(item.card.glyph)}</span>
-            <span class="ms-glyph-lbl">${esc(item.ch)} → ${esc(item.card.name_cn)}</span>
-          </button>`).join('')
-      : `<span class="ms-hint">在上方输入文字，即刻转译为古文明圣符序列…</span>`;
-    out.querySelectorAll('[data-tg]').forEach(b => {
-      b.onclick = () => {
-        setMode('sky');
-        selectStar(b.dataset.tg, true);
-      };
-    });
-  }
-
-  function updateBadge() {
-    const n = astroSave.solved.length;
-    const done = allSealsSolved();
-    badgeEl.textContent = done ? '✦ 启明金环已觉醒 (5/5)' : `秘典封印 ${n} / ${CIPHER_SEALS.length}`;
-    badgeEl.classList.toggle('is-gold', done);
-  }
-
-  // ── 11. 模式切换与事件绑定 ──
-  function setMode(mode) {
-    state.mode = mode;
-    container.querySelectorAll('.astro-mode-btn').forEach(b => {
-      const on = b.dataset.mode === mode;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    container.querySelector('#astroPanelSky').hidden = mode !== 'sky';
-    container.querySelector('#astroPanelLoom').hidden = mode !== 'loom';
-    container.querySelector('#astroPanelManuscript').hidden = mode !== 'manuscript';
-    if (mode === 'sky') {
-      syncLoop();
-      requestDraw();
-    } else {
-      stopLoop();
-    }
-    if (mode === 'loom') renderLoom();
-    if (mode === 'manuscript') renderManuscript();
-  }
-
-  container.querySelectorAll('.astro-mode-btn').forEach(b => {
-    b.onclick = () => setMode(b.dataset.mode);
-  });
-
+  // ── 8. 事件绑定 ──
   container.querySelectorAll('[data-scope]').forEach(b => {
     b.onclick = () => {
       state.scope = b.dataset.scope;
@@ -1815,7 +1051,6 @@ export function mountAstrolabe(container, deps) {
   };
   container.querySelector('#astroReset').onclick = () => {
     state.cam = { x: 0, y: 0, zoom: 1.02 };
-    state.triangleIds = null;
     updateBanner();
     requestDraw();
   };
@@ -1867,9 +1102,9 @@ export function mountAstrolabe(container, deps) {
       return;
     }
     const hit = pickStar(e.clientX, e.clientY);
-    const nextHover = hit ? hit.id : null;
-    const hoverChanged = nextHover !== state.hoveredId;
-    state.hoveredId = nextHover;
+    const nextHoverId = hit ? hit.id : null;
+    const hoverChanged = nextHoverId !== state.hoveredId;
+    state.hoveredId = nextHoverId;
     if (hit) {
       const rect = cachedStageRect || (cachedStageRect = stage.getBoundingClientRect());
       tooltip.hidden = false;
@@ -1879,13 +1114,16 @@ export function mountAstrolabe(container, deps) {
         lastTooltipId = hit.id;
         tooltip.innerHTML = `<b>${esc(hit.card.name_cn)}</b> · ${esc(hit.card.rarity)}<span class="t-sub">${esc(hit.card.tradition)} · ${esc(hit.card.system)}</span>`;
       }
-      if (hoverChanged) canvas.style.cursor = 'pointer';
+      if (hoverChanged) {
+        canvas.style.cursor = 'pointer';
+        requestDraw();
+      }
     } else if (hoverChanged) {
       tooltip.hidden = true;
       lastTooltipId = null;
       canvas.style.cursor = 'grab';
+      requestDraw();
     }
-    if (hoverChanged) requestDraw();
   });
   const endDrag = e => {
     if (!state.dragging) return;
@@ -1904,119 +1142,10 @@ export function mountAstrolabe(container, deps) {
     requestDraw();
   }, { passive: false });
 
-  // 三仪织梦按钮
-  container.querySelector('#loomWeave').onclick = () => {
-    state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
-    playChime([392, 493.9, 587.3], isSoundOn());
-    renderLoom();
-  };
-  container.querySelector('#loomRandom').onclick = () => {
-    const picked = [];
-    const copy = stars.map(s => s.id);
-    while (picked.length < 3 && copy.length) {
-      const idx = Math.floor(Math.random() * copy.length);
-      picked.push(copy.splice(idx, 1)[0]);
-    }
-    state.loomSlots = picked;
-    state.loomResult = weaveProphecy(picked.map(id => ctx.pool.card(id)));
-    playChime([440, 554.4, 659.3], isSoundOn());
-    renderLoom();
-  };
-  container.querySelector('#loomFromOwned').onclick = () => {
-    const ownedIds = Object.keys(ctx.save.cards || {}).filter(id => starById.has(id));
-    if (ownedIds.length < 3) {
-      toast('已收录卡片不足 3 张，先去撕几包卡吧！');
-      return;
-    }
-    const picked = [];
-    const copy = [...ownedIds];
-    while (picked.length < 3 && copy.length) {
-      const idx = Math.floor(Math.random() * copy.length);
-      picked.push(copy.splice(idx, 1)[0]);
-    }
-    state.loomSlots = picked;
-    state.loomResult = weaveProphecy(picked.map(id => ctx.pool.card(id)));
-    playChime([440, 554.4, 659.3], isSoundOn());
-    renderLoom();
-  };
-  container.querySelector('#loomProject').onclick = () => {
-    state.triangleIds = [...state.loomSlots];
-    state.lens = null;
-    state.selectedId = state.loomSlots[0];
-    state.cam = { x: 0, y: 0, zoom: 1.02 };
-    renderLenses();
-    setMode('sky');
-    updateBanner();
-    renderDossier();
-    playChime([392, 523.3, 659.3, 784], isSoundOn());
-    toast('已在天球星图点亮三仪星阵');
-  };
-  container.querySelector('#loomExportPng').onclick = () => {
-    if (!state.loomResult) return;
-    const cards = state.loomSlots.map(id => ctx.pool.card(id));
-    const scrollCanvas = renderOracleScrollCanvas(cards, state.loomResult, {
-      width: 960,
-      dpr: 2,
-      illuminated: allSealsSolved(),
-    });
-    if (!scrollCanvas) {
-      toast('当前环境不支持导出画布');
-      return;
-    }
-    const slug = cards.map(c => (c && c.id) || 'star').join('-').slice(0, 48);
-    const filename = `mystica-oracle-${slug}.png`;
-    const triggerDownload = href => {
-      const a = document.createElement('a');
-      a.href = href;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    };
-    playChime([523.3, 659.3, 784], isSoundOn());
-    if (typeof scrollCanvas.toBlob === 'function') {
-      scrollCanvas.toBlob(blob => {
-        if (!blob) {
-          try {
-            triggerDownload(scrollCanvas.toDataURL('image/png'));
-            toast('已导出星谕卷轴 PNG');
-          } catch {
-            toast('导出星谕卷轴失败');
-          }
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        triggerDownload(url);
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        toast('已导出星谕卷轴 PNG');
-      }, 'image/png');
-    } else {
-      try {
-        triggerDownload(scrollCanvas.toDataURL('image/png'));
-        toast('已导出星谕卷轴 PNG');
-      } catch {
-        toast('导出星谕卷轴失败');
-      }
-    }
-  };
-  container.querySelector('#loomCopy').onclick = async () => {
-    if (!state.loomResult) return;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(state.loomResult.plainText);
-        toast('已抄录共时残章到剪贴板');
-        return;
-      }
-    } catch {}
-    toast('请手动选中残章文字复制');
-  };
-
-  container.querySelector('#msTransInput').addEventListener('input', renderTranscriber);
-
-  // ── 12. 零空转动画生命周期（离屏、隐藏标签、非天球模式、减弱动效时完全停止 rAF） ──
+  // ── 9. 零空转动画生命周期（离屏、隐藏标签、减弱动效时完全停止 rAF） ──
   let lastTs = 0;
   function isSkyActive() {
-    if (ctx.view !== 'astrolabe' || state.mode !== 'sky') return false;
+    if (ctx.view !== 'astrolabe') return false;
     if (typeof document !== 'undefined' && document.hidden) return false;
     return true;
   }
@@ -2064,6 +1193,7 @@ export function mountAstrolabe(container, deps) {
       startLoop();
     } else {
       stopLoop();
+      if (typeof document !== 'undefined' && document.hidden) suspendAstroAudio();
       if (isSkyActive() && state.needsDraw) {
         state.needsDraw = false;
         drawSky();
@@ -2102,19 +1232,15 @@ export function mountAstrolabe(container, deps) {
     } catch {}
   }
 
-  updateBadge();
   renderLenses();
   updateBanner();
   renderDossier();
-  renderLoom();
-  renderManuscript();
   if (isSkyActive()) drawSky();
   syncLoop();
 
   controller = {
     container,
     refresh() {
-      updateBadge();
       updateBanner();
       renderDossier();
       syncLoop();
@@ -2122,14 +1248,13 @@ export function mountAstrolabe(container, deps) {
     },
     pause() {
       stopLoop();
+      suspendAstroAudio();
     },
     isLoopRunning() {
       return state.rafId !== 0;
     },
     focusCard(id) {
       if (!starById.has(id)) return;
-      state.triangleIds = null;
-      setMode('sky');
       selectStar(id, true);
       syncLoop();
     },

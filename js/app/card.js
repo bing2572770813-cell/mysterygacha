@@ -246,8 +246,8 @@ function activeBinderIds() {
 
 function resolveNavList(id, opts) {
   if (Array.isArray(opts.list) && opts.list.includes(id)) return opts.list;
-  if (ctx.view === 'binder' && ctx.binderNav && Array.isArray(ctx.binderNav.ids) && ctx.binderNav.ids.includes(id)) {
-    return ctx.binderNav.ids;
+  if (ctx.view === 'binder' && Array.isArray(ctx.binderIds) && ctx.binderIds.includes(id)) {
+    return ctx.binderIds;
   }
   const binderIds = activeBinderIds();
   if (binderIds && binderIds.includes(id)) return binderIds;

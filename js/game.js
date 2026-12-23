@@ -77,9 +77,17 @@ async function loadArt() {
 }
 
 (async () => {
-  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发，
-     别让两个小 JSON 串行等两轮往返。 */
-  const assets = Promise.all([loadPlates(), loadArt()]);
+  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发；
+     图版表只在点开卡详情时用，不阻塞首屏可交互（到账后原地填入 ctx.plates）。 */
+  ctx.plates = {};
+  const platesPromise = loadPlates().then(plates => {
+    if (plates && typeof plates === 'object') {
+      for (const [setId, entry] of Object.entries(plates)) {
+        if (entry && typeof entry === 'object' && entry.file) ctx.plates[setId] = { file: entry.file };
+      }
+    }
+  });
+  const artPromise = loadArt();
 
   let data;
   try {
@@ -97,10 +105,9 @@ async function loadArt() {
   ctx.pool = window.MysticaPool.createPool(data);
   ctx.data = data;
   mark('pool');
-  const [plates, art] = await assets;
-  ctx.plates = plates;
-  window.__cardArt = art;
+  window.__cardArt = await artPromise;
   mark('assets');
+  void platesPromise;
 
   /* 存档要在卡池之后读（旧存档里可能有不存在的卡），
      其余模块也要在存档就位之后再载入，所以这里是动态 import。 */

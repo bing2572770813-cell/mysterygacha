@@ -243,8 +243,6 @@
       if (tenOv && tenOv.hidden === false) return true;
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
-      const astral = doc.getElementById('astralOverlay');
-      if (astral && astral.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
       if (dlg && dlg.open) return true;
     }
@@ -500,8 +498,6 @@
       if (tenOv && tenOv.hidden === false) return true;
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
-      const astral = doc.getElementById('astralOverlay');
-      if (astral && astral.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
       if (dlg && dlg.open) return true;
       return false;

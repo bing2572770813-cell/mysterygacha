@@ -39,6 +39,21 @@ let lastStatsSig = '';
 let lastVolSig = '';
 let lastTierSig = '';
 let lastFilterAnnounceSig = '';
+let lastFilterListSig = '';
+let cachedFilteredList = [];
+let cachedBinderIds = [];
+let volumeMeta = null;
+
+function getVolumeMeta() {
+  if (volumeMeta) return volumeMeta;
+  volumeMeta = new Map();
+  for (const v of VOLUMES) {
+    const cardIds = v.sets.flatMap(s => pool.set(s)?.ids || []);
+    const title = v.sets.map(s => pool.set(s)?.name || s).join('、');
+    volumeMeta.set(v.id, { setSet: new Set(v.sets), cardIds, title });
+  }
+  return volumeMeta;
+}
 
 function scheduleSearchRender() {
   const input = $('search');
@@ -250,9 +265,6 @@ const VOLUMES = [
   { id: 'afr', name: '非洲册', sets: ['set-africa'] },
   { id: 'misc', name: '散见册', sets: ['set-misc'] },
 ];
-const VOLUME_SET_MAP = new Map(VOLUMES.map(v => [v.id, new Set(v.sets)]));
-const VOLUME_CARD_IDS = new Map(VOLUMES.map(v => [v.id, v.sets.flatMap(s => pool.set(s)?.ids || [])]));
-const VOLUME_TITLE_MAP = new Map(VOLUMES.map(v => [v.id, v.sets.map(s => pool.set(s)?.name || s).join('、')]));
 
 function renderPager(pages, totalCount = 0) {
   const nav = $('binderPager');
@@ -276,16 +288,19 @@ function renderVolumes(ownedCount) {
   const volSig = `${bstate.volume}|${ownedCount}|${ctx.rev}`;
   if (volSig === lastVolSig && el3.childElementCount) return;
   lastVolSig = volSig;
+  const vMeta = getVolumeMeta();
   const count = id => {
     if (!id) return [ownedCount, pool.size];
-    const ids = VOLUME_CARD_IDS.get(id) || [];
+    const meta = vMeta.get(id);
+    const ids = meta ? meta.cardIds : [];
     let hit = 0;
     for (let i = 0; i < ids.length; i++) if (save.cards[ids[i]]) hit++;
     return [hit, ids.length];
   };
+  const titleOf = id => (vMeta.get(id)?.title || '');
   el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
     const [a, b] = count(id);
-    const title = VOLUME_TITLE_MAP.get(id) || '';
+    const title = titleOf(id);
     const on = bstate.volume === id;
     return `<button class="volume${on ? ' is-on' : ''}" data-vol="${esc(id)}" type="button" aria-pressed="${on ? 'true' : 'false'}"${title ? ` title="${esc(title)}"` : ''}>
       <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
@@ -369,37 +384,48 @@ export function renderBinder() {
   bstate.sig = sig;
 
   const q = rawQuery.trim().toLowerCase();
-  const volSets = bstate.volume ? (VOLUME_SET_MAP.get(bstate.volume) || null) : null;
   const favSet = new Set(save.fav);
-  const list = data.cards.filter(c => {
-    if (volSets && !volSets.has(c.set)) return false;
-    if (bstate.tab === 'fav' && !favSet.has(c.id)) return false;
-    if (bstate.owned === 'owned' && !save.cards[c.id]) return false;
-    if (bstate.owned === 'unowned' && save.cards[c.id]) return false;
-    if (system && c.system !== system) return false;
-    if (element && c.element !== element) return false;
-    if (bstate.tier && c.rarity !== bstate.tier) return false;
-    if (q && !hayOf(c).includes(q)) return false;
-    return true;
-  });
-  if (bstate.sort) {
-    const indexed = list.map((c, i) => ({ c, i }));
-    if (bstate.sort === 'rarity-desc' || bstate.sort === 'rarity-asc') {
-      const dir = bstate.sort === 'rarity-desc' ? -1 : 1;
-      indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
-    } else if (bstate.sort === 'count-desc') {
-      indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
-        || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
-        || (a.i - b.i));
-    } else if (bstate.sort === 'unowned-first') {
-      indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
-    } else if (bstate.sort === 'score-desc' || bstate.sort === 'queue') {
-      const dir = bstate.sort === 'score-desc' ? -1 : 1;
-      indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
+  const filterListSig = [bstate.tab === 'fav' ? 'fav' : 'all', bstate.tier, bstate.volume, bstate.owned, bstate.sort,
+    system, element, q, save.fav.length, ownedCount, ctx.rev].join('|');
+  let list;
+  if (filterListSig === lastFilterListSig) {
+    list = cachedFilteredList;
+  } else {
+    lastFilterListSig = filterListSig;
+    const volMetaEntry = bstate.volume ? getVolumeMeta().get(bstate.volume) : null;
+    const volSets = volMetaEntry ? volMetaEntry.setSet : null;
+    list = data.cards.filter(c => {
+      if (volSets && !volSets.has(c.set)) return false;
+      if (bstate.tab === 'fav' && !favSet.has(c.id)) return false;
+      if (bstate.owned === 'owned' && !save.cards[c.id]) return false;
+      if (bstate.owned === 'unowned' && save.cards[c.id]) return false;
+      if (system && c.system !== system) return false;
+      if (element && c.element !== element) return false;
+      if (bstate.tier && c.rarity !== bstate.tier) return false;
+      if (q && !hayOf(c).includes(q)) return false;
+      return true;
+    });
+    if (bstate.sort) {
+      const indexed = list.map((c, i) => ({ c, i }));
+      if (bstate.sort === 'rarity-desc' || bstate.sort === 'rarity-asc') {
+        const dir = bstate.sort === 'rarity-desc' ? -1 : 1;
+        indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
+      } else if (bstate.sort === 'count-desc') {
+        indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
+          || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
+          || (a.i - b.i));
+      } else if (bstate.sort === 'unowned-first') {
+        indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
+      } else if (bstate.sort === 'score-desc' || bstate.sort === 'queue') {
+        const dir = bstate.sort === 'score-desc' ? -1 : 1;
+        indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
+      }
+      list.splice(0, list.length, ...indexed.map(x => x.c));
     }
-    list.splice(0, list.length, ...indexed.map(x => x.c));
+    cachedFilteredList = list;
+    cachedBinderIds = list.map(c => c.id);
   }
-  ctx.binderNav = { sig, ids: list.map(c => c.id) };
+  ctx.binderIds = cachedBinderIds;
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (bstate.page >= pages) bstate.page = pages - 1;
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);
