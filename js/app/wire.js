@@ -6,6 +6,7 @@ import { resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
+import { openPackDetails } from './pack-details.js';
 import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
@@ -61,6 +62,7 @@ function bindCoreControls() {
   onEl('openAbout', 'onclick', () => openSettings());
   onEl('openHelp', 'onclick', openHelp);
   onEl('openShortcuts', 'onclick', openShortcuts);
+  onEl('openPoolDetails', 'onclick', () => openPackDetails('base'));
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -322,6 +324,11 @@ function bindKeyboardShortcuts() {
       if (tenPull(Econ.TEN_PULL_COST)) renderAll();
       return;
     }
+    if (action === 'open-details') {
+      e.preventDefault();
+      openPackDetails('base');
+      return;
+    }
     if (action === 'modal-prev' || action === 'modal-next') {
       const delta = action === 'modal-prev' ? -1 : 1;
       const kind = getActiveModalKind();
@@ -568,6 +575,7 @@ const DEV_ACTIONS = {
     }, 400);
   },
   help: () => openHelp(),
+  details: sp => openPackDetails(sp.get('kind') || 'base', { tab: sp.get('tab') || 'odds' }),
   binder: sp => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); },
   'binder-sys': () => { go('binder'); bstate.tab = 'sys'; renderBinder(); },
   archive: () => go('archive'),

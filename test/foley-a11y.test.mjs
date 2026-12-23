@@ -183,6 +183,12 @@ test('shortcuts: resolveShortcut 精准处理 1/0/?/Esc/←/→/Space 与守卫�
 
   assert.equal(resolveShortcut({ key: '1', target: body }, { view: 'home' }), 'draw-one');
   assert.equal(resolveShortcut({ key: '0', target: body }, { view: 'home' }), 'draw-ten');
+  assert.equal(resolveShortcut({ key: 'd', target: body }, { view: 'home' }), 'open-details');
+  assert.equal(resolveShortcut({ key: 'D', target: body }, { view: 'home' }), 'open-details');
+  assert.equal(resolveShortcut({ key: 'd', target: body }, { view: 'market' }), null);
+  assert.equal(resolveShortcut({ key: 'd', target: body }, { view: 'home', activeModal: 'dialog' }), null);
+  assert.equal(resolveShortcut({ key: 'd', target: input }, { view: 'home' }), null);
+  assert.equal(resolveShortcut({ key: 'd', ctrlKey: true, target: body }, { view: 'home' }), null);
   assert.equal(resolveShortcut({ key: '1', target: body }, { view: 'binder' }), null);
   assert.equal(resolveShortcut({ key: '0', target: body }, { view: 'home', activeModal: 'dialog' }), null);
   assert.equal(resolveShortcut({ key: '1', target: input }, { view: 'home' }), null);
@@ -231,7 +237,7 @@ test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
   assert.equal(formatAudioAnnouncement(false), '音效已开启');
 
   const html = shortcutsDialogHtml();
-  for (const key of ['1', '0', '←', '→', '?', 'Esc']) {
+  for (const key of ['1', '0', 'D', '←', '→', '?', 'Esc']) {
     assert.ok(html.includes(`<kbd class="kbd">${key}</kbd>`), `包含按键 ${key}`);
   }
 });

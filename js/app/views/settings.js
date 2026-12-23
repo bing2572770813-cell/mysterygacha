@@ -3,7 +3,8 @@ import { ctx } from './../ctx.js';
 import { $, toast, announce, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { formatAudioAnnouncement, shortcutsDialogHtml } from './../shortcuts.js';
-import { persist, resetSave, freshSave, importSave } from './../store.js';
+import { persist, resetSave, freshSave, importSave, levelState } from './../store.js';
+import { openPackDetails } from './../pack-details.js';
 import { FEATURES } from './../features.js';
 
 const Econ = window.MysticaEconomy;
@@ -100,6 +101,11 @@ export function openSettings() {
 
 // 「说明」改成设置面板；玩法与概率说明放在里面的一节
 export function openHelp() {
+  const lv = levelState().level;
+  const odds = Econ.levelOdds(lv);
+  const lim = Econ.ODDS_LIMIT || Econ.levelOdds(Econ.MAX_LEVEL);
+  const liveLine = `Lv.${lv}：N ${odds[0].toFixed(2)}% / R ${odds[1].toFixed(2)}% / SR ${odds[2].toFixed(2)}% / SSR ${odds[3].toFixed(2)}% / UR ${odds[4].toFixed(2)}%`;
+  const limitLine = `N ${lim[0]}% / R ${lim[1]}% / SR ${lim[2]}% / SSR ${lim[3]}% / UR ${lim[4]}%`;
   openDialog('说明', `
     <p><b>怎么玩</b></p>
     <dl class="detail-grid">
@@ -111,12 +117,17 @@ export function openHelp() {
     </dl>
     <p class="settings-sub"><b>数值</b></p>
     <dl class="detail-grid">
-      <dt>概率</dt><dd>Lv1：N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级移向上限（N 39 / SR 20 / SSR 8 / UR 3）</dd>
+      <dt>概率</dt><dd>${liveLine}，随等级移向上限（${limitLine}）</dd>
       <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>
       <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
       <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
     </dl>
+    <div class="row">
+      <button class="btn" id="helpOpenDetails" type="button">查看实时概率与卡池详情</button>
+    </div>
     <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
+  const detailsBtn = $('helpOpenDetails');
+  if (detailsBtn) detailsBtn.onclick = () => openPackDetails('base');
 }
 
 function importSaveText(raw) {

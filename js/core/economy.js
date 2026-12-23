@@ -121,6 +121,7 @@
 
   return {
     TIER_NAMES: ['N', 'R', 'SR', 'SSR', 'UR'],
+    ODDS_START, ODDS_LIMIT,
     levelOdds, PITY, STARDUST, EXP, SHOP, TEN, TEN_PULL_COST, MAX_LEVEL, setPackCost,
     newPity, advancePity, settlePity, urLimit,
     expToNext, levelFromExp, tenPullFloors,

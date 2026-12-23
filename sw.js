@@ -25,6 +25,7 @@ const SHELL = [
   'js/app/dom.js',
   'js/app/entries.js',
   'js/app/features.js',
+  'js/app/pack-details.js',
   'js/app/pull.js',
   'js/app/router.js',
   'js/app/sfx.js',

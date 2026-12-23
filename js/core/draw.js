@@ -309,5 +309,5 @@
     };
   }
 
-  return { run, setPity, pityLeft, tierUnownedChance, rngFrom, hash, createRunner };
+  return { run, setPity, pityLeft, tierUnownedChance, TIER_BIAS, rngFrom, hash, createRunner };
 });

@@ -22,6 +22,7 @@ export function resolveShortcut(e, s = {}) {
   if (activeModal || view !== 'home') return null;
   if (key === '1' && !e.shiftKey) return 'draw-one';
   if (key === '0' && !e.shiftKey) return 'draw-ten';
+  if ((key === 'd' || key === 'D') && !e.shiftKey) return 'open-details';
   if (code === 'Space' && !interactive) return 'draw-space';
   return null;
 }
@@ -51,6 +52,7 @@ export function shortcutsDialogHtml() {
   const rows = [
     [['1'], '单抽 · 主页直接撕开一包'],
     [['0'], '十连抽 · 主页直接开启十连'],
+    [['D'], '主页打开基础卡池的概率与卡池详情'],
     [['Space'], '主页空白处撕开卡包'],
     [['←', '→'], '卡牌详情或十连结果中切换上一张 / 下一张'],
     [['?'], '打开或关闭键盘快捷键说明'],
