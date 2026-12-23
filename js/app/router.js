@@ -13,13 +13,12 @@ import { renderAstrolabe, focusAstrolabeCard, pauseAstrolabe } from './views/ast
 const DEFAULT_VIEW = 'home';
 const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
 
-/* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars/#oracle -> astrolabe */
+/* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars -> astrolabe */
 const VIEW_ALIASES = {
   draw: 'home',
   workshop: 'archive',
   sky: 'astrolabe',
   stars: 'astrolabe',
-  oracle: 'astrolabe',
 };
 
 /* 受 features.js 守门开关控制的路由 */

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { computeSynchronicities, transcribeGlyphs } from '../js/ui/astrolabe.js';
+import { computeSynchronicities } from '../js/ui/astrolabe.js';
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = poolData.cards;
@@ -80,26 +80,7 @@ test('computeSynchronicities inverted index matches brute-force 100% and runs fa
   assert.ok(elapsed < 150, `computeSynchronicities(200x) too slow: ${elapsed.toFixed(1)}ms`);
 });
 
-test('transcribeGlyphs indexed lookup matches brute-force and runs fast', () => {
-  const sample = '星辰共时太阳命运守望者炼金术';
-  const unicodeCards = cards.filter(c => c && c.glyph && !String(c.glyph).startsWith('svg:'));
-  const got = transcribeGlyphs(sample, cards);
-  const chars = [...sample];
-  assert.equal(got.length, chars.length);
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    const direct = unicodeCards.find(c => c.name_cn && c.name_cn.includes(ch));
-    const expected = direct || unicodeCards[hashStr(ch + ':' + i) % unicodeCards.length];
-    assert.equal(got[i].card.id, expected.id, `glyph mismatch at char ${ch}`);
-  }
-
-  const t0 = performance.now();
-  for (let i = 0; i < 500; i++) transcribeGlyphs(sample, cards);
-  const elapsed = performance.now() - t0;
-  assert.ok(elapsed < 40, `transcribeGlyphs(500x) too slow: ${elapsed.toFixed(1)}ms`);
-});
-
-test('hardening guards exist for astrolabe race, store quota, SW offline audio, and Dreamer 1 is completely removed', () => {
+test('hardening guards exist for astrolabe race, store quota, SW offline audio, and removed sub-features', () => {
   const astroView = readFileSync(new URL('../js/app/views/astrolabe.js', import.meta.url), 'utf8');
   assert.match(astroView, /ctx\.view !== 'astrolabe'/, 'astrolabe async mount must pause if view switched away');
   assert.match(astroView, /loader = null/, 'astrolabe loader must reset on import failure for retry');
@@ -108,11 +89,17 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   assert.match(astroUi, /spatialGrid/, 'astrolabe must use spatial grid for O(1) hit-testing');
   assert.match(astroUi, /ensureBgCache/, 'astrolabe must cache static sky layer offscreen');
   assert.match(astroUi, /suspendAstroAudio/, 'astrolabe must suspend AudioContext when paused/hidden');
+  assert.doesNotMatch(
+    astroUi,
+    /weaveProphecy|CIPHER_SEALS|transcribeGlyphs|renderOracleScrollCanvas|wrapCanvasText|GLYPH_INDEX_CACHE|ASTRO_STORE|astroPanelLoom|astroPanelManuscript|astroSendLoom|astroStatusBadge|astro-mode-btn|triangleIds|triSet|msTransInput|loom-grid|ms-seal/,
+    'js/ui/astrolabe.js must not contain Oracle Loom, Forbidden Manuscript, or Arcane Glyph Transcriber code/CSS',
+  );
 
   assert.equal(existsSync(new URL('../js/ui/instrument.js', import.meta.url)), false, 'js/ui/instrument.js must be removed');
   assert.equal(existsSync(new URL('../test/instrument.test.mjs', import.meta.url)), false, 'test/instrument.test.mjs must be removed');
   const htmlSrc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(htmlSrc, /astralTrigger|astralOverlay|astral-seal/, 'index.html must not contain Dreamer 1 markup');
+  assert.doesNotMatch(htmlSrc, /三仪织梦|秘典封印/, 'index.html must not mention removed Star Map sub-features');
   const cssSrc = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   assert.doesNotMatch(cssSrc, /\.astral-seal/, 'css/style.css must not contain dead .astral-seal rules');
   const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
