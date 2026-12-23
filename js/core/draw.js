@@ -192,8 +192,9 @@
             }
           }
         }
+        const pityAtHit = { sr: pity.sr, ssr: pity.ssr, ur: pity.ur };
         econ.settlePity(pity, tierIndex);
-        pulls[i] = { id, tierIndex, floor, pityHit: !!forced };
+        pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pityAtHit };
       }
       return { pulls, pity, odds };
     }
@@ -210,8 +211,9 @@
         id = maybePickUnowned(pool, kind, id, tierIndex, floor, owned, batchOwned, rng);
       }
       if (batchOwned) batchOwned[id] = (batchOwned[id] || 0) + 1;
+      const pityAtHit = { sr: pity.sr, ssr: pity.ssr, ur: pity.ur };
       econ.settlePity(pity, tierIndex);
-      pulls[i] = { id, tierIndex, floor, pityHit: !!forced };
+      pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pityAtHit };
     }
     return { pulls, pity, odds };
   }

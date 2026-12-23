@@ -3,7 +3,7 @@ import { ctx } from './ctx.js';
 import { $, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
-import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
+import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState, freshAnalytics, HIGH_PITY_LIMIT } from './store.js';
 import { oddsOf } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 
@@ -74,8 +74,11 @@ export function tearAndDraw() {
    这里只负责：结账 → 落到图鉴 → 反馈。单抽与十连共用同一条结算路径。 */
 const Draw = window.MysticaDraw;
 
-export function applyDraw(kind, count) {
+export function applyDraw(kind, count, cost = 0) {
   const save = ctx.save;
+  const an = save.analytics || (save.analytics = freshAnalytics());
+  const spend = typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? Math.floor(cost) : 0;
+  if (spend > 0) an.stardustSpent += spend;
   const res = Draw.run(pool, Econ, {
     kind, count, level: levelState().level, pity: save.pity, rng, owned: save.cards,
   });
@@ -89,6 +92,26 @@ export function applyDraw(kind, count) {
     if (p.tierIndex === 4) questTrack('ur');
     save.pulls += 1;
     save.opened += 1;
+    an.trackedPulls += 1;
+    if (p.tierIndex >= 0 && p.tierIndex < 5) an.tierCounts[p.tierIndex] += 1;
+    const hit = p.pityAtHit;
+    if (hit) {
+      if (p.tierIndex === 2) {
+        an.pitySums.sr += hit.sr;
+        an.pityHits.sr += 1;
+      } else if (p.tierIndex === 3) {
+        an.pitySums.ssr += hit.ssr;
+        an.pityHits.ssr += 1;
+        an.recentHighPity.push({ id: p.id, tier: 'SSR', pity: hit.ssr });
+      } else if (p.tierIndex === 4) {
+        an.pitySums.ur += hit.ur;
+        an.pityHits.ur += 1;
+        an.recentHighPity.push({ id: p.id, tier: 'UR', pity: hit.ur });
+      }
+    }
+    if (an.recentHighPity.length > HIGH_PITY_LIMIT) {
+      an.recentHighPity.splice(0, an.recentHighPity.length - HIGH_PITY_LIMIT);
+    }
     gainExp(Econ.expFor(p.tierIndex));
     if (p.pityHit) toast('成套保底：这张是你缺的');
     out.push({ id: p.id, ...r });
@@ -112,7 +135,7 @@ export function drawAndShow(kind, cost) {
   batch(() => {
     ctx.save.stardust -= cost;
     if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
-    [res] = applyDraw(kind, 1);
+    [res] = applyDraw(kind, 1, cost);
     checkTrophies();
     persist();
   });
@@ -126,7 +149,7 @@ export function tenPull(cost) {
   let out;
   batch(() => {
     ctx.save.stardust -= cost;
-    out = applyDraw('base', Econ.TEN);
+    out = applyDraw('base', Econ.TEN, cost);
     checkTrophies();
     persist();
   });

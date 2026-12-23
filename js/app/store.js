@@ -9,12 +9,26 @@ const Econ = window.MysticaEconomy;
 const Trophy = window.MysticaTrophy;
 const pool = ctx.pool;
 
+export const HIGH_PITY_LIMIT = 24;
+
+export function freshAnalytics() {
+  return {
+    trackedPulls: 0,
+    stardustSpent: 0,
+    tierCounts: [0, 0, 0, 0, 0],
+    pitySums: { sr: 0, ssr: 0, ur: 0 },
+    pityHits: { sr: 0, ssr: 0, ur: 0 },
+    recentHighPity: [],
+  };
+}
+
 export function freshSave() {
   return {
     v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
     cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
     shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
     quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    analytics: freshAnalytics(),
   };
 }
 // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -116,6 +130,40 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   out.free = isPlainObject(src.free)
     ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
     : { date: '', used: 0 };
+
+  const rawAn = isPlainObject(src.analytics) ? src.analytics : {};
+  const rawTiers = Array.isArray(rawAn.tierCounts) ? rawAn.tierCounts : [];
+  const tierCounts = [0, 1, 2, 3, 4].map(i => nonNegInt(rawTiers[i], 0));
+  const tierSum = tierCounts[0] + tierCounts[1] + tierCounts[2] + tierCounts[3] + tierCounts[4];
+  const rawSums = isPlainObject(rawAn.pitySums) ? rawAn.pitySums : {};
+  const rawHits = isPlainObject(rawAn.pityHits) ? rawAn.pityHits : {};
+  const recentHighPity = [];
+  if (Array.isArray(rawAn.recentHighPity)) {
+    for (const item of rawAn.recentHighPity) {
+      if (!isPlainObject(item)) continue;
+      if (typeof item.id !== 'string' || !pool.cards.has(item.id)) continue;
+      if (item.tier !== 'SSR' && item.tier !== 'UR') continue;
+      const pityVal = nonNegInt(item.pity, 0);
+      if (pityVal < 1) continue;
+      recentHighPity.push({ id: item.id, tier: item.tier, pity: pityVal });
+    }
+  }
+  out.analytics = {
+    trackedPulls: Math.max(nonNegInt(rawAn.trackedPulls, 0), tierSum),
+    stardustSpent: nonNegInt(rawAn.stardustSpent, 0),
+    tierCounts,
+    pitySums: {
+      sr: nonNegInt(rawSums.sr, 0),
+      ssr: nonNegInt(rawSums.ssr, 0),
+      ur: nonNegInt(rawSums.ur, 0),
+    },
+    pityHits: {
+      sr: nonNegInt(rawHits.sr, 0),
+      ssr: nonNegInt(rawHits.ssr, 0),
+      ur: nonNegInt(rawHits.ur, 0),
+    },
+    recentHighPity: recentHighPity.slice(-HIGH_PITY_LIMIT),
+  };
 
   return out;
 }
