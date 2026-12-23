@@ -1847,6 +1847,13 @@ export function mountAstrolabe(container, deps) {
     state.dragStart = { x: e.clientX, y: e.clientY, cx: state.cam.x, cy: state.cam.y };
     if (canvas.setPointerCapture) try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
+  let cachedStageRect = null;
+  let lastTooltipId = null;
+  canvas.addEventListener('pointerenter', () => { cachedStageRect = stage.getBoundingClientRect(); }, { passive: true });
+  canvas.addEventListener('pointerleave', () => { cachedStageRect = null; }, { passive: true });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => { cachedStageRect = null; }, { passive: true });
+  }
   canvas.addEventListener('pointermove', e => {
     if (state.dragging) {
       const dx = e.clientX - state.dragStart.x;
@@ -1856,22 +1863,29 @@ export function mountAstrolabe(container, deps) {
       state.cam.y = state.dragStart.cy + dy;
       requestDraw();
       tooltip.hidden = true;
+      lastTooltipId = null;
       return;
     }
     const hit = pickStar(e.clientX, e.clientY);
-    state.hoveredId = hit ? hit.id : null;
+    const nextHover = hit ? hit.id : null;
+    const hoverChanged = nextHover !== state.hoveredId;
+    state.hoveredId = nextHover;
     if (hit) {
-      const rect = stage.getBoundingClientRect();
+      const rect = cachedStageRect || (cachedStageRect = stage.getBoundingClientRect());
       tooltip.hidden = false;
       tooltip.style.left = `${Math.max(80, Math.min(rect.width - 80, e.clientX - rect.left))}px`;
       tooltip.style.top = `${Math.max(54, e.clientY - rect.top)}px`;
-      tooltip.innerHTML = `<b>${esc(hit.card.name_cn)}</b> · ${esc(hit.card.rarity)}<span class="t-sub">${esc(hit.card.tradition)} · ${esc(hit.card.system)}</span>`;
-      canvas.style.cursor = 'pointer';
-    } else {
+      if (lastTooltipId !== hit.id) {
+        lastTooltipId = hit.id;
+        tooltip.innerHTML = `<b>${esc(hit.card.name_cn)}</b> · ${esc(hit.card.rarity)}<span class="t-sub">${esc(hit.card.tradition)} · ${esc(hit.card.system)}</span>`;
+      }
+      if (hoverChanged) canvas.style.cursor = 'pointer';
+    } else if (hoverChanged) {
       tooltip.hidden = true;
+      lastTooltipId = null;
       canvas.style.cursor = 'grab';
     }
-    requestDraw();
+    if (hoverChanged) requestDraw();
   });
   const endDrag = e => {
     if (!state.dragging) return;

@@ -131,7 +131,8 @@ function applyView(next, { scroll = true } = {}) {
   }
   renderAll();
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const curY = typeof window.scrollY === 'number' ? window.scrollY : (window.pageYOffset || 0);
+    if (curY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 

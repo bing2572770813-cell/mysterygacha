@@ -13,12 +13,22 @@ const OFF_T = new Set(OFF_TROPHIES);
 const pool = ctx.pool;
 const renderAll = () => ctx.renderAll();
 
+let lastHomeSig = '';
+let lastRecentSig = '';
+
 export function renderHome() {
   const save = ctx.save;
+  const owned = Object.keys(save.cards);
+  const pity = save.pity || {};
+  const sig = `${ctx.rev}|${save.stardust}|${save.exp}|${save.pulls}|${save.chestReady}|${save.chestValue}|${save.fav.length}|${owned.length}|${owned[owned.length - 1] || ''}|${save.achieved.length}|${pity.sr}|${pity.ssr}|${pity.ur}|${pity.urSeen ? 1 : 0}`;
+  const homeStatsEl = $('homeStats');
+  if (sig === lastHomeSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  lastHomeSig = sig;
+
   const ls = levelState();
   $('stardust').textContent = fmt(save.stardust);
   $('levelNum').textContent = ls.level;
-  $('uniqueCount').textContent = Object.keys(save.cards).length;
+  $('uniqueCount').textContent = owned.length;
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
@@ -50,12 +60,16 @@ export function renderHome() {
   if (save.chestReady > 0) {
     chestBtn.textContent = `领取宝箱 ×${save.chestReady}（+${fmt(save.chestValue)} 星辰）`;
   }
-  chestBtn.onclick = () => {
-    const n = save.chestReady, v = save.chestValue;
-    save.chestReady = 0; save.chestValue = 0;
-    save.stardust += v;
-    persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
-  };
+  if (!chestBtn.dataset.bound) {
+    chestBtn.dataset.bound = '1';
+    chestBtn.onclick = () => {
+      const s = ctx.save;
+      const n = s.chestReady, v = s.chestValue;
+      s.chestReady = 0; s.chestValue = 0;
+      s.stardust += v;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
+    };
+  }
 
   // 进度概览
   const st = stats();
@@ -65,7 +79,7 @@ export function renderHome() {
     ['成套', st.setsDone + '/' + pool.sets.length],
     ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
   ];
-  $('homeStats').replaceChildren(...statItems.map(([k, v]) => {
+  homeStatsEl.replaceChildren(...statItems.map(([k, v]) => {
     const row = document.createElement('div');
     row.className = 'stat';
     const label = document.createElement('span');
@@ -76,11 +90,25 @@ export function renderHome() {
     return row;
   }));
 
-  // 最近收录
-  const owned = Object.keys(save.cards);
-  const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
-  $('recentWrap').hidden = recent.length === 0;
-  $('recentRow').innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: save.fav.includes(c.id) })).join('');
-  $('recentRow').querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+  // 最近收录（仅在最近 8 张或收藏变化时重绘）
+  const recentIds = owned.slice(-8).reverse();
+  const recentSig = `${recentIds.join(',')}|${save.fav.length}`;
+  const recentRow = $('recentRow');
+  if (recentRow && !recentRow.dataset.delegated) {
+    recentRow.dataset.delegated = '1';
+    recentRow.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && recentRow.contains(btn)) openCard(btn.dataset.card);
+    });
+  }
+  if (recentSig !== lastRecentSig || (recentIds.length > 0 && recentRow && !recentRow.childElementCount)) {
+    lastRecentSig = recentSig;
+    const favSet = new Set(save.fav);
+    const recent = recentIds.map(id => pool.card(id)).filter(Boolean);
+    $('recentWrap').hidden = recent.length === 0;
+    if (recentRow) {
+      recentRow.innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) })).join('');
+    }
+  }
 }
 

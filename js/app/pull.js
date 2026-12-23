@@ -49,7 +49,9 @@ export function tearAndDraw() {
     // WebGL：由着色器演撕开，结束后复位卡包
     pack3d.tear(() => {
       tearing = false;
-      drawAndShow('base', 0);
+      if (ctx.view === 'home' && $('resultOverlay').hidden && $('tenOverlay').hidden) {
+        drawAndShow('base', 0);
+      }
       setTimeout(() => pack3d.reset(), 260);
     });
     return;
@@ -58,7 +60,9 @@ export function tearAndDraw() {
   setTimeout(() => {
     stage.classList.remove('is-tearing');
     tearing = false;
-    drawAndShow('base', 0);
+    if (ctx.view === 'home' && $('resultOverlay').hidden && $('tenOverlay').hidden) {
+      drawAndShow('base', 0);
+    }
   }, 520);
 }
 
@@ -197,7 +201,10 @@ export function showResult(res, { fromSpread = false } = {}) {
     pstate.revealing = false;
   }
 
-  // 时间轴：演出一段 → 翻牌一段 → 音效一段；可整体跳过
+  // 时间轴：演出一段 → 翻牌一段 → 音效一段；先取消旧时间轴防快速切换叠音，可整体跳过
+  if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
+    pstate.ceremony.cancel();
+  }
   const tl = window.MysticaTimeline.create();
   if (big) {
     tl.at(0, () => celebrate(c.rarity))

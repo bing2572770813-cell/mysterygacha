@@ -198,12 +198,45 @@ if (existsSync(indexPath)) {
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
 }
 
-/* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
-   这里把清单摊平，首屏一次并发取完。 */
-const modulePreload = walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
-  .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
-  .map(f => `<link rel="modulepreload" href="${f}">`)
-  .join('\n');
+/* 模块预载：
+   1. 优先预载首屏核心数据（pool.json / manifest.json / plates.json），让 78 KB 卡池与 CSS/JS 并发下发，消除冷启动串行瀑布；
+   2. 摊平首屏 ES 模块图（排除按需懒加载的 js/app/share.js），减少首屏无谓请求。 */
+const LAZY_APP_MODULES = new Set(['js/app/share.js']);
+const dataPreload = [
+  '<link rel="preload" href="data/pool.json" as="fetch" crossorigin>',
+  '<link rel="preload" href="img/cards/manifest.json" as="fetch" crossorigin>',
+  '<link rel="preload" href="img/plates/plates.json" as="fetch" crossorigin>',
+];
+const modulePreload = [
+  ...dataPreload,
+  ...walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
+    .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
+    .filter(f => !LAZY_APP_MODULES.has(f))
+    .map(f => `<link rel="modulepreload" href="${f}">`),
+].join('\n');
+
+/* 安全 CSS 精简（零依赖、确定性）：保留引号字符串与 url(...)，剥离注释与冗余空白，不改写 calc() 与选择器空格语义。 */
+function minifyCss(css) {
+  const tokens = [];
+  const masked = css.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\((?:[^()'"\\]|\\.)*\)|\/\*[\s\S]*?\*\//g, m => {
+    if (m.startsWith('/*')) return '';
+    const idx = tokens.push(m) - 1;
+    return `__CSS_TOK_${idx}__`;
+  });
+  const compact = masked
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, (m, ch) => (ch === ':' ? m : ch))
+    .replace(/;\}/g, '}')
+    .trim();
+  return compact.replace(/__CSS_TOK_(\d+)__/g, (_, i) => tokens[Number(i)]);
+}
+
+for (const cssRel of ['css/style.css', 'css/page.css']) {
+  const cssPath = join(DIST, cssRel);
+  if (existsSync(cssPath)) {
+    writeFileSync(cssPath, minifyCss(readFileSync(cssPath, 'utf8')));
+  }
+}
 
 /* 普通脚本（core/ui）在发布态合成一个文件：少多次往返。
    它们都是自执行、往 window 上挂名字的写法，按原顺序拼接即可；

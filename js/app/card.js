@@ -35,13 +35,18 @@ function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
 
+const CARD_SEQ_MAP = new Map();
+for (const s of (pool && Array.isArray(pool.sets) ? pool.sets : [])) {
+  for (let i = 0; i < s.ids.length; i++) CARD_SEQ_MAP.set(s.ids[i], i + 1);
+}
+const CATALOG_IDS = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];
+
 function cardCode(c) {
-  const setIds = pool.set(c.set)?.ids || [];
   // 卡号：只有「本身就有序列」的体系用体系序号（柱号、卦序、卢恩序），
   // 其余体系的 number 是象征数字（如五行之数），直接拿来当卡号会撞号
   const seq = (SEQ_SETS.has(c.set) && /^\d+$/.test(String(c.number)))
     ? String(c.number)
-    : String(Math.max(1, setIds.indexOf(c.id) + 1));
+    : String(CARD_SEQ_MAP.get(c.id) || 1);
   const no = seq.padStart(3, '0');
   const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'MY';
   return `${prefix}-${no}`;
@@ -118,12 +123,19 @@ function bindCardTilt(cardEl) {
     cardEl.style.setProperty('--sheen-o', '1');
   };
 
+  let cachedRect = null;
+  const invalidateRect = () => { cachedRect = null; };
+
+  const onEnter = () => {
+    cachedRect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
+  };
+
   const onMove = e => {
     if (isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
       if (active) onLeave();
       return;
     }
-    const rect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
+    const rect = cachedRect || (typeof cardEl.getBoundingClientRect === 'function' ? (cachedRect = cardEl.getBoundingClientRect()) : null);
     if (!rect || !rect.width || !rect.height) return;
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
@@ -142,6 +154,7 @@ function bindCardTilt(cardEl) {
 
   const onLeave = () => {
     active = false;
+    cachedRect = null;
     if (rafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -155,18 +168,26 @@ function bindCardTilt(cardEl) {
     if (typeof document !== 'undefined' && document.hidden) onLeave();
   };
 
+  cardEl.addEventListener('pointerenter', onEnter, { passive: true });
   cardEl.addEventListener('pointermove', onMove, { passive: true });
   cardEl.addEventListener('pointerleave', onLeave);
   cardEl.addEventListener('pointercancel', onLeave);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', invalidateRect, { passive: true });
+  }
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', onVis);
   }
 
   return () => {
     onLeave();
+    cardEl.removeEventListener('pointerenter', onEnter);
     cardEl.removeEventListener('pointermove', onMove);
     cardEl.removeEventListener('pointerleave', onLeave);
     cardEl.removeEventListener('pointercancel', onLeave);
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('resize', invalidateRect);
+    }
     if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
       document.removeEventListener('visibilitychange', onVis);
     }
@@ -190,9 +211,10 @@ function activeBinderIds() {
   const sort = $('sortBy')?.value || '';
   const q = String($('search')?.value || '').trim().toLowerCase();
 
+  const favSet = favOnly ? new Set(save.fav) : null;
   const list = allCards.filter(c => {
     if (volSets && !volSets.has(c.set)) return false;
-    if (favOnly && !save.fav.includes(c.id)) return false;
+    if (favSet && !favSet.has(c.id)) return false;
     if (owned === 'owned' && !save.cards[c.id]) return false;
     if (owned === 'unowned' && save.cards[c.id]) return false;
     if (system && c.system !== system) return false;
@@ -224,10 +246,12 @@ function activeBinderIds() {
 
 function resolveNavList(id, opts) {
   if (Array.isArray(opts.list) && opts.list.includes(id)) return opts.list;
+  if (ctx.view === 'binder' && ctx.binderNav && Array.isArray(ctx.binderNav.ids) && ctx.binderNav.ids.includes(id)) {
+    return ctx.binderNav.ids;
+  }
   const binderIds = activeBinderIds();
   if (binderIds && binderIds.includes(id)) return binderIds;
-  const catalog = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];
-  return catalog.includes(id) ? catalog : [id];
+  return CATALOG_IDS.includes(id) ? CATALOG_IDS : [id];
 }
 
 function formatDropPct(p) {
@@ -307,8 +331,7 @@ function buildLoreHtml(c) {
   </section>`;
 }
 
-function buildNavHtml(id, navList) {
-  const idx = navList.indexOf(id);
+function buildNavHtml(id, navList, idx = navList.indexOf(id)) {
   const total = navList.length;
   const prevId = idx > 0 ? navList[idx - 1] : null;
   const nextId = idx >= 0 && idx < total - 1 ? navList[idx + 1] : null;
@@ -388,6 +411,7 @@ export function openCard(id, opts = {}) {
   clearTimeout(copyResetTimer);
 
   const navList = resolveNavList(c.id, opts);
+  const navIdx = navList.indexOf(c.id);
   activeCardId = c.id;
   activeNavList = navList;
 
@@ -409,7 +433,7 @@ export function openCard(id, opts = {}) {
   const cardBlock = `<div class="insp-stage">${cardMarkup(id, actionsHtml, moreHtml)}</div>`;
   const telemetryHtml = buildTelemetryHtml(c);
   const loreHtml = buildLoreHtml(c);
-  const navHtml = buildNavHtml(c.id, navList);
+  const navHtml = buildNavHtml(c.id, navList, navIdx);
 
   /* 未拥有的卡只留一条「定向兑换」：市场里买现成卡是随机价，这里花三倍价买任意一张。
      以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
@@ -442,8 +466,7 @@ export function openCard(id, opts = {}) {
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   if (opts.history !== 'none') sfx.flip();
   if (opts.inPlace && opts.history !== 'none') {
-    const pos = navList.indexOf(c.id);
-    if (pos >= 0) announce(`第 ${pos + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
+    if (navIdx >= 0) announce(`第 ${navIdx + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
   }
 
   const cardEl = $('dialogBody')?.querySelector?.('.card');
@@ -451,12 +474,11 @@ export function openCard(id, opts = {}) {
 
   const prevBtn = $('cardPrev');
   const nextBtn = $('cardNext');
-  const idx = navList.indexOf(c.id);
-  if (prevBtn && idx > 0) {
-    prevBtn.onclick = () => openCard(navList[idx - 1], { history: 'replace', inPlace: true, list: navList });
+  if (prevBtn && navIdx > 0) {
+    prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });
   }
-  if (nextBtn && idx >= 0 && idx < navList.length - 1) {
-    nextBtn.onclick = () => openCard(navList[idx + 1], { history: 'replace', inPlace: true, list: navList });
+  if (nextBtn && navIdx >= 0 && navIdx < navList.length - 1) {
+    nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: 'replace', inPlace: true, list: navList });
   }
 
   const tbuy = $('targetBuy');

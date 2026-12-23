@@ -250,6 +250,9 @@ const VOLUMES = [
   { id: 'afr', name: '非洲册', sets: ['set-africa'] },
   { id: 'misc', name: '散见册', sets: ['set-misc'] },
 ];
+const VOLUME_SET_MAP = new Map(VOLUMES.map(v => [v.id, new Set(v.sets)]));
+const VOLUME_CARD_IDS = new Map(VOLUMES.map(v => [v.id, v.sets.flatMap(s => pool.set(s)?.ids || [])]));
+const VOLUME_TITLE_MAP = new Map(VOLUMES.map(v => [v.id, v.sets.map(s => pool.set(s)?.name || s).join('、')]));
 
 function renderPager(pages, totalCount = 0) {
   const nav = $('binderPager');
@@ -275,17 +278,14 @@ function renderVolumes(ownedCount) {
   lastVolSig = volSig;
   const count = id => {
     if (!id) return [ownedCount, pool.size];
-    const v = VOLUMES.find(x => x.id === id);
-    const ids = v.sets.flatMap(s => pool.set(s)?.ids || []);
+    const ids = VOLUME_CARD_IDS.get(id) || [];
     let hit = 0;
-    for (const x of ids) if (save.cards[x]) hit++;
+    for (let i = 0; i < ids.length; i++) if (save.cards[ids[i]]) hit++;
     return [hit, ids.length];
   };
-  const titleOf = id => (VOLUMES.find(x => x.id === id)?.sets || [])
-    .map(s => pool.set(s)?.name || s).join('、');
   el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
     const [a, b] = count(id);
-    const title = titleOf(id);
+    const title = VOLUME_TITLE_MAP.get(id) || '';
     const on = bstate.volume === id;
     return `<button class="volume${on ? ' is-on' : ''}" data-vol="${esc(id)}" type="button" aria-pressed="${on ? 'true' : 'false'}"${title ? ` title="${esc(title)}"` : ''}>
       <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
@@ -369,8 +369,7 @@ export function renderBinder() {
   bstate.sig = sig;
 
   const q = rawQuery.trim().toLowerCase();
-  const vol = VOLUMES.find(v => v.id === bstate.volume);
-  const volSets = vol ? new Set(vol.sets) : null;
+  const volSets = bstate.volume ? (VOLUME_SET_MAP.get(bstate.volume) || null) : null;
   const favSet = new Set(save.fav);
   const list = data.cards.filter(c => {
     if (volSets && !volSets.has(c.set)) return false;
@@ -400,6 +399,7 @@ export function renderBinder() {
     }
     list.splice(0, list.length, ...indexed.map(x => x.c));
   }
+  ctx.binderNav = { sig, ids: list.map(c => c.id) };
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (bstate.page >= pages) bstate.page = pages - 1;
   const pageList = list.slice(bstate.page * PAGE_SIZE, (bstate.page + 1) * PAGE_SIZE);

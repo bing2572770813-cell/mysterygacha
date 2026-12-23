@@ -215,10 +215,14 @@ function load() {
 let batchDepth = 0;
 let persistDirty = false;
 let microtaskScheduled = false;
+let saveMut = 0;
+let statsCacheKey = '';
+let statsCacheVal = null;
 
 function writeSaveNow() {
   persistDirty = false;
   ctx.rev++;
+  saveMut++;
   const clean = sanitizeSave(ctx.save, SAVE_VERSION);
   applySave(clean);
   safeSetItem(STORE, JSON.stringify(ctx.save));
@@ -277,21 +281,39 @@ export function levelState() {
 }
 
 export function stats() {
-  const owned = Object.keys(ctx.save.cards);
-  const setsDone = pool.sets.filter(s => s.ids.every(id => ctx.save.cards[id])).length;
-  return {
-    pulls: ctx.save.pulls,
+  const s = ctx.save;
+  const owned = Object.keys(s.cards);
+  const key = `${ctx.rev}|${saveMut}|${s.pulls}|${s.exp}|${s.synths}|${s.fav.length}|${owned.length}|${owned[owned.length - 1] || ''}`;
+  if (statsCacheVal && key === statsCacheKey) return { ...statsCacheVal };
+  let setsDone = 0;
+  for (let i = 0; i < pool.sets.length; i++) {
+    const ids = pool.sets[i].ids;
+    let ok = true;
+    for (let j = 0; j < ids.length; j++) {
+      if (!s.cards[ids[j]]) { ok = false; break; }
+    }
+    if (ok) setsDone++;
+  }
+  let ur = 0;
+  for (let i = 0; i < owned.length; i++) {
+    if (pool.tier(owned[i]) === 'UR') ur++;
+  }
+  statsCacheVal = {
+    pulls: s.pulls,
     unique: owned.length,
-    ur: owned.filter(id => pool.tier(id) === 'UR').length,
+    ur,
     setsDone,
-    synths: ctx.save.synths,
+    synths: s.synths,
     level: levelState().level,
-    favorites: ctx.save.fav.length,
+    favorites: s.fav.length,
   };
+  statsCacheKey = key;
+  return { ...statsCacheVal };
 }
 
 export function gainExp(amount) {
   if (!amount) return;
+  saveMut++;
   const before = levelState().level;
   ctx.save.exp += amount;
   const after = levelState().level;
@@ -308,6 +330,7 @@ export function gainExp(amount) {
 
 /* 收录一张卡：返回是否新卡与回收的星辰。 */
 export function collect(id) {
+  saveMut++;
   const tier = pool.tierIndex(id);
   const isNew = !ctx.save.cards[id];
   if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
@@ -382,6 +405,7 @@ export function initSave() {
 
 /* 原地改写 ctx.save，不换对象引用。 */
 function applySave(clean) {
+  saveMut++;
   for (const k of Object.keys(ctx.save)) delete ctx.save[k];
   Object.assign(ctx.save, clean);
   return ctx.save;
