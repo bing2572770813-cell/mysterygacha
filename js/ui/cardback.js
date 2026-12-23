@@ -1,13 +1,13 @@
-/* 卡背：按稀有度程序绘制的玄曜压印古铜 SVG 纹样，无外部图片资源。 */
+/* 卡背：按稀有度程序绘制的温润羊皮纸压印烫金 SVG 纹样，无外部图片资源。 */
 (function (root) {
   'use strict';
 
   const PALETTE = {
-    N: { bg: '#1b1922', bg2: '#110f17', ink: '#b8b0a2', accent: '#7c7366', glow: '#9a9080' },
-    R: { bg: '#171d2c', bg2: '#0f131f', ink: '#86b8f2', accent: '#567eb2', glow: '#6c9cd8' },
-    SR: { bg: '#201930', bg2: '#130f1e', ink: '#c5a6f8', accent: '#8b6cc4', glow: '#a98ae6' },
-    SSR: { bg: '#251e16', bg2: '#15110c', ink: '#e6c068', accent: '#b8934a', glow: '#e8cd8e' },
-    UR: { bg: '#271a29', bg2: '#140f1b', ink: '#eca4d1', accent: '#b876a4', glow: '#e8cd8e' },
+    N: { bg: '#faf4e8', bg2: '#ece2d0', ink: '#5c5246', accent: '#9a8c78', glow: '#b5a58d' },
+    R: { bg: '#f4f6fa', bg2: '#e2e9f2', ink: '#27578f', accent: '#5a82b2', glow: '#789ec9' },
+    SR: { bg: '#f7f3fb', bg2: '#e8dff2', ink: '#5e3d94', accent: '#8c6ec0', glow: '#a98fd6' },
+    SSR: { bg: '#fcf6e6', bg2: '#efe0be', ink: '#825710', accent: '#b88b36', glow: '#d4ab58' },
+    UR: { bg: '#fbf2f6', bg2: '#eedce6', ink: '#8f3064', accent: '#b86892', glow: '#cfa45a' },
   };
 
   const S = 200;
@@ -19,7 +19,7 @@
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  /* 稀有度专属星盘罗经中央纹饰：玄曜底压印古铜/矿物细线 */
+  /* 稀有度专属星盘罗经中央纹饰：羊皮纸底压印古铜/矿物细线 */
   function tierOrnament(tier, p) {
     const ticks = `<g stroke="${p.ink}" stroke-width="0.7" opacity=".42">
       <line x1="${C}" y1="34" x2="${C}" y2="44"/><line x1="${C}" y1="${S - 34}" x2="${C}" y2="${S - 44}"/>
@@ -27,20 +27,20 @@
     </g>`;
     if (tier === 'UR') {
       return `${ticks}
-        <circle cx="${C}" cy="${C}" r="56" fill="none" stroke="url(#cb-ur-ring)" stroke-width="1.1" stroke-dasharray="2.5 4.5" opacity=".82"/>
+        <circle cx="${C}" cy="${C}" r="56" fill="none" stroke="url(#cb-ur-ring)" stroke-width="1.15" stroke-dasharray="2.5 4.5" opacity=".88"/>
         <circle cx="${C}" cy="${C}" r="43" fill="none" stroke="${p.ink}" stroke-width="0.85" opacity=".55"/>
         <path d="M${C} 38 L${C + 37} ${C} L${C} ${S - 38} L${C - 37} ${C} Z" fill="url(#cb-ur-fill)" stroke="url(#cb-ur-ring)" stroke-width="1.35"/>
         <path d="M${C} 52 L${C + 24} ${C} L${C} ${S - 52} L${C - 24} ${C} Z" fill="none" stroke="${p.ink}" stroke-width="0.75" opacity=".58"/>
         <path d="M${C} ${C - 20} L${C + 4.5} ${C - 4.5} L${C + 20} ${C} L${C + 4.5} ${C + 4.5} L${C} ${C + 20} L${C - 4.5} ${C + 4.5} L${C - 20} ${C} L${C - 4.5} ${C - 4.5} Z" fill="url(#cb-ur-ring)" opacity=".92"/>
-        <circle cx="${C}" cy="${C}" r="3.8" fill="#efe7d8" opacity=".95"/>`;
+        <circle cx="${C}" cy="${C}" r="3.8" fill="#fbf2f6" opacity=".95"/>`;
     }
     if (tier === 'SSR') {
       return `${ticks}
-        <circle cx="${C}" cy="${C}" r="50" fill="none" stroke="url(#cb-ssr-gold)" stroke-width="1.15" opacity=".78"/>
-        <circle cx="${C}" cy="${C}" r="39" fill="none" stroke="${p.ink}" stroke-width="0.7" stroke-dasharray="2 3.5" opacity=".52"/>
+        <circle cx="${C}" cy="${C}" r="50" fill="none" stroke="url(#cb-ssr-gold)" stroke-width="1.15" opacity=".84"/>
+        <circle cx="${C}" cy="${C}" r="39" fill="none" stroke="${p.ink}" stroke-width="0.7" stroke-dasharray="2 3.5" opacity=".54"/>
         <path d="M${C} 41 L${C + 35} ${C} L${C} ${S - 41} L${C - 35} ${C} Z" fill="url(#cb-ssr-fill)" stroke="url(#cb-ssr-gold)" stroke-width="1.35"/>
         <path d="M${C} ${C - 16} L${C + 3.8} ${C - 3.8} L${C + 16} ${C} L${C + 3.8} ${C + 3.8} L${C} ${C + 16} L${C - 3.8} ${C + 3.8} L${C - 16} ${C} L${C - 3.8} ${C - 3.8} Z" fill="${p.ink}" opacity=".9"/>
-        <circle cx="${C}" cy="${C}" r="3.4" fill="#18130e"/>`;
+        <circle cx="${C}" cy="${C}" r="3.4" fill="#fcf6e6"/>`;
     }
     if (tier === 'SR') {
       return `${ticks}
@@ -60,8 +60,8 @@
         <circle cx="${C}" cy="${C}" r="3" fill="${p.bg}"/>`;
     }
     return `${ticks}
-      <circle cx="${C}" cy="${C}" r="34" fill="none" stroke="${p.accent}" stroke-width="0.8" opacity=".52"/>
-      <path d="M${C} 48 L${C + 28} ${C} L${C} ${S - 48} L${C - 28} ${C} Z" fill="none" stroke="${p.ink}" stroke-width="1.15" opacity=".8"/>
+      <circle cx="${C}" cy="${C}" r="34" fill="none" stroke="${p.accent}" stroke-width="0.8" opacity=".58"/>
+      <path d="M${C} 48 L${C + 28} ${C} L${C} ${S - 48} L${C - 28} ${C} Z" fill="none" stroke="${p.ink}" stroke-width="1.15" opacity=".82"/>
       <circle cx="${C}" cy="${C}" r="7.5" fill="${p.ink}" opacity=".82"/>
       <circle cx="${C}" cy="${C}" r="2.8" fill="${p.bg}"/>`;
   }
@@ -72,18 +72,18 @@
     if (tier === 'SSR') {
       extra = `
         <linearGradient id="cb-ssr-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f0d799"/><stop offset="50%" stop-color="#b8934a"/><stop offset="100%" stop-color="#e8cd8e"/>
+          <stop offset="0%" stop-color="#c49438"/><stop offset="50%" stop-color="#825710"/><stop offset="100%" stop-color="#b88830"/>
         </linearGradient>
         <radialGradient id="cb-ssr-fill" cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stop-color="#e8cd8e" stop-opacity=".22"/><stop offset="100%" stop-color="#b8934a" stop-opacity=".04"/>
+          <stop offset="0%" stop-color="#d4ab58" stop-opacity=".22"/><stop offset="100%" stop-color="#b88830" stop-opacity=".04"/>
         </radialGradient>`;
     } else if (tier === 'UR') {
       extra = `
         <linearGradient id="cb-ur-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f2a8d2"/><stop offset="35%" stop-color="#ecd08b"/><stop offset="68%" stop-color="#86b8f2"/><stop offset="100%" stop-color="#c5a6f8"/>
+          <stop offset="0%" stop-color="#9e356d"/><stop offset="35%" stop-color="#b5832c"/><stop offset="68%" stop-color="#2e5e96"/><stop offset="100%" stop-color="#65429e"/>
         </linearGradient>
         <radialGradient id="cb-ur-fill" cx="50%" cy="45%" r="58%">
-          <stop offset="0%" stop-color="#f2a8d2" stop-opacity=".2"/><stop offset="100%" stop-color="#c5a6f8" stop-opacity=".05"/>
+          <stop offset="0%" stop-color="#cfa45a" stop-opacity=".18"/><stop offset="100%" stop-color="#9e356d" stop-opacity=".05"/>
         </radialGradient>`;
     }
     return `<defs>
@@ -93,7 +93,7 @@
     </defs>`;
   }
 
-  /* 一张玄曜压印卡背：同心双线框 + 稀有度星盘纹章 + 四角星钉刻线 */
+  /* 一张温润羊皮纸压印卡背：同心双线框 + 稀有度星盘纹章 + 四角星钉刻线 */
   function cardBack(tier) {
     const key = String(tier);
     const hit = CACHE.get(key);
@@ -121,7 +121,7 @@
         <circle cx="24" cy="24" r="1.4"/><circle cx="${S - 24}" cy="24" r="1.4"/>
         <circle cx="24" cy="${S - 24}" r="1.4"/><circle cx="${S - 24}" cy="${S - 24}" r="1.4"/>
       </g>
-      <text x="${C}" y="${S - 25}" text-anchor="middle" font-size="9.5" font-weight="600" letter-spacing="4" fill="${p.ink}" opacity=".82">${label}</text>
+      <text x="${C}" y="${S - 25}" text-anchor="middle" font-size="9.5" font-weight="600" letter-spacing="4" fill="${p.ink}" opacity=".86">${label}</text>
     </svg>`;
     if (CACHE.size < MAX_CACHE) CACHE.set(key, svg);
     return svg;
