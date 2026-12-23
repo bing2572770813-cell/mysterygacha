@@ -1138,7 +1138,6 @@ test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘�
     'js/app/shortcuts.js',
     'js/app/views/astrolabe.js',
     'js/ui/astrolabe.js',
-    'js/ui/instrument.js',
     'js/ui/sound.js',
     'data/pool.json',
   ]) {

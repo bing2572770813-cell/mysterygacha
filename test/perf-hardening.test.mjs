@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { computeSynchronicities, transcribeGlyphs } from '../js/ui/astrolabe.js';
 
@@ -99,7 +99,7 @@ test('transcribeGlyphs indexed lookup matches brute-force and runs fast', () => 
   assert.ok(elapsed < 40, `transcribeGlyphs(500x) too slow: ${elapsed.toFixed(1)}ms`);
 });
 
-test('hardening guards exist for astrolabe race, instrument idle timer & audio, store quota, and SW offline audio', () => {
+test('hardening guards exist for astrolabe race, store quota, SW offline audio, and Dreamer 1 is completely removed', () => {
   const astroView = readFileSync(new URL('../js/app/views/astrolabe.js', import.meta.url), 'utf8');
   assert.match(astroView, /ctx\.view !== 'astrolabe'/, 'astrolabe async mount must pause if view switched away');
   assert.match(astroView, /loader = null/, 'astrolabe loader must reset on import failure for retry');
@@ -109,14 +109,16 @@ test('hardening guards exist for astrolabe race, instrument idle timer & audio, 
   assert.match(astroUi, /ensureBgCache/, 'astrolabe must cache static sky layer offscreen');
   assert.match(astroUi, /suspendAstroAudio/, 'astrolabe must suspend AudioContext when paused/hidden');
 
-  const instUi = readFileSync(new URL('../js/ui/instrument.js', import.meta.url), 'utf8');
-  assert.match(instUi, /DIAL_COS/, 'instrument must use trig LUT for 72-tick dial');
-  assert.match(instUi, /WAVE_COS/, 'instrument must use trig LUT for 64-point oscilloscope');
-  assert.match(instUi, /synth\.suspend\(\)/, 'instrument must suspend AudioContext when tab hidden');
-  assert.match(instUi, /else if \(drag \|\| Math\.abs\(ringVel\) > 0\.001/, 'instrument must stop reduced-motion timer when idle');
-
+  assert.equal(existsSync(new URL('../js/ui/instrument.js', import.meta.url)), false, 'js/ui/instrument.js must be removed');
+  assert.equal(existsSync(new URL('../test/instrument.test.mjs', import.meta.url)), false, 'test/instrument.test.mjs must be removed');
+  const htmlSrc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(htmlSrc, /astralTrigger|astralOverlay|astral-seal/, 'index.html must not contain Dreamer 1 markup');
+  const cssSrc = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(cssSrc, /\.astral-seal/, 'css/style.css must not contain dead .astral-seal rules');
   const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
-  assert.match(wireSrc, /instrumentLoading/, 'launchInstrument must guard against double-click races');
+  assert.doesNotMatch(wireSrc, /instrument|astralTrigger|initAstralSeal/, 'wire.js must not reference Dreamer 1');
+  const pack3dSrc = readFileSync(new URL('../js/ui/pack3d.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(pack3dSrc, /astralOverlay/, 'pack3d.js must not reference astralOverlay');
 
   const storeSrc = readFileSync(new URL('../js/app/store.js', import.meta.url), 'utf8');
   assert.match(storeSrc, /QuotaExceededError/, 'store must surface quota-exceeded warning cleanly');
@@ -124,4 +126,5 @@ test('hardening guards exist for astrolabe race, instrument idle timer & audio, 
 
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(swSrc, /'js\/ui\/audio\.js'/, 'Service Worker SHELL must precache js/ui/audio.js');
+  assert.doesNotMatch(swSrc, /instrument\.js/, 'Service Worker SHELL must not reference removed instrument.js');
 });
