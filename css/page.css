@@ -1,25 +1,25 @@
 :root {
-  --paper: #f5efe3;
-  --paper-2: #fbf7ee;
-  --paper-3: #efe6d5;
-  --well: #e9dfd0;
-  --ink: #211b14;
-  --ink-soft: #41372b;
-  --muted: #5c4f40;
-  --faint: #685a4a;
-  --indigo: #2d3f6b;
-  --gold: #825b19;
-  --gold-accent: #b58c42;
-  --gold-2: #6a4810;
-  --seal: #9d3124;
-  --line: #8a6a3838;
-  --line-strong: #8a6a386b;
-  --bevel: inset 0 1px 0 #fffcf5e0, inset 0 -1px 0 #70563024;
+  --paper: #fcfaf5;
+  --paper-2: #fffefc;
+  --paper-3: #f7f3e8;
+  --well: #f1ebdc;
+  --ink: #1f1912;
+  --ink-soft: #3f3529;
+  --muted: #594d3e;
+  --faint: #675a4a;
+  --indigo: #29467a;
+  --gold: #8f6212;
+  --gold-accent: #d4a23e;
+  --gold-2: #734c0b;
+  --seal: #a83324;
+  --line: #b88c383d;
+  --line-strong: #b0822c70;
+  --bevel: inset 0 1px 0 #fffffff5, inset 0 -1px 0 #a8803424;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-sm: 0 8px 18px -12px #3e2c1438;
+  --shadow-sm: 0 8px 20px -12px #7858202e;
   --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
   --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --ease: cubic-bezier(.2,.8,.2,1);
@@ -29,8 +29,8 @@ body {
   margin: 0; padding: 48px 20px 80px; background: var(--paper); color: var(--ink);
   font: 15px/1.8 var(--sans);
   background-image:
-    radial-gradient(64% 40% at 50% 0%, rgba(255,250,238,.78) 0%, transparent 66%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+    radial-gradient(68% 44% at 50% 0%, rgba(255,254,248,.96) 0%, rgba(255,246,216,.38) 42%, transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.042'/%3E%3C/svg%3E");
   background-size: 100% 100%, 160px 160px;
 }
 main { max-width: 680px; margin: 0 auto; }
@@ -46,13 +46,13 @@ a {
 a:hover { color: var(--gold-2); }
 :where(a, button, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2.5px solid var(--indigo); outline-offset: 3px; border-radius: 4px;
-  box-shadow: 0 0 0 4px rgba(245, 239, 227, 0.92);
+  box-shadow: 0 0 0 4px rgba(252, 250, 245, 0.96);
 }
 .back {
   display: inline-flex; align-items: center; min-height: 44px;
   margin-top: 32px; padding: 10px 18px; border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, #fdfaf3, #f2e9d8); text-decoration: none;
+  background: linear-gradient(180deg, #ffffff, #f8f2e4); text-decoration: none;
   font-size: 12.5px; color: var(--gold-2); font-weight: 600; box-shadow: var(--shadow-sm), var(--bevel);
   transition: transform .16s var(--ease), border-color .16s var(--ease);
 }

@@ -3,11 +3,11 @@
   'use strict';
 
   const PALETTE = {
-    N: { bg: '#faf4e8', bg2: '#ece2d0', ink: '#5c5246', accent: '#9a8c78', glow: '#b5a58d' },
-    R: { bg: '#f4f6fa', bg2: '#e2e9f2', ink: '#27578f', accent: '#5a82b2', glow: '#789ec9' },
-    SR: { bg: '#f7f3fb', bg2: '#e8dff2', ink: '#5e3d94', accent: '#8c6ec0', glow: '#a98fd6' },
-    SSR: { bg: '#fcf6e6', bg2: '#efe0be', ink: '#825710', accent: '#b88b36', glow: '#d4ab58' },
-    UR: { bg: '#fbf2f6', bg2: '#eedce6', ink: '#8f3064', accent: '#b86892', glow: '#cfa45a' },
+    N: { bg: '#fffefb', bg2: '#f5efe2', ink: '#5e5346', accent: '#b8a27c', glow: '#d4c09a' },
+    R: { bg: '#fafcff', bg2: '#eaf1fa', ink: '#2560a3', accent: '#6291c9', glow: '#8ab2e0' },
+    SR: { bg: '#fcfaff', bg2: '#efe8fa', ink: '#6741ad', accent: '#997ad4', glow: '#baa0ea' },
+    SSR: { bg: '#fffdf5', bg2: '#f8ecd0', ink: '#8f5e0c', accent: '#d4a23e', glow: '#ebc56a' },
+    UR: { bg: '#fffafc', bg2: '#f7e8f0', ink: '#9e306a', accent: '#cc74a3', glow: '#e0b458' },
   };
 
   const S = 200;
