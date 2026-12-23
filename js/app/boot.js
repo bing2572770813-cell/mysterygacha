@@ -17,13 +17,23 @@ export function slimRuntimeManifests() {
     const slimArt = Object.create(null);
     if (art._c === 1 && Array.isArray(art.ids)) {
       const noThumb = new Set(Array.isArray(art.noThumb) ? art.noThumb : []);
-      const v2 = new Set(Array.isArray(art.v2) ? art.v2 : []);
+      const verById = new Map();
+      if (Array.isArray(art.v2)) {
+        for (const id of art.v2) verById.set(id, 2);
+      }
+      if (art.ver && typeof art.ver === 'object') {
+        for (const [vk, list] of Object.entries(art.ver)) {
+          if (!Array.isArray(list)) continue;
+          const vNum = /^\d+$/.test(vk) ? Number(vk) : vk;
+          for (const id of list) verById.set(id, vNum);
+        }
+      }
       for (const id of art.ids) {
         if (typeof id !== 'string' || !id) continue;
         slimArt[id] = {
           file: 'img/cards/' + id + '.webp',
           thumb: noThumb.has(id) ? '' : 'img/thumbs/' + id + '.webp',
-          v: v2.has(id) ? 2 : undefined,
+          v: verById.has(id) ? verById.get(id) : undefined,
         };
       }
     } else {

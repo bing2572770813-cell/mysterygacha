@@ -122,6 +122,8 @@ export function openHelp() {
 function importSaveText(raw) {
   try {
     importSave(raw);
+    renderSound();
+    renderHint();
     renderAll(); $('dialog').close(); toast('已导入');
     return true;
   } catch {
@@ -177,7 +179,7 @@ export function openSaveData() {
     };
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderAll(); $('dialog').close(); toast('已清空');
+        resetSave(freshSave()); persist(); renderSound(); renderHint(); renderAll(); $('dialog').close(); toast('已清空');
       } else {
         $('clearSave').dataset.armed = '1';
         $('clearSave').textContent = '再点一次确认';

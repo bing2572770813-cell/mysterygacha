@@ -49,7 +49,7 @@ const stripHtml = s => (typeof s === 'string'
 
 /* 卡面清单分层：
    - dist/img/cards/manifest-full.json：完整署名元数据（已剥离 HTML），供 loadAttribution() 按需懒加载；
-   - dist/img/cards/manifest.json：紧凑运行时清单（_c: 1），只带 ids / noThumb / v2，首屏冷启动约 2–4 KB gz。 */
+   - dist/img/cards/manifest.json：紧凑运行时清单（_c: 1），只带 ids / noThumb / ver，首屏冷启动约 2–5 KB gz。 */
 {
   const distManifestPath = join(DIST, 'img/cards/manifest.json');
   if (existsSync(distManifestPath)) {
@@ -57,7 +57,7 @@ const stripHtml = s => (typeof s === 'string'
     const sortedIds = Object.keys(raw).sort();
     const cleanedFull = {};
     const noThumb = [];
-    const v2 = [];
+    const ver = {};
     for (const id of sortedIds) {
       const entry = raw[id];
       if (!entry || typeof entry !== 'object') continue;
@@ -66,10 +66,14 @@ const stripHtml = s => (typeof s === 'string'
       if (cleanEntry.title !== undefined) cleanEntry.title = stripHtml(cleanEntry.title);
       cleanedFull[id] = cleanEntry;
       if (!cleanEntry.thumb) noThumb.push(id);
-      if (cleanEntry.v === 2) v2.push(id);
+      if (cleanEntry.v != null && cleanEntry.v !== '') {
+        const vk = String(cleanEntry.v);
+        if (!ver[vk]) ver[vk] = [];
+        ver[vk].push(id);
+      }
     }
     writeJSON(join(DIST, 'img/cards/manifest-full.json'), cleanedFull);
-    writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, v2 });
+    writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, ver });
   }
 }
 

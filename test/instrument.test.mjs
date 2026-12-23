@@ -89,3 +89,15 @@ test('analyzeConjunction synthesizes elemental relationships and boosts celestia
   assert.equal(r2.relation, '相生流转');
   assert.ok(r2.harmony >= 86);
 });
+
+test('instrument overlay guards inert/focus-trap, cycle oracle reset, visibility pause, and pack3d pause', () => {
+  const instSrc = readFileSync(new URL('../js/ui/instrument.js', import.meta.url), 'utf8');
+  assert.match(instSrc, /setBackgroundInert\(true\)/, '开启星仪时应将背景地标置为 inert');
+  assert.match(instSrc, /setBackgroundInert\(false\)/, '关闭星仪时应恢复背景地标');
+  assert.match(instSrc, /e\.key === 'Tab'/, '星仪弹层应支持 Tab / Shift+Tab 焦点环路');
+  assert.match(instSrc, /overlayEl\.classList\.remove\('has-oracle'\)/, '换仪时应移除 has-oracle 并重算画布尺寸');
+  assert.match(instSrc, /visibilitychange/, '标签页隐藏时应暂停星仪 rAF 循环');
+
+  const pack3dSrc = readFileSync(new URL('../js/ui/pack3d.js', import.meta.url), 'utf8');
+  assert.match(pack3dSrc, /getElementById\('astralOverlay'\)/, '星仪开启时 pack3d 应暂停背景 rAF');
+});

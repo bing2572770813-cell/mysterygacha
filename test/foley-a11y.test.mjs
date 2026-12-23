@@ -235,3 +235,12 @@ test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
     assert.ok(html.includes(`<kbd class="kbd">${key}</kbd>`), `包含按键 ${key}`);
   }
 });
+
+test('sound: pack3d.js 与 timeline.js 不重复注入旧版 MysticaAudio 造成双重发声', async () => {
+  const { readFileSync } = await import('node:fs');
+  const pack3dSrc = readFileSync(new URL('../js/ui/pack3d.js', import.meta.url), 'utf8');
+  const timelineSrc = readFileSync(new URL('../js/ui/timeline.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(pack3dSrc, /js\/ui\/audio\.js/, 'pack3d.js 不应再动态注入 js/ui/audio.js');
+  assert.doesNotMatch(pack3dSrc, /MysticaAudio/, 'pack3d.js 不应触发重复的 MysticaAudio 音效');
+  assert.doesNotMatch(timelineSrc, /MysticaAudio/, 'timeline.js 不应触发重复的 MysticaAudio 音效');
+});

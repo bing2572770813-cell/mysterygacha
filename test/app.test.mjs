@@ -1129,7 +1129,19 @@ test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘�
   for (const route of ['./', 'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html']) {
     assert.ok(shellItems.includes(route), `SHELL 必须预缓存路由 ${route}`);
   }
-  for (const asset of ['manifest.webmanifest', 'css/style.css', 'css/page.css', 'js/lib.js', 'js/game.js', 'data/pool.json']) {
+  for (const asset of [
+    'manifest.webmanifest',
+    'css/style.css',
+    'css/page.css',
+    'js/lib.js',
+    'js/game.js',
+    'js/app/shortcuts.js',
+    'js/app/views/astrolabe.js',
+    'js/ui/astrolabe.js',
+    'js/ui/instrument.js',
+    'js/ui/sound.js',
+    'data/pool.json',
+  ]) {
     assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心资产 ${asset}`);
   }
 
@@ -1211,5 +1223,21 @@ test('星图共时秘境：路由、跨文明共振、三仪织梦、秘典封�
   assert.ok(drawCalls.some(t => t.includes(`${prophecy.resonance}%`)), '卷轴绘制共时共振百分比');
   assert.ok(drawCalls.some(t => t.includes('太阳圆盘')), '卷轴绘制三仪卡名');
   assert.ok(drawCalls.some(t => t.includes('启明金环')), '五印全破时落款带启明金环印记');
+});
+
+test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部版本号', async () => {
+  const { slimRuntimeManifests } = await import('../js/app/boot.js');
+  window.__cardArt = {
+    _c: 1,
+    ids: ['a', 'b', 'c', 'd'],
+    noThumb: ['b'],
+    ver: { '2': ['a'], '3': ['b'], '4': ['c'] },
+  };
+  slimRuntimeManifests();
+  assert.deepEqual(window.__cardArt.a, { file: 'img/cards/a.webp', thumb: 'img/thumbs/a.webp', v: 2 });
+  assert.deepEqual(window.__cardArt.b, { file: 'img/cards/b.webp', thumb: '', v: 3 });
+  assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 4 });
+  assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
+  delete window.__cardArt;
 });
 
