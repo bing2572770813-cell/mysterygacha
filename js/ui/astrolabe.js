@@ -1004,7 +1004,8 @@ export function mountAstrolabe(container, deps) {
     return controller;
   }
 
-  const { ctx, openCard, toast } = deps;
+  const { ctx, openCard, toast, isMuted } = deps;
+  const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save && ctx.save.sound));
   const allCards = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards : [];
   const sets = ctx.pool ? ctx.pool.sets : [];
   const astroSave = loadAstroState();
@@ -1492,7 +1493,7 @@ export function mountAstrolabe(container, deps) {
           state.lens = { type, value };
           const pl = PLANETS.find(p => p.key === value);
           const el = ELEMENTS.find(e => e.key === value);
-          playChime(pl ? pl.freq : (el ? el.freq : 493.9), ctx.save.sound);
+          playChime(pl ? pl.freq : (el ? el.freq : 493.9), isSoundOn());
         }
         renderLenses();
         updateBanner();
@@ -1593,7 +1594,7 @@ export function mountAstrolabe(container, deps) {
     saveAstroState(astroSave);
     updateBadge();
     renderManuscript();
-    playChime([392, 493.9, 587.3, 784], ctx.save.sound);
+    playChime([392, 493.9, 587.3, 784], isSoundOn());
     toast(allSealsSolved() ? '☥ 五印尽破！星图仪「启明金环」已觉醒！' : `☥ 破译秘典封印：${seal.title}`);
     return true;
   }
@@ -1608,7 +1609,7 @@ export function mountAstrolabe(container, deps) {
       state.cam.y = -star.y * m.scale * 0.32;
     }
     const el = ELEMENTS.find(e => e.key === star.card.element);
-    playChime(el ? el.freq : 523.3, ctx.save.sound);
+    playChime(el ? el.freq : 523.3, isSoundOn());
     tryUnlockSealByCard(id);
     updateBanner();
     renderDossier();
@@ -1645,7 +1646,7 @@ export function mountAstrolabe(container, deps) {
         if (poolIds.length) {
           state.loomSlots[idx] = poolIds[Math.floor(Math.random() * poolIds.length)];
           state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
-          playChime([392, 523.3, 659.3], ctx.save.sound);
+          playChime([392, 523.3, 659.3], isSoundOn());
           renderLoom();
         }
       };
@@ -1892,7 +1893,7 @@ export function mountAstrolabe(container, deps) {
   // 三仪织梦按钮
   container.querySelector('#loomWeave').onclick = () => {
     state.loomResult = weaveProphecy(state.loomSlots.map(id => ctx.pool.card(id)));
-    playChime([392, 493.9, 587.3], ctx.save.sound);
+    playChime([392, 493.9, 587.3], isSoundOn());
     renderLoom();
   };
   container.querySelector('#loomRandom').onclick = () => {
@@ -1904,7 +1905,7 @@ export function mountAstrolabe(container, deps) {
     }
     state.loomSlots = picked;
     state.loomResult = weaveProphecy(picked.map(id => ctx.pool.card(id)));
-    playChime([440, 554.4, 659.3], ctx.save.sound);
+    playChime([440, 554.4, 659.3], isSoundOn());
     renderLoom();
   };
   container.querySelector('#loomFromOwned').onclick = () => {
@@ -1921,7 +1922,7 @@ export function mountAstrolabe(container, deps) {
     }
     state.loomSlots = picked;
     state.loomResult = weaveProphecy(picked.map(id => ctx.pool.card(id)));
-    playChime([440, 554.4, 659.3], ctx.save.sound);
+    playChime([440, 554.4, 659.3], isSoundOn());
     renderLoom();
   };
   container.querySelector('#loomProject').onclick = () => {
@@ -1933,7 +1934,7 @@ export function mountAstrolabe(container, deps) {
     setMode('sky');
     updateBanner();
     renderDossier();
-    playChime([392, 523.3, 659.3, 784], ctx.save.sound);
+    playChime([392, 523.3, 659.3, 784], isSoundOn());
     toast('已在天球星图点亮三仪星阵');
   };
   container.querySelector('#loomExportPng').onclick = () => {
@@ -1958,7 +1959,7 @@ export function mountAstrolabe(container, deps) {
       a.click();
       a.remove();
     };
-    playChime([523.3, 659.3, 784], ctx.save.sound);
+    playChime([523.3, 659.3, 784], isSoundOn());
     if (typeof scrollCanvas.toBlob === 'function') {
       scrollCanvas.toBlob(blob => {
         if (!blob) {

@@ -1,24 +1,75 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $, announce } from './dom.js';
+import { $, toast } from './dom.js';
+import { sfx } from './sfx.js';
+import { resolveShortcut, isTypingTarget } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
-import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, rng, setBurst, pstate } from './pull.js';
+import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
 import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
-import { openHelp, openSettings, openSaveData } from './views/settings.js';
+import { openHelp, openSettings, openSaveData, openShortcuts } from './views/settings.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 const data = ctx.data;
-const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [role="button"], [role="link"], [role="tab"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
-const BG_LANDMARK_SEL = 'header.hero, main#main, nav.dock, footer.foot, aside.wallet-mini';
+const BG_LANDMARK_SEL = '.top-bar, header.hero, main#main, nav.dock, footer.foot';
+
+let instrumentMod = null;
+function initAstralSeal() {
+  const btn = $('astralTrigger');
+  if (!btn) return;
+  const cycle = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000) % 29.53058867 + 29.53058867) % 29.53058867;
+  const phase = cycle / 29.53058867;
+  const phases = ['朔月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
+  const pName = phases[Math.floor(((phase + 1 / 16) % 1) * 8)] || '星盘';
+  const planets = ['♄土星', '♃木星', '♂火星', '☉太阳', '♀金星', '☿水星', '☽月亮'];
+  const dayRuler = [3, 6, 2, 5, 1, 4, 0][new Date().getDay()] ?? 3;
+  const planetTxt = planets[(dayRuler + ((new Date().getHours() - 6 + 24) % 24)) % 7];
+  const illum = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+  const rx = Math.abs(1 - 2 * illum) * 8;
+  const wax = phase < 0.5;
+  const s1 = wax ? 1 : 0;
+  const s2 = illum > 0.5 ? (wax ? 1 : 0) : (wax ? 0 : 1);
+  const mEl = $('astralMiniMoon');
+  if (mEl) {
+    mEl.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#181426" stroke="#d9b45a" stroke-width="1.1"/><path d="M10 2 A8 8 0 0 ${s1} 10 18 A${rx.toFixed(2)} 8 0 0 ${s2} 10 2 Z" fill="#f5deb0"/></svg>`;
+  }
+  const phEl = $('astralMiniPhase');
+  if (phEl) phEl.textContent = pName;
+  const plEl = $('astralMiniPlanet');
+  if (plEl) plEl.textContent = planetTxt;
+}
+
+async function launchInstrument(restoreEl) {
+  try {
+    if (!instrumentMod) instrumentMod = await import('../ui/instrument.js');
+    instrumentMod.openAstrolabe({
+      pool,
+      save: ctx.save,
+      isMuted: () => sfx.isMuted(),
+      onOpenCard: id => openCard(id),
+      onDrawWithOmen: reading => {
+        if (reading && reading.title) toast(`承星象启包 · ${reading.relation}`);
+        tearAndDraw();
+      },
+      restoreEl: restoreEl || $('astralTrigger'),
+    });
+  } catch {
+    toast('星盘载入失败');
+  }
+}
+
+function onEl(id, prop, fn) {
+  const el = $(id);
+  if (el) el[prop] = fn;
+}
 
 function isReducedMotion() {
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -62,63 +113,73 @@ function patchMiniCardA11y() {
   }
 }
 
-export function bindEvents() {
-  patchMiniCardA11y();
-  $('dialogClose').onclick = () => $('dialog').close();
-  $('openData').onclick = openSaveData;
-  $('openAbout').onclick = () => openSettings();
-  const helpBtn = $('openHelp');
-  if (helpBtn) helpBtn.onclick = openHelp;
+function bindCoreControls() {
+  onEl('dialogClose', 'onclick', () => { const d = $('dialog'); if (d && d.open) d.close(); });
+  onEl('openData', 'onclick', openSaveData);
+  onEl('openAbout', 'onclick', () => openSettings());
+  onEl('openHelp', 'onclick', openHelp);
+  onEl('openShortcuts', 'onclick', openShortcuts);
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
-    stage.addEventListener('pointermove', e => {
-      if (isReducedMotion()) { pack3d.setTilt(0, 0); return; }
-      const r = stage.getBoundingClientRect();
-      pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
-    });
-    stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
+    if (stage) {
+      stage.addEventListener('pointermove', e => {
+        if (isReducedMotion()) { pack3d.setTilt(0, 0); return; }
+        const r = stage.getBoundingClientRect();
+        pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
+      });
+      stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
+    }
   }
-  $('pouch').onclick = () => tearAndDraw();
-  $('drawOne').onclick = () => tearAndDraw();
-  const dt = $('drawTen'); if (dt) dt.onclick = () => { if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
-  $('tenClose').onclick = () => { $('tenOverlay').hidden = true; renderAll(); };
-  $('tenOverlay').onclick = e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } };
-  $('tenAgain').onclick = () => { $('tenOverlay').hidden = true; if (tenPull(Econ.TEN_PULL_COST)) renderAll(); };
+
+  onEl('pouch', 'onclick', () => tearAndDraw());
+  onEl('drawOne', 'onclick', () => tearAndDraw());
+  onEl('drawTen', 'onclick', () => { if (tenPull(Econ.TEN_PULL_COST)) renderAll(); });
+  onEl('tenClose', 'onclick', () => { $('tenOverlay').hidden = true; renderAll(); });
+  onEl('tenOverlay', 'onclick', e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } });
+  onEl('tenAgain', 'onclick', () => { $('tenOverlay').hidden = true; if (tenPull(Econ.TEN_PULL_COST)) renderAll(); });
+
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
-  ['filterSystem', 'filterElement'].forEach(id => { $(id).onchange = () => { bstate.page = 0; renderBinder(); }; });
-  $('tabAll').onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
-  $('tabFav').onclick = () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); };
-  $('tabSys').onclick = () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); };
-  $('binderEmpty').hidden = true;
-  $('search').oninput = () => { bstate.page = 0; renderBinder(); };
-  $('skipCeremony').onclick = e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); };
+  ['filterSystem', 'filterElement'].forEach(id => onEl(id, 'onchange', () => { bstate.page = 0; renderBinder(); }));
+  onEl('tabAll', 'onclick', () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); });
+  onEl('tabFav', 'onclick', () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); });
+  onEl('tabSys', 'onclick', () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); });
+  const empty = $('binderEmpty');
+  if (empty) empty.hidden = true;
+  onEl('search', 'oninput', () => { bstate.page = 0; renderBinder(); });
+  onEl('skipCeremony', 'onclick', e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); });
+
   const closeResult = () => {
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
     $('resultOverlay').hidden = true;
     renderAll();
   };
-  const rc = $('resultClose');
-  if (rc) rc.onclick = closeResult;
-  $('resultOverlay').onclick = e => {
-    if (e.target !== $('resultOverlay')) return;
-    closeResult();
-  };
+  onEl('resultClose', 'onclick', closeResult);
+  onEl('resultOverlay', 'onclick', e => {
+    if (e.target === $('resultOverlay')) closeResult();
+  });
+}
 
+function bindOverlayFocusManagement() {
   /* 遮罩层焦点管理：打开时记录触发者、锁定背景并播报结果，关闭时还回焦点 */
   let overlayTrigger = null;
   let overlayTriggerSel = '';
   let lastBgActive = null;
   let lastBgActiveSel = '';
+  const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+    ? CSS.escape
+    : s => String(s).replace(/["\\]/g, '\\$&');
+
   const describeTrigger = el => {
     if (!el || typeof el.getAttribute !== 'function') return '';
-    if (el.id) return `#${CSS.escape(el.id)}`;
+    if (el.id) return `#${escCss(el.id)}`;
     for (const attr of ['data-buy', 'data-card', 'data-shelf', 'data-view', 'data-quest', 'data-ms', 'data-claim']) {
       const val = el.getAttribute(attr);
-      if (val) return `[${attr}="${CSS.escape(val)}"]`;
+      if (val) return `[${attr}="${escCss(val)}"]`;
     }
     return '';
   };
+
   document.addEventListener('focusin', e => {
     const t = e.target;
     if (t && t !== document.body && typeof t.closest === 'function' && !t.closest('.overlay') && !t.closest('dialog')) {
@@ -126,6 +187,7 @@ export function bindEvents() {
       lastBgActiveSel = describeTrigger(t);
     }
   });
+
   const syncBgInert = () => {
     const anyOpen = !($('resultOverlay')?.hidden ?? true) || !($('tenOverlay')?.hidden ?? true);
     document.querySelectorAll(BG_LANDMARK_SEL).forEach(el => {
@@ -139,17 +201,18 @@ export function bindEvents() {
     });
     return anyOpen;
   };
+
   const focusOverlay = (ov, preferredId) => {
     const pref = preferredId ? $(preferredId) : null;
     if (pref && !pref.hidden && !pref.disabled && typeof pref.focus === 'function') {
       try { pref.focus({ preventScroll: true }); return; } catch {}
     }
-    const list = getFocusables(ov);
-    const target = list[0] || ov;
+    const target = getFocusables(ov)[0] || ov;
     if (target && typeof target.focus === 'function') {
-      try { target.focus({ preventScroll: true }); return; } catch {}
+      try { target.focus({ preventScroll: true }); } catch {}
     }
   };
+
   const restoreOverlayFocus = () => {
     let target = overlayTrigger;
     const sel = overlayTriggerSel;
@@ -166,54 +229,71 @@ export function bindEvents() {
       try { fallback.focus({ preventScroll: true }); } catch {}
     }
   };
-  if (typeof MutationObserver !== 'undefined') {
-    const watchOverlay = (id, preferredFocusId, onOpenAnnounce) => {
-      const ov = $(id);
-      if (!ov) return;
-      let wasHidden = ov.hidden;
-      new MutationObserver(() => {
-        const nowHidden = ov.hidden;
-        if (nowHidden === wasHidden) return;
-        wasHidden = nowHidden;
-        if (!nowHidden) {
-          const active = document.activeElement;
-          if (!overlayTrigger) {
-            if (active && active !== document.body && !active.closest('.overlay')) {
-              overlayTrigger = active;
-              overlayTriggerSel = describeTrigger(active);
-            } else if (lastBgActive || lastBgActiveSel) {
-              overlayTrigger = lastBgActive;
-              overlayTriggerSel = lastBgActiveSel;
-            }
-          }
-          syncBgInert();
-          requestAnimationFrame(() => {
-            if (!ov.hidden) {
-              focusOverlay(ov, preferredFocusId);
-              if (onOpenAnnounce) onOpenAnnounce();
-            }
-          });
-        } else {
-          const stillOpen = syncBgInert();
-          if (!stillOpen && !($('dialog') && $('dialog').open)) {
-            restoreOverlayFocus();
+
+  if (typeof MutationObserver === 'undefined') return;
+  const watchOverlay = (id, preferredFocusId, onOpenAnnounce) => {
+    const ov = $(id);
+    if (!ov) return;
+    let wasHidden = ov.hidden;
+    new MutationObserver(() => {
+      const nowHidden = ov.hidden;
+      if (nowHidden === wasHidden) return;
+      wasHidden = nowHidden;
+      if (!nowHidden) {
+        const active = document.activeElement;
+        if (!overlayTrigger) {
+          if (active && active !== document.body && !active.closest('.overlay')) {
+            overlayTrigger = active;
+            overlayTriggerSel = describeTrigger(active);
+          } else if (lastBgActive || lastBgActiveSel) {
+            overlayTrigger = lastBgActive;
+            overlayTriggerSel = lastBgActiveSel;
           }
         }
-      }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
-    };
-    watchOverlay('resultOverlay', 'resultClose', () => {
-      const name = $('resultBody')?.querySelector('.card-name')?.textContent?.trim();
-      const tier = $('resultBody')?.querySelector('.tier-badge')?.textContent?.trim();
-      if (name) announce(`抽卡结果：${tier ? tier + ' ' : ''}${name}`);
-    });
-    watchOverlay('tenOverlay', 'tenClose', () => {
-      const title = $('tenTitle')?.textContent?.trim();
-      const sum = $('tenSummary')?.textContent?.trim();
-      if (title) announce([title, sum].filter(Boolean).join('，'));
-    });
-  }
+        syncBgInert();
+        requestAnimationFrame(() => {
+          if (!ov.hidden) {
+            focusOverlay(ov, preferredFocusId);
+            if (onOpenAnnounce) onOpenAnnounce();
+          }
+        });
+      } else {
+        const stillOpen = syncBgInert();
+        if (!stillOpen && !($('dialog') && $('dialog').open)) restoreOverlayFocus();
+      }
+    }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+  };
 
-  // 键盘：焦点陷阱 + Escape 关闭 + 空白处空格撕包（不劫持按钮/链接等交互控件）
+  watchOverlay('resultOverlay', 'resultClose');
+  watchOverlay('tenOverlay', 'tenClose');
+}
+
+function getActiveModalKind() {
+  const dlg = $('dialog');
+  if (dlg && dlg.open) return 'dialog';
+  const ten = $('tenOverlay');
+  if (ten && !ten.hidden) return 'ten';
+  const res = $('resultOverlay');
+  if (res && !res.hidden) return 'result';
+  return null;
+}
+
+function focusTenSpreadCard(delta) {
+  const grid = $('tenGrid');
+  if (!grid) return false;
+  const items = [...grid.querySelectorAll('[data-card]')];
+  if (!items.length) return false;
+  const cur = items.indexOf(document.activeElement);
+  const next = cur < 0
+    ? (delta > 0 ? 0 : items.length - 1)
+    : (cur + delta + items.length) % items.length;
+  items[next].focus({ preventScroll: true });
+  sfx.flip();
+  return true;
+}
+
+function bindKeyboardShortcuts() {
+  // 键盘：焦点陷阱 + Escape 关闭 + 1/0/Space 抽卡 + ? 快捷键速查表 + ←/→ 切卡
   document.addEventListener('keydown', e => {
     const activeModal = getActiveModal();
     if (e.key === 'Tab' && activeModal) {
@@ -243,27 +323,96 @@ export function bindEvents() {
       }
       return;
     }
-    if (e.key === 'Escape') {
-      /* 演出进行中先跳过演出（与点遮罩一致），否则演出结束会把遮罩再弹回来 */
-      if (pstate.revealing && pstate.ceremony) { e.preventDefault(); pstate.ceremony.skip(); return; }
-      if (!$('tenOverlay').hidden) { e.preventDefault(); $('tenOverlay').hidden = true; renderAll(); return; }
-      if (!$('resultOverlay').hidden) { e.preventDefault(); $('resultOverlay').hidden = true; renderAll(); return; }
-    }
+
+    if (instrumentMod && instrumentMod.isAstrolabeOpen()) return;
+
+    const dlg = $('dialog');
+    const filterPanel = $('binderFilterPanel');
     const target = e.target;
-    const tag = (target && target.tagName || '').toLowerCase();
-    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || !!(target && target.isContentEditable);
-    const interactive = typing || Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
+    const interactive = Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
+    const activeModalKind = getActiveModalKind();
     if (
-      e.code === 'Space'
+      (e.key === 'a' || e.key === 'A')
       && !e.altKey && !e.ctrlKey && !e.metaKey
-      && !interactive
-      && !activeModal
+      && !isTypingTarget(target)
+      && !activeModalKind
       && ctx.view === 'home'
     ) {
       e.preventDefault();
+      launchInstrument($('astralTrigger'));
+      return;
+    }
+    const action = resolveShortcut(e, {
+      view: ctx.view,
+      activeModal: activeModalKind,
+      shortcutsOpen: Boolean(dlg && dlg.open && dlg.dataset && dlg.dataset.shortcutsDialog === '1'),
+      revealing: Boolean(pstate.revealing && pstate.ceremony),
+      filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
+      interactive,
+    });
+    if (!action) return;
+
+    if (action === 'skip-ceremony') {
+      e.preventDefault();
+      pstate.ceremony.skip();
+      return;
+    }
+    if (action === 'close-modal') {
+      if (dlg && dlg.open) { e.preventDefault(); dlg.close(); return; }
+      if ($('tenOverlay') && !$('tenOverlay').hidden) { e.preventDefault(); $('tenOverlay').hidden = true; renderAll(); return; }
+      if ($('resultOverlay') && !$('resultOverlay').hidden) { e.preventDefault(); $('resultOverlay').hidden = true; renderAll(); return; }
+      return;
+    }
+    if (action === 'close-filter') {
+      e.preventDefault();
+      filterPanel.hidden = true;
+      const toggle = $('filterToggle');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+        if (toggle.classList) toggle.classList.remove('is-open');
+        toggle.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (action === 'open-shortcuts') {
+      e.preventDefault();
+      openShortcuts();
+      return;
+    }
+    if (action === 'close-shortcuts') {
+      e.preventDefault();
+      if (dlg && dlg.open) dlg.close();
+      return;
+    }
+    if (action === 'draw-one' || action === 'draw-space') {
+      e.preventDefault();
       tearAndDraw();
+      return;
+    }
+    if (action === 'draw-ten') {
+      e.preventDefault();
+      if (tenPull(Econ.TEN_PULL_COST)) renderAll();
+      return;
+    }
+    if (action === 'modal-prev' || action === 'modal-next') {
+      const delta = action === 'modal-prev' ? -1 : 1;
+      const kind = getActiveModalKind();
+      if (kind === 'ten' && focusTenSpreadCard(delta)) {
+        e.preventDefault();
+      } else if (kind === 'result' && stepSpread(delta)) {
+        e.preventDefault();
+      }
     }
   });
+}
+
+export function bindEvents() {
+  patchMiniCardA11y();
+  initAstralSeal();
+  onEl('astralTrigger', 'onclick', () => launchInstrument($('astralTrigger')));
+  bindCoreControls();
+  bindOverlayFocusManagement();
+  bindKeyboardShortcuts();
 }
 
 export function startStars() {
@@ -341,20 +490,16 @@ export function startStars() {
   })();
 }
 
-export function bootDevHooks() {
-  window.addEventListener('error', e => { document.title = 'ERR:' + (e.message || 'unknown'); });
-  const sp = new URLSearchParams(location.search);
-  const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname)
-    || location.protocol === 'file:';
-  if (localHost) {
-  if (sp.get('smoke') === 'phone') { // 仅为无头截图：让内容与固定层宽度等于截图宽度
+function runSmokeMode(sp) {
+  const mode = sp.get('smoke');
+  if (mode === 'phone') { // 仅为无头截图：让内容与固定层宽度等于截图宽度
     document.body.style.width = (innerWidth - 62) + 'px';
     const st = document.createElement('style');
     st.textContent = '.overlay,.dock{width:calc(100vw - 62px)!important}.wallet-mini{right:78px!important}.toast{left:calc(50% - 31px)!important}.view{animation:none!important}';
     document.head.appendChild(st);
+    return false;
   }
-  const act = sp.get('act');
-  if (sp.get('smoke') === 'audit') {
+  if (mode === 'audit') {
     const w = Number(sp.get('w') || 360);
     document.body.style.width = w + 'px';
     document.documentElement.style.overflowX = 'hidden';
@@ -365,123 +510,150 @@ export function bootDevHooks() {
         .map(e => (e.id || e.className || e.tagName).toString().slice(0, 24) + '@' + Math.round(e.getBoundingClientRect().right));
       document.title = 'W' + w + ' B' + Math.round(document.body.scrollWidth) + ' >> ' + (over.join(' | ') || 'clean');
     }, 600);
-  } else if (sp.get('smoke') === 'measure') {
+    return true;
+  }
+  if (mode === 'measure') {
     setTimeout(() => {
       const over = [...document.querySelectorAll('body *')]
         .filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 8)
         .map(e => (e.id || e.className || e.tagName) + '@' + Math.round(e.getBoundingClientRect().right));
       document.title = 'W' + innerWidth + ' S' + document.documentElement.scrollWidth + ' >> ' + over.join(' | ');
     }, 300);
-  } else if (act) {
+    return true;
+  }
+  return false;
+}
+
+function runPerfProbe() {
+  const out = {};
+  const nav = performance.getEntriesByType('navigation')[0] || {};
+  out.dcl = Math.round(nav.domContentLoadedEventEnd || 0);
+  out.load = Math.round(nav.loadEventEnd || 0);
+  out.ttfb = Math.round(nav.responseStart || 0);
+  /* 启动分段：game.js 与 boot 打的 mark 相邻相减 */
+  const marks = performance.getEntriesByType('mark')
+    .filter(m => m.name.startsWith('mystica:'))
+    .map(m => [m.name.slice(8), Math.round(m.startTime)]);
+  const phase = {};
+  let prev = 0;
+  for (const [k, v] of marks) { phase[k] = v - prev; prev = v; }
+  out.phase = phase;
+  bstate.tab = 'all'; bstate.tier = ''; bstate.volume = ''; bstate.sort = ''; bstate.page = 0;
+  const measure = fn => { const t = performance.now(); fn(); return Math.round(performance.now() - t); };
+  out.binder = measure(() => renderBinder());
+  out.binder3 = measure(() => { for (let i = 0; i < 3; i++) renderBinder(); });
+  out.card20 = measure(() => { for (let i = 0; i < 20; i++) openCard(data.cards[i].id); });
+  const dlg = $('dialog');
+  if (dlg && dlg.open) dlg.close();
+  out.result = measure(() => showResult({ id: data.cards[0].id, isNew: true, dust: 0, tier: 1 }));
+  out.sortBinder = measure(() => { bstate.sort = 'score-desc'; renderBinder(); });
+  bstate.sort = '';
+  out.ten = measure(() => { tenPull(0); if ($('tenOverlay')) $('tenOverlay').hidden = true; });
+  out.tenApply = measure(() => applyDraw('base', 10));
+  out.persist1 = measure(() => persist());
+  out.home1 = measure(() => renderHome());
+  out.binder1 = measure(() => renderBinder());
+  out.grid10 = measure(() => {
+    const list = data.cards.slice(0, 10).map(c => Face.miniCard(c, { owned: true }));
+    if ($('tenGrid')) $('tenGrid').innerHTML = list.join('');
+  });
+  out.viewSwitch5 = measure(() => { for (let i = 0; i < 5; i++) { go('binder'); go('home'); } });
+  document.title = 'PERF ' + JSON.stringify(out);
+  if (typeof fetch === 'function') {
+    fetch('/perf', { method: 'POST', body: JSON.stringify(out) }).catch(() => {});
+  }
+}
+
+const DEV_ACTIONS = {
+  draw: () => drawAndShow('base', 0),
+  perf: () => runPerfProbe(),
+  view: sp => go(sp.get('v') || 'binder'),
+  card: sp => {
+    const want = sp.get('set') || 'set-egypt';
+    const wantId = sp.get('id');
+    const c = wantId ? data.cards.find(x => x.id === wantId) : data.cards.find(x => x.set === want);
+    if (c) openCard(c.id);
+    document.title = 'CARD ' + (c ? c.name_cn : 'none');
+  },
+  tear: () => tearAndDraw(),
+  ten: () => tenPull(0),
+  ur: () => showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 }),
+  glyphs: () => {
+    const seen = new Set();
+    const picks = [];
+    for (const c of data.cards) { if (!seen.has(c.system)) { seen.add(c.system); picks.push(c); } }
+    const box = document.createElement('div');
+    box.id = 'glyphSheet';
+    box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f7f5ef;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;overflow:auto';
+    box.innerHTML = picks.map(c => `<div style="text-align:center;font-size:10px;color:#6b6058">${Face.face(c, { size: 96 })}<div>${c.system}</div></div>`).join('');
+    document.body.appendChild(box);
+  },
+  data: () => {
+    const btn = $('openData');
+    if (btn) btn.click();
+    document.title = 'DATA ' + ($('saveBox') ? $('saveBox').value.length : -1) + ' chars';
+  },
+  buy: () => {
+    go('market');
     setTimeout(() => {
-      if (act === 'draw') drawAndShow('base', 0);
-      else if (act === 'perf') {
-        const out = {};
-        const nav = performance.getEntriesByType('navigation')[0] || {};
-        out.dcl = Math.round(nav.domContentLoadedEventEnd || 0);
-        out.load = Math.round(nav.loadEventEnd || 0);
-        out.ttfb = Math.round(nav.responseStart || 0);
-        /* 启动分段：game.js 与 boot 打的 mark 相邻相减 */
-        const marks = performance.getEntriesByType('mark')
-          .filter(m => m.name.startsWith('mystica:'))
-          .map(m => [m.name.slice(8), Math.round(m.startTime)]);
-        const phase = {};
-        let prev = 0;
-        for (const [k, v] of marks) { phase[k] = v - prev; prev = v; }
-        out.phase = phase;
-        bstate.tab = 'all'; bstate.tier = ''; bstate.volume = ''; bstate.sort = ''; bstate.page = 0;
-        const t0 = performance.now();
-        renderBinder();
-        out.binder = Math.round(performance.now() - t0);
-        const t1 = performance.now();
-        for (let i = 0; i < 3; i++) renderBinder();
-        out.binder3 = Math.round(performance.now() - t1);
-        const t2 = performance.now();
-        for (let i = 0; i < 20; i++) openCard(data.cards[i].id);
-        out.card20 = Math.round(performance.now() - t2);
-        $('dialog').close();
-        const t3 = performance.now();
-        showResult({ id: data.cards[0].id, isNew: true, dust: 0, tier: 1 });
-        out.result = Math.round(performance.now() - t3);
-        const t4 = performance.now();
-        bstate.sort = 'score-desc'; renderBinder();
-        out.sortBinder = Math.round(performance.now() - t4);
-        bstate.sort = '';
-        const t5 = performance.now();
-        tenPull(0); $('tenOverlay').hidden = true;
-        out.ten = Math.round(performance.now() - t5);
-        { const a = performance.now(); applyDraw('base', 10); out.tenApply = Math.round(performance.now() - a); }
-        { const a = performance.now(); persist(); out.persist1 = Math.round(performance.now() - a); }
-        { const a = performance.now(); renderHome(); out.home1 = Math.round(performance.now() - a); }
-        { const a = performance.now(); renderBinder(); out.binder1 = Math.round(performance.now() - a); }
-        { const a = performance.now(); const list = data.cards.slice(0, 10).map(c => Face.miniCard(c, { owned: true })); $('tenGrid').innerHTML = list.join(''); out.grid10 = Math.round(performance.now() - a); }
-        const t6 = performance.now();
-        for (let i = 0; i < 5; i++) { go('binder'); go('home'); }
-        out.viewSwitch5 = Math.round(performance.now() - t6);
-        document.title = 'PERF ' + JSON.stringify(out);
-        try { fetch('/perf', { method: 'POST', body: JSON.stringify(out) }); } catch {}
-      }
-      else if (act === 'view') go(sp.get('v') || 'binder');
-      else if (act === 'card') {
-        const want = sp.get('set') || 'set-egypt';
-        const wantId = sp.get('id');
-        const c = wantId ? data.cards.find(x => x.id === wantId) : data.cards.find(x => x.set === want);
-        if (c) openCard(c.id);
-        document.title = 'CARD ' + (c ? c.name_cn : 'none');
-      }
-      else if (act === 'tear') tearAndDraw();
-      else if (act === 'ten') tenPull(0);
-      else if (act === 'ur') {
-        showResult({ id: 'alch-stone', isNew: true, dust: 0, tier: 4 });
-      } else if (act === 'glyphs') {
-        const seen = new Set(); const picks = [];
-        for (const c of data.cards) { if (seen.has(c.system)) continue; seen.add(c.system); picks.push(c); }
-        const box = document.createElement('div');
-        box.id = 'glyphSheet';
-        box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f7f5ef;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;overflow:auto';
-        box.innerHTML = picks.map(c => `<div style="text-align:center;font-size:10px;color:#6b6058">${Face.face(c, { size: 96 })}<div>${c.system}</div></div>`).join('');
-        document.body.appendChild(box);
-      } else if (act === 'data') {
-        $('openData').click();
-        document.title = 'DATA ' + ($('saveBox') ? $('saveBox').value.length : -1) + ' chars';
-      } else if (act === 'buy') {
-        go('market');
-        setTimeout(() => {
-          const btn = $('shop').querySelector('[data-buy="set:set-runes"]');
-          const set = pool.set('set-runes');
-          const before = save.stardust;
-          if (btn) btn.click();
-          document.title = `BUY before=${before} after=${save.stardust} ids=${set ? set.ids.length : -1} pulled=${save.pulls}`;
-        }, 150);
-      } else if (act === 'export') {
-        const raw = localStorage.getItem(STORE);
-        document.title = 'SAVE ' + (raw ? raw.length : 0) + 'B u=' + (raw ? (JSON.parse(raw).cards ? Object.keys(JSON.parse(raw).cards).length : 0) : 0);
-      } else if (act === 'flow') {
-        drawAndShow('base', 0);
-        setTimeout(() => {
-          $('resultOverlay').hidden = true;
-          tenPull(Econ.TEN_PULL_COST);
-          setTimeout(() => {
-            const s = save;
-            document.title = 'FLOW u=' + Object.keys(s.cards).length + ' d=' + s.stardust + ' lv=' + levelState().level + ' pulls=' + s.pulls;
-          }, 300);
-        }, 400);
-      }
-      else if (act === 'help') { openHelp(); }
-      else if (act === 'dialog') { openCard(sp.get('id') || data.cards[0].id); }
-      else if (act === 'binder') { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); }
-      else if (act === 'binder-sys') { go('binder'); bstate.tab = 'sys'; renderBinder(); }
-      else if (act === 'archive') go('archive');
-      else if (act === 'quests') {
-        for (let i = 0; i < 5; i++) { const id = pool.draw('base', Econ.levelOdds(1), 0, rng); const t = pool.tierIndex(id); collect(id); questTrack('draw'); if (t === 4) questTrack('ur'); }
-        go('archive');
-        document.title = 'QUESTS ' + save.quests.items.map(i => i.id + ':' + i.progress).join(',');
-      }
-      else if (act === 'trophy') go('trophy');
-      else if (act === 'market') go('market');
-    }, 200);
-  }
-  
-  }
+      const btn = $('shop')?.querySelector('[data-buy="set:set-runes"]');
+      const set = pool.set('set-runes');
+      const before = ctx.save.stardust;
+      if (btn) btn.click();
+      document.title = `BUY before=${before} after=${ctx.save.stardust} ids=${set ? set.ids.length : -1} pulled=${ctx.save.pulls}`;
+    }, 150);
+  },
+  export: () => {
+    let raw = null;
+    try { raw = localStorage.getItem(STORE); } catch {}
+    let unique = 0;
+    try {
+      const parsed = raw ? JSON.parse(raw) : null;
+      unique = parsed && parsed.cards ? Object.keys(parsed.cards).length : 0;
+    } catch {}
+    document.title = 'SAVE ' + (raw ? raw.length : 0) + 'B u=' + unique;
+  },
+  flow: () => {
+    drawAndShow('base', 0);
+    setTimeout(() => {
+      if ($('resultOverlay')) $('resultOverlay').hidden = true;
+      tenPull(Econ.TEN_PULL_COST);
+      setTimeout(() => {
+        const s = ctx.save;
+        document.title = 'FLOW u=' + Object.keys(s.cards).length + ' d=' + s.stardust + ' lv=' + levelState().level + ' pulls=' + s.pulls;
+      }, 300);
+    }, 400);
+  },
+  help: () => openHelp(),
+  binder: sp => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); },
+  'binder-sys': () => { go('binder'); bstate.tab = 'sys'; renderBinder(); },
+  archive: () => go('archive'),
+  quests: () => {
+    for (let i = 0; i < 5; i++) {
+      const id = pool.draw('base', Econ.levelOdds(1), 0, rng);
+      const t = pool.tierIndex(id);
+      collect(id);
+      questTrack('draw');
+      if (t === 4) questTrack('ur');
+    }
+    go('archive');
+    document.title = 'QUESTS ' + ctx.save.quests.items.map(i => i.id + ':' + i.progress).join(',');
+  },
+  trophy: () => go('trophy'),
+  market: () => go('market'),
+  astrolabe: () => go('astrolabe'),
+  instrument: () => launchInstrument($('astralTrigger')),
+};
+
+export function bootDevHooks() {
+  window.addEventListener('error', e => { document.title = 'ERR:' + (e.message || 'unknown'); });
+  const localHost = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(location.hostname)
+    || location.protocol === 'file:';
+  if (!localHost) return;
+  const sp = new URLSearchParams(location.search);
+  if (runSmokeMode(sp)) return;
+  const act = sp.get('act');
+  const handler = act ? DEV_ACTIONS[act] : null;
+  if (handler) setTimeout(() => handler(sp), 200);
 }
 

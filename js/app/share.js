@@ -2,11 +2,9 @@
 import { ctx } from './ctx.js';
 import { toast } from './dom.js';
 
-const pool = ctx.pool;
-
 const SCALE = 2;
-const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif';
-const FONT_SERIF = '"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif';
+const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,BlinkMacSystemFont,sans-serif';
+const FONT_SERIF = '"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,"Times New Roman",serif';
 const GLYPH_FONTS = [
   'Mystica Egypt',
   'Mystica Runic',
@@ -56,6 +54,8 @@ function glyphFontStack(card) {
   return `${ordered.map(f => `"${f}"`).join(',')},${FONT_SERIF}`;
 }
 
+const LOADED_FONTS = new Set();
+
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise(resolve => setTimeout(resolve, ms))]);
 }
@@ -64,22 +64,49 @@ async function ensureFonts(cards) {
   if (typeof document === 'undefined' || !document.fonts) return;
   try {
     const loads = [];
-    const seen = new Set();
     for (const c of cards) {
       if (!c || isSvgGlyph(c.glyph)) continue;
       const fam = primaryGlyphFont(c);
       const ch = String(c.glyph || '');
-      if (fam && ch && !seen.has(fam + '|' + ch)) {
-        seen.add(fam + '|' + ch);
+      const key = fam + '|' + ch;
+      if (!fam || !ch || LOADED_FONTS.has(key)) continue;
+      LOADED_FONTS.add(key);
+      if (typeof document.fonts.check === 'function' && document.fonts.check(`64px "${fam}"`, ch)) continue;
+      if (typeof document.fonts.load === 'function') {
         loads.push(document.fonts.load(`64px "${fam}"`, ch).catch(() => {}));
       }
     }
-    await withTimeout(Promise.allSettled([...loads, document.fonts.ready]), 1800);
+    if (loads.length) {
+      await withTimeout(Promise.allSettled(loads), 80);
+    } else if (document.fonts.status !== 'loaded' && document.fonts.ready) {
+      await withTimeout(document.fonts.ready.catch(() => {}), 50);
+    }
   } catch {}
 }
 
-function loadImage(src, timeoutMs = 4000) {
+function classifyImageSrc(src) {
+  const s = String(src || '').trim();
+  if (!s) return null;
+  if (/^(?:data:image\/|blob:)/i.test(s)) return { url: s, crossOrigin: false };
+  if (/^(?:javascript|vbscript|data):/i.test(s)) return null;
+  if (/^https?:\/\//i.test(s) || s.startsWith('//')) {
+    try {
+      const origin = typeof location !== 'undefined' && location.origin && location.origin !== 'null'
+        ? location.origin : '';
+      const resolved = origin ? new URL(s, origin) : new URL(s.startsWith('//') ? 'https:' + s : s);
+      const sameOrigin = Boolean(origin && resolved.origin === origin);
+      return { url: resolved.href, crossOrigin: !sameOrigin };
+    } catch {
+      return null;
+    }
+  }
+  return { url: s, crossOrigin: false };
+}
+
+function loadImage(src, timeoutMs = 1500) {
   if (!src || typeof Image === 'undefined') return Promise.resolve(null);
+  const info = classifyImageSrc(src);
+  if (!info) return Promise.resolve(null);
   return new Promise(resolve => {
     const img = new Image();
     let done = false;
@@ -90,10 +117,11 @@ function loadImage(src, timeoutMs = 4000) {
       resolve(val);
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
+    if (info.crossOrigin) img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null);
     img.onerror = () => finish(null);
-    img.src = src;
+    img.src = info.url;
   });
 }
 
@@ -121,17 +149,19 @@ async function rasterizeSvgSeal(card, size, color) {
   if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     try {
-      return await loadImage(url, 2500);
+      return await loadImage(url, 1000);
     } finally {
       URL.revokeObjectURL(url);
     }
   }
-  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 2500);
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 1000);
 }
 
-async function resolveCardVisual(card, { preferThumb = false, svgSize = 440 } = {}) {
-  const img = await loadCardArt(card, preferThumb);
-  if (img) return { kind: 'img', img };
+async function resolveCardVisual(card, { preferThumb = false, svgSize = 560, skipArt = false } = {}) {
+  if (!skipArt) {
+    const img = await loadCardArt(card, preferThumb);
+    if (img) return { kind: 'img', img };
+  }
   if (isSvgGlyph(card.glyph)) {
     const sealImg = await rasterizeSvgSeal(card, svgSize, tierOf(card.rarity).seal);
     if (sealImg) return { kind: 'svg', img: sealImg };
@@ -167,15 +197,17 @@ function drawPaperBg(x, W, H, gridAlpha = 0.09) {
   x.fillStyle = g2;
   x.fillRect(0, 0, W, H);
 
-  // 方格纸细线
+  // 方格纸细线（单路径合并描边，减少画布绘制开销）
   x.strokeStyle = `rgba(74,66,48,${gridAlpha})`;
   x.lineWidth = 1;
+  x.beginPath();
   for (let i = 26; i < W; i += 26) {
-    x.beginPath(); x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, H); x.stroke();
+    x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, H);
   }
   for (let j = 26; j < H; j += 26) {
-    x.beginPath(); x.moveTo(0, j + 0.5); x.lineTo(W, j + 0.5); x.stroke();
+    x.moveTo(0, j + 0.5); x.lineTo(W, j + 0.5);
   }
+  x.stroke();
 }
 
 function drawContainedImage(x, img, bx, by, bw, bh, { radius = 8, borderColor = 'rgba(205,191,164,0.55)', shadow = true } = {}) {
@@ -344,7 +376,8 @@ function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
 const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
 
 function cardCode(card) {
-  const setIds = pool.set(card.set)?.ids || [];
+  const pool = ctx.pool;
+  const setIds = pool && pool.set(card.set)?.ids || [];
   const seq = (SEQ_SETS.has(card.set) && /^\d+$/.test(String(card.number)))
     ? String(card.number)
     : String(Math.max(1, setIds.indexOf(card.id) + 1));
@@ -361,10 +394,11 @@ function formatDateStamp(date = new Date()) {
 
 function collectorBadgeText(card) {
   const save = ctx.save;
+  const pool = ctx.pool;
   if (!save || !save.cards) return '';
   const count = save.cards[card.id] || 0;
   const unique = Object.keys(save.cards).length;
-  const total = pool.size || 0;
+  const total = (pool && pool.size) || 0;
   const isFav = Array.isArray(save.fav) && save.fav.includes(card.id);
   const parts = [];
   if (count > 0) parts.push(count > 1 ? `已收录 ×${count}` : '已收录');
@@ -396,8 +430,20 @@ function canvasToBlob(cv, dataUrl) {
   return Promise.resolve(dataUrlToBlob(dataUrl));
 }
 
-async function exportCanvasPng(cv, { filename, title, text, fallbackToast, shareToast = '已调起分享' }) {
-  const url = cv.toDataURL('image/png');
+async function exportCanvasPng(cv, { filename, title, text, fallbackToast, shareToast = '已调起分享', rebuildFallback } = {}) {
+  let targetCv = cv;
+  let url;
+  try {
+    url = targetCv.toDataURL('image/png');
+  } catch (err) {
+    // 跨域/脏画布兜底：改用纯矢量/字形重绘，避免 SecurityError 中断导出
+    if (typeof rebuildFallback === 'function') {
+      targetCv = await rebuildFallback();
+      url = targetCv.toDataURL('image/png');
+    } else {
+      throw err;
+    }
+  }
   const canWebShare = typeof navigator !== 'undefined'
     && typeof navigator.share === 'function'
     && typeof navigator.canShare === 'function'
@@ -405,7 +451,7 @@ async function exportCanvasPng(cv, { filename, title, text, fallbackToast, share
 
   if (canWebShare) {
     try {
-      const blob = await canvasToBlob(cv, url);
+      const blob = await canvasToBlob(targetCv, url);
       const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title, text });
@@ -428,8 +474,10 @@ async function exportCanvasPng(cv, { filename, title, text, fallbackToast, share
   return { method: 'download', url };
 }
 
-async function buildCardCanvas(id) {
-  const c = pool.card(id);
+async function buildCardCanvas(id, { skipArt = false } = {}) {
+  const pool = ctx.pool;
+  const c = pool && pool.card(id);
+  if (!c) throw new Error(`未知卡片：${id}`);
   const tier = tierOf(c.rarity);
   const code = cardCode(c);
   const W = 520, H = 820;
@@ -440,7 +488,7 @@ async function buildCardCanvas(id) {
   x.scale(SCALE, SCALE);
 
   const [visual] = await Promise.all([
-    resolveCardVisual(c, { preferThumb: false, svgSize: 440 }),
+    resolveCardVisual(c, { preferThumb: false, svgSize: 560, skipArt }),
     ensureFonts([c]),
   ]);
 
@@ -692,23 +740,28 @@ async function buildCardCanvas(id) {
 
 export async function renderCardImage(id) {
   const cv = await buildCardCanvas(id);
-  return cv.toDataURL('image/png');
+  try {
+    return cv.toDataURL('image/png');
+  } catch {
+    const safeCv = await buildCardCanvas(id, { skipArt: true });
+    return safeCv.toDataURL('image/png');
+  }
 }
 
 export async function saveCardImage(id) {
-  const c = pool.card(id);
+  const c = ctx.pool && ctx.pool.card(id);
   const cv = await buildCardCanvas(id);
   return exportCanvasPng(cv, {
     filename: `symbol-${id}.png`,
     title: c ? `${c.tradition} · ${c.name_cn}` : '符号抽卡',
     text: c ? `${c.name_cn}（${c.rarity} · ${c.system}）` : '符号抽卡典藏卡面',
     fallbackToast: '卡面已保存',
+    rebuildFallback: () => buildCardCanvas(id, { skipArt: true }),
   });
 }
 
-export const shareCardImage = saveCardImage;
-
-async function buildTenCanvas(list) {
+async function buildTenCanvas(list, { skipArt = false } = {}) {
+  const pool = ctx.pool;
   const items = list.slice(0, 10);
   const cards = items.map(r => pool.card(r.id));
   const W = 1080, H = 760;
@@ -719,7 +772,7 @@ async function buildTenCanvas(list) {
   x.scale(SCALE, SCALE);
 
   const [visuals] = await Promise.all([
-    Promise.all(cards.map(c => resolveCardVisual(c, { preferThumb: true, svgSize: 240 }))),
+    Promise.all(cards.map(c => resolveCardVisual(c, { preferThumb: true, svgSize: 320, skipArt }))),
     ensureFonts(cards),
   ]);
 
@@ -842,7 +895,12 @@ async function buildTenCanvas(list) {
 
 export async function renderTenImage(list) {
   const cv = await buildTenCanvas(list);
-  return cv.toDataURL('image/png');
+  try {
+    return cv.toDataURL('image/png');
+  } catch {
+    const safeCv = await buildTenCanvas(list, { skipArt: true });
+    return safeCv.toDataURL('image/png');
+  }
 }
 
 export async function saveTenImage(list) {
@@ -852,5 +910,6 @@ export async function saveTenImage(list) {
     title: '符号抽卡 · 十连结果',
     text: `十连抽卡 · 新收录 ${list.filter(r => r.isNew).length} 张`,
     fallbackToast: '十连图已保存',
+    rebuildFallback: () => buildTenCanvas(list, { skipArt: true }),
   });
 }

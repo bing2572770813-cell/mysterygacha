@@ -17,8 +17,16 @@ const SLANG_RE = /(上班|书包|站队|报到|管饭|吵架)/;
 const AI_SLOP_RE = /(值得注意的是|总而言之|综上所述|换句话说|不可否认|众所周知|由此可见|简而言之|不仅如此|归根结底)/;
 const NON_METAL_RE = /[冰骨皮石木纸镜五]/;
 const HTML_TAG_RE = /<[^>]+>/;
+const PLACEHOLDER_RE = /\b(TODO|TBD|FIXME|XXX|placeholder|stub)\b/i;
+const ARTIFACT_RE = /(Unknown authorUnknown author|^Template:)/i;
 const CN_SETS = new Set(['set-hexagrams', 'set-taoist']);
 const CN_SYSTEMS = new Set(['易经六十四卦', '道教与中华信仰']);
+const nonWsLen = s => [...String(s || '')].filter(ch => !/\s/.test(ch)).length;
+const isMissingOrPlaceholder = v => {
+  if (v === undefined || v === null) return true;
+  const s = String(v).trim();
+  return !s || s === '—' || PLACEHOLDER_RE.test(s);
+};
 
 const rawGuild = arg('--guild', '').trim();
 const guildFilter = rawGuild
@@ -157,6 +165,7 @@ for (const id of imageIdsToScan) {
   if (!bySetImages.has(card.set)) bySetImages.set(card.set, []);
   bySetImages.get(card.set).push({ id, dhash: m.dhash });
 }
+let legacyDhashPairs = 0;
 for (const [setId, list] of bySetImages) {
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
@@ -166,11 +175,14 @@ for (const [setId, list] of bySetImages) {
         if (newRedesignIds.has(list[i].id) || newRedesignIds.has(list[j].id)) {
           errors.push(msg);
         } else {
-          warnings.push(`${msg}（历史旧图对）`);
+          legacyDhashPairs++;
         }
       }
     }
   }
+}
+if (legacyDhashPairs > 0) {
+  info.push(`历史旧图近似对：${legacyDhashPairs} 对（非本次重绘范围，仅记录不告警）`);
 }
 
 // 1.3 清单零 HTML 标签检查（全量 img/cards/manifest.json）
@@ -287,17 +299,126 @@ if (!existsSync(poolDistPath)) {
   }
 }
 
+// 2.5 800/800 考据完整度、零占位与全局唯一性校验
+let scholarlyOk = 0;
+const CORE_REQUIRED = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'meaning', 'flavor', 'source', 'rarity', 'rarity_basis', 'set'];
+const CITE_REQUIRED = ['work', 'part', 'version', 'locator'];
+const seenUnique = {
+  id: new Map(),
+  name_cn: new Map(),
+  name_orig: new Map(),
+  flavor: new Map(),
+  meaning: new Map(),
+};
+
+for (const c of cards) {
+  let cardOk = true;
+  for (const f of CORE_REQUIRED) {
+    if (isMissingOrPlaceholder(c[f])) {
+      cardOk = false;
+      if (inLoreScope(c)) errors.push(`[completeness] ${c.id}.${f} 为空或含占位符`);
+    }
+  }
+  if (!c.cite || typeof c.cite !== 'object') {
+    cardOk = false;
+    if (inLoreScope(c)) errors.push(`[cite] ${c.id} 缺少结构化出处 cite`);
+  } else {
+    for (const cf of CITE_REQUIRED) {
+      if (isMissingOrPlaceholder(c.cite[cf])) {
+        cardOk = false;
+        if (inLoreScope(c)) errors.push(`[cite] ${c.id}.cite.${cf} 为空或含占位符`);
+      }
+    }
+  }
+  if (nonWsLen(c.meaning) < 35) {
+    cardOk = false;
+    if (inLoreScope(c)) errors.push(`[meaning-len] ${c.id}.meaning 非空白字数 ${nonWsLen(c.meaning)} < 35`);
+  }
+  if (nonWsLen(c.flavor) < 4) {
+    cardOk = false;
+    if (inLoreScope(c)) errors.push(`[flavor-len] ${c.id}.flavor 非空白字数 ${nonWsLen(c.flavor)} < 4`);
+  }
+  for (const uf of Object.keys(seenUnique)) {
+    const val = String(c[uf] || '').trim();
+    if (seenUnique[uf].has(val)) {
+      cardOk = false;
+      if (inLoreScope(c)) errors.push(`[dup-${uf}] ${c.id} 与 ${seenUnique[uf].get(val)} 的 ${uf} 重复`);
+    } else {
+      seenUnique[uf].set(val, c.id);
+    }
+  }
+  if (cardOk) scholarlyOk++;
+}
+
+const recipeIds = new Set();
+for (const r of (cardsData.recipes || [])) {
+  if (recipeIds.has(r.id)) errors.push(`[recipe-dup] 配方 id 重复：${r.id}`);
+  recipeIds.add(r.id);
+}
+
+// 2.6 跨体系注记（system-notes.json）、人工出处（citations.json）与图版（img/plates/plates.json）双向核验
+const systemNotes = readJSON(fromRoot('tools/src/system-notes.json'));
+const actualSystems = new Set(cards.map(c => c.system));
+const noteKeys = Object.keys(systemNotes).filter(k => !k.startsWith('_'));
+const noteKeySet = new Set(noteKeys);
+for (const sys of actualSystems) {
+  if (!noteKeySet.has(sys)) errors.push(`[system-notes] 缺少体系注记：${sys}`);
+}
+for (const k of noteKeys) {
+  if (!actualSystems.has(k)) errors.push(`[system-notes] 存在孤立体系注记：${k}`);
+  const entry = systemNotes[k];
+  for (const nf of ['work', 'version', 'level', 'note']) {
+    if (isMissingOrPlaceholder(entry?.[nf])) errors.push(`[system-notes] ${k}.${nf} 为空或含占位符`);
+  }
+}
+
+const manualCitations = readJSON(fromRoot('tools/src/citations.json'));
+for (const [cid, entry] of Object.entries(manualCitations)) {
+  if (cid.startsWith('_')) continue;
+  if (!cardById.has(cid)) errors.push(`[citations] 存在孤立卡片引用：${cid}`);
+  for (const cf of ['work', 'part', 'version', 'locator', 'level']) {
+    if (isMissingOrPlaceholder(entry?.[cf])) errors.push(`[citations] ${cid}.${cf} 为空或含占位符`);
+  }
+}
+
+const plates = readJSON(fromRoot('img/plates/plates.json'));
+const actualSets = new Set((cardsData.sets || []).map(s => s.id));
+const plateKeys = Object.keys(plates);
+const plateKeySet = new Set(plateKeys);
+for (const sid of actualSets) {
+  if (!plateKeySet.has(sid)) errors.push(`[plates] 套装缺少图版登记：${sid}`);
+}
+for (const [sid, p] of Object.entries(plates)) {
+  if (!actualSets.has(sid)) errors.push(`[plates] 存在孤立图版登记：${sid}`);
+  if (!p?.file || !existsSync(fromRoot(p.file))) {
+    errors.push(`[plates] 缺少图版文件：${p?.file || sid}`);
+  }
+  for (const pf of ['title', 'label', 'license', 'page']) {
+    if (isMissingOrPlaceholder(p?.[pf])) errors.push(`[plates] ${sid}.${pf} 为空或含占位符`);
+  }
+  for (const pf of ['artist', 'title', 'label']) {
+    const val = p?.[pf];
+    if (typeof val === 'string' && (HTML_TAG_RE.test(val) || ARTIFACT_RE.test(val))) {
+      errors.push(`[plates] ${sid}.${pf} 含未清洗抓取残余：${val}`);
+    }
+  }
+  if (/^CC BY/i.test(String(p?.license || '')) && !/^https?:\/\//.test(String(p?.licenseUrl || ''))) {
+    errors.push(`[plates] ${sid} 的 CC 许可缺少有效 licenseUrl`);
+  }
+}
+
 /* ── 输出报告 ── */
 const scopeLabel = guildFilter ? `公会模式 (${guildFilter})` : '全卡池模式';
 console.log(`=== 双层质检门禁 · ${scopeLabel} ===`);
 console.log(`扫描卡面：${imageIdsToScan.length} 张（其中新制/重绘 ${newRedesignIds.size} 张）· 清单总条目：${Object.keys(manifest).length} 条 · 卡池：${cards.length} 张`);
+console.log(`考据完整度：${scholarlyOk}/${cards.length} · 体系注记 ${noteKeys.length}/${actualSystems.size} · 图版 ${plateKeys.length}/${actualSets.size} · 错误 ${errors.length} · 警告 ${warnings.length}`);
 for (const line of info) console.log(`ℹ ${line}`);
 for (const w of warnings) console.log(`⚠ ${w}`);
 for (const e of errors.slice(0, 40)) console.log(`✖ ${e}`);
 if (errors.length > 40) console.log(`... 另有 ${errors.length - 40} 条错误`);
 
-if (errors.length) {
-  console.log(`\n✖ 质检未通过：${errors.length} 项错误`);
+if (errors.length || warnings.length) {
+  console.log(`\n✖ 质检未通过：${errors.length} 项错误，${warnings.length} 项警告`);
   process.exit(1);
 }
 console.log('\n✔ 双层质检全部通过');

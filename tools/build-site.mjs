@@ -1,4 +1,4 @@
-// 组装可部署目录 dist/：只带运行时需要的文件。
+// 组装可部署目录 dist/：只带运行时需要的文件，确定性、幂等生成并做静态页完整性自检。
 import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -20,13 +20,13 @@ const items = [
   'img/plates', 'img/cards', 'img/thumbs',
 ];
 
-/* 自己递归复制：这台机器上 node 的 fs.cpSync 复制目录会直接崩进程（0xC0000409），
-   单文件 copyFileSync 正常，所以按文件走。 */
+/* 自己递归复制：某些平台上 node 的 fs.cpSync 复制目录不稳定，
+   按排序后的文件逐个 copyFileSync 既稳定又保证确定性。 */
 function copyTree(src, dest) {
   const st = statSync(src);
   if (st.isDirectory()) {
     mkdirSync(dest, { recursive: true });
-    for (const n of readdirSync(src)) copyTree(join(src, n), join(dest, n));
+    for (const n of readdirSync(src).sort()) copyTree(join(src, n), join(dest, n));
   } else {
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(src, dest);
@@ -72,11 +72,12 @@ const stripHtml = s => (typeof s === 'string'
     writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, v2 });
   }
 }
+
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
 const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint'];
 const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
-  for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json'))) {
+  for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json')).sort()) {
     const p = join(setsDir, f);
     const arr = readJSON(p);
     const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
@@ -106,27 +107,6 @@ if (existsSync(setsDir)) {
   rmSync(setsDir, { recursive: true, force: true });
 }
 
-/* Service Worker 版本号：取 dist 里所有文本产物的内容哈希。
-   任何一处代码、样式、卡池或页面改动都会换缓存名，旧缓存自动淘汰。 */
-{
-  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
-  const texts = walkFiles(DIST, {
-    sort: true,
-    filter: p => TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase()),
-  });
-  const hash = createHash('sha1');
-  for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
-  const version = hash.digest('hex').slice(0, 8);
-
-  const swPath = join(DIST, 'sw.js');
-  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
-  else {
-    const sw = readFileSync(swPath, 'utf8');
-    if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
-    writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
-  }
-}
-
 // 托管配置放到站点根：/dist/_headers
 // 同时从 deploy/_headers 的 /* 段派生 HTML <meta> 回退（GitHub Pages 会忽略 _headers）
 const headersSrc = join(ROOT, 'deploy/_headers');
@@ -135,18 +115,22 @@ const metaCsp = deriveMetaCsp(globalHeaders['Content-Security-Policy'] || '');
 const metaReferrer = globalHeaders['Referrer-Policy'] || '';
 if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
 
-// 把卡池规模注入静态页，避免文案写死（内容增长后不用手改）
+// 从卡池、清单、子集字体与 package.json 实时派生统计，杜绝静态页手写数字漂移
+const pkg = readJSON(fromRoot('package.json'), { version: '0.9.0' });
 const stats = readJSON(fromRoot('data/cards.json'));
 const uniq = k => new Set(stats.cards.map(c => c[k])).size;
 const bySys = new Map();
+let glyphChars = 0;
+let glyphSvg = 0;
 for (const c of stats.cards) {
   const e = bySys.get(c.system) || { real: 0, rec: 0 };
-  if (String(c.glyph).startsWith('svg:')) e.rec++; else e.real++;
+  if (String(c.glyph).startsWith('svg:')) { e.rec++; glyphSvg++; }
+  else { e.real++; glyphChars++; }
   bySys.set(c.system, e);
 }
 const lv = stats.cards.reduce((a, c) => (a[c.citeLevel] = (a[c.citeLevel] || 0) + 1, a), {});
 const total = stats.cards.length;
-const pct = n => `${Math.round((n / total) * 100)}%`;
+const pct = n => `${Math.round((n / Math.max(1, total)) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;
 const NOTES = readJSON(fromRoot('tools/src/system-notes.json'));
 const LVNAME = { entry: '条目级', volume: '卷级', book: '仅书名' };
@@ -154,17 +138,24 @@ const basisTable = Object.entries(NOTES).filter(([k]) => !k.startsWith('_'))
   .map(([name, n]) => `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`)
   .join('\n');
 const glyphTable = [...bySys.entries()]
-  .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec))
+  .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec) || a[0].localeCompare(b[0]))
   .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
   .join('\n');
 const PLATES = readJSON(fromRoot('img/plates/plates.json'), {});
 const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
 const plateTable = Object.entries(PLATES)
-  .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener">Commons</a></td></tr>`)
+  .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener noreferrer">Commons</a></td></tr>`)
   .join('\n');
 const ART = readJSON(fromRoot('img/cards/manifest.json'), {});
 const artCount = new Map();
-for (const c of stats.cards) if (ART[c.id]) artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
+let artCovered = 0;
+for (const c of stats.cards) {
+  if (ART[c.id]) {
+    artCount.set(c.set, (artCount.get(c.set) || 0) + 1);
+    artCovered++;
+  }
+}
+const artPct = pct(artCovered);
 const artTable = [...new Set(stats.cards.map(c => c.set))]
   .map(id => {
     const setTotal = stats.cards.filter(c => c.set === id).length;
@@ -172,6 +163,23 @@ const artTable = [...new Set(stats.cards.map(c => c.set))]
     return `<tr><td>${setName(id)}</td><td>${art} / ${setTotal}</td><td>${art === 0 ? '无逐卡原图' : art === setTotal ? '全部使用原图' : '部分使用原图'}</td></tr>`;
   })
   .join('\n');
+
+// 子集字体实时统计（来源于 dist/fonts/sub/*.woff2）
+const FONT_LABELS = {
+  'NotoSansDevanagari.woff2': 'Noto Sans Devanagari',
+  'NotoSansEgyptianHieroglyphs-Regular.woff2': 'Noto Sans Egyptian Hieroglyphs',
+  'NotoSansHebrew.woff2': 'Noto Sans Hebrew',
+  'NotoSansRunic-Regular.woff2': 'Noto Sans Runic',
+  'NotoSansSymbols-Regular.woff2': 'Noto Sans Symbols',
+  'NotoSansSymbols2-Regular.woff2': 'Noto Sans Symbols 2',
+};
+const subFontsDir = join(DIST, 'fonts/sub');
+const fontFiles = existsSync(subFontsDir)
+  ? readdirSync(subFontsDir).filter(n => n.endsWith('.woff2')).sort()
+  : [];
+const fontBytes = fontFiles.reduce((acc, n) => acc + statSync(join(subFontsDir, n)).size, 0);
+const fontNames = fontFiles.map(n => FONT_LABELS[n] || n.replace(/\.woff2$/, '')).join(' / ');
+const fontSizeKB = (fontBytes / 1024).toFixed(1);
 
 /* 运行时要用的索引比构建用的索引小：notes / arts 只给来源页用。
    顺手把它内联进首页——省一次往返，卡池分片可以立刻开始下。 */
@@ -223,11 +231,19 @@ const modulePreload = walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true }
 }
 
 const tokens = {
+  '{{version}}': pkg.version || '0.9.0',
   '{{glyphTable}}': glyphTable,
+  '{{glyphChars}}': glyphChars,
+  '{{glyphSvg}}': glyphSvg,
   '{{citeStats}}': citeStats,
   '{{basisTable}}': basisTable,
   '{{plateTable}}': plateTable,
   '{{artTable}}': artTable,
+  '{{artCovered}}': artCovered,
+  '{{artPct}}': artPct,
+  '{{fontCount}}': fontFiles.length,
+  '{{fontNames}}': fontNames,
+  '{{fontSizeKB}}': fontSizeKB,
   '{{cards}}': stats.cards.length,
   '{{sets}}': stats.sets.length,
   '{{systems}}': uniq('system'),
@@ -236,7 +252,9 @@ const tokens = {
   '<!--{{poolIndex}}-->': inlineIndex,
   '<!--{{modulePreload}}-->': modulePreload,
 };
-for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
+
+const htmlFiles = readdirSync(DIST).filter(n => n.endsWith('.html')).sort();
+for (const f of htmlFiles) {
   const p = join(DIST, f);
   let html = readFileSync(p, 'utf8');
   let changed = false;
@@ -248,10 +266,51 @@ for (const f of readdirSync(DIST).filter(n => n.endsWith('.html'))) {
   if (changed) writeFileSync(p, html);
 }
 
+/* 构建期完整性校验：
+   1. 任何 dist/*.html 不得残留未替换的 {{...}} 占位符；
+   2. 所有站内 href / src 引用都必须指向 dist/ 中真实存在的文件。 */
+{
+  const issues = [];
+  for (const f of htmlFiles) {
+    const html = readFileSync(join(DIST, f), 'utf8');
+    const leftover = html.match(/\{\{[a-zA-Z0-9_]+\}\}/g);
+    if (leftover) issues.push(`${f} 残留未替换占位符：${[...new Set(leftover)].join(', ')}`);
+
+    for (const m of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+      const ref = m[1].trim();
+      if (!ref || ref.startsWith('#') || /^(?:https?:|data:|mailto:|javascript:|tel:)/i.test(ref)) continue;
+      const clean = ref.split('#')[0].split('?')[0].replace(/^\//, '');
+      if (!clean) continue;
+      if (!existsSync(join(DIST, clean))) issues.push(`${f} 断链：${ref}`);
+    }
+  }
+  if (issues.length) {
+    console.error('静态页构建校验失败：\n  - ' + issues.join('\n  - '));
+    process.exit(1);
+  }
+}
+
+/* Service Worker 版本号：在所有 HTML/JSON/JS 产物落盘之后计算内容哈希，
+   确保任何页面统计、CSP 或脚本改动都会确定性地更新缓存版本。 */
+{
+  const TEXT = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']);
+  const swPath = join(DIST, 'sw.js');
+  const texts = walkFiles(DIST, {
+    sort: true,
+    filter: p => p !== swPath && TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase()),
+  });
+  const hash = createHash('sha1');
+  for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
+  if (existsSync(swPath)) hash.update('/sw.js').update(readFileSync(swPath));
+  const version = hash.digest('hex').slice(0, 8);
+
+  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
+  else {
+    const sw = readFileSync(swPath, 'utf8');
+    if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
+    writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
+  }
+}
+
 const { files, bytes } = dirStats(DIST);
 console.log(`dist/ 已生成：${files} 个文件，${(bytes / 1024).toFixed(0)} KB`);
-
-
-
-
-

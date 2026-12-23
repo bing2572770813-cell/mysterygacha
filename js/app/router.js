@@ -10,8 +10,8 @@ import { renderTrophy } from './views/trophy.js';
 import { renderMarket } from './views/market.js';
 import { renderAstrolabe, focusAstrolabeCard, pauseAstrolabe } from './views/astrolabe.js';
 
-export const DEFAULT_VIEW = 'home';
-export const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
+const DEFAULT_VIEW = 'home';
+const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
 
 /* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars/#oracle -> astrolabe */
 const VIEW_ALIASES = {
@@ -41,7 +41,7 @@ function isGatedOff(key, features = FEATURES) {
   return !!(flag && !features[flag]);
 }
 
-export function resolveView(raw, features = FEATURES) {
+function resolveView(raw, features = FEATURES) {
   if (typeof raw !== 'string') return null;
   const key = raw.trim().toLowerCase();
   if (!key || isGatedOff(key, features)) return null;
@@ -50,7 +50,7 @@ export function resolveView(raw, features = FEATURES) {
   return VIEWS.has(view) ? view : null;
 }
 
-export function cardHash(id) {
+function cardHash(id) {
   return '#card/' + encodeURIComponent(String(id || ''));
 }
 

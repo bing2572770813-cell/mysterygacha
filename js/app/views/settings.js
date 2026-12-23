@@ -1,7 +1,8 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
 import { ctx } from './../ctx.js';
-import { $, toast, openDialog } from './../dom.js';
+import { $, toast, announce, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
+import { formatAudioAnnouncement, shortcutsDialogHtml } from './../shortcuts.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
 
@@ -36,23 +37,59 @@ export function renderHint() {
 }
 
 export function renderSound() {
+  const on = !sfx.isMuted();
   const b = $('soundToggle');
-  b.textContent = save.sound ? '音效 开' : '音效 关';
-  b.setAttribute('aria-pressed', save.sound ? 'true' : 'false');
+  if (b) {
+    b.textContent = on ? '音效 开' : '音效 关';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  const topBtn = $('topSoundToggle');
+  if (topBtn) {
+    topBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    topBtn.setAttribute('aria-label', on ? '关闭音效' : '开启音效');
+  }
+  const topLabel = $('topSoundLabel');
+  if (topLabel) topLabel.textContent = on ? '音效' : '静音';
+  const setBtn = $('setSound');
+  if (setBtn) setBtn.textContent = on ? '开' : '关';
 }
-$('soundToggle').onclick = () => {
-  save.sound = !save.sound;
-  persist(); renderSound();
-  if (save.sound) sfx.coin();
-  toast(save.sound ? '音效已开启' : '音效已关闭');
-};
+
+export function toggleSound() {
+  const muted = sfx.toggleMuted();
+  persist();
+  renderSound();
+  if (!muted) sfx.unmute();
+  const msg = formatAudioAnnouncement(muted);
+  toast(msg);
+  announce(msg);
+}
+
+const footSound = $('soundToggle');
+if (footSound) footSound.onclick = toggleSound;
+const topSound = $('topSoundToggle');
+if (topSound) topSound.onclick = toggleSound;
+
+export function openShortcuts() {
+  openDialog('键盘快捷键', shortcutsDialogHtml());
+  const dlg = $('dialog');
+  if (dlg && dlg.dataset) {
+    dlg.dataset.shortcutsDialog = '1';
+    if (!dlg.dataset.shortcutsCloseBound && typeof dlg.addEventListener === 'function') {
+      dlg.dataset.shortcutsCloseBound = '1';
+      dlg.addEventListener('close', () => {
+        if (dlg.dataset) delete dlg.dataset.shortcutsDialog;
+      });
+    }
+  }
+}
 
 export function openSettings() {
+  const on = !sfx.isMuted();
   openDialog('设置', `
-    <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${save.sound ? '开' : '关'}</button></div>
+    <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${on ? '开' : '关'}</button></div>
     <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
-    <p class="muted" style="margin-top:10px">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
-  $('setSound').onclick = () => { save.sound = !save.sound; persist(); renderSound(); $('setSound').textContent = save.sound ? '开' : '关'; };
+    <p class="muted settings-note">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
+  $('setSound').onclick = toggleSound;
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     writeMotionPref(on);
@@ -72,7 +109,7 @@ export function openHelp() {
       <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
       <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
     </dl>
-    <p style="margin-top:12px"><b>数值</b></p>
+    <p class="settings-sub"><b>数值</b></p>
     <dl class="detail-grid">
       <dt>概率</dt><dd>Lv1：N 51% / R 30% / SR 14% / SSR 4% / UR 1%，随等级移向上限（N 39 / SR 20 / SSR 8 / UR 3）</dd>
       <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>
