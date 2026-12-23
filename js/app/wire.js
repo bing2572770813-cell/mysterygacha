@@ -1,8 +1,8 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $, toast } from './dom.js';
+import { $ } from './dom.js';
 import { sfx } from './sfx.js';
-import { resolveShortcut, isTypingTarget } from './shortcuts.js';
+import { resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
@@ -20,51 +20,6 @@ const renderAll = () => ctx.renderAll();
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 const INTERACTIVE_SEL = 'button, a[href], input, textarea, select, summary, [role="button"], [role="link"], [role="tab"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 const BG_LANDMARK_SEL = '.top-bar, header.hero, main#main, nav.dock, footer.foot';
-
-let instrumentMod = null;
-function initAstralSeal() {
-  const btn = $('astralTrigger');
-  if (!btn) return;
-  const cycle = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000) % 29.53058867 + 29.53058867) % 29.53058867;
-  const phase = cycle / 29.53058867;
-  const phases = ['朔月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
-  const pName = phases[Math.floor(((phase + 1 / 16) % 1) * 8)] || '星盘';
-  const planets = ['♄土星', '♃木星', '♂火星', '☉太阳', '♀金星', '☿水星', '☽月亮'];
-  const dayRuler = [3, 6, 2, 5, 1, 4, 0][new Date().getDay()] ?? 3;
-  const planetTxt = planets[(dayRuler + ((new Date().getHours() - 6 + 24) % 24)) % 7];
-  const illum = (1 - Math.cos(phase * Math.PI * 2)) / 2;
-  const rx = Math.abs(1 - 2 * illum) * 8;
-  const wax = phase < 0.5;
-  const s1 = wax ? 1 : 0;
-  const s2 = illum > 0.5 ? (wax ? 1 : 0) : (wax ? 0 : 1);
-  const mEl = $('astralMiniMoon');
-  if (mEl) {
-    mEl.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#181426" stroke="#d9b45a" stroke-width="1.1"/><path d="M10 2 A8 8 0 0 ${s1} 10 18 A${rx.toFixed(2)} 8 0 0 ${s2} 10 2 Z" fill="#f5deb0"/></svg>`;
-  }
-  const phEl = $('astralMiniPhase');
-  if (phEl) phEl.textContent = pName;
-  const plEl = $('astralMiniPlanet');
-  if (plEl) plEl.textContent = planetTxt;
-}
-
-async function launchInstrument(restoreEl) {
-  try {
-    if (!instrumentMod) instrumentMod = await import('../ui/instrument.js');
-    instrumentMod.openAstrolabe({
-      pool,
-      save: ctx.save,
-      isMuted: () => sfx.isMuted(),
-      onOpenCard: id => openCard(id),
-      onDrawWithOmen: reading => {
-        if (reading && reading.title) toast(`承星象启包 · ${reading.relation}`);
-        tearAndDraw();
-      },
-      restoreEl: restoreEl || $('astralTrigger'),
-    });
-  } catch {
-    toast('星盘载入失败');
-  }
-}
 
 function onEl(id, prop, fn) {
   const el = $(id);
@@ -100,19 +55,6 @@ function getActiveModal() {
   return null;
 }
 
-function patchMiniCardA11y() {
-  if (Face && typeof Face.miniCard === 'function' && !Face.miniCard.__a11yWrapped) {
-    const origMiniCard = Face.miniCard;
-    const wrapped = function (card, state) {
-      return String(origMiniCard.call(this, card, state))
-        .replace(/\s+aria-label="[^"]*"/, '')
-        .replace('<span class="mini-face">', '<span class="mini-face" aria-hidden="true">');
-    };
-    wrapped.__a11yWrapped = true;
-    Face.miniCard = wrapped;
-  }
-}
-
 function bindCoreControls() {
   onEl('dialogClose', 'onclick', () => { const d = $('dialog'); if (d && d.open) d.close(); });
   onEl('openData', 'onclick', openSaveData);
@@ -146,7 +88,6 @@ function bindCoreControls() {
   onEl('tabSys', 'onclick', () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); });
   const empty = $('binderEmpty');
   if (empty) empty.hidden = true;
-  onEl('search', 'oninput', () => { bstate.page = 0; renderBinder(); });
   onEl('skipCeremony', 'onclick', e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); });
 
   const closeResult = () => {
@@ -324,24 +265,11 @@ function bindKeyboardShortcuts() {
       return;
     }
 
-    if (instrumentMod && instrumentMod.isAstrolabeOpen()) return;
-
     const dlg = $('dialog');
     const filterPanel = $('binderFilterPanel');
     const target = e.target;
     const interactive = Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
     const activeModalKind = getActiveModalKind();
-    if (
-      (e.key === 'a' || e.key === 'A')
-      && !e.altKey && !e.ctrlKey && !e.metaKey
-      && !isTypingTarget(target)
-      && !activeModalKind
-      && ctx.view === 'home'
-    ) {
-      e.preventDefault();
-      launchInstrument($('astralTrigger'));
-      return;
-    }
     const action = resolveShortcut(e, {
       view: ctx.view,
       activeModal: activeModalKind,
@@ -407,9 +335,6 @@ function bindKeyboardShortcuts() {
 }
 
 export function bindEvents() {
-  patchMiniCardA11y();
-  initAstralSeal();
-  onEl('astralTrigger', 'onclick', () => launchInstrument($('astralTrigger')));
   bindCoreControls();
   bindOverlayFocusManagement();
   bindKeyboardShortcuts();
@@ -423,55 +348,72 @@ export function startStars() {
     if (!g) return;
     const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
+    const isPaused = () => Boolean(document.hidden || ctx.view !== 'home');
     let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      w = cv.width = r.width * devicePixelRatio;
-      h = cv.height = r.height * devicePixelRatio;
+      if (!r || r.width <= 0 || r.height <= 0) return;
+      const dpr = devicePixelRatio || 1;
+      w = cv.width = Math.round(r.width * dpr);
+      h = cv.height = Math.round(r.height * dpr);
       dots = Array.from({ length: 40 }, () => ({
         x: Math.random() * w, y: Math.random() * h,
-        r: (Math.random() * 1.4 + 0.4) * devicePixelRatio,
+        r: (Math.random() * 1.4 + 0.4) * dpr,
         a: Math.random(), s: 0.002 + Math.random() * 0.004,
       }));
     };
     const parts = [];
     setBurst(() => {
-      if (isReduced()) return;
+      if (isReduced() || isPaused() || w <= 0 || h <= 0) return;
+      const dpr = devicePixelRatio || 1;
       const cx = w / 2, cy = h * 0.44;
       for (let i = 0; i < 30; i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-        const sp = (2 + Math.random() * 6) * devicePixelRatio;
-        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * devicePixelRatio });
+        const sp = (2 + Math.random() * 6) * dpr;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: (1 + Math.random() * 2) * dpr });
       }
     });
     const drawFrame = animate => {
+      if (w <= 0 || h <= 0) return;
       g.clearRect(0, 0, w, h);
+      g.fillStyle = '#d9b45a';
       for (const d of dots) {
         if (animate) d.a += d.s;
         const o = 0.25 + Math.sin(d.a) * 0.22;
+        if (o <= 0) continue;
+        g.globalAlpha = o;
         g.beginPath();
-        g.fillStyle = `rgba(217,180,90,${Math.max(0, o)})`;
         g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         g.fill();
       }
-      if (!animate) return;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.x += p.vx; p.y += p.vy; p.vy += 0.16 * devicePixelRatio; p.vx *= 0.99; p.life -= 0.016;
-        if (p.life <= 0) { parts.splice(i, 1); continue; }
-        g.beginPath();
-        g.fillStyle = `rgba(214,178,96,${(p.life * 0.9).toFixed(3)})`;
-        g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-        g.fill();
+      if (animate && parts.length) {
+        const dpr = devicePixelRatio || 1;
+        g.fillStyle = '#d6b260';
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const p = parts[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.16 * dpr; p.vx *= 0.99; p.life -= 0.016;
+          if (p.life <= 0) { parts.splice(i, 1); continue; }
+          g.globalAlpha = p.life * 0.9;
+          g.beginPath();
+          g.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          g.fill();
+        }
       }
+      g.globalAlpha = 1;
     };
     const loop = () => {
       rafId = 0;
+      if (isPaused()) return;
       if (isReduced()) { parts.length = 0; drawFrame(false); return; }
       drawFrame(true);
       rafId = requestAnimationFrame(loop);
     };
     const syncMotion = () => {
+      if (isPaused()) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        return;
+      }
+      if (w <= 0 || h <= 0) resize();
       if (isReduced()) {
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         parts.length = 0;
@@ -481,10 +423,11 @@ export function startStars() {
       }
     };
     resize();
-    addEventListener('resize', () => { resize(); if (isReduced()) drawFrame(false); });
+    addEventListener('resize', () => { resize(); if (!isPaused() && isReduced()) drawFrame(false); });
+    document.addEventListener('visibilitychange', syncMotion);
     if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(syncMotion).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-view'] });
     }
     syncMotion();
   })();
@@ -642,7 +585,6 @@ const DEV_ACTIONS = {
   trophy: () => go('trophy'),
   market: () => go('market'),
   astrolabe: () => go('astrolabe'),
-  instrument: () => launchInstrument($('astralTrigger')),
 };
 
 export function bootDevHooks() {

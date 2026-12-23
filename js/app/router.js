@@ -13,13 +13,12 @@ import { renderAstrolabe, focusAstrolabeCard, pauseAstrolabe } from './views/ast
 const DEFAULT_VIEW = 'home';
 const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
 
-/* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars/#oracle -> astrolabe */
+/* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars -> astrolabe */
 const VIEW_ALIASES = {
   draw: 'home',
   workshop: 'archive',
   sky: 'astrolabe',
   stars: 'astrolabe',
-  oracle: 'astrolabe',
 };
 
 /* 受 features.js 守门开关控制的路由 */
@@ -130,7 +129,7 @@ function applyView(next, { scroll = true } = {}) {
     }
   }
   renderAll();
-  if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+  if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function' && (window.scrollY || 0) > 0) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

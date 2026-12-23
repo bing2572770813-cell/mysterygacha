@@ -13,12 +13,32 @@ const OFF_T = new Set(OFF_TROPHIES);
 const pool = ctx.pool;
 const renderAll = () => ctx.renderAll();
 
+let lastHomeSig = '';
+
 export function renderHome() {
   const save = ctx.save;
+  const owned = Object.keys(save.cards);
+  const sig = [
+    ctx.rev, save.stardust, save.exp, save.chestReady, save.chestValue,
+    owned.length, save.fav.length, save.achieved.length,
+    save.pity?.sr, save.pity?.ssr, save.pity?.ur,
+  ].join('|');
+  const recentRow = $('recentRow');
+  if (recentRow && !recentRow.dataset.delegated) {
+    recentRow.dataset.delegated = '1';
+    recentRow.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card) openCard(btn.dataset.card);
+    });
+  }
+  const homeStatsEl = $('homeStats');
+  if (sig === lastHomeSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  lastHomeSig = sig;
+
   const ls = levelState();
   $('stardust').textContent = fmt(save.stardust);
   $('levelNum').textContent = ls.level;
-  $('uniqueCount').textContent = Object.keys(save.cards).length;
+  $('uniqueCount').textContent = owned.length;
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
@@ -50,12 +70,16 @@ export function renderHome() {
   if (save.chestReady > 0) {
     chestBtn.textContent = `领取宝箱 ×${save.chestReady}（+${fmt(save.chestValue)} 星辰）`;
   }
-  chestBtn.onclick = () => {
-    const n = save.chestReady, v = save.chestValue;
-    save.chestReady = 0; save.chestValue = 0;
-    save.stardust += v;
-    persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
-  };
+  if (!chestBtn.dataset.bound) {
+    chestBtn.dataset.bound = '1';
+    chestBtn.onclick = () => {
+      const s = ctx.save;
+      const n = s.chestReady, v = s.chestValue;
+      s.chestReady = 0; s.chestValue = 0;
+      s.stardust += v;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
+    };
+  }
 
   // 进度概览
   const st = stats();
@@ -65,7 +89,7 @@ export function renderHome() {
     ['成套', st.setsDone + '/' + pool.sets.length],
     ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
   ];
-  $('homeStats').replaceChildren(...statItems.map(([k, v]) => {
+  homeStatsEl.replaceChildren(...statItems.map(([k, v]) => {
     const row = document.createElement('div');
     row.className = 'stat';
     const label = document.createElement('span');
@@ -77,10 +101,14 @@ export function renderHome() {
   }));
 
   // 最近收录
-  const owned = Object.keys(save.cards);
+  const favSet = new Set(save.fav);
   const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
   $('recentWrap').hidden = recent.length === 0;
-  $('recentRow').innerHTML = recent.map(c => Face.miniCard(c, { owned: true, fav: save.fav.includes(c.id) })).join('');
-  $('recentRow').querySelectorAll('[data-card]').forEach(b => { b.onclick = () => openCard(b.dataset.card); });
+  if (recentRow) {
+    recentRow.innerHTML = recent
+      .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
+      .join('')
+      .replaceAll('loading="lazy"', 'loading="eager"');
+  }
 }
 

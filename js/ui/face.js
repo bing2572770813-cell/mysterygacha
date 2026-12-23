@@ -130,8 +130,8 @@
     const fav = state.fav ? ' is-fav' : '';
     const fresh = state.fresh ? ' is-fresh' : '';
     const rarityClass = safeClassToken(card.rarity);
-    return `<button class="mini r-${rarityClass}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${escapeAttr(card.id)}" type="button" aria-label="${escapeAttr(card.name_cn)}">
-      <span class="mini-face">${face(card, { size: 96 })}</span>
+    return `<button class="mini r-${rarityClass}${owned ? '' : ' is-locked'}${fav}${fresh}" data-card="${escapeAttr(card.id)}" type="button">
+      <span class="mini-face" aria-hidden="true">${face(card, { size: 96 })}</span>
       <span class="mini-name">${owned ? escapeAttr(card.name_cn) : '？？'}</span>
       <span class="mini-tier">${escapeAttr(card.rarity)}</span>
     </button>`;
