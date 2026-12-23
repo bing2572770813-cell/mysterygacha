@@ -11,6 +11,7 @@ const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 const MOTION_KEY = 'mystica-reduce-motion';
+const AUTO_SKIP_KEY = 'mystica-autoskip';
 
 function readMotionPref() {
   try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
@@ -18,6 +19,20 @@ function readMotionPref() {
 
 function writeMotionPref(on) {
   try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
+}
+
+function readAutoSkipPref() {
+  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
+}
+
+function writeAutoSkipPref(on) {
+  const next = Boolean(on);
+  ctx.autoSkip = next;
+  try { localStorage.setItem(AUTO_SKIP_KEY, next ? '1' : '0'); } catch {}
+}
+
+export function isAutoSkipEnabled() {
+  return readAutoSkipPref();
 }
 
 function applyMotionPref(on) {
@@ -85,9 +100,11 @@ export function openShortcuts() {
 
 export function openSettings() {
   const on = !sfx.isMuted();
+  const autoSkipOn = isAutoSkipEnabled();
   openDialog('设置', `
     <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${on ? '开' : '关'}</button></div>
     <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
+    <div class="set-row"><span>自动跳过动画</span><button class="btn tiny" id="setAutoSkip" type="button" aria-pressed="${autoSkipOn ? 'true' : 'false'}">${autoSkipOn ? '开' : '关'}</button></div>
     <p class="muted settings-note">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
   $('setSound').onclick = toggleSound;
   $('setMotion').onclick = () => {
@@ -95,6 +112,18 @@ export function openSettings() {
     writeMotionPref(on);
     $('setMotion').textContent = on ? '开' : '关';
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
+  };
+  $('setAutoSkip').onclick = () => {
+    const next = !isAutoSkipEnabled();
+    writeAutoSkipPref(next);
+    const btn = $('setAutoSkip');
+    if (btn) {
+      btn.textContent = next ? '开' : '关';
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    }
+    const msg = next ? '已开启自动跳过动画' : '已关闭自动跳过动画';
+    toast(msg);
+    announce(msg);
   };
 }
 

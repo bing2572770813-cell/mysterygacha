@@ -44,10 +44,29 @@ function canFinishTear() {
   return true;
 }
 
+const AUTO_SKIP_KEY = 'mystica-autoskip';
+
+function isAutoSkipEnabled() {
+  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
+}
+
+function isReducedMotion() {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  return Boolean(
+    (mq && mq.matches)
+    || (document.body && document.body.classList && document.body.classList.contains('reduce-motion')),
+  );
+}
+
 /* 撕包：封口飞走 → 包体收缩 → 出卡。动画时长与 CSS 对齐（0.52s）。 */
 export function tearAndDraw() {
   if (tearing || pstate.revealing) return;
   if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
+  if (isAutoSkipEnabled()) {
+    sfx.tear();
+    drawAndShow('base', 0);
+    return;
+  }
   const stage = document.querySelector('.stage');
   if (!stage) { drawAndShow('base', 0); return; }
   tearing = true;
@@ -60,6 +79,11 @@ export function tearAndDraw() {
       if (canFinishTear()) drawAndShow('base', 0);
       setTimeout(() => pack3d.reset(), 260);
     });
+    return;
+  }
+  if (isReducedMotion()) {
+    tearing = false;
+    if (canFinishTear()) drawAndShow('base', 0);
     return;
   }
   stage.classList.add('is-tearing');
@@ -191,6 +215,24 @@ export function showResult(res, { fromSpread = false } = {}) {
 
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
+  if (isAutoSkipEnabled()) {
+    clearTimeout(cutTimer);
+    const cutin = $('cutin');
+    if (cutin) cutin.hidden = true;
+    if (document.body && document.body.classList) document.body.classList.remove('shake-ur');
+    pstate.revealing = false;
+    ov.hidden = false;
+    const skipBtn = $('skipCeremony');
+    if (skipBtn) skipBtn.hidden = true;
+    const w = $('flipWrap');
+    if (w && w.classList) {
+      w.classList.add('is-front');
+      w.classList.add('is-revealed');
+    }
+    sfx.reveal(c.rarity);
+    announce(formatDrawAnnouncement([res], pool));
+    return;
+  }
   const idx = pool.TIERS.indexOf(c.rarity);
   const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
   const big = idx >= 3 && !slow;

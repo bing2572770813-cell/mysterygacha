@@ -1187,3 +1187,217 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   delete window.__cardArt;
 });
 
+test('设置：自动跳过动画默认关闭，#setAutoSkip 切换、持久化与无存储降级安全', async () => {
+  localStorage.removeItem('mystica-autoskip');
+  ctx.autoSkip = false;
+  const Settings = await import('../js/app/views/settings.js');
+  assert.equal(Settings.isAutoSkipEnabled(), false, '默认应为关闭');
+
+  Settings.openSettings();
+  assert.match(
+    els.get('dialogBody').innerHTML,
+    /<div class="set-row"><span>自动跳过动画<\/span><button[^>]*id="setAutoSkip"[^>]*aria-pressed="false"[^>]*>关<\/button><\/div>/,
+  );
+
+  els.get('setAutoSkip').onclick();
+  assert.equal(Settings.isAutoSkipEnabled(), true);
+  assert.equal(localStorage.getItem('mystica-autoskip'), '1');
+  assert.equal(els.get('setAutoSkip').textContent, '开');
+  assert.equal(els.get('setAutoSkip').getAttribute('aria-pressed'), 'true');
+  assert.equal(els.get('toast').textContent, '已开启自动跳过动画');
+  assert.equal(els.get('srStatus').textContent, '已开启自动跳过动画');
+
+  // 重新打开设置面板时保留“开”状态
+  Settings.openSettings();
+  assert.match(els.get('dialogBody').innerHTML, /id="setAutoSkip"[^>]*aria-pressed="true"[^>]*>开</);
+
+  // 关闭后回写 '0'
+  els.get('setAutoSkip').onclick();
+  assert.equal(Settings.isAutoSkipEnabled(), false);
+  assert.equal(localStorage.getItem('mystica-autoskip'), '0');
+  assert.equal(els.get('setAutoSkip').textContent, '关');
+  assert.equal(els.get('setAutoSkip').getAttribute('aria-pressed'), 'false');
+  assert.equal(els.get('toast').textContent, '已关闭自动跳过动画');
+  assert.equal(els.get('srStatus').textContent, '已关闭自动跳过动画');
+
+  // localStorage 异常（隐私模式 / 配额满）时读写均不抛错
+  const origLS = globalThis.localStorage;
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+    });
+    assert.doesNotThrow(() => {
+      assert.equal(Settings.isAutoSkipEnabled(), false);
+      els.get('setAutoSkip').onclick();
+      assert.equal(Settings.isAutoSkipEnabled(), true);
+      els.get('setAutoSkip').onclick();
+      assert.equal(Settings.isAutoSkipEnabled(), false);
+    });
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: origLS,
+    });
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+  }
+});
+
+test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌，#resultAgain 立即连抽', async () => {
+  reset();
+  const Pull = await import('../js/app/pull.js');
+  const stage = fakeEl('stage');
+  const origQS = document.querySelector;
+  const origSetTimeout = globalThis.setTimeout;
+  const origTimeline = window.MysticaTimeline;
+  const scheduled = [];
+  let timelineCreated = 0;
+
+  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  globalThis.setTimeout = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return scheduled.length;
+  };
+  window.MysticaTimeline = {
+    create() {
+      timelineCreated++;
+      return {
+        at() { return this; },
+        onEnd() { return this; },
+        run() {},
+        cancel() {},
+      };
+    },
+  };
+
+  try {
+    ctx.view = 'home';
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+    els.get('cutin').hidden = true;
+    els.get('skipCeremony').hidden = false;
+    els.get('flipWrap').classList.remove('is-front');
+    els.get('flipWrap').classList.remove('is-revealed');
+    localStorage.setItem('mystica-autoskip', '1');
+
+    // 1. 存在未结束的 ceremony 时，showResult 会先 cancel 再立即展示
+    let cancelled = false;
+    Pull.pstate.ceremony = { cancel() { cancelled = true; } };
+    const urCard = data.cards.find(c => c.rarity === 'UR');
+    Pull.showResult({ id: urCard.id, isNew: true, dust: 10, tier: 4 });
+    assert.equal(cancelled, true, '应先取消活跃的 ceremony');
+    assert.equal(Pull.pstate.ceremony, null);
+    assert.equal(Pull.pstate.revealing, false);
+    assert.equal(timelineCreated, 0, '自动跳过不应创建 MysticaTimeline');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(els.get('cutin').hidden, true, 'UR 自动跳过不播放全屏演出');
+    assert.equal(els.get('skipCeremony').hidden, true);
+    assert.equal(els.get('flipWrap').classList.contains('is-front'), true);
+    assert.equal(els.get('flipWrap').classList.contains('is-revealed'), true);
+    assert.ok(els.get('srStatus').textContent.length > 0, '仍应播报抽卡结果');
+
+    // 2. tearAndDraw 同步完成，不走 520ms 定时器，也不给 stage 加 is-tearing
+    els.get('resultOverlay').hidden = true;
+    els.get('flipWrap').classList.remove('is-front');
+    els.get('flipWrap').classList.remove('is-revealed');
+    const pullsBefore = ctx.save.pulls;
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore + 1, 'tearAndDraw 应同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, '不应调度 520ms 撕包延时');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(els.get('flipWrap').classList.contains('is-front'), true);
+    assert.equal(els.get('flipWrap').classList.contains('is-revealed'), true);
+
+    // 3. 点击 #resultAgain 立即进行下一抽
+    els.get('resultAgain').onclick();
+    assert.equal(ctx.save.pulls, pullsBefore + 2, '#resultAgain 应立即触发下一抽');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0);
+  } finally {
+    document.querySelector = origQS;
+    globalThis.setTimeout = origSetTimeout;
+    window.MysticaTimeline = origTimeline;
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+    els.get('resultOverlay').hidden = true;
+    reset();
+  }
+});
+
+test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出；弱化动效跳过 CSS 撕包延时', async () => {
+  reset();
+  const Pull = await import('../js/app/pull.js');
+  const stage = fakeEl('stage');
+  const origQS = document.querySelector;
+  const origSetTimeout = globalThis.setTimeout;
+  const origTimeline = window.MysticaTimeline;
+  const scheduled = [];
+  let timelineRuns = 0;
+
+  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  globalThis.setTimeout = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return scheduled.length;
+  };
+  window.MysticaTimeline = {
+    create() {
+      const steps = [];
+      let endFn = null;
+      return {
+        at(ms, fn) { steps.push({ ms, fn }); return this; },
+        onEnd(fn) { endFn = fn; return this; },
+        run() { timelineRuns++; },
+        cancel() { endFn = null; },
+        steps,
+        get endFn() { return endFn; },
+      };
+    },
+  };
+
+  try {
+    ctx.view = 'home';
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+    document.body.classList.remove('reduce-motion');
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+
+    // 1. 默认状态（未开自动跳过、未开弱化动效）：调度 520ms CSS 撕包定时器和翻牌时间轴
+    const pullsBefore = ctx.save.pulls;
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore, '默认模式不应在 520ms 前同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), true);
+    const tearJob = scheduled.find(t => t.ms === 520);
+    assert.ok(tearJob, '默认模式应调度 520ms 撕包定时器');
+    tearJob.fn();
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(ctx.save.pulls, pullsBefore + 1);
+    assert.equal(timelineRuns, 1, '默认模式应运行 MysticaTimeline');
+
+    // 2. 开启 body.reduce-motion（未开自动跳过）：CSS 兜底路径直接跳过 520ms 延时
+    els.get('resultOverlay').hidden = true;
+    Pull.pstate.revealing = false;
+    Pull.pstate.ceremony = null;
+    scheduled.length = 0;
+    document.body.classList.add('reduce-motion');
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore + 2, 'reduce-motion 下 CSS 撕包应同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, 'reduce-motion 下不应调度 520ms 定时器');
+  } finally {
+    document.body.classList.remove('reduce-motion');
+    document.querySelector = origQS;
+    globalThis.setTimeout = origSetTimeout;
+    window.MysticaTimeline = origTimeline;
+    els.get('resultOverlay').hidden = true;
+    Pull.pstate.revealing = false;
+    Pull.pstate.ceremony = null;
+    reset();
+  }
+});
+
