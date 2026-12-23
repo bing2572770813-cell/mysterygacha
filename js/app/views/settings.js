@@ -46,7 +46,7 @@ export function renderSound() {
   const topBtn = $('topSoundToggle');
   if (topBtn) {
     topBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    topBtn.setAttribute('aria-label', on ? '关闭音效' : '开启音效');
+    topBtn.setAttribute('aria-label', on ? '音效，关闭音效' : '静音，开启音效');
   }
   const topLabel = $('topSoundLabel');
   if (topLabel) topLabel.textContent = on ? '音效' : '静音';
