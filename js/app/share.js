@@ -1,6 +1,7 @@
 /* 存图：卡面分享图与十连分享图，画在 canvas 上导出 PNG。 */
 import { ctx } from './ctx.js';
 import { toast } from './dom.js';
+import { cardCode } from './catalog.js';
 
 const SCALE = 2;
 const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,BlinkMacSystemFont,sans-serif';
@@ -373,18 +374,6 @@ function wrapText(x, text, x0, y0, maxW, lineH, maxLines = 99) {
   return y0 + Math.max(1, lines.length) * lineH;
 }
 
-const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
-
-function cardCode(card) {
-  const pool = ctx.pool;
-  const setIds = pool && pool.set(card.set)?.ids || [];
-  const seq = (SEQ_SETS.has(card.set) && /^\d+$/.test(String(card.number)))
-    ? String(card.number)
-    : String(Math.max(1, setIds.indexOf(card.id) + 1));
-  const prefix = (card.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'MY';
-  return `${prefix}-${seq.padStart(3, '0')}`;
-}
-
 function formatDateStamp(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -479,7 +468,7 @@ async function buildCardCanvas(id, { skipArt = false } = {}) {
   const c = pool && pool.card(id);
   if (!c) throw new Error(`未知卡片：${id}`);
   const tier = tierOf(c.rarity);
-  const code = cardCode(c);
+  const code = cardCode(c, pool);
   const W = 520, H = 820;
   const cv = document.createElement('canvas');
   cv.width = W * SCALE;

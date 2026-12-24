@@ -51,16 +51,9 @@ export function createSoundEngine(env = {}) {
   }
 
   function isReducedMotion() {
-    try {
-      const r = root();
-      const mm = env.matchMedia || (r && r.matchMedia);
-      if (typeof mm === 'function' && mm('(prefers-reduced-motion: reduce)')?.matches) return true;
-    } catch {}
-    try {
-      const d = doc();
-      if (d && d.body && d.body.classList && d.body.classList.contains('reduce-motion')) return true;
-    } catch {}
-    return false;
+    const r = root();
+    const motion = (r && r.MysticaMotion) || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
+    return Boolean(motion && motion.prefersReducedMotion({ root: r, document: doc(), matchMedia: env.matchMedia }));
   }
 
   const isMuted = () => (explicitMuted !== null ? explicitMuted : (isReducedMotion() ? true : defMuted));

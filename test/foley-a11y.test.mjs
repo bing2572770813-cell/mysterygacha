@@ -1,7 +1,10 @@
 // 程序化拟音引擎、快捷键守卫与 WCAG 2.2 AA 实时播报单元测试
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { AUDIO_STORAGE_KEY, createSoundEngine } from '../js/ui/sound.js';
+
+globalThis.MysticaMotion = createRequire(import.meta.url)('../js/ui/motion.js');
 import {
   isTypingTarget,
   resolveShortcut,

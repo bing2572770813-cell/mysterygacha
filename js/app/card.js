@@ -4,25 +4,13 @@ import { $, esc, toast, announce, openDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf } from './entries.js';
+import { cardCode, filterAndSortCards } from './catalog.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
-
-const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
-const RARITY_RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
-const VOLUMES = {
-  cn: ['set-hexagrams', 'set-taoist'],
-  eu: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'],
-  north: ['set-runes', 'set-norse', 'set-ogham', 'set-celtic'],
-  med: ['set-egypt', 'set-mesopotamia', 'set-slavic'],
-  asia: ['set-mantra', 'set-eastasia'],
-  amer: ['set-mesoamerica', 'set-polynesia', 'set-inuit'],
-  afr: ['set-africa'],
-  misc: ['set-misc'],
-};
 
 let activeCardId = null;
 let activeNavList = [];
@@ -35,25 +23,13 @@ function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
 
-function cardCode(c) {
-  const setIds = pool.set(c.set)?.ids || [];
-  // 卡号：只有「本身就有序列」的体系用体系序号（柱号、卦序、卢恩序），
-  // 其余体系的 number 是象征数字（如五行之数），直接拿来当卡号会撞号
-  const seq = (SEQ_SETS.has(c.set) && /^\d+$/.test(String(c.number)))
-    ? String(c.number)
-    : String(Math.max(1, setIds.indexOf(c.id) + 1));
-  const no = seq.padStart(3, '0');
-  const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'MY';
-  return `${prefix}-${no}`;
-}
-
 export function cardMarkup(id, extra = '', moreExtra = '') {
   const c = pool.card(id);
   const chips = [
     ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
     ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
   ].filter(([, v]) => isFilled(v));
-  const code = cardCode(c);
+  const code = cardCode(c, pool);
   const chipHtml = ([k, v]) => `<span class="chip">${esc(k)} <b>${esc(v)}</b></span>`;
   const restChips = chips.slice(3).map(chipHtml).join('');
   const rarity = esc(c.rarity);
@@ -88,13 +64,7 @@ export function toggleFav(id) {
 }
 
 function isReducedMotion() {
-  const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null;
-  const bodyReduced = typeof document !== 'undefined' && document.body && document.body.classList
-    ? document.body.classList.contains('reduce-motion')
-    : false;
-  return Boolean((mq && mq.matches) || bodyReduced);
+  return Boolean(typeof window !== 'undefined' && window.MysticaMotion && window.MysticaMotion.prefersReducedMotion());
 }
 
 function bindCardTilt(cardEl) {
@@ -181,7 +151,6 @@ function activeBinderIds() {
   const favOnly = Boolean($('tabFav')?.classList?.contains('is-on'));
   const volBtn = $('volumeRow')?.querySelector?.('.volume.is-on');
   const volId = volBtn?.dataset?.vol || '';
-  const volSets = volId && VOLUMES[volId] ? new Set(VOLUMES[volId]) : null;
   const tierBtn = $('tierPills')?.querySelector?.('.rarity-pill.is-on');
   const tier = tierBtn?.dataset?.tier || '';
   const system = $('filterSystem')?.value || '';
@@ -190,36 +159,20 @@ function activeBinderIds() {
   const sort = $('sortBy')?.value || '';
   const q = String($('search')?.value || '').trim().toLowerCase();
 
-  const list = allCards.filter(c => {
-    if (volSets && !volSets.has(c.set)) return false;
-    if (favOnly && !save.fav.includes(c.id)) return false;
-    if (owned === 'owned' && !save.cards[c.id]) return false;
-    if (owned === 'unowned' && save.cards[c.id]) return false;
-    if (system && c.system !== system) return false;
-    if (element && c.element !== element) return false;
-    if (tier && c.rarity !== tier) return false;
-    if (q && !hayOf(c).includes(q)) return false;
-    return true;
-  });
-
-  if (sort) {
-    const indexed = list.map((c, i) => ({ c, i }));
-    if (sort === 'rarity-desc' || sort === 'rarity-asc') {
-      const dir = sort === 'rarity-desc' ? -1 : 1;
-      indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
-    } else if (sort === 'count-desc') {
-      indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
-        || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
-        || (a.i - b.i));
-    } else if (sort === 'unowned-first') {
-      indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
-    } else if (sort === 'score-desc' || sort === 'queue') {
-      const dir = sort === 'score-desc' ? -1 : 1;
-      indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
-    }
-    return indexed.map(x => x.c.id);
-  }
-  return list.map(c => c.id);
+  return filterAndSortCards(allCards, {
+    volume: volId,
+    favOnly,
+    owned,
+    system,
+    element,
+    tier,
+    query: q,
+    sort,
+    ownedCards: save.cards,
+    favIds: save.fav,
+    hayOf,
+    scoreOf: entryScore,
+  }).map(c => c.id);
 }
 
 function resolveNavList(id, opts) {
@@ -398,7 +351,7 @@ export function openCard(id, opts = {}) {
   const relatedHtml = related.length
     ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${esc(r.id)}">${esc(r.name_cn)}</button>`).join('、')}</p>`
     : '';
-  const archiveNote = `<p class="source">卡号 ${esc(cardCode(c))} · ${esc(c.tradition)} · ${esc(c.system)}</p>`;
+  const archiveNote = `<p class="source">卡号 ${esc(cardCode(c, pool))} · ${esc(c.tradition)} · ${esc(c.system)}</p>`;
   const moreHtml = plateHtml(c) + relatedHtml + archiveNote;
 
   const actionsHtml = `<div class="result-actions insp-actions">
