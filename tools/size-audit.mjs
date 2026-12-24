@@ -61,7 +61,7 @@ const LAZY_SCRIPTS = new Set([
 ]);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
-const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
+const entryFiles = ['index.html', 'css/tokens.css', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
 if (!indexInlined) entryFiles.push('data/index.json');
 for (const f of entryFiles) {
   const group = f.startsWith('data/') ? '卡池数据' : (f === 'img/cards/manifest.json' ? '清单' : '页面与入口');

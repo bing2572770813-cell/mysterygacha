@@ -11,6 +11,7 @@ const CACHE = CACHE_PREFIX + V;
 const MAX_MEDIA_ENTRIES = 160;
 const SHELL = [
   'index.html',
+  'css/tokens.css',
   'css/style.css',
   'js/lib.js',
   'js/game.js',

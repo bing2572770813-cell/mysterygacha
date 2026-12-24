@@ -68,6 +68,7 @@ function run(name, cmd, check) {
 run('构建卡池（含 schema 校验）', 'node tools/build-pool.mjs', out => out.includes('校验通过'));
 run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('接线完整'));
 run('未使用 CSS 门禁', 'node tools/dead-css.mjs', out => /疑似没人用 0 个/.test(out));
+run('令牌对比度门禁', 'node tools/check-contrast.mjs', out => out.includes('对比度全部通过'));
 /* 除了「没有失败」，还要求真的跑到了测试：命令写错时 --test 可能零测试通过 */
 run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs test/foley-a11y.test.mjs test/perf-hardening.test.mjs', out => {
   const pass = Number((out.match(/pass (\d+)/) || [0, 0])[1]);
@@ -89,7 +90,7 @@ steps.push({ name: '卡表完成度（只报不拦）', ok: true, ms: 0, tail: s
 // 产物检查
 const DIST = fromRoot('dist');
 const must = ['index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', '_headers',
-  'css/style.css', 'js/game.js', 'js/lib.js', 'sw.js', 'data/index.json', 'data/pool.json', 'data/lore.json', 'fonts/sub'];
+  'css/tokens.css', 'css/style.css', 'js/game.js', 'js/lib.js', 'sw.js', 'data/index.json', 'data/pool.json', 'data/lore.json', 'fonts/sub'];
 const missing = must.filter(p => !existsSync(join(DIST, p)));
 const distOk = missing.length === 0;
 if (!distOk) failed++;

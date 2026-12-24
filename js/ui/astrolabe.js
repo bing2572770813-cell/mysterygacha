@@ -261,20 +261,20 @@ function ensureStyle() {
 .astro-toolbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px;position:relative;z-index:2}
 .astro-search{
   flex:1 1 150px;min-height:36px;padding:5px 12px;border-radius:999px;
-  background:#ffffff;border:1px solid rgba(176,130,44,.36);color:#1f1912;font-size:12.5px;
+  background:#ffffff;border:1px solid var(--line-control,#966f26);color:#1f1912;font-size:12.5px;
   box-shadow:inset 0 1px 4px rgba(120,88,32,.08);
 }
 .astro-search::placeholder{color:#675a4a}
-.astro-seg{display:inline-flex;border-radius:999px;padding:2px;background:#f4eedf;border:1px solid rgba(176,130,44,.28)}
+.astro-seg{display:inline-flex;border-radius:999px;padding:2px;background:#f4eedf;border:1px solid var(--line-control,#966f26)}
 .astro-seg button{min-height:32px;padding:3px 11px;border-radius:999px;border:0;background:none;color:#3f3529;font-size:11.5px;cursor:pointer}
 .astro-seg button.is-on{background:linear-gradient(155deg,#fbe292,#e3b142);color:#241a0a;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,253,240,.85)}
 .astro-zbtns{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
 .astro-zbtn{
-  min-width:32px;min-height:32px;padding:0 6px;border-radius:999px;border:1px solid rgba(176,130,44,.34);
+  min-width:32px;min-height:32px;padding:0 6px;border-radius:999px;border:1px solid var(--line-control,#966f26);
   background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#734c0b;font-size:13px;display:grid;place-items:center;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95);cursor:pointer;
 }
-.astro-zbtn:hover{background:#fbf2da;color:#1f1912;border-color:#d4a23e}
+.astro-zbtn:hover{background:#fbf2da;color:#1f1912;border-color:var(--gold-accent,#9e6d12)}
 .astro-zbtn:disabled{opacity:.42;cursor:not-allowed}
 
 .astro-lenses{display:flex;flex-direction:column;gap:5px;margin-bottom:8px;position:relative;z-index:2}
@@ -282,11 +282,11 @@ function ensureStyle() {
 .astro-lens-k{font-size:10.5px;letter-spacing:.1em;color:#675a4a;min-width:36px;flex:0 0 auto}
 .astro-pill{
   min-height:28px;padding:3px 9px;border-radius:999px;font-size:11.5px;flex:0 0 auto;
-  background:#ffffff;border:1px solid rgba(176,130,44,.26);color:#3f3529;cursor:pointer;
+  background:#ffffff;border:1px solid var(--line-control,#966f26);color:#3f3529;cursor:pointer;
   transition:all .15s var(--ease);
 }
-.astro-pill:hover{border-color:#d4a23e;color:#1f1912;background:#fdf8ea}
-.astro-pill.is-on{background:linear-gradient(155deg,#fdf0c4,#f4d889);border-color:#c99226;color:#2e2008;font-weight:700;box-shadow:0 2px 8px rgba(202,152,56,.22),inset 0 1px 0 rgba(255,253,242,.88)}
+.astro-pill:hover{border-color:var(--gold-accent,#9e6d12);color:#1f1912;background:#fdf8ea}
+.astro-pill.is-on{background:linear-gradient(155deg,#fdf0c4,#f4d889);border-color:var(--gold-accent,#9e6d12);color:#2e2008;font-weight:700;box-shadow:0 2px 8px rgba(202,152,56,.22),inset 0 1px 0 rgba(255,253,242,.88)}
 
 /* 状态横幅置于画布上方独立文档流，绝不遮挡星盘或文明铭文 */
 .astro-hud-bar{
