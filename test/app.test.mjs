@@ -129,6 +129,7 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaMotion = require('../js/ui/motion.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
 const { ctx } = await import('../js/app/ctx.js');
@@ -778,7 +779,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
 
-  R.go('market');
+  await R.go('market');
   assert.ok(
     els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
     '主页与市场保底条保持同步'
@@ -1116,7 +1117,7 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
   }
 });
 
-test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘汰，manifest.webmanifest 完整有效', () => {
+test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版本淘汰，manifest.webmanifest 完整有效', () => {
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(swSrc, /const V = '__VERSION__';/, 'sw.js 必须保留 __VERSION__ 注入占位');
   assert.match(swSrc, /CACHE_PREFIX\s*=\s*'mystica-'/);
@@ -1126,23 +1127,37 @@ test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘�
   assert.ok(shellMatch, 'sw.js 应声明 SHELL 预缓存列表');
   const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL 不应包含重复项');
-  for (const route of ['./', 'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html']) {
-    assert.ok(shellItems.includes(route), `SHELL 必须预缓存路由 ${route}`);
-  }
+  assert.ok(shellItems.length <= 8, `SHELL 应保持最小核心壳（<= 8 项），当前 ${shellItems.length} 项`);
   for (const asset of [
-    'manifest.webmanifest',
+    'index.html',
     'css/style.css',
-    'css/page.css',
     'js/lib.js',
     'js/game.js',
-    'js/app/shortcuts.js',
-    'js/app/views/astrolabe.js',
-    'js/ui/astrolabe.js',
-    'js/ui/sound.js',
-    'data/pool.json',
+    'manifest.webmanifest',
   ]) {
-    assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心资产 ${asset}`);
+    assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心壳资产 ${asset}`);
   }
+  for (const eager of [
+    'about.html',
+    'sources.html',
+    'privacy.html',
+    '404.html',
+    'css/page.css',
+    'data/pool.json',
+    'data/index.json',
+    'img/icon-192.png',
+    'img/icon-512.png',
+    'js/app/share.js',
+    'js/ui/astrolabe.js',
+  ]) {
+    assert.ok(!shellItems.includes(eager), `SHELL 不应首访热预缓存非核心或大体积资源 ${eager}`);
+  }
+  assert.ok(!shellItems.some(x => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
+
+  const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\n\}\);/)?.[0] || '';
+  assert.doesNotMatch(installBlock, /cache:\s*'no-cache'/, 'install 预缓存不应强制 no-cache 绕过首屏 HTTP 缓存');
+  assert.match(swSrc, /MAX_MEDIA_ENTRIES\s*=/, 'sw.js 应对运行时媒体缓存设上限');
+  assert.match(swSrc, /trimMediaCache/, 'sw.js 应对图卡/缩略图执行有界淘汰');
 
   // 验证 manifest.webmanifest 合法且图标齐全
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -1186,4 +1201,409 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
   delete window.__cardArt;
 });
+
+test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.reduce-motion 开关', () => {
+  const Motion = window.MysticaMotion;
+  assert.equal(Motion.QUERY, '(prefers-reduced-motion: reduce)');
+
+  const makeDoc = (bodyClasses = [], docElClasses = [], dataset = {}) => ({
+    body: { classList: { contains: k => bodyClasses.includes(k) } },
+    documentElement: { classList: { contains: k => docElClasses.includes(k) }, dataset },
+  });
+
+  // 均未开启时返回 false
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc(),
+  }), false);
+
+  // 仅系统 prefers-reduced-motion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: q => ({ matches: q === Motion.QUERY }) },
+    document: makeDoc(),
+  }), true);
+
+  // 仅 body.reduce-motion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc(['reduce-motion']),
+  }), true);
+
+  // 仅 documentElement.reduce-motion 或 dataset.reduceMotion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc([], ['reduce-motion']),
+  }), true);
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc([], [], { reduceMotion: 'true' }),
+  }), true);
+
+  // 传入 mql 时优先读取 mql.matches
+  assert.equal(Motion.prefersReducedMotion({
+    mql: { matches: true },
+    document: makeDoc(),
+  }), true);
+  assert.equal(Motion.prefersReducedMotion({
+    mql: { matches: false },
+    document: makeDoc(['reduce-motion']),
+  }), true);
+
+  // 异常或缺失宿主环境时不抛错
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia() { throw new Error('blocked'); } },
+    document: null,
+  }), false);
+});
+
+test('pull.showResult：开启 body.reduce-motion 时跳过 SSR/UR 大演出', async () => {
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  assert.ok(urCard, '卡池应包含 UR 卡');
+
+  const prevMatchMedia = window.matchMedia;
+  window.matchMedia = () => ({ matches: false });
+  try {
+    // 关闭 reduce-motion 时，UR 应进入大演出（revealing=true，overlay 延迟显示）
+    document.body.classList.remove('reduce-motion');
+    showResult({ id: urCard.id, isNew: true, dust: 0, synth: false });
+    assert.equal(pstate.revealing, true, '正常动效下 UR 应触发大演出');
+    assert.equal(document.getElementById('resultOverlay').hidden, true);
+    if (pstate.ceremony) pstate.ceremony.cancel();
+
+    // 仅开启 body.reduce-motion（系统 matchMedia=false）时，UR 应直接展示结果跳过大演出
+    document.body.classList.add('reduce-motion');
+    showResult({ id: urCard.id, isNew: true, dust: 0, synth: false });
+    assert.equal(pstate.revealing, false, 'body.reduce-motion 开启时 UR 应跳过大演出');
+    assert.equal(document.getElementById('resultOverlay').hidden, false);
+    if (pstate.ceremony) pstate.ceremony.cancel();
+  } finally {
+    document.body.classList.remove('reduce-motion');
+    window.matchMedia = prevMatchMedia;
+  }
+});
+
+test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测试', async () => {
+  const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import('../js/app/catalog.js');
+
+  // VOLUMES 与 volumeSetOf
+  assert.equal(VOLUMES.length, 8);
+  assert.equal(volumeSetOf(''), null);
+  assert.equal(volumeSetOf('nonexistent'), null);
+  assert.ok(volumeSetOf('cn').has('set-hexagrams'));
+  assert.ok(volumeSetOf('cn').has('set-taoist'));
+  assert.ok(volumeSetOf('eu').has('set-tarot'));
+  assert.equal(RARITY_RANK.UR > RARITY_RANK.N, true);
+  assert.ok(SEQ_SETS.has('set-hexagrams') && SEQ_SETS.has('set-tarot'));
+
+  // cardCode：序列体系用体系序号，非序列体系用套装位置，缺卡/缺池不抛错
+  const hexCard = data.cards.find(c => c.set === 'set-hexagrams' && /^\d+$/.test(String(c.number)));
+  assert.ok(hexCard);
+  assert.equal(cardCode(hexCard, pool), `HE-${String(hexCard.number).padStart(3, '0')}`);
+
+  const alchSet = pool.set('set-alchemy');
+  const thirdAlch = pool.card(alchSet.ids[2]);
+  assert.equal(cardCode(thirdAlch, pool), 'AL-003');
+  assert.equal(cardCode(null, pool), 'MY-001');
+  assert.equal(cardCode({ id: 'x', set: '', number: '—' }, null), 'MY-001');
+
+  // filterAndSortCards：全维度筛选与排序（含稳定性）
+  const sample = [
+    { id: 'c1', set: 'set-hexagrams', system: '易经六十四卦', element: '火', rarity: 'R', name_cn: '离卦', name_orig: 'Li', meaning: '光明', source: '周易' },
+    { id: 'c2', set: 'set-tarot', system: '塔罗大阿卡纳', element: '火', rarity: 'UR', name_cn: '太阳', name_orig: 'Sun', meaning: '照耀', source: '韦特' },
+    { id: 'c3', set: 'set-hexagrams', system: '易经六十四卦', element: '水', rarity: 'SR', name_cn: '坎卦', name_orig: 'Kan', meaning: '深水', source: '周易' },
+    { id: 'c4', set: 'set-tarot', system: '塔罗大阿卡纳', element: '土', rarity: 'R', name_cn: '隐者', name_orig: 'Hermit', meaning: '独行', source: '韦特' },
+  ];
+  const ownedCards = { c1: 3, c2: 1, c4: 3 };
+  const favIds = ['c2', 'c3'];
+  const scoreMap = { c1: 5, c2: 9, c3: 2, c4: 7 };
+  const scoreOf = c => ({ total: scoreMap[c.id] || 0 });
+
+  assert.deepEqual(filterAndSortCards(sample, { volume: 'cn' }).map(c => c.id), ['c1', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { favOnly: true, favIds }).map(c => c.id), ['c2', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { owned: 'owned', ownedCards }).map(c => c.id), ['c1', 'c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { owned: 'unowned', ownedCards }).map(c => c.id), ['c3']);
+  assert.deepEqual(filterAndSortCards(sample, { system: '塔罗大阿卡纳' }).map(c => c.id), ['c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { element: '火' }).map(c => c.id), ['c1', 'c2']);
+  assert.deepEqual(filterAndSortCards(sample, { tier: 'R' }).map(c => c.id), ['c1', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { query: '  sun ' }).map(c => c.id), ['c2']);
+
+  // 排序模式
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-desc' }).map(c => c.id), ['c2', 'c3', 'c1', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-asc' }).map(c => c.id), ['c1', 'c4', 'c3', 'c2']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'count-desc', ownedCards }).map(c => c.id), ['c1', 'c4', 'c2', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'unowned-first', ownedCards }).map(c => c.id), ['c3', 'c1', 'c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'score-desc', scoreOf }).map(c => c.id), ['c2', 'c4', 'c1', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
+});
+
+test('设置与快捷键：单键快捷键开关持久化，且在停用或输入态/弹窗态拦截 1/0/?/Space', async () => {
+  reset();
+  const Settings = await import('../js/app/views/settings.js');
+  const { bindEvents } = await import('../js/app/wire.js');
+
+  // 默认开启
+  localStorage.removeItem(Settings.SHORTCUTS_KEY);
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+
+  Settings.openSettings();
+  const bodyHtml = els.get('dialogBody').innerHTML;
+  assert.match(bodyHtml, /class="set-row"/);
+  assert.match(bodyHtml, /class="set-row-text"/);
+  assert.match(bodyHtml, /id="setShortcuts"[^>]*aria-pressed="true"[^>]*>开</);
+
+  // 点击关闭并持久化到 localStorage
+  els.get('setShortcuts').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '0');
+  assert.equal(els.get('setShortcuts').textContent, '关');
+  assert.equal(els.get('setShortcuts').getAttribute('aria-pressed'), 'false');
+
+  // 快捷键说明弹窗应提示单键快捷键已停用
+  Settings.openShortcuts();
+  assert.match(els.get('dialogBody').innerHTML, /单键快捷键.*已在「设置」中停用/);
+  els.get('dialog').close();
+
+  // 挂载键盘监听，验证停用时 1/0/?/Space 均被拦截，Esc 仍有效
+  const docListeners = new Map();
+  const origDocAdd = document.addEventListener;
+  const origActive = document.activeElement;
+  document.addEventListener = (ev, fn) => {
+    if (!docListeners.has(ev)) docListeners.set(ev, []);
+    docListeners.get(ev).push(fn);
+  };
+  const dispatchKey = ev => {
+    let prevented = false;
+    const event = { preventDefault() { prevented = true; }, ...ev };
+    for (const fn of docListeners.get('keydown') || []) fn(event);
+    return prevented;
+  };
+  try {
+    bindEvents();
+    ctx.view = 'home';
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+    document.activeElement = document.body;
+
+    // 停用状态下按 ? / 1 / 0 / Space 均不触发
+    assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), false);
+    assert.equal(els.get('dialog').open, false, '停用单键快捷键时按 ? 不打开快捷键弹窗');
+    assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
+    assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
+    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), false, '停用单键快捷键时按 Space 不抽卡');
+
+    // 重新开启单键快捷键
+    Settings.setSingleKeyShortcutsEnabled(true);
+    assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '1');
+
+    // 输入态（input / textarea / select / contenteditable）下始终拦截单键快捷键
+    for (const typingEl of [
+      { tagName: 'INPUT' },
+      { tagName: 'TEXTAREA' },
+      { tagName: 'SELECT' },
+      { tagName: 'DIV', isContentEditable: true },
+    ]) {
+      document.activeElement = typingEl;
+      assert.equal(dispatchKey({ key: '?', shiftKey: true, target: typingEl }), false);
+      assert.equal(dispatchKey({ key: '1', target: document.body }), false, 'activeElement 在输入控件内时拦截 1');
+      assert.equal(els.get('dialog').open, false);
+    }
+
+    // 非输入态下按 ? 打开快捷键弹窗，按 Escape 关闭
+    document.activeElement = document.body;
+    assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), true);
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(els.get('dialog').open, true);
+
+    // 弹窗打开时按 1/0 始终被拦截
+    assert.equal(dispatchKey({ key: '1', target: document.body }), false);
+    assert.equal(dispatchKey({ key: '0', target: document.body }), false);
+
+    // Escape 关闭弹窗（不受单键开关限制）
+    Settings.setSingleKeyShortcutsEnabled(false);
+    assert.equal(dispatchKey({ key: 'Escape', target: document.body }), true);
+    assert.equal(els.get('dialog').open, false);
+  } finally {
+    document.addEventListener = origDocAdd;
+    document.activeElement = origActive;
+    localStorage.removeItem(Settings.SHORTCUTS_KEY);
+    reset();
+  }
+});
+
+test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退并在关闭时还回触发元素', () => {
+  reset();
+  const origActive = document.activeElement;
+  const origQuerySel = document.querySelector;
+  const makeFocusable = (el, visible = true) => {
+    el.hidden = !visible;
+    el.disabled = false;
+    el.isConnected = true;
+    el.focus = () => { document.activeElement = el; };
+    return el;
+  };
+  try {
+    const dlg = makeFocusable(els.get('dialog'));
+    const closeBtn = makeFocusable(els.get('dialogClose'));
+    const prevBtn = makeFocusable(els.get('cardPrev'));
+    const nextBtn = makeFocusable(els.get('cardNext'));
+    const favBtn = makeFocusable(els.get('cardFav'));
+    const triggerBtn = makeFocusable(fakeEl('triggerCardBtn'));
+    document.querySelector = () => null;
+
+    const list = data.cards.slice(0, 3).map(c => c.id);
+
+    // 1. 从触发按钮打开首张卡：焦点移入 #dialogClose
+    document.activeElement = triggerBtn;
+    assert.equal(openCard(list[0], { list }), true);
+    assert.equal(dlg.open, true);
+    assert.equal(document.activeElement, closeBtn);
+
+    // 2. 聚焦 #cardNext 后原地切到第 2 张：焦点保留在 #cardNext
+    nextBtn.focus();
+    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(document.activeElement, nextBtn, '原地切换后焦点应留在 #cardNext');
+
+    // 3. 继续用 #cardNext 切到末张：#cardNext 被禁用，焦点平稳回退到 #cardPrev（而非 body）
+    nextBtn.focus();
+    assert.equal(openCard(list[2], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(nextBtn.disabled, true);
+    assert.equal(document.activeElement, prevBtn, '末张 #cardNext 禁用时应回退到 #cardPrev');
+
+    // 4. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
+    favBtn.focus();
+    assert.equal(openCard(list[2], { inPlace: true, history: 'none', list }), true);
+    assert.equal(document.activeElement, favBtn, '收藏原地重绘后焦点应保留在 #cardFav');
+
+    // 5. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
+    closeBtn.focus();
+    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(document.activeElement, closeBtn);
+
+    // 6. 关闭弹窗：焦点还回原触发元素
+    dlg.close();
+    assert.equal(document.activeElement, triggerBtn, '关闭弹窗后焦点应还回触发元素');
+  } finally {
+    document.activeElement = origActive;
+    document.querySelector = origQuerySel;
+    reset();
+  }
+});
+
+test('计数一致性：说明、进度与市场共享规范的 6 档里程碑与 21 套体系计数', async () => {
+  reset();
+  const { MILESTONES } = await import('../js/app/features.js');
+  const Settings = await import('../js/app/views/settings.js');
+  const Archive = await import('../js/app/views/archive.js');
+  const Market = await import('../js/app/views/market.js');
+
+  assert.equal(MILESTONES.length, 6);
+  assert.equal(pool.sets.length, 21);
+
+  // 说明弹窗动态派生里程碑与套装数
+  Settings.openHelp();
+  const helpHtml = els.get('dialogBody').innerHTML;
+  assert.match(helpHtml, new RegExp(`${MILESTONES.length} 档收集里程碑`));
+  assert.match(helpHtml, new RegExp(`${pool.sets.length} 套各自奖励`));
+  assert.doesNotMatch(helpHtml, /四档收集里程碑/);
+  els.get('dialog').close();
+
+  // 进度视图渲染 6 档里程碑与 21 套体系汇总
+  Archive.renderArchive();
+  const msCount = (els.get('milestoneList').innerHTML.match(/class="milestone/g) || []).length;
+  assert.equal(msCount, MILESTONES.length, '进度页应渲染全部 6 档里程碑');
+  assert.match(els.get('setList').innerHTML, new RegExp(`0 / ${pool.sets.length}`));
+
+  // 市场顶部钱包栏成套计数与进度页一致（0/21）
+  const shelfNote = els.get('shelfNote');
+  shelfNote.parentNode = { insertBefore() {} };
+  Market.renderMarket();
+  assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
+  reset();
+});
+
+test('冷启动优化：ensureLore 按需拉取并缓存一次，且刷新搜索索引', async () => {
+  const { ensureLore, isLoreLoaded, hayOf } = await import('../js/app/entries.js?coldboot=1');
+  const saved = data.cards.map(c => ({ meaning: c.meaning, flavor: c.flavor, source: c.source }));
+  for (const c of data.cards) {
+    delete c.meaning;
+    delete c.flavor;
+    delete c.source;
+  }
+  const sample = data.cards[0];
+
+  const prevFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async (url) => {
+    fetchCount++;
+    assert.equal(url, 'data/lore.json');
+    return {
+      ok: true,
+      async json() {
+        return {
+          v: 1,
+          keys: ['id', 'meaning', 'flavor', 'source'],
+          col: {
+            id: [sample.id],
+            meaning: ['星穹密钥测试释义'],
+            flavor: ['星穹密钥测试语录'],
+            source: ['测试典籍'],
+          },
+        };
+      },
+    };
+  };
+
+  try {
+    assert.equal(isLoreLoaded(), false);
+    assert.equal(hayOf(sample).includes('星穹密钥测试释义'), false);
+
+    const cache1 = await ensureLore();
+    const cache2 = await ensureLore();
+    assert.ok(cache1 instanceof Map, 'ensureLore 返回内存缓存 Map');
+    assert.equal(cache1, cache2, '重复调用返回同一份缓存');
+    assert.equal(isLoreLoaded(), true);
+    assert.equal(fetchCount, 1, 'lore.json 仅拉取一次并缓存于内存');
+    assert.equal(sample.meaning, '星穹密钥测试释义');
+    assert.equal(sample.flavor, '星穹密钥测试语录');
+    assert.equal(sample.source, '测试典籍');
+    assert.equal(hayOf(sample).includes('星穹密钥测试释义'), true, '补全背景文案后搜索索引立即生效');
+  } finally {
+    globalThis.fetch = prevFetch;
+    data.cards.forEach((c, i) => {
+      c.meaning = saved[i].meaning;
+      c.flavor = saved[i].flavor;
+      c.source = saved[i].source;
+    });
+  }
+});
+
+test('冷启动优化：renderHome 不渲染隐藏进度页缩略图，renderArchive 才渲染', async () => {
+  reset();
+  const { renderHome } = await import('../js/app/views/home.js');
+  const { renderArchive } = await import('../js/app/views/archive.js');
+
+  const id0 = data.cards[0].id;
+  ctx.save.cards = { [id0]: 1 };
+  ctx.save.recent = [id0];
+  const recentRow = document.getElementById('recentRow');
+  const recentWrap = document.getElementById('recentWrap');
+  const homeStats = document.getElementById('homeStats');
+  recentRow.innerHTML = '';
+  recentWrap.hidden = true;
+  homeStats.replaceChildren();
+
+  renderHome();
+  assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
+  assert.equal(homeStats.children.length, 0, '主页渲染不应填充隐藏的 #homeStats');
+
+  renderArchive();
+  assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
+  assert.ok(recentRow.innerHTML.includes(id0), '进入进度页后渲染最近获得缩略图');
+  assert.equal(homeStats.children.length, 3, '进入进度页后渲染收藏概览统计');
+  reset();
+});
+
 

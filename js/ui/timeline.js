@@ -10,22 +10,20 @@
 
   let activeDefault = null;
 
-  function isBodyReduced() {
-    return typeof document !== 'undefined'
-      && !!(document.body && document.body.classList && document.body.classList.contains('reduce-motion'));
-  }
+  const motion = (typeof module === 'object' && module.exports && typeof require === 'function')
+    ? require('./motion.js')
+    : (root && root.MysticaMotion) || null;
 
   function detectFastMode(opts) {
     if (typeof opts.reducedMotion === 'boolean') return opts.reducedMotion;
     if (typeof opts.lowPower === 'boolean') return opts.lowPower;
     if (opts.respectReducedMotion === false) return false;
-    if (isBodyReduced()) return true;
+    if (motion && motion.prefersReducedMotion()) return true;
     if (typeof window === 'undefined') return false;
-    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const nav = typeof navigator !== 'undefined' ? navigator : null;
     const lowPower = !!(nav && ((nav.deviceMemory && nav.deviceMemory < 4)
       || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)));
-    return reduced || lowPower;
+    return lowPower;
   }
 
   /* 浏览器端揭晓与翻牌样式已收拢至 css/style.css，不再运行时注入 <style> */

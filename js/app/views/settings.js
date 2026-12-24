@@ -2,75 +2,43 @@
 import { ctx } from './../ctx.js';
 import { $, toast, announce, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { formatAudioAnnouncement, shortcutsDialogHtml } from './../shortcuts.js';
+import { shortcutsDialogHtml } from './../shortcuts.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
-import { FEATURES } from './../features.js';
+import { FEATURES, MILESTONES } from './../features.js';
+import {
+  SHORTCUTS_KEY,
+  isSingleKeyShortcutsEnabled,
+  setSingleKeyShortcutsEnabled,
+  readMotionPref,
+  writeMotionPref,
+  applyMotionPref,
+  renderHint,
+  renderSound,
+  toggleSound,
+  bindSoundToggles,
+} from './../entries.js';
 
-const Econ = window.MysticaEconomy;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
-const MOTION_KEY = 'mystica-reduce-motion';
-
-function readMotionPref() {
-  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
-}
-
-function writeMotionPref(on) {
-  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
-}
-
-function applyMotionPref(on) {
-  if (document.body && document.body.classList) {
-    document.body.classList.toggle('reduce-motion', !!on);
-  }
-}
-
 applyMotionPref(readMotionPref());
+bindSoundToggles();
 
-export function renderHint() {
-  const el = $('firstHint');
-  if (!el) return;
-  el.hidden = !!save.seenHint;
-  const close = $('hintClose');
-  if (close) close.onclick = () => { save.seenHint = true; persist(); el.hidden = true; };
-}
-
-export function renderSound() {
-  const on = !sfx.isMuted();
-  const b = $('soundToggle');
-  if (b) {
-    b.textContent = on ? '音效 开' : '音效 关';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  const topBtn = $('topSoundToggle');
-  if (topBtn) {
-    topBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    topBtn.setAttribute('aria-label', on ? '音效（点击关闭音效）' : '静音（点击开启音效）');
-  }
-  const topLabel = $('topSoundLabel');
-  if (topLabel) topLabel.textContent = on ? '音效' : '静音';
-  const setBtn = $('setSound');
-  if (setBtn) setBtn.textContent = on ? '开' : '关';
-}
-
-export function toggleSound() {
-  const muted = sfx.toggleMuted();
-  persist();
-  renderSound();
-  if (!muted) sfx.unmute();
-  const msg = formatAudioAnnouncement(muted);
-  toast(msg);
-  announce(msg);
-}
-
-const footSound = $('soundToggle');
-if (footSound) footSound.onclick = toggleSound;
-const topSound = $('topSoundToggle');
-if (topSound) topSound.onclick = toggleSound;
+export {
+  SHORTCUTS_KEY,
+  isSingleKeyShortcutsEnabled,
+  setSingleKeyShortcutsEnabled,
+  renderHint,
+  renderSound,
+  toggleSound,
+};
 
 export function openShortcuts() {
-  openDialog('键盘快捷键', shortcutsDialogHtml());
+  const enabled = isSingleKeyShortcutsEnabled();
+  const statusNote = enabled
+    ? ''
+    : '<p class="muted shortcut-intro">单键快捷键（1 / 0 / ? / Space）已在「设置」中停用；Esc、Tab 与方向键仍可正常使用。</p>';
+  openDialog('键盘快捷键', statusNote + shortcutsDialogHtml());
   const dlg = $('dialog');
   if (dlg && dlg.dataset) {
     dlg.dataset.shortcutsDialog = '1';
@@ -84,22 +52,56 @@ export function openShortcuts() {
 }
 
 export function openSettings() {
-  const on = !sfx.isMuted();
+  const soundOn = !sfx.isMuted();
+  const motionOn = document.body.classList.contains('reduce-motion');
+  const shortcutsOn = isSingleKeyShortcutsEnabled();
   openDialog('设置', `
-    <div class="set-row"><span>音效</span><button class="btn tiny" id="setSound" type="button">${on ? '开' : '关'}</button></div>
-    <div class="set-row"><span>弱化动效</span><button class="btn tiny" id="setMotion" type="button">${document.body.classList.contains('reduce-motion') ? '开' : '关'}</button></div>
+    <div class="set-row">
+      <div class="set-row-text">
+        <span class="set-row-title">音效</span>
+        <span class="set-row-desc">拆包、翻牌与稀有度揭示的拟音提示</span>
+      </div>
+      <button class="btn tiny" id="setSound" type="button" aria-pressed="${soundOn ? 'true' : 'false'}">${soundOn ? '开' : '关'}</button>
+    </div>
+    <div class="set-row">
+      <div class="set-row-text">
+        <span class="set-row-title">弱化动效</span>
+        <span class="set-row-desc">关闭背景星尘与 3D 倾斜动画，减少视觉晃动</span>
+      </div>
+      <button class="btn tiny" id="setMotion" type="button" aria-pressed="${motionOn ? 'true' : 'false'}">${motionOn ? '开' : '关'}</button>
+    </div>
+    <div class="set-row">
+      <div class="set-row-text">
+        <span class="set-row-title">单键快捷键</span>
+        <span class="set-row-desc">关闭后停用 1 / 0 / ? / Space 等单键触发，避免语音输入误触</span>
+      </div>
+      <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
+    </div>
     <p class="muted settings-note">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
   $('setSound').onclick = toggleSound;
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
     writeMotionPref(on);
-    $('setMotion').textContent = on ? '开' : '关';
+    const btn = $('setMotion');
+    btn.textContent = on ? '开' : '关';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
+  };
+  $('setShortcuts').onclick = () => {
+    const on = setSingleKeyShortcutsEnabled(!isSingleKeyShortcutsEnabled());
+    const btn = $('setShortcuts');
+    btn.textContent = on ? '开' : '关';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const msg = on ? '已开启单键快捷键' : '已关闭单键快捷键';
+    toast(msg);
+    announce(msg);
   };
 }
 
 // 「说明」改成设置面板；玩法与概率说明放在里面的一节
 export function openHelp() {
+  const milestoneCount = MILESTONES.length;
+  const totalSets = ctx.pool && Array.isArray(ctx.pool.sets) ? ctx.pool.sets.length : 0;
   openDialog('说明', `
     <p><b>怎么玩</b></p>
     <dl class="detail-grid">
@@ -107,7 +109,7 @@ export function openHelp() {
       <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
       <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
       <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
-      <dt>目标</dt><dd>每日三个委托、四档收集里程碑、21 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
+      <dt>目标</dt><dd>每日三个委托、${milestoneCount} 档收集里程碑、${totalSets} 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
     </dl>
     <p class="settings-sub"><b>数值</b></p>
     <dl class="detail-grid">

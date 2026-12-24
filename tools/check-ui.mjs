@@ -189,6 +189,7 @@ async function runViewportSuite(vpName, viewport) {
 
     // 进度
     await page.click('.dock-btn[data-view="archive"]');
+    await page.waitForSelector('#setList .set-row', { timeout: 5000 });
     const setRows = await page.locator('#setList .set-row').count();
     const synthRemoved = await page.evaluate(() => !document.getElementById('synthBlock') && !document.getElementById('recipeList'));
     const quests = await page.locator('#questList .quest').count();
@@ -200,6 +201,7 @@ async function runViewportSuite(vpName, viewport) {
 
     // 奖杯
     await page.click('.dock-btn[data-view="trophy"]');
+    await page.waitForSelector('#trophyList .trophy', { timeout: 5000 });
     const trophyCount = await page.textContent('#trophyCount');
     const trophyRows = await page.locator('#trophyList .trophy').count();
     const trophyNames = await page.locator('#trophyList .trophy-name').allTextContents();
@@ -213,6 +215,7 @@ async function runViewportSuite(vpName, viewport) {
 
     // 市场
     await page.click('.dock-btn[data-view="market"]');
+    await page.waitForSelector('#shelf .shop-row', { timeout: 5000 });
     const shelf = await page.locator('#shelf .shop-row').count();
     const tiles = await page.locator('#shop .pack-tile').count();
     const rareTiles = await page.locator('#shop .pack-tile', { hasText: '稀有包' }).count();

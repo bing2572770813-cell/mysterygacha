@@ -48,6 +48,13 @@ try {
     return r.active ? 'active' : 'pending';
   });
   check('Service Worker 已激活', reg === 'active', reg);
+  const precacheCount = await page.evaluate(async () => {
+    const names = await caches.keys();
+    if (!names.length) return -1;
+    const c = await caches.open(names[0]);
+    return (await c.keys()).length;
+  });
+  check('SW 首次安装仅预缓存最小核心壳（<= 8 项）', precacheCount > 0 && precacheCount <= 8, `${precacheCount} 项`);
 
   // 第二次：刷新，应当由 SW 接管并命中缓存
   await page.reload({ waitUntil: 'load' });

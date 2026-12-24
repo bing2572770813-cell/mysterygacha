@@ -2,7 +2,8 @@
 import { ctx } from './../ctx.js';
 import { $, esc, announce } from './../dom.js';
 import { formatBinderAnnouncement } from './../shortcuts.js';
-import { entryScore, hayOf } from './../entries.js';
+import { entryScore, hayOf, isLoreLoaded, ensureLore } from './../entries.js';
+import { VOLUMES, filterAndSortCards } from './../catalog.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
 
@@ -14,7 +15,6 @@ const data = ctx.data;
 export const bstate = { tab: 'all', tier: '', volume: '', owned: '', sort: '', page: 0, sig: '' };
 const PAGE_SIZE = 48;
 const SEARCH_DEBOUNCE_MS = 100;
-const RARITY_RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
 const SORT_OPTIONS = [
   ['', '默认顺序'],
   ['rarity-desc', '稀有度从高到低'],
@@ -63,6 +63,15 @@ function scheduleSearchRender() {
   if (!val) {
     renderBinder();
     return;
+  }
+  if (val.trim() && !isLoreLoaded()) {
+    ensureLore().then(() => {
+      if (isLoreLoaded() && ctx.view === 'binder') {
+        bstate.sig = '';
+        lastFilterListSig = '';
+        renderBinder();
+      }
+    }).catch(() => {});
   }
   searchTimer = setTimeout(() => {
     searchTimer = 0;
@@ -255,17 +264,6 @@ function ensureFilterControls() {
   syncFilterBadge();
 }
 
-const VOLUMES = [
-  { id: 'cn', name: '中国册', sets: ['set-hexagrams', 'set-taoist'] },
-  { id: 'eu', name: '欧洲册', sets: ['set-alchemy', 'set-metals', 'set-tarot', 'set-kabbalah', 'set-goetia'] },
-  { id: 'north', name: '北陆册', sets: ['set-runes', 'set-norse', 'set-ogham', 'set-celtic'] },
-  { id: 'med', name: '地中海册', sets: ['set-egypt', 'set-mesopotamia', 'set-slavic'] },
-  { id: 'asia', name: '亚洲册', sets: ['set-mantra', 'set-eastasia'] },
-  { id: 'amer', name: '新大陆册', sets: ['set-mesoamerica', 'set-polynesia', 'set-inuit'] },
-  { id: 'afr', name: '非洲册', sets: ['set-africa'] },
-  { id: 'misc', name: '散见册', sets: ['set-misc'] },
-];
-
 function renderPager(pages, totalCount = 0) {
   const nav = $('binderPager');
   if (!nav) return;
@@ -384,6 +382,15 @@ export function renderBinder() {
   bstate.sig = sig;
 
   const q = rawQuery.trim().toLowerCase();
+  if (q && !isLoreLoaded()) {
+    ensureLore().then(() => {
+      if (isLoreLoaded() && ctx.view === 'binder') {
+        bstate.sig = '';
+        lastFilterListSig = '';
+        renderBinder();
+      }
+    }).catch(() => {});
+  }
   const favSet = new Set(save.fav);
   const filterListSig = [bstate.tab === 'fav' ? 'fav' : 'all', bstate.tier, bstate.volume, bstate.owned, bstate.sort,
     system, element, q, save.fav.length, ownedCount, ctx.rev].join('|');
@@ -392,36 +399,20 @@ export function renderBinder() {
     list = cachedFilteredList;
   } else {
     lastFilterListSig = filterListSig;
-    const volMetaEntry = bstate.volume ? getVolumeMeta().get(bstate.volume) : null;
-    const volSets = volMetaEntry ? volMetaEntry.setSet : null;
-    list = data.cards.filter(c => {
-      if (volSets && !volSets.has(c.set)) return false;
-      if (bstate.tab === 'fav' && !favSet.has(c.id)) return false;
-      if (bstate.owned === 'owned' && !save.cards[c.id]) return false;
-      if (bstate.owned === 'unowned' && save.cards[c.id]) return false;
-      if (system && c.system !== system) return false;
-      if (element && c.element !== element) return false;
-      if (bstate.tier && c.rarity !== bstate.tier) return false;
-      if (q && !hayOf(c).includes(q)) return false;
-      return true;
+    list = filterAndSortCards(data.cards, {
+      volume: bstate.volume,
+      favOnly: bstate.tab === 'fav',
+      owned: bstate.owned,
+      system,
+      element,
+      tier: bstate.tier,
+      query: q,
+      sort: bstate.sort,
+      ownedCards: save.cards,
+      favIds: favSet,
+      hayOf,
+      scoreOf: entryScore,
     });
-    if (bstate.sort) {
-      const indexed = list.map((c, i) => ({ c, i }));
-      if (bstate.sort === 'rarity-desc' || bstate.sort === 'rarity-asc') {
-        const dir = bstate.sort === 'rarity-desc' ? -1 : 1;
-        indexed.sort((a, b) => (((RARITY_RANK[a.c.rarity] ?? 0) - (RARITY_RANK[b.c.rarity] ?? 0)) * dir) || (a.i - b.i));
-      } else if (bstate.sort === 'count-desc') {
-        indexed.sort((a, b) => ((save.cards[b.c.id] || 0) - (save.cards[a.c.id] || 0))
-          || ((RARITY_RANK[b.c.rarity] ?? 0) - (RARITY_RANK[a.c.rarity] ?? 0))
-          || (a.i - b.i));
-      } else if (bstate.sort === 'unowned-first') {
-        indexed.sort((a, b) => ((save.cards[a.c.id] ? 1 : 0) - (save.cards[b.c.id] ? 1 : 0)) || (a.i - b.i));
-      } else if (bstate.sort === 'score-desc' || bstate.sort === 'queue') {
-        const dir = bstate.sort === 'score-desc' ? -1 : 1;
-        indexed.sort((a, b) => ((entryScore(a.c).total - entryScore(b.c).total) * dir) || (a.i - b.i));
-      }
-      list.splice(0, list.length, ...indexed.map(x => x.c));
-    }
     cachedFilteredList = list;
     cachedBinderIds = list.map(c => c.id);
   }
@@ -502,8 +493,22 @@ export function fillFilters() {
     o.textContent = text;
     return o;
   };
-  $('filterSystem').replaceChildren(makeOpt('', '全部体系'), ...systems.map(s => makeOpt(s, s)));
-  $('filterElement').replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
+  const fs = $('filterSystem');
+  const fe = $('filterElement');
+  if (fs) {
+    fs.replaceChildren(makeOpt('', '全部体系'), ...systems.map(s => makeOpt(s, s)));
+    fs.onchange = () => { bstate.page = 0; renderBinder(); };
+  }
+  if (fe) {
+    fe.replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
+    fe.onchange = () => { bstate.page = 0; renderBinder(); };
+  }
+  const tabAll = $('tabAll');
+  const tabFav = $('tabFav');
+  const tabSys = $('tabSys');
+  if (tabAll) tabAll.onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
+  if (tabFav) tabFav.onclick = () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); };
+  if (tabSys) tabSys.onclick = () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); };
   const searchEl = $('search');
   if (searchEl) searchEl.oninput = scheduleSearchRender;
   renderTierPills();
