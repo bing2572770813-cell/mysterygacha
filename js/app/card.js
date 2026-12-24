@@ -383,10 +383,20 @@ export function openCard(id, opts = {}) {
   const titleText = `${c.tradition} · ${c.name_cn}`;
   const fullHtml = navHtml + cardBlock + telemetryHtml + loreHtml + buyHtml;
   const updateInPlace = Boolean(dlg && dlg.open && (opts.inPlace || (dlg.dataset && dlg.dataset.inspCard)));
+  const body = $('dialogBody');
+  const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+  const prevFocusId = prevFocus && prevFocus.id ? String(prevFocus.id) : '';
+  const prevFocusInBody = Boolean(
+    updateInPlace && prevFocus && (
+      (body && typeof body.contains === 'function' && body.contains(prevFocus))
+      || (prevFocusId && prevFocusId !== 'dialogClose' && prevFocusId !== 'dialog')
+      || (typeof prevFocus.getAttribute === 'function' && prevFocus.getAttribute('data-rel'))
+    ),
+  );
 
   if (updateInPlace) {
     $('dialogTitle').textContent = titleText;
-    $('dialogBody').innerHTML = fullHtml;
+    body.innerHTML = fullHtml;
   } else {
     if (dlg && dlg.open) {
       if (ctx.closeCardSilently) ctx.closeCardSilently();
@@ -408,11 +418,15 @@ export function openCard(id, opts = {}) {
   const prevBtn = $('cardPrev');
   const nextBtn = $('cardNext');
   const idx = navList.indexOf(c.id);
-  if (prevBtn && idx > 0) {
-    prevBtn.onclick = () => openCard(navList[idx - 1], { history: 'replace', inPlace: true, list: navList });
+  const canPrev = idx > 0;
+  const canNext = idx >= 0 && idx < navList.length - 1;
+  if (prevBtn) {
+    prevBtn.disabled = !canPrev;
+    if (canPrev) prevBtn.onclick = () => openCard(navList[idx - 1], { history: 'replace', inPlace: true, list: navList });
   }
-  if (nextBtn && idx >= 0 && idx < navList.length - 1) {
-    nextBtn.onclick = () => openCard(navList[idx + 1], { history: 'replace', inPlace: true, list: navList });
+  if (nextBtn) {
+    nextBtn.disabled = !canNext;
+    if (canNext) nextBtn.onclick = () => openCard(navList[idx + 1], { history: 'replace', inPlace: true, list: navList });
   }
 
   const tbuy = $('targetBuy');
@@ -469,6 +483,30 @@ export function openCard(id, opts = {}) {
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
     b.onclick = () => openCard(b.dataset.rel);
   });
+
+  if (updateInPlace) {
+    const curActive = typeof document !== 'undefined' ? document.activeElement : null;
+    const lostFocus = prevFocusInBody
+      || !curActive
+      || curActive === document.body
+      || (dlg && typeof dlg.contains === 'function' && !dlg.contains(curActive));
+    if (lostFocus) {
+      const tryFocus = el => {
+        if (!el || el.disabled || el.hidden || typeof el.focus !== 'function') return false;
+        try { el.focus({ preventScroll: true }); return true; } catch { return false; }
+      };
+      const candidates = [];
+      if (prevFocusId) {
+        candidates.push($(prevFocusId));
+        if (prevFocusId === 'cardNext') candidates.push(prevBtn);
+        else if (prevFocusId === 'cardPrev') candidates.push(nextBtn);
+      }
+      candidates.push($('dialogClose'), dlg);
+      for (const el of candidates) {
+        if (tryFocus(el)) break;
+      }
+    }
+  }
   return true;
 }
 

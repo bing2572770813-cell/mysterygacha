@@ -1092,6 +1092,11 @@ main:focus { outline: none; }
 .is-accent { color: var(--gold-2); font-weight: 600; }
 .settings-note { margin-top: 10px; }
 .settings-sub { margin-top: 12px; }
+.dialog-body .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dialog-body .set-row + .set-row { margin-top: 10px; }
+.dialog-body .set-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.dialog-body .set-row-title { font-weight: 600; color: var(--ink); }
+.dialog-body .set-row-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .basis-box.is-exchange { background: #f3ead9; border-color: var(--line-strong); }
 .pity-pill {
   display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: var(--radius-pill);

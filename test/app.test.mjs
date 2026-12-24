@@ -1338,4 +1338,189 @@ test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测�
   assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
 });
 
+test('设置与快捷键：单键快捷键开关持久化，且在停用或输入态/弹窗态拦截 1/0/?/Space', async () => {
+  reset();
+  const Settings = await import('../js/app/views/settings.js');
+  const { bindEvents } = await import('../js/app/wire.js');
+
+  // 默认开启
+  localStorage.removeItem(Settings.SHORTCUTS_KEY);
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+
+  Settings.openSettings();
+  const bodyHtml = els.get('dialogBody').innerHTML;
+  assert.match(bodyHtml, /class="set-row"/);
+  assert.match(bodyHtml, /class="set-row-text"/);
+  assert.match(bodyHtml, /id="setShortcuts"[^>]*aria-pressed="true"[^>]*>开</);
+
+  // 点击关闭并持久化到 localStorage
+  els.get('setShortcuts').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '0');
+  assert.equal(els.get('setShortcuts').textContent, '关');
+  assert.equal(els.get('setShortcuts').getAttribute('aria-pressed'), 'false');
+
+  // 快捷键说明弹窗应提示单键快捷键已停用
+  Settings.openShortcuts();
+  assert.match(els.get('dialogBody').innerHTML, /单键快捷键.*已在「设置」中停用/);
+  els.get('dialog').close();
+
+  // 挂载键盘监听，验证停用时 1/0/?/Space 均被拦截，Esc 仍有效
+  const docListeners = new Map();
+  const origDocAdd = document.addEventListener;
+  const origActive = document.activeElement;
+  document.addEventListener = (ev, fn) => {
+    if (!docListeners.has(ev)) docListeners.set(ev, []);
+    docListeners.get(ev).push(fn);
+  };
+  const dispatchKey = ev => {
+    let prevented = false;
+    const event = { preventDefault() { prevented = true; }, ...ev };
+    for (const fn of docListeners.get('keydown') || []) fn(event);
+    return prevented;
+  };
+  try {
+    bindEvents();
+    ctx.view = 'home';
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+    document.activeElement = document.body;
+
+    // 停用状态下按 ? / 1 / 0 / Space 均不触发
+    assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), false);
+    assert.equal(els.get('dialog').open, false, '停用单键快捷键时按 ? 不打开快捷键弹窗');
+    assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
+    assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
+    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), false, '停用单键快捷键时按 Space 不抽卡');
+
+    // 重新开启单键快捷键
+    Settings.setSingleKeyShortcutsEnabled(true);
+    assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '1');
+
+    // 输入态（input / textarea / select / contenteditable）下始终拦截单键快捷键
+    for (const typingEl of [
+      { tagName: 'INPUT' },
+      { tagName: 'TEXTAREA' },
+      { tagName: 'SELECT' },
+      { tagName: 'DIV', isContentEditable: true },
+    ]) {
+      document.activeElement = typingEl;
+      assert.equal(dispatchKey({ key: '?', shiftKey: true, target: typingEl }), false);
+      assert.equal(dispatchKey({ key: '1', target: document.body }), false, 'activeElement 在输入控件内时拦截 1');
+      assert.equal(els.get('dialog').open, false);
+    }
+
+    // 非输入态下按 ? 打开快捷键弹窗，按 Escape 关闭
+    document.activeElement = document.body;
+    assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), true);
+    assert.equal(els.get('dialog').open, true);
+
+    // 弹窗打开时按 1/0 始终被拦截
+    assert.equal(dispatchKey({ key: '1', target: document.body }), false);
+    assert.equal(dispatchKey({ key: '0', target: document.body }), false);
+
+    // Escape 关闭弹窗（不受单键开关限制）
+    Settings.setSingleKeyShortcutsEnabled(false);
+    assert.equal(dispatchKey({ key: 'Escape', target: document.body }), true);
+    assert.equal(els.get('dialog').open, false);
+  } finally {
+    document.addEventListener = origDocAdd;
+    document.activeElement = origActive;
+    localStorage.removeItem(Settings.SHORTCUTS_KEY);
+    reset();
+  }
+});
+
+test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退并在关闭时还回触发元素', () => {
+  reset();
+  const origActive = document.activeElement;
+  const origQuerySel = document.querySelector;
+  const makeFocusable = (el, visible = true) => {
+    el.hidden = !visible;
+    el.disabled = false;
+    el.isConnected = true;
+    el.focus = () => { document.activeElement = el; };
+    return el;
+  };
+  try {
+    const dlg = makeFocusable(els.get('dialog'));
+    const closeBtn = makeFocusable(els.get('dialogClose'));
+    const prevBtn = makeFocusable(els.get('cardPrev'));
+    const nextBtn = makeFocusable(els.get('cardNext'));
+    const favBtn = makeFocusable(els.get('cardFav'));
+    const triggerBtn = makeFocusable(fakeEl('triggerCardBtn'));
+    document.querySelector = () => null;
+
+    const list = data.cards.slice(0, 3).map(c => c.id);
+
+    // 1. 从触发按钮打开首张卡：焦点移入 #dialogClose
+    document.activeElement = triggerBtn;
+    assert.equal(openCard(list[0], { list }), true);
+    assert.equal(dlg.open, true);
+    assert.equal(document.activeElement, closeBtn);
+
+    // 2. 聚焦 #cardNext 后原地切到第 2 张：焦点保留在 #cardNext
+    nextBtn.focus();
+    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(document.activeElement, nextBtn, '原地切换后焦点应留在 #cardNext');
+
+    // 3. 继续用 #cardNext 切到末张：#cardNext 被禁用，焦点平稳回退到 #cardPrev（而非 body）
+    nextBtn.focus();
+    assert.equal(openCard(list[2], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(nextBtn.disabled, true);
+    assert.equal(document.activeElement, prevBtn, '末张 #cardNext 禁用时应回退到 #cardPrev');
+
+    // 4. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
+    favBtn.focus();
+    assert.equal(openCard(list[2], { inPlace: true, history: 'none', list }), true);
+    assert.equal(document.activeElement, favBtn, '收藏原地重绘后焦点应保留在 #cardFav');
+
+    // 5. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
+    closeBtn.focus();
+    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(document.activeElement, closeBtn);
+
+    // 6. 关闭弹窗：焦点还回原触发元素
+    dlg.close();
+    assert.equal(document.activeElement, triggerBtn, '关闭弹窗后焦点应还回触发元素');
+  } finally {
+    document.activeElement = origActive;
+    document.querySelector = origQuerySel;
+    reset();
+  }
+});
+
+test('计数一致性：说明、进度与市场共享规范的 6 档里程碑与 21 套体系计数', async () => {
+  reset();
+  const { MILESTONES } = await import('../js/app/features.js');
+  const Settings = await import('../js/app/views/settings.js');
+  const Archive = await import('../js/app/views/archive.js');
+  const Market = await import('../js/app/views/market.js');
+
+  assert.equal(MILESTONES.length, 6);
+  assert.equal(pool.sets.length, 21);
+
+  // 说明弹窗动态派生里程碑与套装数
+  Settings.openHelp();
+  const helpHtml = els.get('dialogBody').innerHTML;
+  assert.match(helpHtml, new RegExp(`${MILESTONES.length} 档收集里程碑`));
+  assert.match(helpHtml, new RegExp(`${pool.sets.length} 套各自奖励`));
+  assert.doesNotMatch(helpHtml, /四档收集里程碑/);
+  els.get('dialog').close();
+
+  // 进度视图渲染 6 档里程碑与 21 套体系汇总
+  Archive.renderArchive();
+  const msCount = (els.get('milestoneList').innerHTML.match(/class="milestone/g) || []).length;
+  assert.equal(msCount, MILESTONES.length, '进度页应渲染全部 6 档里程碑');
+  assert.match(els.get('setList').innerHTML, new RegExp(`0 / ${pool.sets.length}`));
+
+  // 市场顶部钱包栏成套计数与进度页一致（0/21）
+  const shelfNote = els.get('shelfNote');
+  shelfNote.parentNode = { insertBefore() {} };
+  Market.renderMarket();
+  assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
+  reset();
+});
+
 
