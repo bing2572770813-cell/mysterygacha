@@ -740,9 +740,14 @@ dialog::backdrop { background: rgba(248, 243, 232, 0.64); backdrop-filter: blur(
   box-shadow: 0 0 0 4px rgba(252, 250, 245, 0.96);
 }
 .tab.is-on:focus-visible, .rarity-pill.is-on:focus-visible, .volume.is-on:focus-visible,
-.dock-btn.is-active:focus-visible, .btn.primary:focus-visible {
+.dock-btn.is-active:focus-visible, .btn.primary:focus-visible,
+.astro-seg button.is-on:focus-visible, .astro-pill.is-on:focus-visible, .astro-btn.primary:focus-visible {
   outline: 2.5px solid var(--ink); outline-offset: 3px;
   box-shadow: 0 0 0 5px rgba(252, 250, 245, 0.96);
+}
+.astro-canvas:focus-visible {
+  outline: 3px solid var(--indigo); outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px rgba(252, 250, 245, 0.96);
 }
 .pouch:focus-visible { outline: 3px solid var(--indigo); outline-offset: 6px; box-shadow: 0 0 0 7px rgba(252, 250, 245, 0.96); }
 .skip-link:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 5px #fcfaf5; }

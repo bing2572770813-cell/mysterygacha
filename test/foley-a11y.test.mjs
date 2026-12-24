@@ -196,6 +196,7 @@ test('shortcuts: resolveShortcut 精准处理 1/0/?/Esc/←/→/Space 与守卫�
   assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: true }), 'close-shortcuts');
   assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: false }), null);
 
+  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { tooltipOpen: true, activeModal: 'dialog', filterPanelOpen: true }), 'close-tooltip');
   assert.equal(resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result' }), 'skip-ceremony');
   assert.equal(resolveShortcut({ key: 'Escape', target: body }, { activeModal: 'dialog' }), 'close-modal');
   assert.equal(resolveShortcut({ key: 'Escape', target: body }, { filterPanelOpen: true }), 'close-filter');

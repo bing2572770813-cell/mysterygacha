@@ -11,9 +11,9 @@ export function isTypingTarget(t) {
 export function resolveShortcut(e, s = {}) {
   if (!e) return null;
   const key = String(e.key || ''), code = String(e.code || '');
-  const { view = 'home', activeModal = null, shortcutsOpen = false, revealing = false, filterPanelOpen = false, interactive = false } = s;
+  const { view = 'home', activeModal = null, shortcutsOpen = false, revealing = false, filterPanelOpen = false, tooltipOpen = false, interactive = false } = s;
 
-  if (key === 'Escape') return revealing ? 'skip-ceremony' : (activeModal ? 'close-modal' : (filterPanelOpen ? 'close-filter' : null));
+  if (key === 'Escape') return tooltipOpen ? 'close-tooltip' : (revealing ? 'skip-ceremony' : (activeModal ? 'close-modal' : (filterPanelOpen ? 'close-filter' : null)));
   if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) return null;
   if (key === '?' || (code === 'Slash' && e.shiftKey)) return shortcutsOpen ? 'close-shortcuts' : (!activeModal ? 'open-shortcuts' : null);
   if ((key === 'ArrowLeft' || key === 'ArrowRight') && (activeModal === 'ten' || activeModal === 'result')) {

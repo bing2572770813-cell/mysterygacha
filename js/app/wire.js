@@ -8,6 +8,7 @@ import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepS
 import { openCard } from './card.js';
 import { go } from './router.js';
 import { renderHome } from './views/home.js';
+import { dismissAstrolabeTooltip } from './views/astrolabe.js';
 import { isSingleKeyShortcutsEnabled } from './entries.js';
 
 let settingsLoader = null;
@@ -268,6 +269,7 @@ function bindKeyboardShortcuts() {
 
     const dlg = $('dialog');
     const filterPanel = $('binderFilterPanel');
+    const astroTooltip = $('astroTooltip');
     const target = e.target;
     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     if (e.key !== 'Escape' && (isTypingTarget(target) || isTypingTarget(activeEl))) return;
@@ -279,6 +281,7 @@ function bindKeyboardShortcuts() {
       shortcutsOpen: Boolean(dlg && dlg.open && dlg.dataset && dlg.dataset.shortcutsDialog === '1'),
       revealing: Boolean(pstate.revealing && pstate.ceremony),
       filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
+      tooltipOpen: Boolean(astroTooltip && !astroTooltip.hidden),
       interactive,
     });
     if (!action) return;
@@ -289,6 +292,12 @@ function bindKeyboardShortcuts() {
       || action === 'draw-ten'
       || action === 'draw-space';
     if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
+
+    if (action === 'close-tooltip') {
+      e.preventDefault();
+      dismissAstrolabeTooltip();
+      return;
+    }
 
     if (action === 'skip-ceremony') {
       e.preventDefault();
