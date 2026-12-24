@@ -3,7 +3,7 @@ import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, ensureQuests, claimQuest, checkTrophies, todayKey } from './../store.js';
-import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
 
 const Quests = window.MysticaQuests;
 const Trophy = window.MysticaTrophy;
@@ -12,16 +12,6 @@ const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 const OFF_Q = new Set(OFF_QUESTS);
-
-/* 阶梯式收集里程碑：在保留既有 0.25/0.5/0.75/1 键值兼容旧存档的基础上，补齐前期 5%/10% 目标。 */
-const MILESTONES = [
-  { at: 0.05, reward: 80, name: '初入秘库' },
-  { at: 0.1, reward: 140, name: '十分之一' },
-  { at: 0.25, reward: 240, name: '四分之一' },
-  { at: 0.5, reward: 480, name: '过半' },
-  { at: 0.75, reward: 900, name: '四分之三' },
-  { at: 1, reward: 2000, name: '全收集' },
-];
 
 const justClaimed = new Set();
 function markClaimed(key) {

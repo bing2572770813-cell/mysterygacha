@@ -2,14 +2,14 @@
 import { ctx, STORE } from './ctx.js';
 import { $ } from './dom.js';
 import { sfx } from './sfx.js';
-import { resolveShortcut } from './shortcuts.js';
+import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
 import { go } from './router.js';
 import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
-import { openHelp, openSettings, openSaveData, openShortcuts } from './views/settings.js';
+import { openHelp, openSettings, openSaveData, openShortcuts, isSingleKeyShortcutsEnabled } from './views/settings.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -268,6 +268,8 @@ function bindKeyboardShortcuts() {
     const dlg = $('dialog');
     const filterPanel = $('binderFilterPanel');
     const target = e.target;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    if (e.key !== 'Escape' && (isTypingTarget(target) || isTypingTarget(activeEl))) return;
     const interactive = Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
     const activeModalKind = getActiveModalKind();
     const action = resolveShortcut(e, {
@@ -279,6 +281,13 @@ function bindKeyboardShortcuts() {
       interactive,
     });
     if (!action) return;
+
+    const isSingleKeyAction = action === 'open-shortcuts'
+      || action === 'close-shortcuts'
+      || action === 'draw-one'
+      || action === 'draw-ten'
+      || action === 'draw-space';
+    if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
 
     if (action === 'skip-ceremony') {
       e.preventDefault();
