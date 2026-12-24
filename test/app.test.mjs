@@ -741,11 +741,10 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
 
 test('主页：renderHome 同步十连按钮费用、可负担状态与保底条', async () => {
   reset();
-  const { renderHome } = await import('../js/app/views/home.js');
   const { pityLine, tenPull } = await import('../js/app/pull.js');
 
   // 新档默认 220 星辰 >= 100，十连按钮可负担
-  renderHome();
+  await R.go('home', { force: true });
   assert.equal(els.get('stardust').textContent, '220');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
@@ -756,7 +755,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   // 星辰不足 100 时按钮呈弱化状态但仍可点击触发提示且不扣星辰
   ctx.save.stardust = 40;
   ctx.save.pity = { sr: 3, ssr: 12, ur: 12, urSeen: false };
-  renderHome();
+  R.renderAll();
   assert.equal(els.get('stardust').textContent, '40');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), true);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), 'true');
@@ -769,12 +768,17 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
   assert.equal(els.get('toast').textContent, '星辰不够');
 
-  // 领取宝箱补足星辰后 renderAll 立即恢复十连可负担状态，并与市场保底条同步
+  // 切到进度页领取宝箱：立即同步顶部星辰，切回主页后恢复十连可负担状态并与市场保底条同步
   ctx.save.chestReady = 1;
   ctx.save.chestValue = 80;
-  renderHome();
+  await R.go('archive');
+  assert.equal(els.get('chestBtn').hidden, false, '进入进度页应显示待领宝箱按钮');
   els.get('chestBtn').onclick();
   assert.equal(ctx.save.stardust, 120);
+  assert.equal(els.get('stardust').textContent, '120', '在进度页领箱后立即更新全局星辰余额');
+  assert.equal(els.get('chestBtn').hidden, true, '领箱后隐藏宝箱按钮');
+
+  await R.go('home');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
@@ -1580,30 +1584,99 @@ test('冷启动优化：ensureLore 按需拉取并缓存一次，且刷新搜索
   }
 });
 
-test('冷启动优化：renderHome 不渲染隐藏进度页缩略图，renderArchive 才渲染', async () => {
+test('冷启动与视图隔离：主页冷启动与抽卡不改动进度页节点，进入进度页保留 loading="lazy"', async () => {
   reset();
-  const { renderHome } = await import('../js/app/views/home.js');
-  const { renderArchive } = await import('../js/app/views/archive.js');
+  const { applyDraw, tenPull } = await import('../js/app/pull.js');
 
-  const id0 = data.cards[0].id;
-  ctx.save.cards = { [id0]: 1 };
-  ctx.save.recent = [id0];
-  const recentRow = document.getElementById('recentRow');
-  const recentWrap = document.getElementById('recentWrap');
-  const homeStats = document.getElementById('homeStats');
-  recentRow.innerHTML = '';
-  recentWrap.hidden = true;
-  homeStats.replaceChildren();
+  const origMiniCard = window.MysticaFace.miniCard;
+  window.MysticaFace.miniCard = c =>
+    `<button class="mini" data-card="${c.id}" type="button"><img src="img/thumbs/${c.id}.webp" alt="${c.name_cn}" loading="lazy" decoding="async"></button>`;
 
-  renderHome();
-  assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
-  assert.equal(homeStats.children.length, 0, '主页渲染不应填充隐藏的 #homeStats');
+  try {
+    // 构造 8 张已收录卡的回流玩家存档
+    const ownedIds = data.cards.slice(0, 8).map(c => c.id);
+    ctx.save.cards = Object.fromEntries(ownedIds.map(id => [id, 1]));
+    ctx.save.exp = 120;
+    ctx.save.chestReady = 2;
+    ctx.save.chestValue = 160;
+    ctx.save.stardust = 320;
 
-  renderArchive();
-  assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
-  assert.ok(recentRow.innerHTML.includes(id0), '进入进度页后渲染最近获得缩略图');
-  assert.equal(homeStats.children.length, 3, '进入进度页后渲染收藏概览统计');
-  reset();
+    const recentRow = document.getElementById('recentRow');
+    const recentWrap = document.getElementById('recentWrap');
+    const homeStats = document.getElementById('homeStats');
+    const levelNum = document.getElementById('levelNum');
+    const levelFill = document.getElementById('levelFill');
+    const levelText = document.getElementById('levelText');
+    const chestBtn = document.getElementById('chestBtn');
+
+    recentRow.innerHTML = '';
+    recentWrap.hidden = true;
+    homeStats.replaceChildren();
+    levelNum.textContent = '1';
+    levelFill.style.width = '';
+    levelText.textContent = '经验 0 / 81';
+    chestBtn.hidden = true;
+    chestBtn.textContent = '领取宝箱';
+
+    // 1. 冷启动停留在 #view-home：同步钱包与主页元素，但不改动任何 #view-archive 节点
+    await R.go('home', { force: true });
+    assert.equal(els.get('stardust').textContent, '320');
+    assert.equal(els.get('uniqueCount').textContent, 8);
+    assert.equal(els.get('poolCount').textContent, pool.size);
+    assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
+    assert.equal(recentWrap.hidden, true, '主页渲染不应显示隐藏的 #recentWrap');
+    assert.equal(homeStats.childElementCount, 0, '主页渲染不应填充隐藏的 #homeStats');
+    assert.equal(levelNum.textContent, '1', '主页渲染不应改动隐藏的 #levelNum');
+    assert.equal(levelFill.style.width, '', '主页渲染不应改动隐藏的 #levelFill');
+    assert.equal(levelText.textContent, '经验 0 / 81', '主页渲染不应改动隐藏的 #levelText');
+    assert.equal(chestBtn.hidden, true, '主页渲染不应显示隐藏的 #chestBtn');
+
+    // 2. 在主页执行单抽与十连：更新主页与全局星辰，但仍不改动 #view-archive 节点
+    applyDraw('base', 1);
+    R.renderAll();
+    const okTen = tenPull(Econ.TEN_PULL_COST);
+    assert.equal(okTen, true);
+    R.renderAll();
+    assert.equal(els.get('stardust').textContent, String(ctx.save.stardust).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+    assert.equal(els.get('uniqueCount').textContent, Object.keys(ctx.save.cards).length);
+    assert.equal(recentRow.innerHTML, '', '主页抽卡不应向隐藏的 #recentRow 写入缩略图');
+    assert.equal(homeStats.childElementCount, 0, '主页抽卡不应填充隐藏的 #homeStats');
+    assert.equal(levelNum.textContent, '1', '主页抽卡不应改动隐藏的 #levelNum');
+    assert.equal(chestBtn.hidden, true, '主页抽卡不应改动隐藏的 #chestBtn');
+
+    // 3. 切到 #view-archive：渲染最新等级、宝箱、统计和最多 8 张 recent 缩略图，且全部保留 loading="lazy"
+    await R.go('archive');
+    const ls = S.levelState();
+    assert.equal(levelNum.textContent, ls.level, '进入进度页后更新 #levelNum');
+    assert.equal(levelText.textContent, `经验 ${ls.exp} / ${ls.need}`, '进入进度页后更新 #levelText');
+    assert.ok(levelFill.style.width.endsWith('%'), '进入进度页后更新 #levelFill');
+    assert.equal(chestBtn.hidden, false, '进入进度页后显示待领宝箱');
+    assert.equal(homeStats.childElementCount, 3, '进入进度页后渲染收藏概览统计');
+    assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
+    const lazyCount = (recentRow.innerHTML.match(/loading="lazy"/g) || []).length;
+    assert.equal(lazyCount, 8, '#recentRow 应保留 8 张缩略图的 loading="lazy"');
+    assert.equal(recentRow.innerHTML.includes('loading="eager"'), false, '#recentRow 不得出现 loading="eager"');
+
+    // 4. 点击 #recentRow 缩略图事件委托打开卡片详情
+    const lastOwnedId = Object.keys(ctx.save.cards).slice(-1)[0];
+    recentRow.dispatchEvent({
+      type: 'click',
+      target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: lastOwnedId } } : null) },
+    });
+    assert.equal(els.get('dialog').open, true, '点击最近收录缩略图应打开卡片详情');
+    els.get('dialog').close();
+
+    // 5. 在非主页视图变更星辰时 renderAll 仍同步 #stardust，但不重绘隐藏的 #view-home
+    els.get('uniqueCount').textContent = 'sentinel';
+    ctx.save.stardust = 999;
+    R.renderAll();
+    assert.equal(els.get('stardust').textContent, '999', '非主页视图下 renderAll 仍应同步全局 #stardust');
+    assert.equal(els.get('uniqueCount').textContent, 'sentinel', '非主页视图下 renderAll 不应重绘隐藏的 #view-home');
+  } finally {
+    window.MysticaFace.miniCard = origMiniCard;
+    await R.go('home');
+    reset();
+  }
 });
 
 

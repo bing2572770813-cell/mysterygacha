@@ -335,6 +335,9 @@ try {
     await dismissTenOverlay(p7);
 
     // 11c. 存档导出 → 清空 → 导入往返（含刷新持久性校验）
+    // renderHome 仅在激活主页视图时刷新 #uniqueCount，切回主页后再校验导出/清空/导入与刷新往返
+    await p7.click('.dock-btn[data-view="home"]');
+    await waitFor(p7, () => document.body.dataset.view === 'home', { timeout: 5000, label: 'home before save roundtrip' });
     const snapshot = () => p7.evaluate(() => {
       const s = window.__mystica.save();
       const sortedCards = Object.fromEntries(Object.entries(s.cards || {}).sort(([a], [b]) => a.localeCompare(b)));

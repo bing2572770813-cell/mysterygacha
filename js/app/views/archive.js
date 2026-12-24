@@ -2,7 +2,7 @@
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { persist, ensureQuests, claimQuest, checkTrophies, todayKey, stats } from './../store.js';
+import { persist, levelState, ensureQuests, claimQuest, checkTrophies, todayKey, stats } from './../store.js';
 import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
 import { openCard } from './../card.js';
 
@@ -15,7 +15,7 @@ const renderAll = () => ctx.renderAll();
 
 const OFF_Q = new Set(OFF_QUESTS);
 const OFF_T = new Set(OFF_TROPHIES);
-let lastOverviewSig = '';
+let lastArchiveOverviewSig = '';
 
 const justClaimed = new Set();
 function markClaimed(key) {
@@ -300,13 +300,40 @@ function renderArchiveOverview() {
       if (btn && btn.dataset.card) openCard(btn.dataset.card);
     });
   }
+  const chestBtn = $('chestBtn');
+  if (chestBtn && !chestBtn.dataset.bound) {
+    chestBtn.dataset.bound = '1';
+    chestBtn.onclick = () => {
+      const s = ctx.save;
+      const n = s.chestReady, v = s.chestValue;
+      if (n <= 0) return;
+      s.chestReady = 0; s.chestValue = 0;
+      s.stardust += v;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
+    };
+  }
   const homeStatsEl = $('homeStats');
   const sig = [
-    ctx.rev, owned.length, curSave.fav.length, curSave.achieved.length,
+    ctx.rev, curSave.exp, curSave.chestReady, curSave.chestValue,
+    owned.length, curSave.fav.length, curSave.achieved.length,
     owned.slice(-8).join(','),
   ].join('|');
-  if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount) return;
-  lastOverviewSig = sig;
+  if (sig === lastArchiveOverviewSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  lastArchiveOverviewSig = sig;
+
+  const ls = levelState();
+  const levelNum = $('levelNum');
+  if (levelNum) levelNum.textContent = ls.level;
+  const levelFill = $('levelFill');
+  if (levelFill) levelFill.style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
+  const levelText = $('levelText');
+  if (levelText) levelText.textContent = `经验 ${ls.exp} / ${ls.need}`;
+  if (chestBtn) {
+    chestBtn.hidden = curSave.chestReady <= 0;
+    if (curSave.chestReady > 0) {
+      chestBtn.textContent = `领取宝箱 ×${curSave.chestReady}（+${fmt(curSave.chestValue)} 星辰）`;
+    }
+  }
 
   if (homeStatsEl) {
     const st = stats();
@@ -335,8 +362,7 @@ function renderArchiveOverview() {
   if (recentRow) {
     recentRow.innerHTML = recent
       .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
-      .join('')
-      .replaceAll('loading="lazy"', 'loading="eager"');
+      .join('');
   }
 }
 

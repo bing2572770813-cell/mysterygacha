@@ -1,6 +1,6 @@
 /* 视图切换、URL hash 路由、卡片深链与浏览器历史同步。 */
 import { ctx } from './ctx.js';
-import { $ } from './dom.js';
+import { $, fmt } from './dom.js';
 import { FEATURES } from './features.js';
 import { openCard } from './card.js';
 import { renderHome } from './views/home.js';
@@ -256,10 +256,18 @@ export function initRouter() {
   syncFromLocation(typeof history !== 'undefined' ? history.state : null, { initial: true });
 }
 
+export function renderWallet() {
+  const stardustEl = $('stardust');
+  if (stardustEl) stardustEl.textContent = fmt(ctx.save.stardust);
+}
+
 export function renderAll() {
-  renderHome();
+  renderWallet();
   const v = ctx.view;
-  if (v === 'home') return;
+  if (v === 'home') {
+    renderHome();
+    return;
+  }
   const mod = viewModules[v];
   if (mod) {
     renderLoadedView(v, mod);
