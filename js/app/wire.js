@@ -280,15 +280,9 @@ function bindKeyboardShortcuts() {
       revealing: Boolean(pstate.revealing && pstate.ceremony),
       filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
       interactive,
+      charShortcuts: isSingleKeyShortcutsEnabled(),
     });
     if (!action) return;
-
-    const isSingleKeyAction = action === 'open-shortcuts'
-      || action === 'close-shortcuts'
-      || action === 'draw-one'
-      || action === 'draw-ten'
-      || action === 'draw-space';
-    if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
 
     if (action === 'skip-ceremony') {
       e.preventDefault();

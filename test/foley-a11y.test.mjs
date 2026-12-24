@@ -206,6 +206,20 @@ test('shortcuts: resolveShortcut 精准处理 1/0/?/Esc/←/→/Space 与守卫�
 
   assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: body }, { view: 'home', interactive: false }), 'draw-space');
   assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: btn }, { view: 'home', interactive: true }), null);
+
+  // WCAG 2.2 SC 2.1.4：关闭单键快捷键后，1 / 0 / ? 返回 null，非字符键 Esc / ← / → / Space 保持有效
+  assert.equal(resolveShortcut({ key: '1', target: body }, { view: 'home', charShortcuts: false }), null);
+  assert.equal(resolveShortcut({ key: '0', target: body }, { view: 'home', charShortcuts: false }), null);
+  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', charShortcuts: false }), null);
+  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'binder', charShortcuts: false }), null);
+  assert.equal(resolveShortcut({ key: '?', code: 'Slash', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: true, charShortcuts: false }), null);
+  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result', charShortcuts: false }), 'skip-ceremony');
+  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { activeModal: 'dialog', charShortcuts: false }), 'close-modal');
+  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { filterPanelOpen: true, charShortcuts: false }), 'close-filter');
+  assert.equal(resolveShortcut({ key: 'ArrowLeft', target: body }, { activeModal: 'ten', charShortcuts: false }), 'modal-prev');
+  assert.equal(resolveShortcut({ key: 'ArrowRight', target: body }, { activeModal: 'result', charShortcuts: false }), 'modal-next');
+  assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: body }, { view: 'home', interactive: false, charShortcuts: false }), 'draw-space');
+  assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: btn }, { view: 'home', interactive: true, charShortcuts: false }), null);
 });
 
 test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
@@ -236,6 +250,144 @@ test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
   const html = shortcutsDialogHtml();
   for (const key of ['1', '0', '←', '→', '?', 'Esc']) {
     assert.ok(html.includes(`<kbd class="kbd">${key}</kbd>`), `包含按键 ${key}`);
+  }
+  assert.match(html, /id="shortcutsToggle"[^>]*aria-pressed="true"[^>]*>开</);
+  assert.match(html, /id="shortcutsStatusNote"[^>]*hidden/);
+
+  const offHtml = shortcutsDialogHtml({ charShortcuts: false });
+  assert.match(offHtml, /id="shortcutsToggle"[^>]*aria-pressed="false"[^>]*>关</);
+  assert.doesNotMatch(offHtml, /id="shortcutsStatusNote"[^>]*hidden/);
+});
+
+test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链接回退，且关闭时还回原触发者', async () => {
+  const { openDialog, updateDialog } = await import('../js/app/dom.js');
+  const prevDoc = globalThis.document;
+
+  const makeNode = (id = '', attrs = {}) => {
+    const attrMap = new Map(Object.entries(attrs));
+    const listeners = new Map();
+    const node = {
+      id,
+      textContent: '',
+      innerHTML: '',
+      disabled: false,
+      hidden: false,
+      open: false,
+      isConnected: true,
+      setAttribute(k, v) { attrMap.set(k, String(v)); },
+      getAttribute(k) { return attrMap.has(k) ? attrMap.get(k) : null; },
+      addEventListener(ev, fn) {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      focus() { globalThis.document.activeElement = node; },
+      showModal() { node.open = true; },
+      close() {
+        if (!node.open) return;
+        node.open = false;
+        for (const fn of listeners.get('close') || []) fn({ type: 'close' });
+      },
+    };
+    return node;
+  };
+
+  const nodes = new Map();
+  const body = makeNode('dialogBody');
+  const title = makeNode('dialogTitle');
+  const closeBtn = makeNode('dialogClose');
+  const dlg = makeNode('dialog');
+  const main = makeNode('main');
+  const trigger = makeNode('openCardTrigger');
+  let bodyChildren = new Map();
+
+  body.contains = el => [...bodyChildren.values()].includes(el);
+  dlg.contains = el => el === dlg || el === closeBtn || el === body || body.contains(el);
+  dlg.querySelector = sel => {
+    if (sel === '#dialogClose') return closeBtn;
+    if (bodyChildren.has(sel)) return bodyChildren.get(sel);
+    return null;
+  };
+
+  for (const n of [body, title, closeBtn, dlg, main, trigger]) nodes.set(n.id, n);
+
+  globalThis.document = {
+    body: makeNode('body'),
+    activeElement: trigger,
+    getElementById: id => {
+      if (nodes.has(id)) return nodes.get(id);
+      if (bodyChildren.has(`#${id}`)) return bodyChildren.get(`#${id}`);
+      return null;
+    },
+    querySelector: sel => dlg.querySelector(sel) || (sel === '#openCardTrigger' ? trigger : null),
+  };
+
+  const setBodyControls = list => {
+    // 模拟 innerHTML 替换：旧节点脱离文档，焦点落回 document.body
+    for (const old of bodyChildren.values()) {
+      old.isConnected = false;
+      if (globalThis.document.activeElement === old) globalThis.document.activeElement = globalThis.document.body;
+    }
+    bodyChildren = new Map();
+    for (const [sel, el] of list) bodyChildren.set(sel, el);
+  };
+
+  try {
+    // 1. 打开弹窗记录 trigger 并聚焦 #dialogClose
+    openDialog('卡片 A', '<p>A</p>');
+    assert.equal(dlg.open, true);
+    assert.equal(globalThis.document.activeElement, closeBtn);
+
+    // 2. 在 #cardFav 上原地更新：焦点恢复到新 #cardFav
+    const fav1 = makeNode('cardFav');
+    const prev1 = makeNode('cardPrev');
+    const next1 = makeNode('cardNext');
+    setBodyControls([['#cardFav', fav1], ['#cardPrev', prev1], ['#cardNext', next1]]);
+    fav1.focus();
+
+    const fav2 = makeNode('cardFav');
+    const prev2 = makeNode('cardPrev');
+    const next2 = makeNode('cardNext');
+    updateDialog('卡片 A', '<p>A fav</p>', {
+      afterRender: () => setBodyControls([['#cardFav', fav2], ['#cardPrev', prev2], ['#cardNext', next2]]),
+    });
+    assert.equal(globalThis.document.activeElement, fav2, '#cardFav 原地更新后应保持焦点');
+
+    // 3. 在 #cardNext 上到达末张（#cardNext 禁用）：回退到 #cardPrev
+    next2.focus();
+    const prev3 = makeNode('cardPrev');
+    const next3 = makeNode('cardNext');
+    next3.disabled = true;
+    updateDialog('卡片末张', '<p>last</p>', {
+      fallbackSelectors: { '#cardPrev': ['#cardNext', '#dialogClose'], '#cardNext': ['#cardPrev', '#dialogClose'] },
+      afterRender: () => setBodyControls([['#cardPrev', prev3], ['#cardNext', next3]]),
+    });
+    assert.equal(globalThis.document.activeElement, prev3, '#cardNext 禁用时应回退到 #cardPrev');
+
+    // 4. 在 #cardPrev 上到达首张（#cardPrev 禁用）：回退到 #cardNext
+    prev3.focus();
+    const prev4 = makeNode('cardPrev');
+    prev4.disabled = true;
+    const next4 = makeNode('cardNext');
+    updateDialog('卡片首张', '<p>first</p>', {
+      fallbackSelectors: { '#cardPrev': ['#cardNext', '#dialogClose'], '#cardNext': ['#cardPrev', '#dialogClose'] },
+      afterRender: () => setBodyControls([['#cardPrev', prev4], ['#cardNext', next4]]),
+    });
+    assert.equal(globalThis.document.activeElement, next4, '#cardPrev 禁用时应回退到 #cardNext');
+
+    // 5. 激活 [data-rel] 链接后该链接不再存在：回退到 #dialogClose
+    const relBtn = makeNode('', { 'data-rel': 'card-2' });
+    setBodyControls([['[data-rel="card-2"]', relBtn], ['#cardPrev', prev4], ['#cardNext', next4]]);
+    relBtn.focus();
+    updateDialog('关联卡', '<p>rel</p>', {
+      afterRender: () => setBodyControls([['#cardPrev', makeNode('cardPrev')], ['#cardNext', makeNode('cardNext')]]),
+    });
+    assert.equal(globalThis.document.activeElement, closeBtn, '关联链接移除后应回退到 #dialogClose');
+
+    // 6. 关闭弹窗后焦点仍还回最初打开时的 trigger
+    dlg.close();
+    assert.equal(globalThis.document.activeElement, trigger, '关闭弹窗应还回原触发元素');
+  } finally {
+    globalThis.document = prevDoc;
   }
 });
 

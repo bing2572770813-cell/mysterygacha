@@ -1247,6 +1247,7 @@ body.reduce-motion .insp-sheen { display: none !important; }
 .sys-toggle-btn { font: inherit; font-weight: 700; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; }
 
 /* 快捷键速查表 */
+.shortcut-toggle-row { margin: 0 0 12px; }
 .shortcut-intro { margin: 0 0 12px; }
 .shortcut-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .shortcut-row {
