@@ -4,7 +4,7 @@ import { $, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
-import { oddsOf } from './entries.js';
+import { oddsOf, isLoreLoaded, ensureLore } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 
 const Econ = window.MysticaEconomy;
@@ -188,6 +188,33 @@ export function showResult(res, { fromSpread = false } = {}) {
     <div class="flip-front">${cardMarkup(res.id, extra)}</div>
   </div>`;
   bindResultActions(res);
+
+  if (!isLoreLoaded()) {
+    const shownId = res.id;
+    ensureLore().then(() => {
+      const ovNow = $('resultOverlay');
+      if (!ovNow || ovNow.hidden) return;
+      const body = $('resultBody');
+      const favBtn = body && body.querySelector ? body.querySelector('[data-fav]') : null;
+      if (!favBtn || favBtn.dataset.fav !== shownId) return;
+      const cardEl = body.querySelector('.flip-front .card');
+      const cardData = pool.card(shownId);
+      if (!cardEl || !cardData) return;
+      const anchor = cardEl.querySelector('.chips');
+      if (cardData.flavor && !cardEl.querySelector('.card-flavor')) {
+        const p = document.createElement('p');
+        p.className = 'card-flavor';
+        p.textContent = cardData.flavor;
+        if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
+      }
+      if (cardData.meaning && !cardEl.querySelector('.card-meaning')) {
+        const p = document.createElement('p');
+        p.className = 'card-meaning';
+        p.textContent = cardData.meaning;
+        if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
+      }
+    }).catch(() => {});
+  }
 
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;

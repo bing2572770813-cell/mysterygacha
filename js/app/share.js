@@ -1,6 +1,7 @@
 /* 存图：卡面分享图与十连分享图，画在 canvas 上导出 PNG。 */
 import { ctx } from './ctx.js';
 import { toast } from './dom.js';
+import { ensureLore } from './entries.js';
 
 const SCALE = 2;
 const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,BlinkMacSystemFont,sans-serif';
@@ -490,6 +491,7 @@ async function buildCardCanvas(id, { skipArt = false } = {}) {
   const [visual] = await Promise.all([
     resolveCardVisual(c, { preferThumb: false, svgSize: 560, skipArt }),
     ensureFonts([c]),
+    ensureLore(),
   ]);
 
   // 底：方格纸 + 柔和光晕

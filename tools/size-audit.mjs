@@ -49,7 +49,17 @@ const addDir = (dir, group, skipRel = null) => {
 /* index.html 发布态已内联 poolIndex（data/index.json），避免重复计入首屏体积；
    css/page.css 仅供 about/sources/privacy 静态页使用，不属于首页首屏；
    js/ui/audio.js 在用户首次交互时按需动态加载，不属于首屏阻塞资源。 */
-const LAZY_SCRIPTS = new Set(['js/ui/audio.js', 'js/ui/astrolabe.js', 'js/app/share.js']);
+const LAZY_SCRIPTS = new Set([
+  'js/ui/audio.js',
+  'js/ui/astrolabe.js',
+  'js/app/share.js',
+  'js/app/views/archive.js',
+  'js/app/views/astrolabe.js',
+  'js/app/views/binder.js',
+  'js/app/views/market.js',
+  'js/app/views/settings.js',
+  'js/app/views/trophy.js',
+]);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
 const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];

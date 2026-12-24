@@ -1,73 +1,27 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
 import { ctx } from './../ctx.js';
-import { $, toast, announce, openDialog } from './../dom.js';
+import { $, toast, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { formatAudioAnnouncement, shortcutsDialogHtml } from './../shortcuts.js';
+import { shortcutsDialogHtml } from './../shortcuts.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES } from './../features.js';
+import {
+  readMotionPref,
+  writeMotionPref,
+  applyMotionPref,
+  renderHint,
+  renderSound,
+  toggleSound,
+  bindSoundToggles,
+} from './../entries.js';
 
-const Econ = window.MysticaEconomy;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
-const MOTION_KEY = 'mystica-reduce-motion';
-
-function readMotionPref() {
-  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
-}
-
-function writeMotionPref(on) {
-  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
-}
-
-function applyMotionPref(on) {
-  if (document.body && document.body.classList) {
-    document.body.classList.toggle('reduce-motion', !!on);
-  }
-}
-
 applyMotionPref(readMotionPref());
+bindSoundToggles();
 
-export function renderHint() {
-  const el = $('firstHint');
-  if (!el) return;
-  el.hidden = !!save.seenHint;
-  const close = $('hintClose');
-  if (close) close.onclick = () => { save.seenHint = true; persist(); el.hidden = true; };
-}
-
-export function renderSound() {
-  const on = !sfx.isMuted();
-  const b = $('soundToggle');
-  if (b) {
-    b.textContent = on ? '音效 开' : '音效 关';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  const topBtn = $('topSoundToggle');
-  if (topBtn) {
-    topBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    topBtn.setAttribute('aria-label', on ? '音效（点击关闭音效）' : '静音（点击开启音效）');
-  }
-  const topLabel = $('topSoundLabel');
-  if (topLabel) topLabel.textContent = on ? '音效' : '静音';
-  const setBtn = $('setSound');
-  if (setBtn) setBtn.textContent = on ? '开' : '关';
-}
-
-export function toggleSound() {
-  const muted = sfx.toggleMuted();
-  persist();
-  renderSound();
-  if (!muted) sfx.unmute();
-  const msg = formatAudioAnnouncement(muted);
-  toast(msg);
-  announce(msg);
-}
-
-const footSound = $('soundToggle');
-if (footSound) footSound.onclick = toggleSound;
-const topSound = $('topSoundToggle');
-if (topSound) topSound.onclick = toggleSound;
+export { renderHint, renderSound, toggleSound };
 
 export function openShortcuts() {
   openDialog('键盘快捷键', shortcutsDialogHtml());
