@@ -7,7 +7,7 @@
   NotoSansDevanagari.ttf
 
 来源：Google Fonts（github.com/google/fonts），版权归各自作者所有。
-本仓库用 tools/subset-fonts.py 按实际使用的码位做了子集化，子集同样适用 OFL。
+本仓库用 tools/fonts-to-woff2.py 按实际使用的码位做了子集化，子集同样适用 OFL。
 字体文件本身不得单独售卖；随本项目分发时保留本许可即可。
 
 以下为 SIL Open Font License 1.1 全文：
