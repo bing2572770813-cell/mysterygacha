@@ -1116,7 +1116,7 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
   }
 });
 
-test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘汰，manifest.webmanifest 完整有效', () => {
+test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版本淘汰，manifest.webmanifest 完整有效', () => {
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(swSrc, /const V = '__VERSION__';/, 'sw.js 必须保留 __VERSION__ 注入占位');
   assert.match(swSrc, /CACHE_PREFIX\s*=\s*'mystica-'/);
@@ -1126,23 +1126,37 @@ test('离线 PWA：sw.js 确定性预缓存全部 5 个 HTML 路由与版本淘�
   assert.ok(shellMatch, 'sw.js 应声明 SHELL 预缓存列表');
   const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL 不应包含重复项');
-  for (const route of ['./', 'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html']) {
-    assert.ok(shellItems.includes(route), `SHELL 必须预缓存路由 ${route}`);
-  }
+  assert.ok(shellItems.length <= 8, `SHELL 应保持最小核心壳（<= 8 项），当前 ${shellItems.length} 项`);
   for (const asset of [
-    'manifest.webmanifest',
+    'index.html',
     'css/style.css',
-    'css/page.css',
     'js/lib.js',
     'js/game.js',
-    'js/app/shortcuts.js',
-    'js/app/views/astrolabe.js',
-    'js/ui/astrolabe.js',
-    'js/ui/sound.js',
-    'data/pool.json',
+    'manifest.webmanifest',
   ]) {
-    assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心资产 ${asset}`);
+    assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心壳资产 ${asset}`);
   }
+  for (const eager of [
+    'about.html',
+    'sources.html',
+    'privacy.html',
+    '404.html',
+    'css/page.css',
+    'data/pool.json',
+    'data/index.json',
+    'img/icon-192.png',
+    'img/icon-512.png',
+    'js/app/share.js',
+    'js/ui/astrolabe.js',
+  ]) {
+    assert.ok(!shellItems.includes(eager), `SHELL 不应首访热预缓存非核心或大体积资源 ${eager}`);
+  }
+  assert.ok(!shellItems.some(x => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
+
+  const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\n\}\);/)?.[0] || '';
+  assert.doesNotMatch(installBlock, /cache:\s*'no-cache'/, 'install 预缓存不应强制 no-cache 绕过首屏 HTTP 缓存');
+  assert.match(swSrc, /MAX_MEDIA_ENTRIES\s*=/, 'sw.js 应对运行时媒体缓存设上限');
+  assert.match(swSrc, /trimMediaCache/, 'sw.js 应对图卡/缩略图执行有界淘汰');
 
   // 验证 manifest.webmanifest 合法且图标齐全
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
