@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { computeSynchronicities } from '../js/ui/astrolabe.js';
+import { computeSynchronicities, formatStarAnnouncement } from '../js/ui/astrolabe.js';
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = poolData.cards;
@@ -130,3 +130,43 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   const routerSrc = readFileSync(new URL('../js/app/router.js', import.meta.url), 'utf8');
   assert.match(routerSrc, /window\.scrollY \|\| 0\) > 0/, 'router.js must skip redundant scrollTo when scrollY === 0');
 });
+
+test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-only empty state, and layout guards', () => {
+  const astroUi = readFileSync(new URL('../js/ui/astrolabe.js', import.meta.url), 'utf8');
+
+  // 1. Performance: offscreen static star cache, zero pointermove/render layout reads, no 60fps idle rAF
+  assert.match(astroUi, /ensureStarCache/, 'astrolabe must pre-render static star layer offscreen');
+  const pickStarBlock = astroUi.slice(astroUi.indexOf('function pickStar('), astroUi.indexOf('// ── 5.'));
+  assert.doesNotMatch(pickStarBlock, /getBoundingClientRect/, 'pickStar must not call getBoundingClientRect during pointermove');
+  const resizeBlock = astroUi.slice(astroUi.indexOf('function resizeCanvas('), astroUi.indexOf('function drawSky('));
+  assert.doesNotMatch(resizeBlock, /clientWidth|clientHeight|getBoundingClientRect|syncStageGeometry/, 'resizeCanvas must not read layout every frame');
+  const pointerMoveBlock = astroUi.slice(astroUi.indexOf("addEventListener('pointermove'"), astroUi.indexOf('const endDrag'));
+  assert.doesNotMatch(pointerMoveBlock, /getBoundingClientRect/, 'pointermove must not call getBoundingClientRect');
+  const tickBlock = astroUi.slice(astroUi.indexOf('function tick('), astroUi.indexOf('function syncLoop('));
+  assert.doesNotMatch(tickBlock, /requestAnimationFrame/, 'dirty-flag tick must not re-queue idle 60fps rAF');
+
+  // 2. WCAG 2.2 Accessibility: keyboard focusable canvas, live region, ARIA states, non-drag controls
+  assert.match(astroUi, /id="astroCanvas"[^>]*tabindex="0"/, 'astroCanvas must be keyboard focusable');
+  assert.match(astroUi, /id="astroLive"[^>]*aria-live="polite"/, 'astrolabe must expose aria-live="polite" status region');
+  assert.match(astroUi, /aria-pressed="/, 'scope and lens toggle buttons must expose aria-pressed');
+  for (const id of ['astroPrevStar', 'astroNextStar', 'astroPanLeft', 'astroPanUp', 'astroPanDown', 'astroPanRight']) {
+    assert.match(astroUi, new RegExp(`id="${id}"`), `non-drag accessible control #${id} must exist`);
+  }
+
+  // Screen-reader announcement formatting parity
+  const aten = cards.find(c => c.id === 'egypt-aten') || cards[0];
+  const msgUnowned = formatStarAnnouncement(aten, false, { prefix: '聚焦星辰', index: 0, total: 800 });
+  assert.ok(msgUnowned.includes(aten.name_cn), 'announcement must include star name');
+  assert.ok(msgUnowned.includes(aten.rarity), 'announcement must include rarity');
+  assert.ok(msgUnowned.includes('未收藏'), 'announcement must include unowned status');
+  const msgOwned = formatStarAnnouncement(aten, true, { prefix: '已锁定星辰', syncCount: 5 });
+  assert.ok(msgOwned.includes('已收藏'), 'announcement must include owned status');
+  assert.ok(msgOwned.includes('5 条跨文明共时连线'), 'announcement must include sync count');
+
+  // 3. Owned-only empty state & non-overlapping responsive layout
+  assert.match(astroUi, /id="astroEmpty"/, 'astrolabe must provide owned-only empty state');
+  assert.match(astroUi, /if \(ownedOnly && getOwnedCount\(\) === 0\)/, 'drawSky must not render unowned arcs/stars in owned-only empty state');
+  assert.match(astroUi, /class="astro-hud-bar"/, 'astro-banner must sit in dedicated flow bar outside astro-stage');
+  assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
+});
+
