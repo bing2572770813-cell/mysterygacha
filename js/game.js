@@ -58,15 +58,6 @@ async function loadPoolData() {
   }
 }
 
-/* 体系图版：可选资源。取不到就整段不渲染，卡池与抽卡不受影响。 */
-async function loadPlates() {
-  try {
-    const pr = await fetch('img/plates/plates.json');
-    if (pr.ok) return (await pr.json()) || {};
-  } catch {}
-  return {};
-}
-
 /* 卡面真图：有的卡用原版图，没有的回落字形。 */
 async function loadArt() {
   try {
@@ -77,16 +68,8 @@ async function loadArt() {
 }
 
 (async () => {
-  /* 图版表与卡面清单和卡池互不依赖，一开始就一起发；
-     图版表只在点开卡详情时用，不阻塞首屏可交互（到账后原地填入 ctx.plates）。 */
+  /* 体系图版只在点开卡详情时按需加载（entries.ensurePlates），首屏冷启动不发起请求。 */
   ctx.plates = {};
-  const platesPromise = loadPlates().then(plates => {
-    if (plates && typeof plates === 'object') {
-      for (const [setId, entry] of Object.entries(plates)) {
-        if (entry && typeof entry === 'object' && entry.file) ctx.plates[setId] = { file: entry.file };
-      }
-    }
-  });
   const artPromise = loadArt();
 
   let data;
@@ -107,7 +90,6 @@ async function loadArt() {
   mark('pool');
   window.__cardArt = await artPromise;
   mark('assets');
-  void platesPromise;
 
   /* 存档要在卡池之后读（旧存档里可能有不存在的卡），
      其余模块也要在存档就位之后再载入，所以这里是动态 import。 */

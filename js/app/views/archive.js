@@ -2,26 +2,20 @@
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { persist, ensureQuests, claimQuest, checkTrophies, todayKey } from './../store.js';
-import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { persist, ensureQuests, claimQuest, checkTrophies, todayKey, stats } from './../store.js';
+import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { openCard } from './../card.js';
 
 const Quests = window.MysticaQuests;
 const Trophy = window.MysticaTrophy;
+const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 const OFF_Q = new Set(OFF_QUESTS);
-
-/* 阶梯式收集里程碑：在保留既有 0.25/0.5/0.75/1 键值兼容旧存档的基础上，补齐前期 5%/10% 目标。 */
-const MILESTONES = [
-  { at: 0.05, reward: 80, name: '初入秘库' },
-  { at: 0.1, reward: 140, name: '十分之一' },
-  { at: 0.25, reward: 240, name: '四分之一' },
-  { at: 0.5, reward: 480, name: '过半' },
-  { at: 0.75, reward: 900, name: '四分之三' },
-  { at: 1, reward: 2000, name: '全收集' },
-];
+const OFF_T = new Set(OFF_TROPHIES);
+let lastOverviewSig = '';
 
 const justClaimed = new Set();
 let claimFlashRev = 0;
@@ -299,7 +293,59 @@ function renderMilestones() {
   });
 }
 
+function renderArchiveOverview() {
+  const curSave = ctx.save;
+  const owned = Object.keys(curSave.cards || {});
+  const recentRow = $('recentRow');
+  if (recentRow && !recentRow.dataset.delegated) {
+    recentRow.dataset.delegated = '1';
+    recentRow.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card) openCard(btn.dataset.card);
+    });
+  }
+  const homeStatsEl = $('homeStats');
+  const sig = [
+    ctx.rev, owned.length, curSave.fav.length, curSave.achieved.length,
+    owned.slice(-8).join(','),
+  ].join('|');
+  if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  lastOverviewSig = sig;
+
+  if (homeStatsEl) {
+    const st = stats();
+    const achievedShown = curSave.achieved.filter(id => !OFF_T.has(id)).length;
+    const statItems = [
+      ['收录', st.unique + '/' + pool.size],
+      ['成套', st.setsDone + '/' + pool.sets.length],
+      ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
+    ];
+    homeStatsEl.replaceChildren(...statItems.map(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'stat';
+      const label = document.createElement('span');
+      label.textContent = String(k);
+      const val = document.createElement('b');
+      val.textContent = String(v);
+      row.append(label, val);
+      return row;
+    }));
+  }
+
+  const favSet = new Set(curSave.fav);
+  const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
+  const recentWrap = $('recentWrap');
+  if (recentWrap) recentWrap.hidden = recent.length === 0;
+  if (recentRow) {
+    recentRow.innerHTML = recent
+      .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
+      .join('')
+      .replaceAll('loading="lazy"', 'loading="eager"');
+  }
+}
+
 export function renderArchive() {
+  renderArchiveOverview();
   ensureQuests();
   const setList = $('setList');
   const today = todayKey();
