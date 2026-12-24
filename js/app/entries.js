@@ -189,6 +189,7 @@ export function ensurePlates() {
 /* ── 首页轻量化偏好同步（从 settings.js 拆出，避免首屏冷启动导入设置对话框视图）── */
 const MOTION_KEY = 'mystica-reduce-motion';
 export const SHORTCUTS_KEY = 'mystica-single-key-shortcuts';
+export const AUTO_SKIP_KEY = 'mystica-autoskip';
 
 export function readMotionPref() {
   try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
@@ -196,6 +197,20 @@ export function readMotionPref() {
 
 export function writeMotionPref(on) {
   try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
+}
+
+export function readAutoSkipPref() {
+  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
+}
+
+export function writeAutoSkipPref(on) {
+  const next = Boolean(on);
+  ctx.autoSkip = next;
+  try { localStorage.setItem(AUTO_SKIP_KEY, next ? '1' : '0'); } catch {}
+}
+
+export function isAutoSkipEnabled() {
+  return readAutoSkipPref();
 }
 
 export function isSingleKeyShortcutsEnabled() {

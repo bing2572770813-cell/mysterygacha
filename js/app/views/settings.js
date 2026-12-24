@@ -7,8 +7,12 @@ import { persist, resetSave, freshSave, importSave } from './../store.js';
 import { FEATURES, MILESTONES } from './../features.js';
 import {
   SHORTCUTS_KEY,
+  AUTO_SKIP_KEY,
   isSingleKeyShortcutsEnabled,
   setSingleKeyShortcutsEnabled,
+  readAutoSkipPref,
+  writeAutoSkipPref,
+  isAutoSkipEnabled,
   readMotionPref,
   writeMotionPref,
   applyMotionPref,
@@ -21,28 +25,17 @@ import {
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
-const AUTO_SKIP_KEY = 'mystica-autoskip';
-
-function readAutoSkipPref() {
-  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
-}
-
-function writeAutoSkipPref(on) {
-  const next = Boolean(on);
-  ctx.autoSkip = next;
-  try { localStorage.setItem(AUTO_SKIP_KEY, next ? '1' : '0'); } catch {}
-}
-
-export function isAutoSkipEnabled() {
-  return readAutoSkipPref();
-}
 applyMotionPref(readMotionPref());
 bindSoundToggles();
 
 export {
   SHORTCUTS_KEY,
+  AUTO_SKIP_KEY,
   isSingleKeyShortcutsEnabled,
   setSingleKeyShortcutsEnabled,
+  readAutoSkipPref,
+  writeAutoSkipPref,
+  isAutoSkipEnabled,
   renderHint,
   renderSound,
   toggleSound,

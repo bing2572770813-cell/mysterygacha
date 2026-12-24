@@ -4,7 +4,7 @@ import { $, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
-import { oddsOf, isLoreLoaded, ensureLore } from './entries.js';
+import { oddsOf, isLoreLoaded, ensureLore, isAutoSkipEnabled } from './entries.js';
 import { cardMarkup, toggleFav } from './card.js';
 
 const Econ = window.MysticaEconomy;
@@ -42,12 +42,6 @@ function canFinishTear() {
   const dlg = $('dialog');
   if (dlg && dlg.open) return false;
   return true;
-}
-
-const AUTO_SKIP_KEY = 'mystica-autoskip';
-
-function isAutoSkipEnabled() {
-  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
 }
 
 function isReducedMotion() {
