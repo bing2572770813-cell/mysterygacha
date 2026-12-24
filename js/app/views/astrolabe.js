@@ -8,13 +8,15 @@ import { ensureLore } from '../entries.js';
 let loader = null;
 let ctrl = null;
 let pendingFocusId = null;
+let onGoHome = null;
 
 function loadEngine() {
   if (!loader) loader = import('../../ui/astrolabe.js');
   return loader;
 }
 
-export function renderAstrolabe() {
+export function renderAstrolabe(opts) {
+  if (opts && typeof opts.goHome === 'function') onGoHome = opts.goHome;
   const root = $('astrolabeRoot');
   if (!root || typeof document === 'undefined') return;
   if (ctrl) {
@@ -29,7 +31,12 @@ export function renderAstrolabe() {
   Promise.all([loadEngine(), ensureLore()]).then(([mod]) => {
     const mount = $('astrolabeRoot');
     if (!mount || typeof mod.mountAstrolabe !== 'function') return;
-    ctrl = mod.mountAstrolabe(mount, { ctx, openCard, isMuted: () => sfx.isMuted() });
+    ctrl = mod.mountAstrolabe(mount, {
+      ctx,
+      openCard,
+      isMuted: () => sfx.isMuted(),
+      goHome: () => { if (typeof onGoHome === 'function') onGoHome(); },
+    });
     if (ctx.view !== 'astrolabe') {
       ctrl.pause();
       return;

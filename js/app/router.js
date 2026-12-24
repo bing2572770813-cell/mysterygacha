@@ -35,7 +35,7 @@ function loadView(name) {
 function renderLoadedView(name, mod) {
   if (!mod) return;
   if (name === 'binder' && typeof mod.renderBinder === 'function') mod.renderBinder();
-  else if (name === 'astrolabe' && typeof mod.renderAstrolabe === 'function') mod.renderAstrolabe();
+  else if (name === 'astrolabe' && typeof mod.renderAstrolabe === 'function') mod.renderAstrolabe({ goHome: () => go('home') });
   else if (name === 'archive' && typeof mod.renderArchive === 'function') mod.renderArchive();
   else if (name === 'trophy' && typeof mod.renderTrophy === 'function') mod.renderTrophy();
   else if (name === 'market' && typeof mod.renderMarket === 'function') mod.renderMarket();

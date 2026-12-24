@@ -168,5 +168,11 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroUi, /if \(ownedOnly && getOwnedCount\(\) === 0\)/, 'drawSky must not render unowned arcs/stars in owned-only empty state');
   assert.match(astroUi, /class="astro-hud-bar"/, 'astro-banner must sit in dedicated flow bar outside astro-stage');
   assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
+  assert.match(astroUi, /height:clamp\(260px,\s*calc\(100dvh\s*-\s*var\(--astro-stage-top/, 'astro-stage must subtract top offset and dock clearance clamped between 260px and 450px');
+  assert.match(astroUi, /--astro-stage-top/, 'syncStageGeometry must update --astro-stage-top for viewport-aware stage height');
+  assert.match(astroUi, /id="astroDossierBackAll"[^>]*>切回全知视界</, 'dossier empty state must offer 切回全知视界 button');
+  assert.match(astroUi, /id="astroDossierGoHome"[^>]*>前往主页抽卡</, 'dossier empty state must offer 前往主页抽卡 button');
+  assert.match(astroUi, /未在已藏星辰中找到/, 'search must report no-match status in owned scope');
+  assert.match(astroUi, /padY\s*=\s*24[\s\S]*?\/\s*1\.07/, 'viewMetrics must reserve >=24px label padding for outer 1.07 ring');
 });
 
