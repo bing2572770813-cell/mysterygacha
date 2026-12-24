@@ -1,8 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -48,11 +46,13 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: 缓存 chromium
+        id: playwright-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
       - name: 装 chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         # --with-deps 要 apt 装系统库；runner 镜像偶尔会把某个源弄坏
         # （2026-12-11 起 ubuntu-26.04 的 packages.microsoft.com 直接 403），
         # 而且 apt 坏掉时会一直重试，把这一步挂到作业超时。所以限时 240 秒，

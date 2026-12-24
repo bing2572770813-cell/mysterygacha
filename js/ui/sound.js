@@ -51,16 +51,9 @@ export function createSoundEngine(env = {}) {
   }
 
   function isReducedMotion() {
-    try {
-      const r = root();
-      const mm = env.matchMedia || (r && r.matchMedia);
-      if (typeof mm === 'function' && mm('(prefers-reduced-motion: reduce)')?.matches) return true;
-    } catch {}
-    try {
-      const d = doc();
-      if (d && d.body && d.body.classList && d.body.classList.contains('reduce-motion')) return true;
-    } catch {}
-    return false;
+    const r = root();
+    const motion = (r && r.MysticaMotion) || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
+    return Boolean(motion && motion.prefersReducedMotion({ root: r, document: doc(), matchMedia: env.matchMedia }));
   }
 
   const isMuted = () => (explicitMuted !== null ? explicitMuted : (isReducedMotion() ? true : defMuted));
@@ -82,7 +75,11 @@ export function createSoundEngine(env = {}) {
   function ensureCtx() {
     if (ac) return ac;
     const r = root();
-    const Ctor = env.AudioContext !== undefined ? env.AudioContext : (r && (r.AudioContext || r.webkitAudioContext));
+    const Ctor = env.AudioContext !== undefined
+      ? env.AudioContext
+      : (env.root !== undefined
+        ? (r && r.AudioContext)
+        : (typeof AudioContext !== 'undefined' ? AudioContext : (r && r.AudioContext)));
     if (typeof Ctor !== 'function') return null;
     try {
       ac = new Ctor();

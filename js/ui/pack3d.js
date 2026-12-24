@@ -487,12 +487,13 @@
     let pageVisible = !doc || !doc.hidden;
     let inView = true;
 
-    const mql = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const motion = (typeof module === 'object' && module.exports && typeof require === 'function')
+      ? require('./motion.js')
+      : (root && root.MysticaMotion) || null;
+    const mql = root.matchMedia ? root.matchMedia((motion && motion.QUERY) || '(prefers-reduced-motion: reduce)') : null;
 
     function isReducedMotion() {
-      const sys = !!(mql && mql.matches);
-      const app = !!(doc && doc.body && doc.body.classList && doc.body.classList.contains('reduce-motion'));
-      return sys || app;
+      return Boolean(motion && motion.prefersReducedMotion({ root, document: doc, mql }));
     }
 
     function isHomeVisible() {

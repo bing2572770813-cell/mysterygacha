@@ -2,26 +2,115 @@
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { persist, ensureQuests, claimQuest, checkTrophies, todayKey } from './../store.js';
-import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { persist, ensureQuests, claimQuest, checkTrophies, todayKey, stats, levelState, freshAnalytics, HIGH_PITY_LIMIT } from './../store.js';
+import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { openCard } from './../card.js';
 
+const Econ = window.MysticaEconomy;
 const Quests = window.MysticaQuests;
 const Trophy = window.MysticaTrophy;
+const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();
 
 const OFF_Q = new Set(OFF_QUESTS);
+const OFF_T = new Set(OFF_TROPHIES);
+const TIER_ORDER = [4, 3, 2, 1, 0];
+let lastOverviewSig = '';
 
-/* 阶梯式收集里程碑：在保留既有 0.25/0.5/0.75/1 键值兼容旧存档的基础上，补齐前期 5%/10% 目标。 */
-const MILESTONES = [
-  { at: 0.05, reward: 80, name: '初入秘库' },
-  { at: 0.1, reward: 140, name: '十分之一' },
-  { at: 0.25, reward: 240, name: '四分之一' },
-  { at: 0.5, reward: 480, name: '过半' },
-  { at: 0.75, reward: 900, name: '四分之三' },
-  { at: 1, reward: 2000, name: '全收集' },
-];
+const TONE_CLASS = { early: 'is-early', mid: 'is-mid', late: 'is-late' };
+
+export function pityPillTone(tier, pity) {
+  const cap = tier === 'UR' ? Econ.PITY.ur : Econ.PITY.ssr;
+  const ratio = cap > 0 ? pity / cap : 1;
+  if (ratio <= 0.45) return 'early';
+  if (ratio <= 0.80) return 'mid';
+  return 'late';
+}
+
+export function formatAvgPity(sum, hits) {
+  if (!Number.isFinite(hits) || hits <= 0 || !Number.isFinite(sum) || sum <= 0) return '—';
+  return `${(sum / hits).toFixed(1)} 抽`;
+}
+
+function renderPullAnalytics(el, curSave, ls) {
+  if (!el) return;
+  const an = curSave.analytics || freshAnalytics();
+  const pity = curSave.pity || Econ.newPity();
+  const totalPulls = curSave.pulls || 0;
+  const tracked = an.trackedPulls || 0;
+  const odds = Econ.levelOdds(ls.level);
+
+  const legacyNote = tracked < totalPulls
+    ? `<p class="analytics-note">${tracked === 0
+      ? `历史存档共 ${esc(fmt(totalPulls))} 抽；实测概率与保底统计自本次更新后开始记录。`
+      : `历史存档共 ${esc(fmt(totalPulls))} 抽；以下概率与保底统计基于更新后记录的 ${esc(fmt(tracked))} 抽。`}</p>`
+    : '';
+
+  const rowsHtml = TIER_ORDER.map(idx => {
+    const name = Econ.TIER_NAMES[idx];
+    const count = (an.tierCounts && an.tierCounts[idx]) || 0;
+    const obs = tracked > 0 ? `${((count / tracked) * 100).toFixed(1)}%` : '—';
+    const exp = `${odds[idx].toFixed(1)}%`;
+    const avg = idx === 4
+      ? formatAvgPity(an.pitySums?.ur, an.pityHits?.ur)
+      : (idx === 3
+        ? formatAvgPity(an.pitySums?.ssr, an.pityHits?.ssr)
+        : (idx === 2 ? formatAvgPity(an.pitySums?.sr, an.pityHits?.sr) : '—'));
+    return `<tr>
+      <td class="analytics-tier tier-${esc(name)}">${esc(name)}</td>
+      <td class="is-num is-strong">${esc(fmt(count))}</td>
+      <td class="is-num">${esc(obs)}</td>
+      <td class="is-num is-muted">${esc(exp)}</td>
+      <td class="is-num${avg === '—' ? ' is-muted' : ''}">${esc(avg)}</td>
+    </tr>`;
+  }).join('');
+
+  const recentHits = Array.isArray(an.recentHighPity) ? an.recentHighPity : [];
+  const pillsHtml = recentHits.length
+    ? `<div class="pity-history-pills">${recentHits.slice().reverse().map(item => {
+      const card = pool.card(item.id);
+      const name = card ? card.name_cn : item.id;
+      const toneCls = TONE_CLASS[pityPillTone(item.tier, item.pity)] || 'is-late';
+      return `<button class="pity-hit-pill ${toneCls}" type="button" data-card="${esc(item.id)}" title="${esc(`查看「${name}」详情`)}"><span class="pity-hit-tier">${esc(item.tier)}</span><span class="pity-hit-name">${esc(name)}</span><span class="pity-hit-num">· ${item.pity} 抽</span></button>`;
+    }).join('')}</div>`
+    : '<p class="pity-history-empty">暂无 SSR / UR 抽卡记录，去主页撕开卡包吧。</p>';
+
+  el.innerHTML = `<div class="analytics-summary">
+      <div class="analytics-metric">
+        <span class="analytics-label">总抽数</span>
+        <b class="analytics-val">${esc(fmt(totalPulls))} 抽</b>
+      </div>
+      <div class="analytics-metric">
+        <span class="analytics-label">累计消耗</span>
+        <b class="analytics-val is-gold">${esc(fmt(an.stardustSpent || 0))} 星辰</b>
+      </div>
+      <div class="analytics-metric">
+        <span class="analytics-label">当前保底</span>
+        <b class="analytics-val is-pity">SR ${pity.sr}/${Econ.PITY.sr} · SSR ${pity.ssr}/${Econ.PITY.ssr} · UR ${pity.ur}/${Econ.urLimit(pity)}</b>
+      </div>
+    </div>
+    ${legacyNote}
+    <div class="analytics-table-wrap">
+      <table class="analytics-table">
+        <thead>
+          <tr>
+            <th scope="col">稀有度</th>
+            <th scope="col" class="is-num">次数</th>
+            <th scope="col" class="is-num">实测概率</th>
+            <th scope="col" class="is-num">当前期望</th>
+            <th scope="col" class="is-num">平均保底</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="pity-history">
+      <h3 class="pity-history-title">高稀有保底记录（最近 ${HIGH_PITY_LIMIT} 次 SSR / UR）</h3>
+      ${pillsHtml}
+    </div>`;
+}
 
 const justClaimed = new Set();
 function markClaimed(key) {
@@ -295,7 +384,73 @@ function renderMilestones() {
   });
 }
 
+function renderArchiveOverview() {
+  const curSave = ctx.save;
+  const owned = Object.keys(curSave.cards || {});
+  const an = curSave.analytics;
+  const recentRow = $('recentRow');
+  if (recentRow && !recentRow.dataset.delegated) {
+    recentRow.dataset.delegated = '1';
+    recentRow.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card) openCard(btn.dataset.card);
+    });
+  }
+  const analyticsEl = $('pullAnalytics');
+  if (analyticsEl && !analyticsEl.dataset.delegated) {
+    analyticsEl.dataset.delegated = '1';
+    analyticsEl.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card) openCard(btn.dataset.card);
+    });
+  }
+  const homeStatsEl = $('homeStats');
+  const sig = [
+    ctx.rev, curSave.exp, curSave.pulls,
+    owned.length, curSave.fav.length, curSave.achieved.length,
+    owned.slice(-8).join(','),
+    curSave.pity?.sr, curSave.pity?.ssr, curSave.pity?.ur, curSave.pity?.urSeen ? 1 : 0,
+    an?.trackedPulls, an?.stardustSpent, an?.recentHighPity?.length,
+  ].join('|');
+  if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount && (!analyticsEl || analyticsEl.childElementCount)) return;
+  lastOverviewSig = sig;
+
+  if (homeStatsEl) {
+    const st = stats();
+    const achievedShown = curSave.achieved.filter(id => !OFF_T.has(id)).length;
+    const statItems = [
+      ['收录', st.unique + '/' + pool.size],
+      ['成套', st.setsDone + '/' + pool.sets.length],
+      ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
+    ];
+    homeStatsEl.replaceChildren(...statItems.map(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'stat';
+      const label = document.createElement('span');
+      label.textContent = String(k);
+      const val = document.createElement('b');
+      val.textContent = String(v);
+      row.append(label, val);
+      return row;
+    }));
+  }
+
+  renderPullAnalytics(analyticsEl, curSave, levelState());
+
+  const favSet = new Set(curSave.fav);
+  const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
+  const recentWrap = $('recentWrap');
+  if (recentWrap) recentWrap.hidden = recent.length === 0;
+  if (recentRow) {
+    recentRow.innerHTML = recent
+      .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
+      .join('')
+      .replaceAll('loading="lazy"', 'loading="eager"');
+  }
+}
+
 export function renderArchive() {
+  renderArchiveOverview();
   renderMilestones();
   renderQuests();
   const setList = $('setList');
