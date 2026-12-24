@@ -192,7 +192,7 @@ function suspendAstroAudio() {
 function playChime(freqs, soundEnabled) {
   if (!soundEnabled) return;
   try {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
+    const Ctor = typeof AudioContext !== 'undefined' ? AudioContext : null;
     if (!Ctor) return;
     if (!astroAc) astroAc = new Ctor();
     if (astroAc.state === 'suspended') astroAc.resume();
