@@ -536,12 +536,23 @@ const slimForRuntime = c => {
   return o;
 };
 const shards = {};
+const runtimeCards = [];
 for (const s of sets) {
   const file = `data/sets/${s.id}.json`;
   const cardsOfSet = cards.filter(c => c.set === s.id).map(slimForRuntime);
+  runtimeCards.push(...cardsOfSet);
   writeJSON(fromRoot(file), cardsOfSet);
   shards[s.id] = file;
 }
+/* 卡片深度文案（meaning / flavor / source）拆到独立 data/lore.json，按需懒加载，
+   避免首屏冷启动白白下载 ~60 KB gzip 的长文本。 */
+const loreCols = {
+  id: runtimeCards.map(c => c.id),
+  meaning: runtimeCards.map(c => c.meaning ?? ''),
+  flavor: runtimeCards.map(c => c.flavor ?? ''),
+  source: runtimeCards.map(c => c.source ?? ''),
+};
+writeJSON(fromRoot('data/lore.json'), { v: 1, keys: ['id', 'meaning', 'flavor', 'source'], col: loreCols });
 const index = {
   pool: out.pool,
   tiers: out.tiers,
@@ -551,11 +562,13 @@ const index = {
   sets: sets.map(s => ({ ...s, cards: undefined })),
   recipes,
   shards,
+  loreFile: 'data/lore.json',
 };
 writeJSON(fromRoot('data/index.json'), index, 1);
 const idxSize = readFileSync(fromRoot('data/index.json')).length;
+const loreSize = readFileSync(fromRoot('data/lore.json')).length;
 const shardSize = Object.values(shards).reduce((n, f) => n + readFileSync(fromRoot(f)).length, 0);
-console.log(`分片：index ${(idxSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`);
+console.log(`分片：index ${(idxSize / 1024).toFixed(0)}KB + lore ${(loreSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`);
 validate();
 
 console.log(`卡池 ${cards.length} 张（跳过重复 ${skipped} 张）`);
