@@ -779,7 +779,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
 
-  R.go('market');
+  await R.go('market');
   assert.ok(
     els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
     '主页与市场保底条保持同步'
@@ -1520,6 +1520,88 @@ test('计数一致性：说明、进度与市场共享规范的 6 档里程碑�
   shelfNote.parentNode = { insertBefore() {} };
   Market.renderMarket();
   assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
+  reset();
+});
+
+test('冷启动优化：ensureLore 按需拉取并缓存一次，且刷新搜索索引', async () => {
+  const { ensureLore, isLoreLoaded, hayOf } = await import('../js/app/entries.js?coldboot=1');
+  const saved = data.cards.map(c => ({ meaning: c.meaning, flavor: c.flavor, source: c.source }));
+  for (const c of data.cards) {
+    delete c.meaning;
+    delete c.flavor;
+    delete c.source;
+  }
+  const sample = data.cards[0];
+
+  const prevFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async (url) => {
+    fetchCount++;
+    assert.equal(url, 'data/lore.json');
+    return {
+      ok: true,
+      async json() {
+        return {
+          v: 1,
+          keys: ['id', 'meaning', 'flavor', 'source'],
+          col: {
+            id: [sample.id],
+            meaning: ['星穹密钥测试释义'],
+            flavor: ['星穹密钥测试语录'],
+            source: ['测试典籍'],
+          },
+        };
+      },
+    };
+  };
+
+  try {
+    assert.equal(isLoreLoaded(), false);
+    assert.equal(hayOf(sample).includes('星穹密钥测试释义'), false);
+
+    const cache1 = await ensureLore();
+    const cache2 = await ensureLore();
+    assert.ok(cache1 instanceof Map, 'ensureLore 返回内存缓存 Map');
+    assert.equal(cache1, cache2, '重复调用返回同一份缓存');
+    assert.equal(isLoreLoaded(), true);
+    assert.equal(fetchCount, 1, 'lore.json 仅拉取一次并缓存于内存');
+    assert.equal(sample.meaning, '星穹密钥测试释义');
+    assert.equal(sample.flavor, '星穹密钥测试语录');
+    assert.equal(sample.source, '测试典籍');
+    assert.equal(hayOf(sample).includes('星穹密钥测试释义'), true, '补全背景文案后搜索索引立即生效');
+  } finally {
+    globalThis.fetch = prevFetch;
+    data.cards.forEach((c, i) => {
+      c.meaning = saved[i].meaning;
+      c.flavor = saved[i].flavor;
+      c.source = saved[i].source;
+    });
+  }
+});
+
+test('冷启动优化：renderHome 不渲染隐藏进度页缩略图，renderArchive 才渲染', async () => {
+  reset();
+  const { renderHome } = await import('../js/app/views/home.js');
+  const { renderArchive } = await import('../js/app/views/archive.js');
+
+  const id0 = data.cards[0].id;
+  ctx.save.cards = { [id0]: 1 };
+  ctx.save.recent = [id0];
+  const recentRow = document.getElementById('recentRow');
+  const recentWrap = document.getElementById('recentWrap');
+  const homeStats = document.getElementById('homeStats');
+  recentRow.innerHTML = '';
+  recentWrap.hidden = true;
+  homeStats.replaceChildren();
+
+  renderHome();
+  assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
+  assert.equal(homeStats.children.length, 0, '主页渲染不应填充隐藏的 #homeStats');
+
+  renderArchive();
+  assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
+  assert.ok(recentRow.innerHTML.includes(id0), '进入进度页后渲染最近获得缩略图');
+  assert.equal(homeStats.children.length, 3, '进入进度页后渲染收藏概览统计');
   reset();
 });
 

@@ -2,7 +2,7 @@
 import { ctx } from './../ctx.js';
 import { $, esc, announce } from './../dom.js';
 import { formatBinderAnnouncement } from './../shortcuts.js';
-import { entryScore, hayOf } from './../entries.js';
+import { entryScore, hayOf, isLoreLoaded, ensureLore } from './../entries.js';
 import { VOLUMES, filterAndSortCards } from './../catalog.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
@@ -63,6 +63,15 @@ function scheduleSearchRender() {
   if (!val) {
     renderBinder();
     return;
+  }
+  if (val.trim() && !isLoreLoaded()) {
+    ensureLore().then(() => {
+      if (isLoreLoaded() && ctx.view === 'binder') {
+        bstate.sig = '';
+        lastFilterListSig = '';
+        renderBinder();
+      }
+    }).catch(() => {});
   }
   searchTimer = setTimeout(() => {
     searchTimer = 0;
@@ -373,6 +382,15 @@ export function renderBinder() {
   bstate.sig = sig;
 
   const q = rawQuery.trim().toLowerCase();
+  if (q && !isLoreLoaded()) {
+    ensureLore().then(() => {
+      if (isLoreLoaded() && ctx.view === 'binder') {
+        bstate.sig = '';
+        lastFilterListSig = '';
+        renderBinder();
+      }
+    }).catch(() => {});
+  }
   const favSet = new Set(save.fav);
   const filterListSig = [bstate.tab === 'fav' ? 'fav' : 'all', bstate.tier, bstate.volume, bstate.owned, bstate.sort,
     system, element, q, save.fav.length, ownedCount, ctx.rev].join('|');
@@ -475,8 +493,22 @@ export function fillFilters() {
     o.textContent = text;
     return o;
   };
-  $('filterSystem').replaceChildren(makeOpt('', '全部体系'), ...systems.map(s => makeOpt(s, s)));
-  $('filterElement').replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
+  const fs = $('filterSystem');
+  const fe = $('filterElement');
+  if (fs) {
+    fs.replaceChildren(makeOpt('', '全部体系'), ...systems.map(s => makeOpt(s, s)));
+    fs.onchange = () => { bstate.page = 0; renderBinder(); };
+  }
+  if (fe) {
+    fe.replaceChildren(makeOpt('', '全部元素'), ...elements.map(e => makeOpt(e, e)));
+    fe.onchange = () => { bstate.page = 0; renderBinder(); };
+  }
+  const tabAll = $('tabAll');
+  const tabFav = $('tabFav');
+  const tabSys = $('tabSys');
+  if (tabAll) tabAll.onclick = () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); };
+  if (tabFav) tabFav.onclick = () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); };
+  if (tabSys) tabSys.onclick = () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); };
   const searchEl = $('search');
   if (searchEl) searchEl.oninput = scheduleSearchRender;
   renderTierPills();

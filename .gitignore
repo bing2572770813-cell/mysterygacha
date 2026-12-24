@@ -5,6 +5,7 @@ node_modules/
 # 由 tools/build-pool.mjs 生成（源在 tools/src/，CI 会重新生成）
 data/cards.json
 data/index.json
+data/lore.json
 data/sets/
 data/audit.json
 data/unicode-inventory.json

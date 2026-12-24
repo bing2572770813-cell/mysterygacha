@@ -1,15 +1,11 @@
-/* 首页与进度概览：资源条、等级宝箱、收集统计、最近收录。 */
+/* 首页：资源条、十连状态、保底提示、等级宝箱轻量同步。
+   隐藏态的进度概览与最近收录缩略图延后到进入进度视图（archive.js）再渲染，避免首屏冷启动预拉缩略图。 */
 import { ctx } from './../ctx.js';
-import { OFF_TROPHIES } from './../features.js';
 import { $, fmt, toast } from './../dom.js';
-import { persist, levelState, stats } from './../store.js';
-import { openCard } from './../card.js';
+import { persist, levelState } from './../store.js';
 import { pityLine } from './../pull.js';
 
 const Econ = window.MysticaEconomy;
-const Trophy = window.MysticaTrophy;
-const Face = window.MysticaFace;
-const OFF_T = new Set(OFF_TROPHIES);
 const pool = ctx.pool;
 const renderAll = () => ctx.renderAll();
 
@@ -17,28 +13,19 @@ let lastHomeSig = '';
 
 export function renderHome() {
   const save = ctx.save;
-  const owned = Object.keys(save.cards);
+  const ownedCount = Object.keys(save.cards).length;
   const sig = [
     ctx.rev, save.stardust, save.exp, save.chestReady, save.chestValue,
-    owned.length, save.fav.length, save.achieved.length,
-    save.pity?.sr, save.pity?.ssr, save.pity?.ur,
+    ownedCount, save.pity?.sr, save.pity?.ssr, save.pity?.ur,
   ].join('|');
-  const recentRow = $('recentRow');
-  if (recentRow && !recentRow.dataset.delegated) {
-    recentRow.dataset.delegated = '1';
-    recentRow.addEventListener('click', e => {
-      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
-      if (btn && btn.dataset.card) openCard(btn.dataset.card);
-    });
-  }
-  const homeStatsEl = $('homeStats');
-  if (sig === lastHomeSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  const poolCountEl = $('poolCount');
+  if (sig === lastHomeSig && poolCountEl && poolCountEl.textContent) return;
   lastHomeSig = sig;
 
   const ls = levelState();
   $('stardust').textContent = fmt(save.stardust);
   $('levelNum').textContent = ls.level;
-  $('uniqueCount').textContent = owned.length;
+  $('uniqueCount').textContent = ownedCount;
   $('poolCount').textContent = pool.size;
   $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
   $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
@@ -79,36 +66,6 @@ export function renderHome() {
       s.stardust += v;
       persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
     };
-  }
-
-  // 进度概览
-  const st = stats();
-  const achievedShown = save.achieved.filter(id => !OFF_T.has(id)).length;
-  const statItems = [
-    ['收录', st.unique + '/' + pool.size],
-    ['成套', st.setsDone + '/' + pool.sets.length],
-    ['奖杯', achievedShown + '/' + (Trophy.TROPHIES.length - OFF_TROPHIES.length)],
-  ];
-  homeStatsEl.replaceChildren(...statItems.map(([k, v]) => {
-    const row = document.createElement('div');
-    row.className = 'stat';
-    const label = document.createElement('span');
-    label.textContent = String(k);
-    const val = document.createElement('b');
-    val.textContent = String(v);
-    row.append(label, val);
-    return row;
-  }));
-
-  // 最近收录
-  const favSet = new Set(save.fav);
-  const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
-  $('recentWrap').hidden = recent.length === 0;
-  if (recentRow) {
-    recentRow.innerHTML = recent
-      .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
-      .join('')
-      .replaceAll('loading="lazy"', 'loading="eager"');
   }
 }
 

@@ -3,7 +3,7 @@ import { ctx } from './ctx.js';
 import { $, esc, toast, announce, openDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
-import { plateHtml, oddsOf, entryScore, hayOf } from './entries.js';
+import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
 import { cardCode, filterAndSortCards } from './catalog.js';
 
 const Econ = window.MysticaEconomy;
@@ -506,6 +506,30 @@ export function openCard(id, opts = {}) {
         if (tryFocus(el)) break;
       }
     }
+  }
+
+  const hadLore = isLoreLoaded();
+  const hadPlates = isPlatesLoaded();
+  if (!hadLore || !hadPlates) {
+    const reqId = c.id;
+    Promise.all([
+      hadLore ? Promise.resolve() : ensureLore(),
+      hadPlates ? Promise.resolve() : ensurePlates(),
+    ]).then(() => {
+      if ((!hadLore && !isLoreLoaded()) && (!hadPlates && !isPlatesLoaded())) return;
+      const gotNew = (!hadLore && isLoreLoaded()) || (!hadPlates && isPlatesLoaded());
+      if (!gotNew) return;
+      const curDlg = $('dialog');
+      if (activeCardId !== reqId || !curDlg || !curDlg.open) return;
+      const focusedId = typeof document !== 'undefined' && document.activeElement ? document.activeElement.id : '';
+      openCard(reqId, { history: 'none', inPlace: true, list: navList });
+      if (focusedId) {
+        const el = $(focusedId);
+        if (el && typeof el.focus === 'function') {
+          try { el.focus({ preventScroll: true }); } catch {}
+        }
+      }
+    }).catch(() => {});
   }
   return true;
 }
