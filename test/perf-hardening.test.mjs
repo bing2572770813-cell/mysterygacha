@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { computeSynchronicities, formatStarAnnouncement } from '../js/ui/astrolabe.js';
+import { computeSynchronicities, formatStarAnnouncement, mountAstrolabe } from '../js/ui/astrolabe.js';
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = poolData.cards;
@@ -169,4 +169,482 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroUi, /class="astro-hud-bar"/, 'astro-banner must sit in dedicated flow bar outside astro-stage');
   assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
 });
+
+function createMockCtx() {
+  const counts = {
+    setTransform: 0,
+    clearRect: 0,
+    drawImage: 0,
+    createLinearGradient: 0,
+    createRadialGradient: 0,
+    arc: 0,
+    fillText: 0,
+  };
+  const grad = { addColorStop() {} };
+  const ctx = {
+    counts,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    setTransform() { counts.setTransform++; },
+    clearRect() { counts.clearRect++; },
+    drawImage() { counts.drawImage++; },
+    createLinearGradient() { counts.createLinearGradient++; return grad; },
+    createRadialGradient() { counts.createRadialGradient++; return grad; },
+    fillRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() { counts.arc++; },
+    quadraticCurveTo() {},
+    fill() {},
+    stroke() {},
+    save() {},
+    restore() {},
+    translate() {},
+    setLineDash() {},
+    strokeText() {},
+    fillText() { counts.fillText++; },
+  };
+  return ctx;
+}
+
+function createMockElement(tag = 'div') {
+  const listeners = new Map();
+  let _innerHTML = '';
+  const el = {
+    tagName: tag.toUpperCase(),
+    id: '',
+    hidden: false,
+    disabled: false,
+    value: '',
+    textContent: '',
+    dataset: {},
+    style: {},
+    classList: {
+      _set: new Set(),
+      toggle(name, force) {
+        if (force === undefined) {
+          if (this._set.has(name)) this._set.delete(name); else this._set.add(name);
+        } else if (force) {
+          this._set.add(name);
+        } else {
+          this._set.delete(name);
+        }
+      },
+    },
+    attributes: {},
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    addEventListener(type, fn) {
+      let arr = listeners.get(type);
+      if (!arr) { arr = []; listeners.set(type, arr); }
+      arr.push(fn);
+    },
+    dispatch(type, evt = {}) {
+      const arr = listeners.get(type) || [];
+      for (const fn of arr) fn(evt);
+    },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    get innerHTML() { return _innerHTML; },
+    set innerHTML(v) {
+      _innerHTML = String(v);
+      el.innerHtmlWrites = (el.innerHtmlWrites || 0) + 1;
+    },
+    innerHtmlWrites: 0,
+  };
+  return el;
+}
+
+function createAstrolabeTestEnv({ offscreen2d = true, width = 680, height = 340 } = {}) {
+  const savedGlobals = {
+    document: globalThis.document,
+    window: globalThis.window,
+    ResizeObserver: globalThis.ResizeObserver,
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    cancelAnimationFrame: globalThis.cancelAnimationFrame,
+  };
+
+  let curW = width;
+  let curH = height;
+  const metrics = {
+    clientWidthReads: 0,
+    clientHeightReads: 0,
+    stageRectCalls: 0,
+    canvasRectCalls: 0,
+    rafScheduled: 0,
+    rafCancelled: 0,
+  };
+
+  const mainCtx = createMockCtx();
+  const offscreenCtxs = [];
+
+  const canvas = createMockElement('canvas');
+  canvas.width = 0;
+  canvas.height = 0;
+  canvas.getContext = (type) => (type === '2d' ? mainCtx : null);
+  canvas.getBoundingClientRect = () => {
+    metrics.canvasRectCalls++;
+    return { left: 10, top: 20, width: curW, height: curH };
+  };
+
+  const stage = createMockElement('div');
+  Object.defineProperty(stage, 'clientWidth', {
+    get() { metrics.clientWidthReads++; return curW; },
+  });
+  Object.defineProperty(stage, 'clientHeight', {
+    get() { metrics.clientHeightReads++; return curH; },
+  });
+  stage.getBoundingClientRect = () => {
+    metrics.stageRectCalls++;
+    return { left: 10, top: 20, width: curW, height: curH };
+  };
+
+  const tooltip = createMockElement('div');
+  const banner = createMockElement('div');
+  const dossier = createMockElement('div');
+  const lensesEl = createMockElement('div');
+  const emptyEl = createMockElement('div');
+  const liveEl = createMockElement('div');
+  const searchEl = createMockElement('input');
+
+  const lensButtons = [];
+  lensesEl.querySelectorAll = (sel) => {
+    if (sel !== '.astro-pill') return [];
+    lensButtons.length = 0;
+    const re = /data-lens-type="([^"]+)"\s+data-lens-val="([^"]+)"/g;
+    let m;
+    while ((m = re.exec(lensesEl.innerHTML)) !== null) {
+      const btn = createMockElement('button');
+      btn.dataset = { lensType: m[1], lensVal: m[2] };
+      lensButtons.push(btn);
+    }
+    return lensButtons;
+  };
+
+  const buttons = new Map();
+  for (const id of [
+    '#astroBackAll', '#astroZoomIn', '#astroZoomOut', '#astroReset',
+    '#astroPrevStar', '#astroNextStar', '#astroPanLeft', '#astroPanRight',
+    '#astroPanUp', '#astroPanDown',
+  ]) {
+    buttons.set(id, createMockElement('button'));
+  }
+  const scopeAllBtn = createMockElement('button');
+  scopeAllBtn.dataset = { scope: 'all' };
+  const scopeOwnedBtn = createMockElement('button');
+  scopeOwnedBtn.dataset = { scope: 'owned' };
+
+  const idMap = new Map([
+    ['#astroCanvas', canvas],
+    ['#astroStage', stage],
+    ['#astroTooltip', tooltip],
+    ['#astroBanner', banner],
+    ['#astroDossier', dossier],
+    ['#astroLenses', lensesEl],
+    ['#astroEmpty', emptyEl],
+    ['#astroLive', liveEl],
+    ['#astroSearch', searchEl],
+    ...buttons.entries(),
+  ]);
+
+  const container = createMockElement('div');
+  container.querySelector = (sel) => idMap.get(sel) || null;
+  container.querySelectorAll = (sel) => (sel === '[data-scope]' ? [scopeAllBtn, scopeOwnedBtn] : []);
+
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  const winListeners = new Map();
+  const docListeners = new Map();
+  let resizeCb = null;
+
+  globalThis.requestAnimationFrame = (cb) => {
+    metrics.rafScheduled++;
+    const id = nextRafId++;
+    rafQueue.set(id, cb);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id) => {
+    if (rafQueue.delete(id)) metrics.rafCancelled++;
+  };
+  globalThis.ResizeObserver = class {
+    constructor(cb) { resizeCb = cb; }
+    observe() {}
+  };
+  globalThis.window = {
+    devicePixelRatio: 1,
+    addEventListener(type, fn) {
+      let arr = winListeners.get(type);
+      if (!arr) { arr = []; winListeners.set(type, arr); }
+      arr.push(fn);
+    },
+  };
+  globalThis.document = {
+    hidden: false,
+    head: { appendChild() {} },
+    getElementById() { return null; },
+    createElement(tag) {
+      if (tag === 'canvas') {
+        const c = { width: 0, height: 0 };
+        if (offscreen2d) {
+          const ctx2d = createMockCtx();
+          offscreenCtxs.push(ctx2d);
+          c.getContext = (t) => (t === '2d' ? ctx2d : null);
+        } else {
+          c.getContext = () => null;
+        }
+        return c;
+      }
+      return createMockElement(tag);
+    },
+    addEventListener(type, fn) {
+      let arr = docListeners.get(type);
+      if (!arr) { arr = []; docListeners.set(type, arr); }
+      arr.push(fn);
+    },
+  };
+
+  const cardById = new Map(cards.map(c => [c.id, c]));
+  const idsBySet = new Map();
+  for (const c of cards) {
+    let arr = idsBySet.get(c.set);
+    if (!arr) { arr = []; idsBySet.set(c.set, arr); }
+    arr.push(c.id);
+  }
+  const sets = (poolData.sets || []).map(s => ({
+    ...s,
+    ids: Array.isArray(s.ids) ? s.ids : (idsBySet.get(s.id) || []),
+  }));
+  const ctx = {
+    view: 'astrolabe',
+    rev: 1,
+    data: { cards },
+    pool: {
+      sets,
+      card: (id) => cardById.get(id) || null,
+    },
+    save: {
+      sound: false,
+      cards: { 'egypt-aten': 1, [cards[0].id]: 1 },
+    },
+  };
+
+  const flushRafs = () => {
+    const entries = [...rafQueue.entries()];
+    rafQueue.clear();
+    for (const [, cb] of entries) cb(performance.now());
+  };
+
+  const triggerResize = (newW, newH) => {
+    curW = newW;
+    curH = newH;
+    if (resizeCb) resizeCb();
+  };
+
+  const resetCounters = () => {
+    metrics.clientWidthReads = 0;
+    metrics.clientHeightReads = 0;
+    metrics.stageRectCalls = 0;
+    metrics.canvasRectCalls = 0;
+    metrics.rafScheduled = 0;
+    metrics.rafCancelled = 0;
+    for (const k of Object.keys(mainCtx.counts)) mainCtx.counts[k] = 0;
+    for (const oc of offscreenCtxs) {
+      for (const k of Object.keys(oc.counts)) oc.counts[k] = 0;
+    }
+    tooltip.innerHtmlWrites = 0;
+  };
+
+  const restore = () => {
+    globalThis.document = savedGlobals.document;
+    globalThis.window = savedGlobals.window;
+    globalThis.ResizeObserver = savedGlobals.ResizeObserver;
+    globalThis.requestAnimationFrame = savedGlobals.requestAnimationFrame;
+    globalThis.cancelAnimationFrame = savedGlobals.cancelAnimationFrame;
+  };
+
+  return {
+    container,
+    canvas,
+    stage,
+    tooltip,
+    ctx,
+    mainCtx,
+    offscreenCtxs,
+    metrics,
+    buttons,
+    lensButtons,
+    scopeAllBtn,
+    scopeOwnedBtn,
+    flushRafs,
+    triggerResize,
+    resetCounters,
+    restore,
+    pendingRafCount: () => rafQueue.size,
+  };
+}
+
+test('astrolabe steady-state 120 frames: zero layout reads, zero gradients, zero 800-star rescans, and proper cache invalidation', () => {
+  const env = createAstrolabeTestEnv({ offscreen2d: true, width: 680, height: 340 });
+  try {
+    const ctrl = mountAstrolabe(env.container, { ctx: env.ctx, openCard() {}, isMuted: () => true });
+    assert.equal(env.offscreenCtxs.length, 2, 'must allocate bgCache and starCache offscreen contexts');
+    const [bgCtx, starCtx] = env.offscreenCtxs;
+
+    // Initial mount should build both caches once and blit once onto main canvas
+    assert.equal(bgCtx.counts.clearRect, 1, 'initial mount builds bgCache once');
+    assert.equal(starCtx.counts.clearRect, 1, 'initial mount builds starCache once');
+    assert.equal(env.mainCtx.counts.drawImage, 1, 'initial mount blits composite static scene once');
+    assert.equal(env.mainCtx.counts.createLinearGradient, 0, 'synchronicity gradients render offscreen, not on mainCtx');
+
+    env.resetCounters();
+
+    // 120 consecutive steady-state frames (static camera, scope, lens, selection, rev)
+    for (let i = 0; i < 120; i++) {
+      env.canvas.dispatch('keydown', { key: 'Escape', preventDefault() {} });
+      env.flushRafs();
+    }
+
+    assert.equal(env.metrics.clientWidthReads, 0, 'steady-state frames must have 0 stage.clientWidth reads');
+    assert.equal(env.metrics.clientHeightReads, 0, 'steady-state frames must have 0 stage.clientHeight reads');
+    assert.equal(env.metrics.stageRectCalls, 0, 'steady-state frames must have 0 stage.getBoundingClientRect calls');
+    assert.equal(env.metrics.canvasRectCalls, 0, 'steady-state frames must have 0 canvas.getBoundingClientRect calls');
+    assert.equal(env.mainCtx.counts.setTransform, 0, 'steady-state frames must not call g2d.setTransform when size/DPR unchanged');
+    assert.equal(env.mainCtx.counts.createLinearGradient, 0, 'steady-state frames must allocate 0 gradients on mainCtx');
+    assert.equal(starCtx.counts.createLinearGradient, 0, 'steady-state frames must allocate 0 gradients on starCtx');
+    assert.equal(starCtx.counts.clearRect, 0, 'steady-state frames must not rebuild starCache or rescan 800 stars');
+    assert.equal(bgCtx.counts.clearRect, 0, 'steady-state frames must not rebuild bgCache');
+    assert.equal(env.mainCtx.counts.drawImage, 120, 'each steady-state frame blits cached static scene in one drawImage call');
+
+    // Cache invalidation: zoom
+    env.buttons.get('#astroZoomIn').onclick();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 1, 'zoom must invalidate starCache');
+
+    // Cache invalidation: pan
+    env.buttons.get('#astroPanLeft').onclick();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 2, 'pan must invalidate starCache');
+
+    // Cache invalidation: scope toggle (owned -> all)
+    env.scopeOwnedBtn.onclick();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 3, 'scope toggle to owned must invalidate starCache');
+    env.scopeAllBtn.onclick();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 4, 'scope toggle to all must invalidate starCache');
+
+    // Cache invalidation: lens switch
+    const altLens = env.lensButtons.find(b => b.dataset.lensType === 'element');
+    assert.ok(altLens, 'element lens button must exist');
+    altLens.onclick();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 5, 'lens switch must invalidate starCache');
+
+    // Cache invalidation: selecting another star
+    const otherCard = cards.find(c => c.id !== 'egypt-aten');
+    ctrl.focusCard(otherCard.id);
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 6, 'selecting another star must invalidate starCache');
+
+    // Cache invalidation: collection rev change + refresh
+    env.ctx.rev++;
+    ctrl.refresh();
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 7, 'ctx.rev change + refresh must invalidate starCache');
+
+    // Cache invalidation: viewport resize updates canvas transform once
+    const prevSetTransform = env.mainCtx.counts.setTransform;
+    env.triggerResize(800, 400);
+    env.flushRafs();
+    assert.equal(starCtx.counts.clearRect, 8, 'viewport resize must invalidate starCache');
+    assert.equal(env.mainCtx.counts.setTransform, prevSetTransform + 1, 'viewport resize must call setTransform once');
+  } finally {
+    env.restore();
+  }
+});
+
+test('astrolabe coalesced pointermove pipeline: 50 bursts -> 1 frame update, GPU translate3d tooltip, pause & drag cancel', () => {
+  const env = createAstrolabeTestEnv({ offscreen2d: true, width: 680, height: 340 });
+  try {
+    const ctrl = mountAstrolabe(env.container, { ctx: env.ctx, openCard() {}, isMuted: () => true });
+    env.resetCounters();
+
+    // Compute exact screen coordinates of egypt-aten (default selected star)
+    const sets = env.ctx.pool.sets;
+    const setIdx = sets.findIndex(s => s.ids.includes('egypt-aten'));
+    const sectorArc = (Math.PI * 2) / sets.length;
+    const baseAngle = setIdx * sectorArc - Math.PI / 2;
+    const h = hashStr('egypt-aten');
+    const jitterA = (((h % 1000) / 1000) - 0.5) * sectorArc * 0.78;
+    const jitterR = ((((h >>> 10) % 1000) / 1000) - 0.5) * 0.13;
+    const tierRing = { UR: 0.24, SSR: 0.40, SR: 0.56, R: 0.72, N: 0.86 };
+    const card = cards.find(c => c.id === 'egypt-aten');
+    const r = Math.max(0.14, Math.min(0.92, (tierRing[card.rarity] || 0.7) + jitterR));
+    const a = baseAngle + jitterA;
+    const scale = Math.min(680, 340) * 0.415 * 1.02;
+    const starClientX = 10 + 340 + Math.cos(a) * r * scale;
+    const starClientY = 20 + 170 + Math.sin(a) * r * scale;
+
+    // Dispatch 50 synchronous pointermove events ending over egypt-aten
+    for (let i = 0; i < 49; i++) {
+      env.canvas.dispatch('pointermove', { clientX: 15 + i, clientY: 25 + i });
+    }
+    env.canvas.dispatch('pointermove', { clientX: starClientX, clientY: starClientY });
+
+    assert.equal(env.metrics.rafScheduled, 1, '50 synchronous pointermove events must schedule at most 1 rAF');
+    assert.equal(env.tooltip.innerHtmlWrites, 0, 'tooltip DOM must not mutate synchronously inside pointermove');
+    assert.equal(env.metrics.stageRectCalls, 0, 'pointermove must not call stage.getBoundingClientRect');
+    assert.equal(env.metrics.canvasRectCalls, 0, 'pointermove must not call canvas.getBoundingClientRect');
+
+    // Execute the single scheduled animation frame
+    env.flushRafs();
+    assert.equal(env.tooltip.innerHtmlWrites, 1, 'coalesced frame writes tooltip.innerHTML once');
+    assert.equal(env.tooltip.hidden, false, 'tooltip must be visible over hovered star');
+    assert.match(env.tooltip.style.transform || '', /^translate3d\(/, 'tooltip must use GPU-composited translate3d positioning');
+    assert.equal(env.tooltip.style.left, undefined, 'tooltip must not mutate style.left');
+    assert.equal(env.tooltip.style.top, undefined, 'tooltip must not mutate style.top');
+    assert.equal(env.metrics.stageRectCalls, 0, 'coalesced hover frame must not call stage.getBoundingClientRect');
+    assert.equal(env.metrics.canvasRectCalls, 0, 'coalesced hover frame must not call canvas.getBoundingClientRect');
+
+    // Moving 1px over the SAME star must update transform without rewriting innerHTML
+    env.canvas.dispatch('pointermove', { clientX: starClientX + 1, clientY: starClientY + 1 });
+    env.flushRafs();
+    assert.equal(env.tooltip.innerHtmlWrites, 1, 'tooltip.innerHTML must not rewrite when hovered star ID is unchanged');
+
+    // Pending pointer rAF must be cancelled on controller.pause()
+    env.canvas.dispatch('pointermove', { clientX: starClientX, clientY: starClientY });
+    assert.equal(env.pendingRafCount(), 1, 'pointermove queues pending rAF');
+    ctrl.pause();
+    assert.equal(env.pendingRafCount(), 0, 'controller.pause() must cancel pending pointer rAF');
+    assert.ok(env.metrics.rafCancelled >= 1, 'cancelAnimationFrame must be called on pause');
+
+    // Pending pointer rAF must be cancelled when dragging starts (pointerdown)
+    const prevCancelled = env.metrics.rafCancelled;
+    env.canvas.dispatch('pointermove', { clientX: starClientX, clientY: starClientY });
+    env.canvas.dispatch('pointerdown', { clientX: starClientX, clientY: starClientY, pointerId: 1 });
+    assert.equal(env.pendingRafCount(), 0, 'pointerdown drag start must cancel pending pointer rAF');
+    assert.equal(env.metrics.rafCancelled, prevCancelled + 1, 'cancelAnimationFrame must be called on pointerdown');
+  } finally {
+    env.restore();
+  }
+});
+
+test('astrolabe headless fallback: renders cleanly when offscreen 2D context is unavailable', () => {
+  const env = createAstrolabeTestEnv({ offscreen2d: false, width: 680, height: 340 });
+  try {
+    assert.doesNotThrow(() => {
+      mountAstrolabe(env.container, { ctx: env.ctx, openCard() {}, isMuted: () => true });
+    }, 'mountAstrolabe must not throw when offscreen getContext("2d") returns null');
+    assert.ok(env.mainCtx.counts.createRadialGradient >= 1, 'fallback must render dome background directly onto mainCtx');
+    assert.ok(env.mainCtx.counts.arc > 100, 'fallback must render stars directly onto mainCtx');
+  } finally {
+    env.restore();
+  }
+});
+
 
