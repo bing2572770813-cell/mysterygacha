@@ -20,12 +20,8 @@ const sources = [
   ...readdirSync(ROOT).filter(n => n.endsWith('.html')).map(n => join(ROOT, n)),
 ].map(f => readFileSync(f, 'utf8')).join('\n');
 
-/* 动态拼接的前缀：这些前缀的类名不该被判死 */
-const DYNAMIC = ['r-', 'tier-', 'is-', 'glyph', 'card', 'chip', 'pack', 'set', 'recipe',
-  'quest', 'trophy', 'volume', 'shop', 'rarity', 'mat', 'milestone', 'view-', 'dock', 'flip'];
-
-/* 已知历史遗留（在 css/style.css:391 保留，待后续 CSS 清理轨道移除） */
-const KNOWN_LEGACY = new Set(['arrow']);
+/* 动态拼接的前缀：仅保留真实由模板字符串拼接的稀有度/演出前缀 */
+const DYNAMIC = ['r-', 'tier-'];
 
 const names = new Map();
 for (const rule of css.matchAll(/([^{}]+)\{/g)) {
@@ -39,7 +35,6 @@ const dead = [];
 for (const [name, kind] of names) {
   if (/^[0-9a-f]{3,8}$/i.test(name)) continue;              // 十六进制色值
   if (DYNAMIC.some(p => name.startsWith(p))) continue;
-  if (KNOWN_LEGACY.has(name)) continue;
   if (new RegExp(`(?<![\\w-])${name.replace(/[-]/g, '\\-')}(?![\\w-])`).test(sources)) continue;
   dead.push({ name, kind });
 }
