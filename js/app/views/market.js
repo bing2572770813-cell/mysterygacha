@@ -151,7 +151,8 @@ function ensureMarketBar() {
 function renderMarketBar(packSets) {
   const bar = ensureMarketBar();
   if (!bar) return;
-  const doneSets = packSets.filter(s => setMissing(s) === 0).length;
+  const allSets = Array.isArray(pool.sets) ? pool.sets : packSets;
+  const doneSets = allSets.filter(s => setMissing(s) === 0).length;
   const pitySets = packSets.filter(s => { const m = setMissing(s); return m > 0 && m <= 2; }).length;
   const dust = save.stardust;
   const freeBadge = save.shelf.free ? '今日免费已领' : '今日免费可领';
@@ -173,7 +174,7 @@ function renderMarketBar(packSets) {
       <div class="market-wallet-meta">
         <span class="${save.shelf.free ? 'is-muted' : 'is-accent'}">${esc(freeBadge)}</span>
         <span class="meta-dot" aria-hidden="true">·</span>
-        <span>成套 ${doneSets}/${packSets.length}</span>
+        <span>成套 ${doneSets}/${allSets.length}</span>
         ${pitySets > 0 ? `<span class="meta-dot" aria-hidden="true">·</span><span class="is-accent">保底缺卡 ${pitySets} 套</span>` : ''}
       </div>
     </div>

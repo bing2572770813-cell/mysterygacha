@@ -4,11 +4,42 @@ import { $ } from './dom.js';
 import { FEATURES } from './features.js';
 import { openCard } from './card.js';
 import { renderHome } from './views/home.js';
-import { renderBinder } from './views/binder.js';
-import { renderArchive } from './views/archive.js';
-import { renderTrophy } from './views/trophy.js';
-import { renderMarket } from './views/market.js';
-import { renderAstrolabe, focusAstrolabeCard, pauseAstrolabe } from './views/astrolabe.js';
+
+const viewModules = Object.create(null);
+const viewLoaders = Object.create(null);
+
+function loadView(name) {
+  if (viewModules[name]) return Promise.resolve(viewModules[name]);
+  if (!viewLoaders[name]) {
+    let p;
+    if (name === 'binder') p = import('./views/binder.js');
+    else if (name === 'archive') p = import('./views/archive.js');
+    else if (name === 'trophy') p = import('./views/trophy.js');
+    else if (name === 'market') p = import('./views/market.js');
+    else if (name === 'astrolabe') p = import('./views/astrolabe.js');
+    else return Promise.resolve(null);
+    viewLoaders[name] = p.then(mod => {
+      viewModules[name] = mod;
+      if (name === 'binder' && typeof mod.fillFilters === 'function') {
+        mod.fillFilters();
+      }
+      return mod;
+    }).catch(() => {
+      delete viewLoaders[name];
+      return null;
+    });
+  }
+  return viewLoaders[name];
+}
+
+function renderLoadedView(name, mod) {
+  if (!mod) return;
+  if (name === 'binder' && typeof mod.renderBinder === 'function') mod.renderBinder();
+  else if (name === 'astrolabe' && typeof mod.renderAstrolabe === 'function') mod.renderAstrolabe();
+  else if (name === 'archive' && typeof mod.renderArchive === 'function') mod.renderArchive();
+  else if (name === 'trophy' && typeof mod.renderTrophy === 'function') mod.renderTrophy();
+  else if (name === 'market' && typeof mod.renderMarket === 'function') mod.renderMarket();
+}
 
 const DEFAULT_VIEW = 'home';
 const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
@@ -116,7 +147,9 @@ function closeDialogSilently() {
 
 function applyView(next, { scroll = true } = {}) {
   ctx.view = next;
-  if (next !== 'astrolabe') pauseAstrolabe();
+  if (next !== 'astrolabe' && viewModules.astrolabe && typeof viewModules.astrolabe.pauseAstrolabe === 'function') {
+    viewModules.astrolabe.pauseAstrolabe();
+  }
   if (typeof document !== 'undefined') {
     if (document.body && document.body.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {
@@ -128,10 +161,11 @@ function applyView(next, { scroll = true } = {}) {
       });
     }
   }
-  renderAll();
+  const pending = renderAll();
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function' && (window.scrollY || 0) > 0) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  return pending;
 }
 
 export function go(next, opts = {}) {
@@ -144,10 +178,11 @@ export function go(next, opts = {}) {
     activeCardId = null;
     closeDialogSilently();
   }
-  applyView(target, { scroll: opts.scroll !== false });
+  const pending = applyView(target, { scroll: opts.scroll !== false });
   if (historyMode !== 'none') {
     writeHistory(historyMode, { view: target, card: null }, '#' + target);
   }
+  return pending;
 }
 
 function syncFromLocation(state, { initial = false } = {}) {
@@ -223,17 +258,26 @@ export function initRouter() {
 
 export function renderAll() {
   renderHome();
-  if (ctx.view === 'binder') renderBinder();
-  if (ctx.view === 'astrolabe') renderAstrolabe();
-  if (ctx.view === 'archive') renderArchive();
-  if (ctx.view === 'trophy') renderTrophy();
-  if (ctx.view === 'market') renderMarket();
+  const v = ctx.view;
+  if (v === 'home') return;
+  const mod = viewModules[v];
+  if (mod) {
+    renderLoadedView(v, mod);
+    return;
+  }
+  return loadView(v).then(loaded => {
+    if (loaded && ctx.view === v) renderLoadedView(v, loaded);
+  });
 }
 
 ctx.renderAll = renderAll;
 ctx.openAstrolabeCard = id => {
   go('astrolabe');
-  focusAstrolabeCard(id);
+  loadView('astrolabe').then(mod => {
+    if (mod && typeof mod.focusAstrolabeCard === 'function' && ctx.view === 'astrolabe') {
+      mod.focusAstrolabeCard(id);
+    }
+  });
 };
 ctx.closeCardSilently = closeDialogSilently;
 ctx.cardUrl = cardUrl;

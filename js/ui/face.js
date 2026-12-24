@@ -147,15 +147,10 @@
   let lastHoloNow = 0;
 
   function isReducedMotion() {
-    try {
-      if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-    } catch {}
-    try {
-      if (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('reduce-motion')) {
-        return true;
-      }
-    } catch {}
-    return false;
+    const motion = (typeof module === 'object' && module.exports && typeof require === 'function')
+      ? require('./motion.js')
+      : (root && root.MysticaMotion) || null;
+    return Boolean(motion && motion.prefersReducedMotion({ root }));
   }
 
   function clearCardStyle(card) {

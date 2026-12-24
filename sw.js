@@ -1,61 +1,29 @@
 /* 离线与二次访问加速。
+   install 阶段仅预缓存最小应用壳（避免首访并发重拉大量资源抢占冷启动带宽）；
    页面导航走 network-first（发版后立刻能拿到新页，断网回落缓存）；
-   不可变媒体/字体走 cache-first，其余静态脚本/样式/清单走 stale-while-revalidate。
+   不可变媒体/字体走 cache-first（图卡与缩略图设上限防止缓存无限膨胀）；
+   其余运行时脚本/视图/样式/数据/清单走 stale-while-revalidate 按需缓存。
    版本号由 tools/build-site.mjs 在组装 dist 时注入成内容哈希；
    版本一变缓存名就变，旧缓存在 activate 阶段清掉，不会串版本。 */
 const V = '__VERSION__';
 const CACHE_PREFIX = 'mystica-';
 const CACHE = CACHE_PREFIX + V;
+const MAX_MEDIA_ENTRIES = 160;
 const SHELL = [
-  './',
-  '404.html',
-  'about.html',
-  'css/page.css',
-  'css/style.css',
-  'data/index.json',
-  'data/pool.json',
-  'img/cards/manifest.json',
-  'img/icon-192.png',
-  'img/icon-512.png',
-  'img/plates/plates.json',
   'index.html',
-  'js/app/boot.js',
-  'js/app/card.js',
-  'js/app/ctx.js',
-  'js/app/dom.js',
-  'js/app/entries.js',
-  'js/app/features.js',
-  'js/app/pack-details.js',
-  'js/app/pull.js',
-  'js/app/router.js',
-  'js/app/sfx.js',
-  'js/app/share.js',
-  'js/app/shortcuts.js',
-  'js/app/store.js',
-  'js/app/views/archive.js',
-  'js/app/views/astrolabe.js',
-  'js/app/views/binder.js',
-  'js/app/views/home.js',
-  'js/app/views/market.js',
-  'js/app/views/settings.js',
-  'js/app/views/trophy.js',
-  'js/app/wire.js',
-  'js/game.js',
+  'css/style.css',
   'js/lib.js',
-  'js/ui/astrolabe.js',
-  'js/ui/sound.js',
+  'js/game.js',
   'manifest.webmanifest',
-  'privacy.html',
-  'sources.html',
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    // 逐项预缓存：开发环境缺少合并产物（如 js/lib.js、data/pool.json）时不拖垮整批预缓存
+    // 逐项预缓存最小核心壳；沿用浏览器 HTTP 缓存避免与首屏冷启动重复拉取
     await Promise.allSettled(SHELL.map(async url => {
       try {
-        const res = await fetch(url, { cache: 'no-cache' });
+        const res = await fetch(url);
         if (res && res.ok) await c.put(url, res);
       } catch {}
     }));
@@ -73,7 +41,27 @@ self.addEventListener('activate', e => {
 });
 
 const isImmutableMedia = p => /\/(?:fonts\/sub|img)\//.test(p) && /\.(?:webp|png|jpe?g|svg|woff2)$/i.test(p);
+const isBoundedMedia = p => /\/img\/(?:thumbs|cards|plates)\//.test(p);
 const isAsset = p => /\/(js|css|data|fonts|img)\//.test(p) || /\.webmanifest$/.test(p);
+
+let trimming = null;
+let trimAgain = false;
+function trimMediaCache(c) {
+  if (trimming) {
+    trimAgain = true;
+    return trimming;
+  }
+  trimming = (async () => {
+    do {
+      trimAgain = false;
+      const keys = await c.keys();
+      const media = keys.filter(k => isBoundedMedia(new URL(k.url).pathname));
+      const excess = media.length - MAX_MEDIA_ENTRIES;
+      if (excess > 0) await Promise.all(media.slice(0, excess).map(k => c.delete(k)));
+    } while (trimAgain);
+  })().catch(() => {}).finally(() => { trimming = null; });
+  return trimming;
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -87,7 +75,7 @@ self.addEventListener('fetch', e => {
       try {
         const res = await fetch(req, { cache: 'no-cache' });
         // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
-        if (res && res.ok) c.put(req, res.clone()).catch(() => {});
+        if (res && res.ok) e.waitUntil(c.put(req, res.clone()).catch(() => {}));
         return res;
       } catch {
         return (await c.match(req))
@@ -107,7 +95,12 @@ self.addEventListener('fetch', e => {
       if (hit) return hit;
       try {
         const res = await fetch(req);
-        if (res && res.ok) c.put(req, res.clone()).catch(() => {});
+        if (res && res.ok) {
+          const write = c.put(req, res.clone())
+            .then(() => (isBoundedMedia(url.pathname) ? trimMediaCache(c) : undefined))
+            .catch(() => {});
+          e.waitUntil(write);
+        }
         return res;
       } catch {
         return new Response('', { status: 504 });
@@ -118,11 +111,15 @@ self.addEventListener('fetch', e => {
 
   if (isAsset(url.pathname)) {
     const opening = caches.open(CACHE);
+    let caching = Promise.resolve();
     // 取新的一份顺手更新缓存；主线程不等它
     const fresh = opening.then(c => fetch(req)
-      .then(res => { if (res && res.ok) c.put(req, res.clone()).catch(() => {}); return res; })
+      .then(res => {
+        if (res && res.ok) caching = c.put(req, res.clone()).catch(() => {});
+        return res;
+      })
       .catch(() => null));
-    e.waitUntil(fresh);
+    e.waitUntil(fresh.then(() => caching));
     e.respondWith(opening
       .then(c => c.match(req))
       .then(hit => hit || fresh.then(res => res || new Response('', { status: 504 }))));

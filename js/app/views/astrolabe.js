@@ -3,6 +3,7 @@ import { ctx } from '../ctx.js';
 import { $ } from '../dom.js';
 import { sfx } from '../sfx.js';
 import { openCard } from '../card.js';
+import { ensureLore } from '../entries.js';
 
 let loader = null;
 let ctrl = null;
@@ -25,7 +26,7 @@ export function renderAstrolabe() {
     }
     return;
   }
-  loadEngine().then(mod => {
+  Promise.all([loadEngine(), ensureLore()]).then(([mod]) => {
     const mount = $('astrolabeRoot');
     if (!mount || typeof mod.mountAstrolabe !== 'function') return;
     ctrl = mod.mountAstrolabe(mount, { ctx, openCard, isMuted: () => sfx.isMuted() });
