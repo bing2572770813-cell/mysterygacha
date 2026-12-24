@@ -170,6 +170,31 @@ const SYSTEM_ALIAS = {
 };
 for (const c of cards) if (SYSTEM_ALIAS[c.system]) c.system = SYSTEM_ALIAS[c.system];
 
+// 套装简介（学术向一句话导读，约 35–45 字）
+const SET_INTRO = {
+  'set-runes': '2至8世纪日耳曼老弗萨克二十四符文，分三埃特刻于石木金器，兼作表音与占卜象征。',
+  'set-hexagrams': '《周易》六十四卦由八卦重演而成，以阴阳爻象推演天道人事之变，分属京房八宫。',
+  'set-metals': '古典至帕拉塞尔苏斯炼金传统，以日月五星配属金银汞铜铁锡铅七金属，贯通天体与物质。',
+  'set-tarot': '15世纪意大利起源、1909年韦特版普及的七十八张塔罗牌，合二十二大与五十六小阿卡纳。',
+  'set-alchemy': '自《翠玉录》至中世纪大工作传统，囊括十二炼金工序、三原质与贤者之石的嬗变象征。',
+  'set-kabbalah': '源自《创造之书》与《光辉之书》，以十质点、二十二希伯来字母与四界构筑生命之树。',
+  'set-goetia': '《所罗门的小钥匙》第一部《阿尔斯·哥耶提亚》所载七十二柱灵，各具阶位、司职与封印。',
+  'set-egypt': '古埃及圣书体与《亡灵书》护符谱系，承载王权、重生、称心审判与宇宙秩序玛阿特。',
+  'set-taoist': '《正统道藏》符箓法印与中华神谱，涵盖五雷镇宅、河洛八卦及三清玉皇诸科仪象征。',
+  'set-norse': '《诗体埃达》与《散文埃达》勾勒的北欧宇宙志，以世界树贯通九界神祇、神器与末日宿命。',
+  'set-ogham': '爱尔兰与不列颠早期碑铭所见欧甘二十树字母，分四组刻于石棱，中世纪抄本附以树木释义。',
+  'set-mesopotamia': '苏美尔至巴比伦楔形文字泥板神谱，收录《埃努玛·埃利什》诸神、天文星盘与护佑巨兽。',
+  'set-mesoamerica': '古典玛雅碑铭、《波波尔·乌》与阿兹特克历法神系，呈现羽蛇、太阳石与周期宇宙观。',
+  'set-eastasia': '《古事记》神道诸神、日本阴阳道咒符与朝鲜巫俗器物，折射东亚本土祭祀与辟邪传统。',
+  'set-slavic': '《往年纪事》与东斯拉夫民俗志所载古罗斯神系，以雷神佩伦、伏神韦莱斯与岁时灵物为核心。',
+  'set-africa': '西非约鲁巴伊法占卜与加勒比伏都仪式传统，收录奥里沙、洛阿神灵与圣洁符绘维韦。',
+  'set-celtic': '中世纪爱尔兰神话循环与威尔士《马比诺吉昂》神族谱系，交织达努神族、圣器与德鲁伊仪俗。',
+  'set-polynesia': '毛利与夏威夷口传创世谱系，囊括天地诸神、半神毛伊、圣力玛纳与远洋纹饰仪礼。',
+  'set-inuit': '北极圈因纽特与尤皮克口传神话志，围绕海兽主宰塞德娜、万物内灵、极光与石堆路标展开。',
+  'set-mantra': '奥义书、往世书与印度密续传统，汇聚七脉轮、梵文种子字、诸尊法器与坛城宇宙图式。',
+  'set-misc': '跨越单一文献脉络的经典几何与宇宙图式，收录宋代太极图说与古典毕达哥拉斯五芒星。',
+};
+
 // 套装
 const sets = [
   runes.set, hexagrams.set, mt.metals.set, mt.tarot.set,
@@ -192,7 +217,7 @@ const sets = [
   { id: 'set-misc', name: '散见符号', reward: { stardust: 100, unlock: null } },
 ].map(s => {
   const ids = cards.filter(c => c.set === s.id).map(c => c.id);
-  return { ...s, cards: ids, count: ids.length };
+  return { ...s, intro: SET_INTRO[s.id] || '', cards: ids, count: ids.length };
 }).filter(s => s.count > 0);
 
 // 配方
@@ -466,6 +491,257 @@ function gradeCite(list) {
 }
 gradeCite(cards);  // 用真实 Unicode 覆盖可考证的符印
 
+// ── 确定性跨传统关联图谱（related） ──
+// 保留全部手工策划关联（并修正早期样卡已废弃的 ID），为每张卡补齐 2–3 条高信号结构/跨传统互证链接。
+function enrichRelated(list, recipeList) {
+  const byId = new Map(list.map(c => [c.id, c]));
+  const indexById = new Map(list.map((c, i) => [c.id, i]));
+  const LEGACY_REMAP = {
+    'yijing-qian': 'gua-01',
+    'yijing-kun': 'gua-02',
+    'kabbalah-keter': 'kab-keter',
+  };
+  const MAX_REL = 3;
+
+  // 初始化：清洗并保留手工策划的 related
+  const relMap = new Map();
+  for (const c of list) {
+    const init = [];
+    const seen = new Set([c.id]);
+    for (const raw of (Array.isArray(c.related) ? c.related : [])) {
+      const id = LEGACY_REMAP[raw] || raw;
+      if (!byId.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      init.push(id);
+    }
+    relMap.set(c.id, init);
+  }
+
+  // 收集结构化/主题候选边（按优先级依次加入，单卡上限 MAX_REL）
+  const structCand = new Map(list.map(c => [c.id, []]));
+  const pushEdge = (a, b) => {
+    if (!a || !b || a === b || !byId.has(a) || !byId.has(b)) return;
+    const arr = structCand.get(a);
+    if (!arr.includes(b)) arr.push(b);
+  };
+  const pair = (a, b) => { pushEdge(a, b); pushEdge(b, a); };
+  const chain = ids => {
+    for (let i = 0; i < ids.length - 1; i++) pair(ids[i], ids[i + 1]);
+  };
+
+  // 1) 经典结构化对照表：
+  // 1a) 塔罗大阿卡纳（22）↔ 卡巴拉希伯来字母（22）赫尔墨斯卡巴拉经典路径对应
+  const TAROT_KAB_PATHS = [
+    ['tarot-00', 'kab-aleph'], ['tarot-01', 'kab-bet'], ['tarot-02', 'kab-gimel'],
+    ['tarot-03', 'kab-dalet'], ['tarot-04', 'kab-he'], ['tarot-05', 'kab-vav'],
+    ['tarot-06', 'kab-zayin'], ['tarot-07', 'kab-chet'], ['tarot-08', 'kab-tet'],
+    ['tarot-09', 'kab-yod'], ['tarot-10', 'kab-kaf'], ['tarot-11', 'kab-lamed'],
+    ['tarot-12', 'kab-mem'], ['tarot-13', 'kab-nun'], ['tarot-14', 'kab-samekh'],
+    ['tarot-15', 'kab-ayin'], ['tarot-16', 'kab-peh'], ['tarot-17', 'kab-tsadi'],
+    ['tarot-18', 'kab-qof'], ['tarot-19', 'kab-resh'], ['tarot-20', 'kab-shin'],
+    ['tarot-21', 'kab-tav'],
+  ];
+  for (const [t, k] of TAROT_KAB_PATHS) pair(t, k);
+
+  // 1b) 七行星金属 ↔ 炼金/塔罗/卡巴拉对应
+  const METAL_LINKS = [
+    ['metal-gold', 'tarot-19'], ['metal-gold', 'alch-potable-gold'],
+    ['metal-silver', 'tarot-18'], ['metal-silver', 'alch-luna-corona'],
+    ['metal-quicksilver', 'alch-mercury'], ['metal-quicksilver', 'tarot-01'],
+    ['metal-copper', 'tarot-03'], ['metal-copper', 'alch-green-lion'],
+    ['metal-iron', 'tarot-16'], ['metal-iron', 'kab-gevurah'],
+    ['metal-tin', 'tarot-10'], ['metal-tin', 'kab-chesed'],
+    ['metal-lead', 'tarot-21'], ['metal-lead', 'kab-binah'],
+  ];
+  for (const [m, target] of METAL_LINKS) pair(m, target);
+
+  // 1c) 易经六十四卦：文王卦序两两综卦/错卦（1↔2, 3↔4, ..., 63↔64）+ 京房八宫同宫递进
+  for (let i = 1; i <= 64; i += 2) {
+    pair(`gua-${String(i).padStart(2, '0')}`, `gua-${String(i + 1).padStart(2, '0')}`);
+  }
+  const guaByName = new Map(list.filter(c => c.set === 'set-hexagrams').map(c => [c.name_cn, c.id]));
+  for (const members of Object.values(PALACE)) {
+    const head = guaByName.get(members[0]);
+    for (let i = 1; i < members.length; i++) {
+      const cur = guaByName.get(members[i]);
+      const prev = guaByName.get(members[i - 1]);
+      if (cur && prev) pushEdge(cur, prev);
+      if (cur && head && head !== prev) pushEdge(cur, head);
+    }
+  }
+
+  // 1d) 炼金术十二工序链 + 经典炼金对偶
+  chain([
+    'alch-calcinatio', 'alch-solutio', 'alch-separatio', 'alch-coniunctio',
+    'alch-putrefactio', 'alch-coagulatio', 'alch-sublimatio', 'alch-fermentatio',
+    'alch-distillatio', 'alch-congelatio', 'alch-projectio', 'alch-circulatio',
+  ]);
+  for (const [a, b] of [
+    ['alch-crucible', 'alch-alembic'], ['alch-raven', 'alch-white-eagle'],
+    ['alch-aqua-vitae', 'alch-aqua-regia'], ['alch-green-lion', 'alch-salamander'],
+    ['alch-two-trees', 'alch-wedding'], ['alch-three-serpents', 'alch-ouroboros'],
+    ['alch-antimony', 'alch-arsenic'], ['alch-saltpeter', 'alch-alum'],
+    ['alch-borax', 'alch-salt'], ['alch-egg', 'alch-stone'],
+  ]) pair(a, b);
+
+  // 1e) 卡巴拉十质点（闪电路径）与四界链
+  const SEPHIROTH = [
+    'kab-keter', 'kab-chokhmah', 'kab-binah', 'kab-chesed', 'kab-gevurah',
+    'kab-tiferet', 'kab-netzach', 'kab-hod', 'kab-yesod', 'kab-malkuth',
+  ];
+  chain(SEPHIROTH);
+  chain(['kab-atziluth', 'kab-beriah', 'kab-yetzirah', 'kab-assiah']);
+
+  // 1f) 塔罗大阿卡纳相邻牌 + 小阿卡纳（牌序、十质点对应、首牌与宫廷对偶）
+  chain(Array.from({ length: 22 }, (_, i) => `tarot-${String(i).padStart(2, '0')}`));
+  const SUITS = ['wands', 'cups', 'swords', 'pentacles'];
+  const COMP_SUIT = { wands: 'cups', cups: 'wands', swords: 'pentacles', pentacles: 'swords' };
+  for (const suit of SUITS) {
+    for (let n = 1; n <= 10; n++) {
+      const id = `tarot-${suit}-${String(n).padStart(2, '0')}`;
+      pushEdge(id, SEPHIROTH[n - 1]); // 小阿卡纳 1–10 ↔ 卡巴拉十质点
+      if (n === 1) pushEdge(id, `tarot-${COMP_SUIT[suit]}-01`);
+      if (n < 10) pushEdge(id, `tarot-${suit}-${String(n + 1).padStart(2, '0')}`);
+      else pushEdge(id, `tarot-${suit}-09`);
+    }
+    pair(`tarot-${suit}-11`, `tarot-${suit}-12`); // 侍从 ↔ 骑士
+    pair(`tarot-${suit}-13`, `tarot-${suit}-14`); // 王后 ↔ 国王
+    for (const rank of ['11', '12', '13', '14']) {
+      pushEdge(`tarot-${suit}-${rank}`, `tarot-${COMP_SUIT[suit]}-${rank}`);
+    }
+  }
+
+  // 1g) 二十四卢恩（三埃特，每组 8 符文）与欧甘二十字母（四组，每组 5 字母）
+  const runeIds = list.filter(c => c.set === 'set-runes').map(c => c.id);
+  for (let g = 0; g < runeIds.length; g += 8) chain(runeIds.slice(g, g + 8));
+  const oghamIds = list.filter(c => c.set === 'set-ogham').map(c => c.id);
+  for (let g = 0; g < oghamIds.length; g += 5) chain(oghamIds.slice(g, g + 5));
+
+  // 1h) 印度七脉轮升起序列 + 北欧九界与世界树
+  const CHAKRAS = [
+    'india-muladhara', 'india-svadhisthana', 'india-manipura', 'india-anahata',
+    'india-vishuddha', 'india-ajna', 'india-sahasrara',
+  ];
+  chain(CHAKRAS);
+  for (const ch of CHAKRAS) pushEdge(ch, 'india-chakra-chart');
+  const REALMS = [
+    'norse-asgard', 'norse-vanaheim', 'norse-alfheim', 'norse-midgard',
+    'norse-jotunheim', 'norse-svartalfheim', 'norse-helheim', 'norse-muspellheim', 'norse-niflheim',
+  ];
+  chain(REALMS);
+  for (const rm of REALMS) pushEdge(rm, 'norse-yggdrasil');
+
+  // 1i) 配方图谱：材料 ↔ 产物（天然典籍互证）
+  for (const r of recipeList) {
+    for (const inp of r.inputs) pair(inp, r.output);
+    for (let i = 0; i < r.inputs.length; i++) {
+      for (let j = i + 1; j < r.inputs.length; j++) pair(r.inputs[i], r.inputs[j]);
+    }
+  }
+
+  // 2) 建立跨传统符号属性索引（metal > planet > element）
+  const splitTokens = v => {
+    if (!v || v === '—') return [];
+    return String(v).split(/[／/]/).map(s => s.trim()).filter(s => s && s !== '—');
+  };
+  const byAttr = { metal: new Map(), planet: new Map(), element: new Map() };
+  for (const c of list) {
+    for (const field of ['metal', 'planet', 'element']) {
+      for (const tok of splitTokens(c[field])) {
+        if (!byAttr[field].has(tok)) byAttr[field].set(tok, []);
+        byAttr[field].get(tok).push(c.id);
+      }
+    }
+  }
+
+  const pickCrossTradition = (c, existingSet, salt = 0) => {
+    const idx = indexById.get(c.id) || 0;
+    for (const field of ['metal', 'planet', 'element']) {
+      for (const tok of splitTokens(c[field])) {
+        const poolIds = byAttr[field].get(tok);
+        if (!poolIds || poolIds.length < 2) continue;
+        const diff = poolIds.filter(id => !existingSet.has(id) && byId.get(id).tradition !== c.tradition);
+        if (diff.length) {
+          return diff[(idx * 7 + salt * 13) % diff.length];
+        }
+      }
+    }
+    return null;
+  };
+
+  // 3) 按套装建立组内近邻回退索引
+  const bySet = new Map();
+  for (const c of list) {
+    if (!bySet.has(c.set)) bySet.set(c.set, []);
+    bySet.get(c.set).push(c.id);
+  }
+
+  // 4) 组装每张卡的最终 related（目标 2–3 条：优先手工 + 结构 + 至少 1 条跨传统互证）
+  for (const c of list) {
+    const rel = relMap.get(c.id);
+    const seen = new Set([c.id, ...rel]);
+    const addRel = id => {
+      if (!id || seen.has(id) || !byId.has(id) || rel.length >= MAX_REL) return false;
+      seen.add(id);
+      rel.push(id);
+      return true;
+    };
+
+    const hasCross = () => rel.some(id => byId.get(id).tradition !== c.tradition);
+    const cands = structCand.get(c.id) || [];
+
+    // 先填入 1–2 条结构/主题关联（若尚未有跨传统链接，预留 1 槽给跨传统互证）
+    const reserveCross = hasCross() ? 0 : 1;
+    for (const cid of cands) {
+      if (rel.length >= MAX_REL - reserveCross) break;
+      addRel(cid);
+    }
+
+    // 补充基于金属/行星/元素的跨传统互证（优先不同传统，直到达到上限或无候选）
+    for (let salt = 0; rel.length < MAX_REL && salt < 4; salt++) {
+      const nextCross = pickCrossTradition(c, seen, salt);
+      if (!nextCross) break;
+      addRel(nextCross);
+      // 若已有结构候选待填，先保留空间给剩余结构关联
+      if (salt === 0 && cands.some(cid => !seen.has(cid))) {
+        for (const cid of cands) {
+          if (rel.length >= MAX_REL) break;
+          addRel(cid);
+        }
+      }
+    }
+
+    // 若仍有空位，补剩余结构关联
+    for (const cid of cands) {
+      if (rel.length >= MAX_REL) break;
+      addRel(cid);
+    }
+
+    // 若仍不足 2 条（例如无跨传统属性匹配），再尝试同套装同属性近邻或相邻卡
+    if (rel.length < 2) {
+      const setList = bySet.get(c.set) || [];
+      const pos = setList.indexOf(c.id);
+      const sameAttr = setList.find(id => {
+        if (seen.has(id)) return false;
+        const o = byId.get(id);
+        return (c.planet !== '—' && o.planet === c.planet)
+          || (c.element !== '—' && o.element === c.element)
+          || (c.direction !== '—' && o.direction === c.direction);
+      });
+      if (sameAttr) addRel(sameAttr);
+      if (rel.length < 2 && setList.length > 1) {
+        addRel(setList[(pos + 1) % setList.length]);
+      }
+      if (rel.length < 2 && setList.length > 2) {
+        addRel(setList[(pos + setList.length - 1) % setList.length]);
+      }
+    }
+
+    c.related = rel;
+  }
+}
+enrichRelated(cards, recipes);
+
 // ── 构建期校验：任何一条不达标都让构建失败 ──
 function validate() {
   const errors = [];
@@ -489,8 +765,22 @@ function validate() {
     nameBySystem.set(key, c.id);
     if (String(c.glyph).startsWith('svg:') && String(c.glyph).length <= 4) errors.push(`${c.id}: svg 字形为空`);
     if (!String(c.glyph).startsWith('svg:') && [...String(c.glyph)].length !== 1) errors.push(`${c.id}: 字形应为单字符或 svg:`);
+    if (!Array.isArray(c.related) || c.related.length < 2) {
+      errors.push(`${c.id}: related 少于 2 条`);
+    } else {
+      const seenRel = new Set();
+      for (const rid of c.related) {
+        if (rid === c.id) errors.push(`${c.id}: related 自引用`);
+        if (!cardIds.has(rid)) errors.push(`${c.id}: related 指向不存在的卡 ${rid}`);
+        if (seenRel.has(rid)) errors.push(`${c.id}: related 重复 ${rid}`);
+        seenRel.add(rid);
+      }
+    }
   }
-  for (const s of sets) if (!s.cards || !s.cards.length) errors.push(`套装 ${s.id} 没有卡`);
+  for (const s of sets) {
+    if (!s.cards || !s.cards.length) errors.push(`套装 ${s.id} 没有卡`);
+    if (!s.intro || typeof s.intro !== 'string' || !s.intro.trim()) errors.push(`套装 ${s.id} 缺少 intro`);
+  }
   const recipeIds = new Set();
   for (const r of recipes) {
     if (recipeIds.has(r.id)) errors.push(`配方 ${r.id}: id 重复`);
