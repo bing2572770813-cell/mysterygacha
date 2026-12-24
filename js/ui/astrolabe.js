@@ -216,11 +216,7 @@ function playChime(freqs, soundEnabled) {
 }
 
 function isReducedMotion() {
-  try {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-    if (document.body && document.body.classList.contains('reduce-motion')) return true;
-  } catch {}
-  return false;
+  return Boolean(typeof window !== 'undefined' && window.MysticaMotion && window.MysticaMotion.prefersReducedMotion());
 }
 
 /* ── 动态注入星图仪专属样式（首屏零开销） ── */

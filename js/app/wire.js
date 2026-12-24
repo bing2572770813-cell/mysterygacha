@@ -27,12 +27,7 @@ function onEl(id, prop, fn) {
 }
 
 function isReducedMotion() {
-  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  return Boolean(
-    (mq && mq.matches)
-    || (document.body && document.body.classList.contains('reduce-motion'))
-    || (document.documentElement && (document.documentElement.classList.contains('reduce-motion') || document.documentElement.dataset.reduceMotion === 'true')),
-  );
+  return Boolean(window.MysticaMotion && window.MysticaMotion.prefersReducedMotion());
 }
 
 function getFocusables(root) {
@@ -346,8 +341,8 @@ export function startStars() {
     if (!cv) return;
     const g = cv.getContext('2d');
     if (!g) return;
-    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
+    const mq = window.matchMedia ? window.matchMedia((window.MysticaMotion && window.MysticaMotion.QUERY) || '(prefers-reduced-motion: reduce)') : null;
+    const isReduced = () => Boolean(window.MysticaMotion && window.MysticaMotion.prefersReducedMotion({ mql: mq }));
     const isPaused = () => Boolean(document.hidden || ctx.view !== 'home');
     let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {

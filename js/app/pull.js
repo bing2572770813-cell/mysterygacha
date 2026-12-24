@@ -192,7 +192,7 @@ export function showResult(res, { fromSpread = false } = {}) {
   const ov = $('resultOverlay');
   ov.className = 'overlay tier-' + c.rarity;
   const idx = pool.TIERS.indexOf(c.rarity);
-  const slow = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || lowPower;
+  const slow = Boolean(window.MysticaMotion && window.MysticaMotion.prefersReducedMotion()) || lowPower;
   const big = idx >= 3 && !slow;
   const flip = () => {
     const w = $('flipWrap');

@@ -129,6 +129,7 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaMotion = require('../js/ui/motion.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
 const { ctx } = await import('../js/app/ctx.js');
@@ -1186,4 +1187,141 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
   delete window.__cardArt;
 });
+
+test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.reduce-motion 开关', () => {
+  const Motion = window.MysticaMotion;
+  assert.equal(Motion.QUERY, '(prefers-reduced-motion: reduce)');
+
+  const makeDoc = (bodyClasses = [], docElClasses = [], dataset = {}) => ({
+    body: { classList: { contains: k => bodyClasses.includes(k) } },
+    documentElement: { classList: { contains: k => docElClasses.includes(k) }, dataset },
+  });
+
+  // 均未开启时返回 false
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc(),
+  }), false);
+
+  // 仅系统 prefers-reduced-motion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: q => ({ matches: q === Motion.QUERY }) },
+    document: makeDoc(),
+  }), true);
+
+  // 仅 body.reduce-motion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc(['reduce-motion']),
+  }), true);
+
+  // 仅 documentElement.reduce-motion 或 dataset.reduceMotion 开启
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc([], ['reduce-motion']),
+  }), true);
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia: () => ({ matches: false }) },
+    document: makeDoc([], [], { reduceMotion: 'true' }),
+  }), true);
+
+  // 传入 mql 时优先读取 mql.matches
+  assert.equal(Motion.prefersReducedMotion({
+    mql: { matches: true },
+    document: makeDoc(),
+  }), true);
+  assert.equal(Motion.prefersReducedMotion({
+    mql: { matches: false },
+    document: makeDoc(['reduce-motion']),
+  }), true);
+
+  // 异常或缺失宿主环境时不抛错
+  assert.equal(Motion.prefersReducedMotion({
+    root: { matchMedia() { throw new Error('blocked'); } },
+    document: null,
+  }), false);
+});
+
+test('pull.showResult：开启 body.reduce-motion 时跳过 SSR/UR 大演出', async () => {
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  assert.ok(urCard, '卡池应包含 UR 卡');
+
+  const prevMatchMedia = window.matchMedia;
+  window.matchMedia = () => ({ matches: false });
+  try {
+    // 关闭 reduce-motion 时，UR 应进入大演出（revealing=true，overlay 延迟显示）
+    document.body.classList.remove('reduce-motion');
+    showResult({ id: urCard.id, isNew: true, dust: 0, synth: false });
+    assert.equal(pstate.revealing, true, '正常动效下 UR 应触发大演出');
+    assert.equal(document.getElementById('resultOverlay').hidden, true);
+    if (pstate.ceremony) pstate.ceremony.cancel();
+
+    // 仅开启 body.reduce-motion（系统 matchMedia=false）时，UR 应直接展示结果跳过大演出
+    document.body.classList.add('reduce-motion');
+    showResult({ id: urCard.id, isNew: true, dust: 0, synth: false });
+    assert.equal(pstate.revealing, false, 'body.reduce-motion 开启时 UR 应跳过大演出');
+    assert.equal(document.getElementById('resultOverlay').hidden, false);
+    if (pstate.ceremony) pstate.ceremony.cancel();
+  } finally {
+    document.body.classList.remove('reduce-motion');
+    window.matchMedia = prevMatchMedia;
+  }
+});
+
+test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测试', async () => {
+  const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import('../js/app/catalog.js');
+
+  // VOLUMES 与 volumeSetOf
+  assert.equal(VOLUMES.length, 8);
+  assert.equal(volumeSetOf(''), null);
+  assert.equal(volumeSetOf('nonexistent'), null);
+  assert.ok(volumeSetOf('cn').has('set-hexagrams'));
+  assert.ok(volumeSetOf('cn').has('set-taoist'));
+  assert.ok(volumeSetOf('eu').has('set-tarot'));
+  assert.equal(RARITY_RANK.UR > RARITY_RANK.N, true);
+  assert.ok(SEQ_SETS.has('set-hexagrams') && SEQ_SETS.has('set-tarot'));
+
+  // cardCode：序列体系用体系序号，非序列体系用套装位置，缺卡/缺池不抛错
+  const hexCard = data.cards.find(c => c.set === 'set-hexagrams' && /^\d+$/.test(String(c.number)));
+  assert.ok(hexCard);
+  assert.equal(cardCode(hexCard, pool), `HE-${String(hexCard.number).padStart(3, '0')}`);
+
+  const alchSet = pool.set('set-alchemy');
+  const thirdAlch = pool.card(alchSet.ids[2]);
+  assert.equal(cardCode(thirdAlch, pool), 'AL-003');
+  assert.equal(cardCode(null, pool), 'MY-001');
+  assert.equal(cardCode({ id: 'x', set: '', number: '—' }, null), 'MY-001');
+
+  // filterAndSortCards：全维度筛选与排序（含稳定性）
+  const sample = [
+    { id: 'c1', set: 'set-hexagrams', system: '易经六十四卦', element: '火', rarity: 'R', name_cn: '离卦', name_orig: 'Li', meaning: '光明', source: '周易' },
+    { id: 'c2', set: 'set-tarot', system: '塔罗大阿卡纳', element: '火', rarity: 'UR', name_cn: '太阳', name_orig: 'Sun', meaning: '照耀', source: '韦特' },
+    { id: 'c3', set: 'set-hexagrams', system: '易经六十四卦', element: '水', rarity: 'SR', name_cn: '坎卦', name_orig: 'Kan', meaning: '深水', source: '周易' },
+    { id: 'c4', set: 'set-tarot', system: '塔罗大阿卡纳', element: '土', rarity: 'R', name_cn: '隐者', name_orig: 'Hermit', meaning: '独行', source: '韦特' },
+  ];
+  const ownedCards = { c1: 3, c2: 1, c4: 3 };
+  const favIds = ['c2', 'c3'];
+  const scoreMap = { c1: 5, c2: 9, c3: 2, c4: 7 };
+  const scoreOf = c => ({ total: scoreMap[c.id] || 0 });
+
+  assert.deepEqual(filterAndSortCards(sample, { volume: 'cn' }).map(c => c.id), ['c1', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { favOnly: true, favIds }).map(c => c.id), ['c2', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { owned: 'owned', ownedCards }).map(c => c.id), ['c1', 'c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { owned: 'unowned', ownedCards }).map(c => c.id), ['c3']);
+  assert.deepEqual(filterAndSortCards(sample, { system: '塔罗大阿卡纳' }).map(c => c.id), ['c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { element: '火' }).map(c => c.id), ['c1', 'c2']);
+  assert.deepEqual(filterAndSortCards(sample, { tier: 'R' }).map(c => c.id), ['c1', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { query: '  sun ' }).map(c => c.id), ['c2']);
+
+  // 排序模式
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-desc' }).map(c => c.id), ['c2', 'c3', 'c1', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-asc' }).map(c => c.id), ['c1', 'c4', 'c3', 'c2']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'count-desc', ownedCards }).map(c => c.id), ['c1', 'c4', 'c2', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'unowned-first', ownedCards }).map(c => c.id), ['c3', 'c1', 'c2', 'c4']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'score-desc', scoreOf }).map(c => c.id), ['c2', 'c4', 'c1', 'c3']);
+  assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
+});
+
 

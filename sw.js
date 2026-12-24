@@ -21,6 +21,7 @@ const SHELL = [
   'index.html',
   'js/app/boot.js',
   'js/app/card.js',
+  'js/app/catalog.js',
   'js/app/ctx.js',
   'js/app/dom.js',
   'js/app/entries.js',
