@@ -113,8 +113,8 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
 
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.doesNotMatch(swSrc, /'js\/ui\/audio\.js'/, 'Service Worker SHELL must not precache removed legacy js/ui/audio.js');
-  assert.match(swSrc, /'js\/ui\/sound\.js'/, 'Service Worker SHELL must precache js/ui/sound.js');
   assert.doesNotMatch(swSrc, /instrument\.js/, 'Service Worker SHELL must not reference removed instrument.js');
+  assert.match(swSrc, /isAsset\s*=\s*p\s*=>\s*\/\\\/\(js\|css\|data\|fonts\|img\)\\\//, 'Service Worker runtime SWR must cache js/css/data/fonts/img assets on demand');
 
   const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
   assert.match(pullSrc, /pstate\.ceremony\.cancel\(\)/, 'showResult must cancel active ceremony before creating a new timeline');
