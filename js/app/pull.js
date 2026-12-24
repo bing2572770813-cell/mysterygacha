@@ -1,15 +1,77 @@
 /* 抽卡：撕包演出 → 结算 → 结果层。纯逻辑在 core/draw.js，这边只管表现与落账。 */
 import { ctx } from './ctx.js';
-import { $, toast, announce } from './dom.js';
+import { $, esc, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
-import { oddsOf, isLoreLoaded, ensureLore } from './entries.js';
-import { cardMarkup, toggleFav } from './card.js';
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
+const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
+
+function isFilled(v) {
+  return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
+}
+
+function drawCardCode(c) {
+  if (!c) return 'MY-001';
+  const setIds = (pool && typeof pool.set === 'function' ? pool.set(c.set)?.ids : null) || [];
+  const seq = (SEQ_SETS.has(c.set) && /^\d+$/.test(String(c.number)))
+    ? String(c.number)
+    : String(Math.max(1, setIds.indexOf(c.id) + 1));
+  const prefix = (c.set || '').replace('set-', '').slice(0, 2).toUpperCase() || 'MY';
+  return `${prefix}-${seq.padStart(3, '0')}`;
+}
+
+function drawOddsOf(c) {
+  const t = pool.TIERS.indexOf(c.rarity);
+  const p = Econ.levelOdds(levelState().level)[t] / 100;
+  const n = (pool.byTier[t] || []).length || 1;
+  return { p, oneIn: Math.max(1, Math.round(1 / (p / n))) };
+}
+
+export function cardMarkup(id, extra = '', moreExtra = '') {
+  const c = pool.card(id);
+  const chips = [
+    ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
+    ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
+  ].filter(([, v]) => isFilled(v));
+  const code = drawCardCode(c);
+  const chipHtml = ([k, v]) => `<span class="chip">${esc(k)} <b>${esc(v)}</b></span>`;
+  const restChips = chips.slice(3).map(chipHtml).join('');
+  const rarity = esc(c.rarity);
+  const seal = esc(String(c.system || '').slice(0, 2));
+  const origHtml = isFilled(c.name_orig) ? `<p class="card-orig">${esc(c.name_orig)}</p>` : '';
+  const flavorHtml = isFilled(c.flavor) ? `<p class="card-flavor">${esc(c.flavor)}</p>` : '';
+  const meaningHtml = isFilled(c.meaning) ? `<p class="card-meaning">${esc(c.meaning)}</p>` : '';
+  return `<article class="card r-${rarity}">
+    <span class="card-frame" aria-hidden="true"></span>
+    <span class="insp-sheen" aria-hidden="true"></span>
+    <div class="card-top"><span>${esc(c.tradition)} · ${esc(c.system)}</span><span class="card-meta">${seal ? `<span class="card-seal" aria-hidden="true">${seal}</span>` : ''}<span class="card-no">${esc(code)}</span><span class="tier-badge">${rarity}</span></span></div>
+    <div class="card-face">${Face.face(c, { size: 240 })}</div>
+    <h2 class="card-name">${esc(c.name_cn)}</h2>
+    ${origHtml}
+    ${flavorHtml}
+    ${meaningHtml}
+    <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}</div>
+    ${(restChips || moreExtra) ? `<details class="card-more"><summary>更多</summary>${restChips ? `<div class="chips">${restChips}</div>` : ''}${moreExtra}</details>` : ''}
+    ${extra}
+  </article>`;
+}
+
+export function toggleFav(id) {
+  const save = ctx.save;
+  const i = save.fav.indexOf(id);
+  if (i >= 0) save.fav.splice(i, 1); else { save.fav.push(id); questTrack('fav'); }
+  persist();
+  if (typeof ctx.renderAll === 'function') ctx.renderAll();
+  if (!$('resultOverlay').hidden) {
+    const btn = $('resultBody').querySelector('[data-fav]');
+    if (btn) btn.textContent = save.fav.includes(id) ? '取消收藏' : '收藏';
+  }
+  toast(save.fav.includes(id) ? '已收藏' : '已取消');
+}
 
 /* 演出层的跨模块可见状态：跳过演出、遮罩点击判断与十连卡阵步进都要用。 */
 export const pstate = { ceremony: null, revealing: false, spreadList: null, spreadIndex: -1 };
@@ -170,7 +232,7 @@ export function showResult(res, { fromSpread = false } = {}) {
     pstate.spreadIndex = -1;
   }
   const c = pool.card(res.id);
-  const od = oddsOf(c);
+  const od = drawOddsOf(c);
   const report = `<p class="result-report">单抽命中这张的概率 <b>1/${od.oneIn}</b></p>`;
   /* 合成产物也走这个结果层：重复时不能叫「拆解」，合成不发星辰 */
   const tail = res.synth
@@ -189,30 +251,33 @@ export function showResult(res, { fromSpread = false } = {}) {
   </div>`;
   bindResultActions(res);
 
-  if (!isLoreLoaded()) {
+  if (!isFilled(c.meaning) && !isFilled(c.flavor)) {
     const shownId = res.id;
-    ensureLore().then(() => {
-      const ovNow = $('resultOverlay');
-      if (!ovNow || ovNow.hidden) return;
-      const body = $('resultBody');
-      const favBtn = body && body.querySelector ? body.querySelector('[data-fav]') : null;
-      if (!favBtn || favBtn.dataset.fav !== shownId) return;
-      const cardEl = body.querySelector('.flip-front .card');
-      const cardData = pool.card(shownId);
-      if (!cardEl || !cardData) return;
-      const anchor = cardEl.querySelector('.chips');
-      if (cardData.flavor && !cardEl.querySelector('.card-flavor')) {
-        const p = document.createElement('p');
-        p.className = 'card-flavor';
-        p.textContent = cardData.flavor;
-        if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
-      }
-      if (cardData.meaning && !cardEl.querySelector('.card-meaning')) {
-        const p = document.createElement('p');
-        p.className = 'card-meaning';
-        p.textContent = cardData.meaning;
-        if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
-      }
+    import('./entries.js').then(({ isLoreLoaded, ensureLore }) => {
+      if (isLoreLoaded()) return;
+      return ensureLore().then(() => {
+        const ovNow = $('resultOverlay');
+        if (!ovNow || ovNow.hidden) return;
+        const body = $('resultBody');
+        const favBtn = body && body.querySelector ? body.querySelector('[data-fav]') : null;
+        if (!favBtn || favBtn.dataset.fav !== shownId) return;
+        const cardEl = body.querySelector('.flip-front .card');
+        const cardData = pool.card(shownId);
+        if (!cardEl || !cardData) return;
+        const anchor = cardEl.querySelector('.chips');
+        if (cardData.flavor && !cardEl.querySelector('.card-flavor')) {
+          const p = document.createElement('p');
+          p.className = 'card-flavor';
+          p.textContent = cardData.flavor;
+          if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
+        }
+        if (cardData.meaning && !cardEl.querySelector('.card-meaning')) {
+          const p = document.createElement('p');
+          p.className = 'card-meaning';
+          p.textContent = cardData.meaning;
+          if (anchor) cardEl.insertBefore(p, anchor); else cardEl.appendChild(p);
+        }
+      });
     }).catch(() => {});
   }
 

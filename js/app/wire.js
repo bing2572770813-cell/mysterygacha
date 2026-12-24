@@ -5,10 +5,9 @@ import { sfx } from './sfx.js';
 import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
-import { openCard } from './card.js';
 import { go } from './router.js';
 import { renderHome } from './views/home.js';
-import { isSingleKeyShortcutsEnabled } from './entries.js';
+import { isSingleKeyShortcutsEnabled } from './prefs.js';
 
 let settingsLoader = null;
 const loadSettings = () => {
@@ -478,7 +477,10 @@ function runSmokeMode(sp) {
 }
 
 async function runPerfProbe() {
-  const { bstate, fillFilters, renderBinder } = await import('./views/binder.js');
+  const [{ bstate, fillFilters, renderBinder }, { openCard }] = await Promise.all([
+    import('./views/binder.js'),
+    import('./card.js'),
+  ]);
   fillFilters();
   const out = {};
   const nav = performance.getEntriesByType('navigation')[0] || {};
@@ -527,7 +529,7 @@ const DEV_ACTIONS = {
     const want = sp.get('set') || 'set-egypt';
     const wantId = sp.get('id');
     const c = wantId ? data.cards.find(x => x.id === wantId) : data.cards.find(x => x.set === want);
-    if (c) openCard(c.id);
+    if (c) import('./card.js').then(({ openCard }) => openCard(c.id)).catch(() => {});
     document.title = 'CARD ' + (c ? c.name_cn : 'none');
   },
   tear: () => tearAndDraw(),

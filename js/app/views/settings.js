@@ -16,7 +16,7 @@ import {
   renderSound,
   toggleSound,
   bindSoundToggles,
-} from './../entries.js';
+} from './../prefs.js';
 
 const save = ctx.save;
 const renderAll = () => ctx.renderAll();

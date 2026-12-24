@@ -5,12 +5,13 @@ import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
 import { cardCode, filterAndSortCards } from './catalog.js';
+import { cardMarkup, toggleFav } from './pull.js';
+
+export { cardMarkup, toggleFav };
 
 const Econ = window.MysticaEconomy;
-const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
-const renderAll = () => ctx.renderAll();
 
 let activeCardId = null;
 let activeNavList = [];
@@ -21,46 +22,6 @@ let copyResetTimer = 0;
 
 function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
-}
-
-export function cardMarkup(id, extra = '', moreExtra = '') {
-  const c = pool.card(id);
-  const chips = [
-    ['体系', c.system], ['元素', c.element], ['行星', c.planet], ['金属', c.metal],
-    ['颜色', c.color], ['数字', c.number], ['方位', c.direction], ['时代', c.era],
-  ].filter(([, v]) => isFilled(v));
-  const code = cardCode(c, pool);
-  const chipHtml = ([k, v]) => `<span class="chip">${esc(k)} <b>${esc(v)}</b></span>`;
-  const restChips = chips.slice(3).map(chipHtml).join('');
-  const rarity = esc(c.rarity);
-  const seal = esc(String(c.system || '').slice(0, 2));
-  const origHtml = isFilled(c.name_orig) ? `<p class="card-orig">${esc(c.name_orig)}</p>` : '';
-  const flavorHtml = isFilled(c.flavor) ? `<p class="card-flavor">${esc(c.flavor)}</p>` : '';
-  const meaningHtml = isFilled(c.meaning) ? `<p class="card-meaning">${esc(c.meaning)}</p>` : '';
-  return `<article class="card r-${rarity}">
-    <span class="card-frame" aria-hidden="true"></span>
-    <span class="insp-sheen" aria-hidden="true"></span>
-    <div class="card-top"><span>${esc(c.tradition)} · ${esc(c.system)}</span><span class="card-meta">${seal ? `<span class="card-seal" aria-hidden="true">${seal}</span>` : ''}<span class="card-no">${esc(code)}</span><span class="tier-badge">${rarity}</span></span></div>
-    <div class="card-face">${Face.face(c, { size: 240 })}</div>
-    <h2 class="card-name">${esc(c.name_cn)}</h2>
-    ${origHtml}
-    ${flavorHtml}
-    ${meaningHtml}
-    <div class="chips">${chips.slice(0, 3).map(chipHtml).join('')}</div>
-    ${(restChips || moreExtra) ? `<details class="card-more"><summary>更多</summary>${restChips ? `<div class="chips">${restChips}</div>` : ''}${moreExtra}</details>` : ''}
-    ${extra}
-  </article>`;
-}
-
-export function toggleFav(id) {
-  const i = save.fav.indexOf(id);
-  if (i >= 0) save.fav.splice(i, 1); else { save.fav.push(id); questTrack('fav'); }
-  persist(); renderAll();
-  if (!$('resultOverlay').hidden) {
-    const btn = $('resultBody').querySelector('[data-fav]');
-    if (btn) btn.textContent = save.fav.includes(id) ? '取消收藏' : '收藏';
-  }
-  toast(save.fav.includes(id) ? '已收藏' : '已取消');
 }
 
 function isReducedMotion() {
@@ -543,3 +504,5 @@ function targetedBuy(id, price) {
   grantCard(id);
   toast(`收下「${pool.card(id).name_cn}」`);
 }
+
+ctx.openCard = openCard;

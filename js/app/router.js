@@ -2,11 +2,38 @@
 import { ctx } from './ctx.js';
 import { $ } from './dom.js';
 import { FEATURES } from './features.js';
-import { openCard } from './card.js';
 import { renderHome } from './views/home.js';
 
 const viewModules = Object.create(null);
 const viewLoaders = Object.create(null);
+let cardModule = null;
+let cardLoader = null;
+let navToken = 0;
+
+function loadCard() {
+  if (cardModule) return Promise.resolve(cardModule);
+  if (!cardLoader) {
+    cardLoader = import('./card.js').then(mod => {
+      cardModule = mod;
+      return mod;
+    }).catch(() => {
+      cardLoader = null;
+      return null;
+    });
+  }
+  return cardLoader;
+}
+
+function openCardLazy(id, opts, token) {
+  if (typeof ctx.openCard === 'function') {
+    ctx.openCard(id, opts);
+    return Promise.resolve(true);
+  }
+  return loadCard().then(mod => {
+    if (!mod || token !== navToken || activeCardId !== id) return false;
+    return mod.openCard(id, opts);
+  }).catch(() => false);
+}
 
 function loadView(name) {
   if (viewModules[name]) return Promise.resolve(viewModules[name]);
@@ -146,6 +173,7 @@ function closeDialogSilently() {
 }
 
 function applyView(next, { scroll = true } = {}) {
+  const token = ++navToken;
   ctx.view = next;
   if (next !== 'astrolabe' && viewModules.astrolabe && typeof viewModules.astrolabe.pauseAstrolabe === 'function') {
     viewModules.astrolabe.pauseAstrolabe();
@@ -161,7 +189,7 @@ function applyView(next, { scroll = true } = {}) {
       });
     }
   }
-  const pending = renderAll();
+  const pending = renderAll(token);
   if (scroll && typeof window !== 'undefined' && typeof window.scrollTo === 'function' && (window.scrollY || 0) > 0) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -210,7 +238,8 @@ function syncFromLocation(state, { initial = false } = {}) {
       writeHistory('replace', { view: bgView, card: route.card }, route.canonical);
     }
     if (needsOpen) {
-      openCard(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) });
+      const cardToken = ++navToken;
+      openCardLazy(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) }, cardToken);
     }
     return;
   }
@@ -219,6 +248,7 @@ function syncFromLocation(state, { initial = false } = {}) {
   const dlg = typeof document !== 'undefined' ? $('dialog') : null;
   if (activeCardId || (dlg && dlg.open)) {
     activeCardId = null;
+    navToken++;
     closeDialogSilently();
   }
   const target = route.view || DEFAULT_VIEW;
@@ -256,7 +286,7 @@ export function initRouter() {
   syncFromLocation(typeof history !== 'undefined' ? history.state : null, { initial: true });
 }
 
-export function renderAll() {
+export function renderAll(token = navToken) {
   renderHome();
   const v = ctx.view;
   if (v === 'home') return;
@@ -266,18 +296,19 @@ export function renderAll() {
     return;
   }
   return loadView(v).then(loaded => {
-    if (loaded && ctx.view === v) renderLoadedView(v, loaded);
-  });
+    if (loaded && token === navToken && ctx.view === v) renderLoadedView(v, loaded);
+  }).catch(() => {});
 }
 
 ctx.renderAll = renderAll;
 ctx.openAstrolabeCard = id => {
   go('astrolabe');
+  const token = navToken;
   loadView('astrolabe').then(mod => {
-    if (mod && typeof mod.focusAstrolabeCard === 'function' && ctx.view === 'astrolabe') {
+    if (mod && typeof mod.focusAstrolabeCard === 'function' && token === navToken && ctx.view === 'astrolabe') {
       mod.focusAstrolabeCard(id);
     }
-  });
+  }).catch(() => {});
 };
 ctx.closeCardSilently = closeDialogSilently;
 ctx.cardUrl = cardUrl;

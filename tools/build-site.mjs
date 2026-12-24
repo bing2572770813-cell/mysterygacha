@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
 import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
+import { FEATURES } from '../js/app/features.js';
 
 const DIST = fromRoot('dist');
 
@@ -74,6 +75,30 @@ const stripHtml = s => (typeof s === 'string'
     }
     writeJSON(join(DIST, 'img/cards/manifest-full.json'), cleanedFull);
     writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, ver });
+  }
+}
+
+/* 体系图版清单分层：
+   - dist/img/plates/plates-full.json：完整署名元数据（已剥离 HTML），供 loadAttribution() 按需懒加载；
+   - dist/img/plates/plates.json：运行时精简映射（仅 setId -> { file }，原始体积 < 1 KB），供卡详情按需拉取。 */
+{
+  const distPlatesPath = join(DIST, 'img/plates/plates.json');
+  if (existsSync(distPlatesPath)) {
+    const raw = readJSON(distPlatesPath);
+    const sortedSetIds = Object.keys(raw).sort();
+    const cleanedFull = {};
+    const slimPlates = {};
+    for (const setId of sortedSetIds) {
+      const entry = raw[setId];
+      if (!entry || typeof entry !== 'object') continue;
+      const cleanEntry = { ...entry };
+      if (cleanEntry.artist !== undefined) cleanEntry.artist = stripHtml(cleanEntry.artist);
+      if (cleanEntry.title !== undefined) cleanEntry.title = stripHtml(cleanEntry.title);
+      cleanedFull[setId] = cleanEntry;
+      if (cleanEntry.file) slimPlates[setId] = { file: cleanEntry.file };
+    }
+    writeJSON(join(DIST, 'img/plates/plates-full.json'), cleanedFull);
+    writeFileSync(distPlatesPath, JSON.stringify(slimPlates));
   }
 }
 
@@ -195,7 +220,7 @@ if (existsSync(indexPath)) {
   const slim = readJSON(indexPath);
   delete slim.notes;
   delete slim.arts;
-  delete slim.recipes;
+  if (!FEATURES.synth) delete slim.recipes;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
@@ -205,6 +230,9 @@ if (existsSync(indexPath)) {
    这里把首屏必需清单摊平，一次并发取完；优先预载入口 game.js、pool.json、manifest.json、sound.js，
    排除按需懒加载的 share.js 与非主页视图模块。 */
 const LAZY_PRELOAD_SKIP = new Set([
+  'js/app/card.js',
+  'js/app/catalog.js',
+  'js/app/entries.js',
   'js/app/share.js',
   'js/app/views/archive.js',
   'js/app/views/astrolabe.js',
