@@ -1284,6 +1284,36 @@ test('pull.showResult：开启 body.reduce-motion 时跳过 SSR/UR 大演出', a
   }
 });
 
+test('pull.showResult：将操作栏与概率文案移至 .result-footer（.card 外），并保留 cardMarkup extra 给图鉴弹窗', async () => {
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  const { cardMarkup } = await import('../js/app/card.js');
+  const rCard = data.cards.find(c => c.rarity === 'R');
+  assert.ok(rCard, '卡池应包含 R 卡');
+
+  showResult({ id: rCard.id, isNew: true, dust: 0, synth: false });
+  if (pstate.ceremony) pstate.ceremony.cancel();
+
+  const html = document.getElementById('resultBody').innerHTML;
+  assert.match(html, /class="result-stage"/, '应渲染独立的 .result-stage 滚动卡台');
+  assert.match(html, /class="result-footer"/, '应渲染独立的 .result-footer 底部操作栏');
+
+  const stageEnd = html.indexOf('</article>');
+  const footerStart = html.indexOf('class="result-footer"');
+  const actionsStart = html.indexOf('class="result-actions"');
+  const reportStart = html.indexOf('class="result-report"');
+  assert.ok(stageEnd > 0 && footerStart > stageEnd, '.result-footer 应位于 </article>（.card）之外');
+  assert.ok(actionsStart > footerStart, '.result-actions 应位于 .result-footer 内');
+  assert.ok(reportStart > actionsStart, '.result-report 应位于 .result-actions 之后');
+  assert.match(html, /data-fav=/, '应保留收藏按钮');
+  assert.match(html, /data-share=/, '应保留存图按钮');
+  assert.match(html, /id="resultAgain"/, '应保留下一包按钮');
+
+  // cardMarkup 仍保留 extra 注入能力，供 #dialog 典藏检视器使用
+  const dialogCardHtml = cardMarkup(rCard.id, '<div class="result-actions insp-actions"></div>');
+  assert.ok(dialogCardHtml.indexOf('insp-actions') < dialogCardHtml.indexOf('</article>'), 'cardMarkup 应继续在 .card 内注入 extra');
+});
+
 test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测试', async () => {
   const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import('../js/app/catalog.js');
 

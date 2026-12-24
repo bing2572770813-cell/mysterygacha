@@ -304,25 +304,57 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
 }
 .overlay[hidden] { display: none; }
 .x.overlay-close {
-  position: fixed; top: 12px; right: 12px; z-index: 42; margin: 0;
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: 42; margin: 0;
   background: var(--paper-2); border: 1px solid var(--line-strong); color: var(--ink);
   box-shadow: var(--shadow-sm), var(--bevel);
 }
-#resultOverlay { padding: 12px 16px; }
-#resultOverlay .card { padding: 16px 20px 14px; }
-#resultOverlay .card-face { margin: 6px 0 2px; padding: 10px 12px; }
-#resultOverlay .card-face .glyph:not(.glyph-img) { max-height: clamp(140px, 22vh, 190px); }
+#resultOverlay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100dvh; max-height: 100dvh; overflow: hidden;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+#resultOverlay[hidden] { display: none; }
+#resultOverlay .result {
+  width: 100%; max-width: 464px; max-height: 100%;
+  margin: auto 0; display: flex; flex-direction: column; min-height: 0;
+}
+.result-stage {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 12px 12px;
+}
+.result-stage .flip { width: 100%; max-width: 440px; margin: 0 auto; }
+.result-footer {
+  flex: 0 0 auto; width: 100%; max-width: 464px;
+  padding: 10px 12px 2px;
+}
+.result-footer .result-actions { max-width: 440px; margin: 0 auto; }
+#resultOverlay .result-actions .btn { min-height: 44px; min-width: 44px; padding: 10px 12px; }
+#resultOverlay .result-actions .btn.primary { flex: 1.25 1 0; }
+#resultOverlay .result-actions .btn.primary small { display: inline; margin: 0 0 0 5px; font-size: 11px; }
+#resultOverlay .result-report { margin: 8px 0 0; font-size: 11.5px; }
+#resultOverlay .card { padding: 16px 20px 12px; }
+#resultOverlay .card-face { margin: 8px 0 2px; padding: 10px 12px; }
+#resultOverlay .card-face .glyph:not(.glyph-img) { max-height: clamp(132px, 22dvh, 186px); }
 #resultOverlay .card-face .glyph-img { max-height: none; }
-#resultOverlay .card-face .glyph-img img { max-height: clamp(170px, 26vh, 228px); }
+#resultOverlay .card-face .glyph-img img { max-height: clamp(160px, 25dvh, 220px); }
 #resultOverlay .card-name { margin: 10px 0 0; font-size: 22px; line-height: 1.25; }
 #resultOverlay .card-orig { margin: 3px 0 0; }
 #resultOverlay .card-flavor { margin: 8px 0 0; line-height: 1.5; }
 #resultOverlay .card-meaning { margin: 8px 0 0; padding-top: 8px; line-height: 1.55; }
-#resultOverlay .chips { margin: 8px 0 0; row-gap: 6px; }
-#resultOverlay .card-more { margin-top: 8px; padding-top: 4px; }
-#resultOverlay .result-actions { margin-top: 8px; }
-@media (max-width: 600px) {
-  #resultOverlay { padding-top: 64px; align-items: start; }
+#resultOverlay .chips { margin: 10px 0 0; row-gap: 6px; }
+#resultOverlay .card-more { margin-top: 8px; padding-top: 2px; }
+#resultOverlay .card-more > summary { min-height: 36px; padding: 4px 2px; }
+@media (pointer: coarse), (max-width: 768px) {
+  #resultOverlay {
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 4px calc(14px + env(safe-area-inset-bottom, 0px));
+    justify-content: flex-start;
+  }
+  #resultOverlay .result { margin: 0; height: 100%; }
+  .result-footer { padding: 8px 12px 0; }
+  #resultOverlay .card-more > summary { min-height: 44px; }
 }
 .result, .ten { width: 100%; max-width: 440px; margin: auto; animation: pop .32s var(--ease); }
 @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98) } to { opacity: 1; transform: none } }
@@ -1274,7 +1306,8 @@ body.reduce-motion .insp-sheen { display: none !important; }
   .shelf-refresh-btn, .shop-filter-tab, .vault-btn, .claim-all-btn,
   .insp-nav-btn, .insp-actions .btn, .market-salvage-btn, .quest-summary-btn,
   .link-inline, .sys-toggle-btn, .dock-btn, .tab, .rarity-pill,
-  .volume, .filter-toggle, .pager-btn, .skip-ceremony, .x, .link, .top-tool-btn {
+  .volume, .filter-toggle, .pager-btn, .skip-ceremony, .x, .link, .top-tool-btn,
+  .result-actions .btn {
     min-height: 44px;
     min-width: 44px;
   }
