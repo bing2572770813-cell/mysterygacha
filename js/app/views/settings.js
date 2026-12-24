@@ -4,7 +4,8 @@ import { $, toast, announce, openDialog } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { shortcutsDialogHtml } from './../shortcuts.js';
 import { persist, resetSave, freshSave, importSave } from './../store.js';
-import { FEATURES, MILESTONES } from './../features.js';
+import { FEATURES } from './../features.js';
+import { COLLECTION_MILESTONES } from './../progression.js';
 import {
   SHORTCUTS_KEY,
   isSingleKeyShortcutsEnabled,
@@ -56,24 +57,24 @@ export function openSettings() {
   const motionOn = document.body.classList.contains('reduce-motion');
   const shortcutsOn = isSingleKeyShortcutsEnabled();
   openDialog('设置', `
-    <div class="set-row">
-      <div class="set-row-text">
-        <span class="set-row-title">音效</span>
-        <span class="set-row-desc">拆包、翻牌与稀有度揭示的拟音提示</span>
+    <div class="setting-row">
+      <div class="setting-row-text">
+        <span class="setting-row-title">音效</span>
+        <span class="setting-row-desc">拆包、翻牌与稀有度揭示的拟音提示</span>
       </div>
       <button class="btn tiny" id="setSound" type="button" aria-pressed="${soundOn ? 'true' : 'false'}">${soundOn ? '开' : '关'}</button>
     </div>
-    <div class="set-row">
-      <div class="set-row-text">
-        <span class="set-row-title">弱化动效</span>
-        <span class="set-row-desc">关闭背景星尘与 3D 倾斜动画，减少视觉晃动</span>
+    <div class="setting-row">
+      <div class="setting-row-text">
+        <span class="setting-row-title">弱化动效</span>
+        <span class="setting-row-desc">关闭背景星尘与 3D 倾斜动画，减少视觉晃动</span>
       </div>
       <button class="btn tiny" id="setMotion" type="button" aria-pressed="${motionOn ? 'true' : 'false'}">${motionOn ? '开' : '关'}</button>
     </div>
-    <div class="set-row">
-      <div class="set-row-text">
-        <span class="set-row-title">单键快捷键</span>
-        <span class="set-row-desc">关闭后停用 1 / 0 / ? / Space 等单键触发，避免语音输入误触</span>
+    <div class="setting-row">
+      <div class="setting-row-text">
+        <span class="setting-row-title">单键快捷键</span>
+        <span class="setting-row-desc">关闭后停用 1 / 0 / ? / Space 等单键触发，避免语音输入误触</span>
       </div>
       <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
     </div>
@@ -100,8 +101,8 @@ export function openSettings() {
 
 // 「说明」改成设置面板；玩法与概率说明放在里面的一节
 export function openHelp() {
-  const milestoneCount = MILESTONES.length;
-  const totalSets = ctx.pool && Array.isArray(ctx.pool.sets) ? ctx.pool.sets.length : 0;
+  const milestoneCount = COLLECTION_MILESTONES.length;
+  const setCount = ctx.pool && Array.isArray(ctx.pool.sets) ? ctx.pool.sets.length : 0;
   openDialog('说明', `
     <p><b>怎么玩</b></p>
     <dl class="detail-grid">
@@ -109,7 +110,7 @@ export function openHelp() {
       <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
       <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
       <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
-      <dt>目标</dt><dd>每日三个委托、${milestoneCount} 档收集里程碑、${totalSets} 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
+      <dt>目标</dt><dd>每日三个委托、${milestoneCount} 档收集里程碑、${setCount} 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
     </dl>
     <p class="settings-sub"><b>数值</b></p>
     <dl class="detail-grid">

@@ -1349,8 +1349,9 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
 
   Settings.openSettings();
   const bodyHtml = els.get('dialogBody').innerHTML;
-  assert.match(bodyHtml, /class="set-row"/);
-  assert.match(bodyHtml, /class="set-row-text"/);
+  assert.match(bodyHtml, /class="setting-row"/);
+  assert.match(bodyHtml, /class="setting-row-text"/);
+  assert.doesNotMatch(bodyHtml, /class="set-row"/);
   assert.match(bodyHtml, /id="setShortcuts"[^>]*aria-pressed="true"[^>]*>开</);
 
   // 点击关闭并持久化到 localStorage
@@ -1495,32 +1496,56 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
 test('计数一致性：说明、进度与市场共享规范的 6 档里程碑与 21 套体系计数', async () => {
   reset();
   const { MILESTONES } = await import('../js/app/features.js');
+  const { COLLECTION_MILESTONES, PACK_SET_MIN_CARDS } = await import('../js/app/progression.js');
   const Settings = await import('../js/app/views/settings.js');
   const Archive = await import('../js/app/views/archive.js');
   const Market = await import('../js/app/views/market.js');
 
-  assert.equal(MILESTONES.length, 6);
+  assert.equal(COLLECTION_MILESTONES, MILESTONES);
+  assert.equal(COLLECTION_MILESTONES.length, 6);
+  assert.equal(PACK_SET_MIN_CARDS, 4);
   assert.equal(pool.sets.length, 21);
+
+  // 设置弹窗使用专用 .setting-row 而非档案室 .set-row
+  Settings.openSettings();
+  const settingsHtml = els.get('dialogBody').innerHTML;
+  assert.equal((settingsHtml.match(/class="setting-row"/g) || []).length, 3);
+  assert.doesNotMatch(settingsHtml, /class="set-row"/);
+  els.get('dialog').close();
 
   // 说明弹窗动态派生里程碑与套装数
   Settings.openHelp();
   const helpHtml = els.get('dialogBody').innerHTML;
-  assert.match(helpHtml, new RegExp(`${MILESTONES.length} 档收集里程碑`));
+  assert.match(helpHtml, new RegExp(`${COLLECTION_MILESTONES.length} 档收集里程碑`));
   assert.match(helpHtml, new RegExp(`${pool.sets.length} 套各自奖励`));
   assert.doesNotMatch(helpHtml, /四档收集里程碑/);
   els.get('dialog').close();
 
+  // ctx.pool 未就绪时 openHelp 安全回落为 0 套而不抛错
+  const origPool = ctx.pool;
+  try {
+    ctx.pool = null;
+    Settings.openHelp();
+    assert.match(els.get('dialogBody').innerHTML, /0 套各自奖励/);
+    els.get('dialog').close();
+  } finally {
+    ctx.pool = origPool;
+  }
+
   // 进度视图渲染 6 档里程碑与 21 套体系汇总
   Archive.renderArchive();
   const msCount = (els.get('milestoneList').innerHTML.match(/class="milestone/g) || []).length;
-  assert.equal(msCount, MILESTONES.length, '进度页应渲染全部 6 档里程碑');
+  assert.equal(msCount, COLLECTION_MILESTONES.length, '进度页应渲染全部 6 档里程碑');
   assert.match(els.get('setList').innerHTML, new RegExp(`0 / ${pool.sets.length}`));
 
-  // 市场顶部钱包栏成套计数与进度页一致（0/21）
+  // 市场顶部钱包栏成套计数与进度页一致（0/21），同时卡包列表仅展示 20 套 >= 4 张卡的成套包
   const shelfNote = els.get('shelfNote');
   shelfNote.parentNode = { insertBefore() {} };
   Market.renderMarket();
   assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
+  const setPackCount = (els.get('shop').innerHTML.match(/data-buy="set:/g) || []).length;
+  assert.equal(setPackCount, pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS).length);
+  assert.equal(setPackCount, 20);
   reset();
 });
 

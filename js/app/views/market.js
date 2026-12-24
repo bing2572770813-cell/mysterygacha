@@ -4,6 +4,7 @@ import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { PACK_SET_MIN_CARDS } from './../progression.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -395,7 +396,7 @@ export function renderMarket() {
     save.shelfReroll = 0;
     persist();
   }
-  const packSets = pool.sets.filter(s => s.ids.length >= 4);
+  const packSets = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
   renderMarketBar(packSets);
 
   const reroll = currentShelfReroll();
