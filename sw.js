@@ -19,11 +19,14 @@ const SHELL = [
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
+    const existing = await caches.keys();
+    const isUpgrade = existing.some(k => k.startsWith(CACHE_PREFIX) && k !== CACHE);
     const c = await caches.open(CACHE);
-    // 逐项预缓存最小核心壳；沿用浏览器 HTTP 缓存避免与首屏冷启动重复拉取
+    // 首访沿用浏览器 HTTP 缓存避免与首屏冷启动重复拉取；升级发版时用 no-cache 绕过 300s HTTP 缓存
+    const fetchOpts = isUpgrade ? { cache: 'no-cache' } : undefined;
     await Promise.allSettled(SHELL.map(async url => {
       try {
-        const res = await fetch(url);
+        const res = fetchOpts ? await fetch(url, fetchOpts) : await fetch(url);
         if (res && res.ok) await c.put(url, res);
       } catch {}
     }));
