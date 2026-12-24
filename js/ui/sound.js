@@ -82,7 +82,11 @@ export function createSoundEngine(env = {}) {
   function ensureCtx() {
     if (ac) return ac;
     const r = root();
-    const Ctor = env.AudioContext !== undefined ? env.AudioContext : (r && (r.AudioContext || r.webkitAudioContext));
+    const Ctor = env.AudioContext !== undefined
+      ? env.AudioContext
+      : (env.root !== undefined
+        ? (r && r.AudioContext)
+        : (typeof AudioContext !== 'undefined' ? AudioContext : (r && r.AudioContext)));
     if (typeof Ctor !== 'function') return null;
     try {
       ac = new Ctor();
