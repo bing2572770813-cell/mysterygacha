@@ -1414,6 +1414,7 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
     // 非输入态下按 ? 打开快捷键弹窗，按 Escape 关闭
     document.activeElement = document.body;
     assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), true);
+    await new Promise(r => setTimeout(r, 0));
     assert.equal(els.get('dialog').open, true);
 
     // 弹窗打开时按 1/0 始终被拦截
