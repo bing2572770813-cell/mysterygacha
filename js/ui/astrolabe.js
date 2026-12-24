@@ -182,6 +182,23 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
   return out;
 }
 
+export function formatStarAnnouncement(card, owned, { prefix = '', syncCount = null, index = null, total = null } = {}) {
+  if (!card) return '';
+  const setLabel = SET_SHORT[card.set] || card.system || card.tradition || '';
+  const ownedLabel = owned ? '已收藏' : '未收藏';
+  const parts = [];
+  if (prefix) parts.push(prefix);
+  parts.push(`${card.name_cn || card.id}`);
+  if (card.rarity) parts.push(`${card.rarity} 稀有度`);
+  if (setLabel) parts.push(setLabel);
+  parts.push(ownedLabel);
+  if (typeof syncCount === 'number') parts.push(`${syncCount} 条跨文明共时连线`);
+  if (typeof index === 'number' && typeof total === 'number' && total > 0) {
+    parts.push(`第 ${index + 1}/${total} 颗`);
+  }
+  return parts.join('，');
+}
+
 /* ── 轻灵星盘音效（尊重静音与减弱动效） ── */
 let astroAc = null;
 function suspendAstroAudio() {
@@ -215,14 +232,6 @@ function playChime(freqs, soundEnabled) {
   } catch {}
 }
 
-function isReducedMotion() {
-  try {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-    if (document.body && document.body.classList.contains('reduce-motion')) return true;
-  } catch {}
-  return false;
-}
-
 /* ── 动态注入星图仪专属样式（首屏零开销） ── */
 function ensureStyle() {
   if (typeof document === 'undefined' || !document.head) return;
@@ -235,7 +244,8 @@ function ensureStyle() {
   background:linear-gradient(168deg,#ffffff 0%,#fcf9f2 62%,#f7f1e3 100%);
   color:#1f1912;border:1px solid rgba(176,130,44,.38);
   box-shadow:0 20px 44px -22px rgba(120,88,32,.20),inset 0 1px 0 rgba(255,255,255,.96);
-  padding:14px 14px 18px;
+  padding:12px 14px 16px;
+  margin-bottom:calc(76px + env(safe-area-inset-bottom, 0px));
 }
 .astro-shell::before{
   content:"";position:absolute;inset:6px;border-radius:13px;pointer-events:none;
@@ -248,53 +258,66 @@ function ensureStyle() {
 }
 
 /* 星盘画布与控制 */
-.astro-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;position:relative;z-index:2}
+.astro-toolbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px;position:relative;z-index:2}
 .astro-search{
-  flex:1 1 160px;min-height:38px;padding:6px 12px;border-radius:999px;
+  flex:1 1 150px;min-height:36px;padding:5px 12px;border-radius:999px;
   background:#ffffff;border:1px solid rgba(176,130,44,.36);color:#1f1912;font-size:12.5px;
   box-shadow:inset 0 1px 4px rgba(120,88,32,.08);
 }
 .astro-search::placeholder{color:#675a4a}
 .astro-seg{display:inline-flex;border-radius:999px;padding:2px;background:#f4eedf;border:1px solid rgba(176,130,44,.28)}
-.astro-seg button{min-height:32px;padding:3px 11px;border-radius:999px;border:0;background:none;color:#3f3529;font-size:11.5px}
+.astro-seg button{min-height:32px;padding:3px 11px;border-radius:999px;border:0;background:none;color:#3f3529;font-size:11.5px;cursor:pointer}
 .astro-seg button.is-on{background:linear-gradient(155deg,#fbe292,#e3b142);color:#241a0a;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,253,240,.85)}
-.astro-zbtns{display:inline-flex;gap:4px}
+.astro-zbtns{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
 .astro-zbtn{
-  min-width:34px;min-height:34px;border-radius:999px;border:1px solid rgba(176,130,44,.34);
+  min-width:32px;min-height:32px;padding:0 6px;border-radius:999px;border:1px solid rgba(176,130,44,.34);
   background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#734c0b;font-size:13px;display:grid;place-items:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);cursor:pointer;
 }
 .astro-zbtn:hover{background:#fbf2da;color:#1f1912;border-color:#d4a23e}
+.astro-zbtn:disabled{opacity:.42;cursor:not-allowed}
 
-.astro-lenses{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;position:relative;z-index:2}
+.astro-lenses{display:flex;flex-direction:column;gap:5px;margin-bottom:8px;position:relative;z-index:2}
 .astro-lens-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.astro-lens-k{font-size:10.5px;letter-spacing:.1em;color:#675a4a;min-width:44px}
+.astro-lens-k{font-size:10.5px;letter-spacing:.1em;color:#675a4a;min-width:36px;flex:0 0 auto}
 .astro-pill{
-  min-height:28px;padding:3px 9px;border-radius:999px;font-size:11.5px;
-  background:#ffffff;border:1px solid rgba(176,130,44,.26);color:#3f3529;
+  min-height:28px;padding:3px 9px;border-radius:999px;font-size:11.5px;flex:0 0 auto;
+  background:#ffffff;border:1px solid rgba(176,130,44,.26);color:#3f3529;cursor:pointer;
   transition:all .15s var(--ease);
 }
 .astro-pill:hover{border-color:#d4a23e;color:#1f1912;background:#fdf8ea}
 .astro-pill.is-on{background:linear-gradient(155deg,#fdf0c4,#f4d889);border-color:#c99226;color:#2e2008;font-weight:700;box-shadow:0 2px 8px rgba(202,152,56,.22),inset 0 1px 0 rgba(255,253,242,.88)}
+
+/* 状态横幅置于画布上方独立文档流，绝不遮挡星盘或文明铭文 */
+.astro-hud-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;
+  margin-bottom:8px;position:relative;z-index:2;
+}
+.astro-banner{
+  padding:5px 12px;border-radius:999px;font-size:11.5px;line-height:1.45;color:#5c3c08;
+  background:rgba(255,254,250,.96);border:1px solid rgba(202,152,56,.52);
+  font-weight:600;box-shadow:0 4px 12px -6px rgba(120,88,32,.16);
+}
+.astro-nav-bar{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 
 .astro-stage{
   position:relative;border-radius:14px;overflow:hidden;
   background:radial-gradient(circle at 50% 48%,#ffffff 0%,#fdfaf2 56%,#f5eedc 100%);
   border:1px solid rgba(196,148,52,.46);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 10px 24px -14px rgba(120,88,32,.20);
-  height:450px;touch-action:none;cursor:grab;
+  height:clamp(250px, 42dvh, 360px);touch-action:none;cursor:grab;
 }
 .astro-stage:active{cursor:grabbing}
 .astro-canvas{display:block;width:100%;height:100%}
-.astro-hud-top{
-  position:absolute;left:10px;top:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;
-  pointer-events:none;gap:8px;
+.astro-canvas:focus-visible{outline:3px solid #2b4c7e;outline-offset:-3px;border-radius:12px}
+.astro-empty{
+  position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;gap:8px;
+  background:radial-gradient(circle at 50% 48%,rgba(255,253,247,.94) 0%,rgba(249,242,226,.92) 100%);
 }
-.astro-banner{
-  padding:5px 11px;border-radius:999px;font-size:11.5px;color:#5c3c08;
-  background:rgba(255,254,250,.94);border:1px solid rgba(202,152,56,.52);backdrop-filter:blur(6px);
-  max-width:80%;font-weight:600;box-shadow:0 4px 12px -6px rgba(120,88,32,.22);
-}
+.astro-empty[hidden]{display:none}
+.astro-empty-title{margin:0;font-family:var(--serif);font-size:16px;font-weight:700;color:#2c2214}
+.astro-empty-desc{margin:0;max-width:320px;font-size:12px;line-height:1.6;color:#594d3e}
 .astro-tooltip{
   position:absolute;pointer-events:none;z-index:5;padding:7px 10px;border-radius:10px;
   background:rgba(255,254,250,.97);border:1px solid rgba(202,152,56,.65);
@@ -348,8 +371,14 @@ function ensureStyle() {
 .astro-sync-why{font-size:11px;color:#8f6212;margin-top:3px}
 
 @media (max-width:560px){
-  .astro-stage{height:365px}
+  .astro-shell{padding:10px 10px 14px}
+  .astro-lens-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .astro-lens-row::-webkit-scrollbar{display:none}
+  .astro-stage{height:clamp(220px, 34dvh, 290px)}
   .astro-sync-list{grid-template-columns:1fr}
+}
+@media (pointer:coarse),(max-width:768px){
+  .astro-zbtn{min-width:36px;min-height:36px}
 }
 `;
   document.head.appendChild(st);
@@ -429,13 +458,13 @@ export function mountAstrolabe(container, deps) {
     scope: 'all',              // 'all' | 'owned'
     lens: { type: 'planet', value: '太阳' }, // 默认点亮「太阳 ☉」跨文明共鸣，开场即惊艳！
     selectedId: 'egypt-aten',  // 默认聚焦「太阳圆盘」，立刻展示跨文明连线
+    focusedId: null,           // 键盘聚焦星辰（独立于悬停，支持无鼠完整操作）
     hoveredId: null,
     cam: { x: 0, y: 0, zoom: 1.02 },
     dragging: false,
     dragMoved: false,
     dragStart: { x: 0, y: 0, cx: 0, cy: 0 },
     rafId: 0,
-    rot: 0,
     needsDraw: true,
     syncCache: new Map(),
   };
@@ -453,28 +482,68 @@ export function mountAstrolabe(container, deps) {
     return Boolean(ctx.save && ctx.save.cards && ctx.save.cards[id]);
   }
 
+  function isStarVisible(id) {
+    return state.scope === 'all' || isOwned(id);
+  }
+
+  function getVisibleStars() {
+    if (state.scope === 'all') return stars;
+    return stars.filter(s => isOwned(s.id));
+  }
+
+  function getOwnedCount() {
+    let n = 0;
+    for (let i = 0; i < stars.length; i++) {
+      if (isOwned(stars[i].id)) n++;
+    }
+    return n;
+  }
+
+  function getEffectiveSelectedId() {
+    if (!state.selectedId || !starById.has(state.selectedId)) return null;
+    if (!isStarVisible(state.selectedId)) return null;
+    return state.selectedId;
+  }
+
   // ── 3. 初始 DOM 骨架 ──
   container.innerHTML = `
   <div class="astro-shell">
-    <div class="astro-toolbar">
+    <div class="astro-toolbar" role="toolbar" aria-label="星图控制栏">
       <input class="astro-search" id="astroSearch" type="search" placeholder="定位星辰：输入卡名 / 原文 / 文明…" aria-label="在星图中搜索并定位符号" autocomplete="off">
       <div class="astro-seg" role="group" aria-label="视界切换">
-        <button type="button" data-scope="all" class="is-on">全知视界 800</button>
-        <button type="button" data-scope="owned">已藏星辰</button>
+        <button type="button" data-scope="all" class="is-on" aria-pressed="true">全知视界 ${stars.length}</button>
+        <button type="button" data-scope="owned" aria-pressed="false">已藏星辰</button>
       </div>
-      <div class="astro-zbtns">
+      <div class="astro-zbtns" role="group" aria-label="缩放与重置">
         <button class="astro-zbtn" id="astroZoomIn" type="button" aria-label="放大星图">＋</button>
         <button class="astro-zbtn" id="astroZoomOut" type="button" aria-label="缩小星图">－</button>
         <button class="astro-zbtn" id="astroReset" type="button" aria-label="重置视角">⌖</button>
       </div>
     </div>
 
-    <div class="astro-lenses" id="astroLenses" aria-label="跨文明共鸣滤镜"></div>
+    <div class="astro-lenses" id="astroLenses" role="region" aria-label="跨文明共鸣滤镜"></div>
+
+    <div class="astro-hud-bar">
+      <div class="astro-banner" id="astroBanner">正在观测天球共时连线…</div>
+      <div class="astro-nav-bar" role="group" aria-label="无拖拽平移与星辰切换">
+        <button class="astro-zbtn" id="astroPrevStar" type="button" aria-label="上一颗星辰">‹</button>
+        <button class="astro-zbtn" id="astroNextStar" type="button" aria-label="下一颗星辰">›</button>
+        <button class="astro-zbtn" id="astroPanLeft" type="button" aria-label="向左平移星图">←</button>
+        <button class="astro-zbtn" id="astroPanUp" type="button" aria-label="向上平移星图">↑</button>
+        <button class="astro-zbtn" id="astroPanDown" type="button" aria-label="向下平移星图">↓</button>
+        <button class="astro-zbtn" id="astroPanRight" type="button" aria-label="向右平移星图">→</button>
+      </div>
+    </div>
+
+    <p class="sr-only" id="astroKeyHint">星图键盘操作：方向键在星辰间导航，Shift 加方向键平移星图，Enter 或空格锁定当前聚焦星辰，加号放大，减号缩小，0 或 Home 重置视角，中括号切换上下星辰。</p>
+    <div class="sr-only" id="astroLive" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <div class="astro-stage" id="astroStage">
-      <canvas class="astro-canvas" id="astroCanvas" aria-label="800 枚古文明符号交互式天球星图"></canvas>
-      <div class="astro-hud-top">
-        <div class="astro-banner" id="astroBanner">正在观测天球共时连线…</div>
+      <canvas class="astro-canvas" id="astroCanvas" tabindex="0" role="application" aria-roledescription="交互式天球星图" aria-label="800 枚古文明符号交互式天球星图" aria-describedby="astroKeyHint"></canvas>
+      <div class="astro-empty" id="astroEmpty" hidden>
+        <p class="astro-empty-title">尚未点亮任何星辰</p>
+        <p class="astro-empty-desc">当前「已藏星辰」视界暂无已收录符号。前往主页开启卡包后，你的收藏将在此点亮并编织专属跨文明星网。</p>
+        <button class="astro-btn primary" type="button" id="astroBackAll">切换回全知视界</button>
       </div>
       <div class="astro-tooltip" id="astroTooltip" hidden></div>
     </div>
@@ -488,9 +557,16 @@ export function mountAstrolabe(container, deps) {
   const banner = container.querySelector('#astroBanner');
   const dossier = container.querySelector('#astroDossier');
   const lensesEl = container.querySelector('#astroLenses');
+  const emptyEl = container.querySelector('#astroEmpty');
+  const liveEl = container.querySelector('#astroLive');
   const g2d = canvas.getContext('2d');
 
-  // ── 4. 空间网格索引 + 缓存布局与滤镜（O(1) 命中测试与零每帧分配） ──
+  function announce(text) {
+    if (!liveEl || !text) return;
+    liveEl.textContent = text;
+  }
+
+  // ── 4. 空间网格索引 + 缓存布局与滤镜（O(1) 命中测试与零每帧布局读取） ──
   const GRID_N = 16;
   const spatialGrid = Array.from({ length: GRID_N * GRID_N }, () => []);
   const cellOf = v => Math.max(0, Math.min(GRID_N - 1, Math.floor((v + 1) * 0.5 * GRID_N)));
@@ -523,24 +599,53 @@ export function mountAstrolabe(container, deps) {
     TICK_SIN[i] = Math.sin(ang);
   }
 
-  let cachedW = stage.clientWidth || 680;
-  let cachedH = stage.clientHeight || 450;
-  function syncStageSize() {
-    const w = stage.clientWidth || 680;
-    const h = stage.clientHeight || 450;
+  let cachedW = 680;
+  let cachedH = 340;
+  let cachedLeft = 0;
+  let cachedTop = 0;
+  let bgCacheKey = '';
+  let starCacheKey = '';
+  function syncStageGeometry() {
+    let w = 0;
+    let h = 0;
+    if (typeof stage.getBoundingClientRect === 'function') {
+      const rect = stage.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        w = Math.round(rect.width);
+        h = Math.round(rect.height);
+        cachedLeft = rect.left;
+        cachedTop = rect.top;
+      }
+    }
+    if (!w || !h) {
+      w = stage.clientWidth || cachedW;
+      h = stage.clientHeight || cachedH;
+    }
     if (w !== cachedW || h !== cachedH) {
       cachedW = w;
       cachedH = h;
       bgCacheKey = '';
+      starCacheKey = '';
     }
   }
+  syncStageGeometry();
+
   if (typeof ResizeObserver === 'function') {
     try {
       new ResizeObserver(() => {
-        syncStageSize();
+        syncStageGeometry();
         if (isSkyActive()) requestDraw();
       }).observe(stage);
     } catch {}
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => {
+      syncStageGeometry();
+      if (isSkyActive()) requestDraw();
+    }, { passive: true });
+    window.addEventListener('scroll', () => {
+      if (isSkyActive()) syncStageGeometry();
+    }, { passive: true });
   }
 
   let lensCacheKey = '';
@@ -566,10 +671,14 @@ export function mountAstrolabe(container, deps) {
   let cachedTopSyncIds = new Set();
   let cachedSelSyncs = [];
   function getSelSyncData(selId) {
-    if (!selId) return { selSyncs: [], syncIdSet: new Set(), topSyncIds: new Set() };
-    if (selId === selCacheKey) return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
-    selCacheKey = selId;
-    cachedSelSyncs = getSyncs(selId);
+    if (!selId || !isStarVisible(selId)) {
+      return { selSyncs: [], syncIdSet: new Set(), topSyncIds: new Set() };
+    }
+    const key = `${selId}|${state.scope}|${ctx.rev || 0}`;
+    if (key === selCacheKey) return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
+    selCacheKey = key;
+    const raw = getSyncs(selId);
+    cachedSelSyncs = state.scope === 'owned' ? raw.filter(x => isOwned(x.card.id)) : raw;
     cachedSyncIdSet = new Set(cachedSelSyncs.map(x => x.card.id));
     cachedTopSyncIds = new Set(cachedSelSyncs.slice(0, 4).map(x => x.card.id));
     return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
@@ -584,9 +693,8 @@ export function mountAstrolabe(container, deps) {
   }
 
   function pickStar(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
+    const px = clientX - cachedLeft;
+    const py = clientY - cachedTop;
     const m = viewMetrics();
     const invScale = m.scale > 0 ? 1 / m.scale : 1;
     const wx = (px - m.cx) * invScale;
@@ -616,13 +724,16 @@ export function mountAstrolabe(container, deps) {
     return best;
   }
 
-  // ── 5. 画布渲染（离屏静态缓存 + 批量路径合批 + 星辰光晕） ──
+  // ── 5. 画布渲染（双离屏静态缓存：天球背景 + 800 星辰底图，按需脏标重绘） ──
   let bgCache = null;
   let bgCtx = null;
-  let bgCacheKey = '';
+  let starCache = null;
+  let starCtx = null;
   if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
     bgCache = document.createElement('canvas');
     bgCtx = bgCache.getContext('2d');
+    starCache = document.createElement('canvas');
+    starCtx = starCache.getContext('2d');
   }
 
   function ensureBgCache(w, h, dpr, m) {
@@ -673,6 +784,29 @@ export function mountAstrolabe(container, deps) {
     bgCtx.lineWidth = 1.4;
     bgCtx.stroke();
 
+    // 72 等分刻度（合批进入离屏静态背景层，避免闲置重绘）
+    const rMaj = m.scale * 0.93;
+    const rMin = m.scale * 0.96;
+    const rOut = m.scale * 0.99;
+    bgCtx.beginPath();
+    for (let i = 0; i < 72; i += 6) {
+      bgCtx.moveTo(TICK_COS[i] * rMaj, TICK_SIN[i] * rMaj);
+      bgCtx.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
+    }
+    bgCtx.strokeStyle = 'rgba(182,130,32,0.56)';
+    bgCtx.lineWidth = 1.25;
+    bgCtx.stroke();
+
+    bgCtx.beginPath();
+    for (let i = 0; i < 72; i++) {
+      if (i % 6 === 0) continue;
+      bgCtx.moveTo(TICK_COS[i] * rMin, TICK_SIN[i] * rMin);
+      bgCtx.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
+    }
+    bgCtx.strokeStyle = 'rgba(192,146,52,0.28)';
+    bgCtx.lineWidth = 0.7;
+    bgCtx.stroke();
+
     // 21 文明扇区分割线合批为单次 stroke
     bgCtx.beginPath();
     for (let i = 0; i < sectorMeta.length; i++) {
@@ -699,9 +833,66 @@ export function mountAstrolabe(container, deps) {
     return true;
   }
 
+  function ensureStarCache(w, h, dpr, m, ownedOnly, dimAlpha) {
+    if (!starCache || !starCtx) return false;
+    const key = `${w}|${h}|${dpr}|${m.cx.toFixed(1)}|${m.cy.toFixed(1)}|${m.scale.toFixed(2)}|${state.scope}|${dimAlpha}|${ctx.rev || 0}`;
+    if (key === starCacheKey) return true;
+    starCacheKey = key;
+    starCache.width = Math.round(w * dpr);
+    starCache.height = Math.round(h * dpr);
+    starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    starCtx.clearRect(0, 0, w, h);
+
+    const dimBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
+    const ownedBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
+    const ownedGlows = [];
+
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const owned = isOwned(s.id);
+      if (ownedOnly && !owned) continue;
+      const sx = m.cx + s.x * m.scale;
+      const sy = m.cy + s.y * m.scale;
+      if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
+      const bucket = owned ? ownedBatches : dimBatches;
+      (bucket[s.card.rarity] || bucket.N).push(sx, sy, s.size);
+      if (owned) ownedGlows.push(sx, sy, s.size * 2.3);
+    }
+
+    if (ownedGlows.length) {
+      starCtx.beginPath();
+      for (let i = 0; i < ownedGlows.length; i += 3) {
+        const x = ownedGlows[i], y = ownedGlows[i + 1], r = ownedGlows[i + 2];
+        starCtx.moveTo(x + r, y);
+        starCtx.arc(x, y, r, 0, Math.PI * 2);
+      }
+      starCtx.fillStyle = 'rgba(218,168,54,0.18)';
+      starCtx.fill();
+    }
+
+    const drawBatch = (batches, alpha) => {
+      starCtx.globalAlpha = alpha;
+      for (const tier of ['N', 'R', 'SR', 'SSR', 'UR']) {
+        const arr = batches[tier];
+        if (!arr.length) continue;
+        starCtx.beginPath();
+        for (let i = 0; i < arr.length; i += 3) {
+          const x = arr[i], y = arr[i + 1], r = arr[i + 2];
+          starCtx.moveTo(x + r, y);
+          starCtx.arc(x, y, r, 0, Math.PI * 2);
+        }
+        starCtx.fillStyle = TIER_COLORS[tier];
+        starCtx.fill();
+      }
+      starCtx.globalAlpha = 1;
+    };
+    drawBatch(dimBatches, dimAlpha);
+    drawBatch(ownedBatches, 0.90);
+    return true;
+  }
+
   function resizeCanvas() {
-    syncStageSize();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
     const w = cachedW;
     const h = cachedH;
     const rw = Math.round(w * dpr);
@@ -718,44 +909,24 @@ export function mountAstrolabe(container, deps) {
     if (!g2d) return;
     const { w, h, dpr } = resizeCanvas();
     const m = viewMetrics();
-    const t = state.rot;
 
     g2d.clearRect(0, 0, w, h);
 
-    // 1. 静态天球背景（单次 drawImage）
+    // 1. 静态天球背景与刻度（单次 drawImage）
     if (ensureBgCache(w, h, dpr, m)) {
       g2d.drawImage(bgCache, 0, 0, w, h);
     }
 
-    // 2. 旋转元素（72 等分刻度合批为 2 次 stroke）
-    g2d.save();
-    g2d.translate(m.cx, m.cy);
-
-    g2d.save();
-    g2d.rotate(t * 0.06);
-    const rMaj = m.scale * 0.93;
-    const rMin = m.scale * 0.96;
-    const rOut = m.scale * 0.99;
-    g2d.beginPath();
-    for (let i = 0; i < 72; i += 6) {
-      g2d.moveTo(TICK_COS[i] * rMaj, TICK_SIN[i] * rMaj);
-      g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
+    const ownedOnly = state.scope === 'owned';
+    if (ownedOnly && getOwnedCount() === 0) {
+      return; // 已藏视界 0 卡：不绘制任何未收录星辰或共鸣连线
     }
-    g2d.strokeStyle = 'rgba(182,130,32,0.56)';
-    g2d.lineWidth = 1.25;
-    g2d.stroke();
 
-    g2d.beginPath();
-    for (let i = 0; i < 72; i++) {
-      if (i % 6 === 0) continue;
-      g2d.moveTo(TICK_COS[i] * rMin, TICK_SIN[i] * rMin);
-      g2d.lineTo(TICK_COS[i] * rOut, TICK_SIN[i] * rOut);
+    // 2. 预渲染 800 静态星辰底图（单次 drawImage）
+    const dimAlpha = state.lens ? 0.24 : 0.48;
+    if (ensureStarCache(w, h, dpr, m, ownedOnly, dimAlpha)) {
+      g2d.drawImage(starCache, 0, 0, w, h);
     }
-    g2d.strokeStyle = 'rgba(192,146,52,0.28)';
-    g2d.lineWidth = 0.7;
-    g2d.stroke();
-    g2d.restore();
-    g2d.restore();
 
     // ── 共振连线（滤镜星网：合批为单次 stroke） ──
     const { lensStars, lensSet } = getLensData();
@@ -774,8 +945,9 @@ export function mountAstrolabe(container, deps) {
       g2d.stroke();
     }
 
-    // ── 锁定星辰的跨文明共时连线（鎏金紫晶弧线） ──
-    const selStar = state.selectedId ? starById.get(state.selectedId) : null;
+    // ── 锁定星辰的跨文明共时连线（仅在当前视界可见时绘制） ──
+    const effectiveSelId = getEffectiveSelectedId();
+    const selStar = effectiveSelId ? starById.get(effectiveSelId) : null;
     const { selSyncs, syncIdSet, topSyncIds } = getSelSyncData(selStar ? selStar.id : null);
 
     if (selStar) {
@@ -783,7 +955,7 @@ export function mountAstrolabe(container, deps) {
       const p0y = m.cy + selStar.y * m.scale;
       for (let idx = 0; idx < selSyncs.length; idx++) {
         const target = starById.get(selSyncs[idx].card.id);
-        if (!target) continue;
+        if (!target || (ownedOnly && !isOwned(target.id))) continue;
         const p1x = m.cx + target.x * m.scale;
         const p1y = m.cy + target.y * m.scale;
         const grad = g2d.createLinearGradient(p0x, p0y, p1x, p1y);
@@ -801,85 +973,40 @@ export function mountAstrolabe(container, deps) {
       }
     }
 
-    // ── 绘制 800 颗星辰（背景普通星按稀有度合批绘制，高光星单独绘制光晕与标牌） ──
-    const ownedOnly = state.scope === 'owned';
-    const dimAlpha = state.lens ? 0.24 : 0.48;
-    const dimBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
-    const ownedBatches = { N: [], R: [], SR: [], SSR: [], UR: [] };
-    const ownedGlows = [];
-    const specials = [];
+    // ── 仅绘制高光/选中/聚焦/悬停/共鸣星辰动态层（避免重复扫描绘制全量 800 星） ──
+    const specialIds = new Set();
+    if (selStar) specialIds.add(selStar.id);
+    if (state.focusedId && isStarVisible(state.focusedId)) specialIds.add(state.focusedId);
+    if (state.hoveredId && isStarVisible(state.hoveredId)) specialIds.add(state.hoveredId);
+    for (const id of syncIdSet) specialIds.add(id);
+    for (const id of lensSet) specialIds.add(id);
 
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
+    for (const id of specialIds) {
+      const s = starById.get(id);
+      if (!s) continue;
       const owned = isOwned(s.id);
       if (ownedOnly && !owned) continue;
       const sx = m.cx + s.x * m.scale;
       const sy = m.cy + s.y * m.scale;
       if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
 
-      const isSel = s.id === state.selectedId;
+      const isSel = s.id === effectiveSelId;
+      const isFoc = s.id === state.focusedId;
       const isSync = syncIdSet.has(s.id);
       const isLens = lensSet.has(s.id);
       const isHov = s.id === state.hoveredId;
-      if (isSel || isSync || isLens || isHov || s.card.rarity === 'UR') {
-        specials.push({ s, sx, sy, owned, isSel, isSync, isLens, isHov });
-        continue;
-      }
-      const bucket = owned ? ownedBatches : dimBatches;
-      (bucket[s.card.rarity] || bucket.N).push(sx, sy, s.size);
-      if (owned) ownedGlows.push(sx, sy, s.size * 2.3);
-    }
-
-    // 已藏普通星外晕合批（单次 fill）
-    if (ownedGlows.length) {
-      g2d.beginPath();
-      for (let i = 0; i < ownedGlows.length; i += 3) {
-        const x = ownedGlows[i], y = ownedGlows[i + 1], r = ownedGlows[i + 2];
-        g2d.moveTo(x + r, y);
-        g2d.arc(x, y, r, 0, Math.PI * 2);
-      }
-      g2d.fillStyle = 'rgba(218,168,54,0.18)';
-      g2d.fill();
-    }
-
-    // 普通星本体按稀有度合批（最多 10 次 fill 替代 ~750 次 draw call）
-    const drawBatch = (batches, alpha) => {
-      g2d.globalAlpha = alpha;
-      for (const tier of ['N', 'R', 'SR', 'SSR', 'UR']) {
-        const arr = batches[tier];
-        if (!arr.length) continue;
-        g2d.beginPath();
-        for (let i = 0; i < arr.length; i += 3) {
-          const x = arr[i], y = arr[i + 1], r = arr[i + 2];
-          g2d.moveTo(x + r, y);
-          g2d.arc(x, y, r, 0, Math.PI * 2);
-        }
-        g2d.fillStyle = TIER_COLORS[tier];
-        g2d.fill();
-      }
-      g2d.globalAlpha = 1;
-    };
-    drawBatch(dimBatches, dimAlpha);
-    drawBatch(ownedBatches, 0.90);
-
-    // 高光/选中/UR 星辰（仅 ~10-50 颗，带呼吸脉冲、鎏金星芒十字与高对比标牌）
-    for (let i = 0; i < specials.length; i++) {
-      const { s, sx, sy, owned, isSel, isSync, isLens, isHov } = specials[i];
-      const highlighted = isSel || isSync || isLens || isHov;
-      const pulse = 0.86 + 0.14 * Math.sin(t * 2.2 + s.phase);
-      const radius = (highlighted ? s.size * 1.45 : s.size) * (isSel ? 1.35 : 1) * pulse;
-      const alpha = highlighted ? 1 : (owned ? 0.90 : dimAlpha);
+      const highlighted = isSel || isFoc || isSync || isLens || isHov;
+      const radius = (highlighted ? s.size * 1.45 : s.size) * (isSel ? 1.35 : 1);
 
       g2d.beginPath();
       g2d.arc(sx, sy, radius * (isSel ? 3.4 : 2.3), 0, Math.PI * 2);
       g2d.fillStyle = isSel
         ? 'rgba(246,194,68,0.42)'
-        : (isSync || isLens ? 'rgba(232,180,62,0.26)' : 'rgba(184,50,118,0.14)');
+        : (isFoc ? 'rgba(43,76,126,0.28)' : 'rgba(232,180,62,0.26)');
       g2d.fill();
 
       g2d.beginPath();
       g2d.arc(sx, sy, Math.max(1.3, radius), 0, Math.PI * 2);
-      g2d.globalAlpha = alpha;
       g2d.fillStyle = isSel ? '#b8760a' : s.color;
       g2d.fill();
       if (isSel) {
@@ -888,7 +1015,6 @@ export function mountAstrolabe(container, deps) {
         g2d.fillStyle = '#fffdf4';
         g2d.fill();
       }
-      g2d.globalAlpha = 1;
 
       if (isSel || (s.card.rarity === 'UR' && (highlighted || owned))) {
         const arm = radius * (isSel ? 3.2 : 2.1);
@@ -900,7 +1026,17 @@ export function mountAstrolabe(container, deps) {
         g2d.stroke();
       }
 
-      if (isSel || (isSync && topSyncIds.has(s.id))) {
+      if (isFoc) {
+        g2d.save();
+        g2d.strokeStyle = '#2b4c7e';
+        g2d.lineWidth = 2;
+        g2d.beginPath();
+        g2d.arc(sx, sy, Math.max(11, radius + 6), 0, Math.PI * 2);
+        g2d.stroke();
+        g2d.restore();
+      }
+
+      if (isSel || isFoc || (isSync && topSyncIds.has(s.id))) {
         g2d.font = isSel
           ? '700 12px "Songti SC","Noto Serif SC",serif'
           : '600 10.5px "PingFang SC","Noto Sans SC",sans-serif';
@@ -913,13 +1049,12 @@ export function mountAstrolabe(container, deps) {
       }
     }
 
-    // 锁定星辰的动态鎏金准星
-    if (selStar && (state.scope === 'all' || isOwned(selStar.id))) {
+    // 锁定星辰的鎏金准星
+    if (selStar) {
       const p0x = m.cx + selStar.x * m.scale;
       const p0y = m.cy + selStar.y * m.scale;
       g2d.save();
       g2d.translate(p0x, p0y);
-      g2d.rotate(-t * 0.6);
       g2d.strokeStyle = 'rgba(184,124,18,0.86)';
       g2d.lineWidth = 1.25;
       g2d.setLineDash([4, 4]);
@@ -934,7 +1069,7 @@ export function mountAstrolabe(container, deps) {
   function renderLenses() {
     const pill = (type, value, label) => {
       const on = state.lens && state.lens.type === type && state.lens.value === value;
-      return `<button class="astro-pill${on ? ' is-on' : ''}" type="button" data-lens-type="${esc(type)}" data-lens-val="${esc(value)}">${esc(label)}</button>`;
+      return `<button class="astro-pill${on ? ' is-on' : ''}" type="button" aria-pressed="${on ? 'true' : 'false'}" data-lens-type="${esc(type)}" data-lens-val="${esc(value)}">${esc(label)}</button>`;
     };
     lensesEl.innerHTML = `
       <div class="astro-lens-row"><span class="astro-lens-k">七曜</span>${PLANETS.map(p => pill('planet', p.key, p.label)).join('')}</div>
@@ -947,11 +1082,14 @@ export function mountAstrolabe(container, deps) {
         const value = btn.dataset.lensVal;
         if (state.lens && state.lens.type === type && state.lens.value === value) {
           state.lens = null;
+          announce('已关闭共鸣滤镜');
         } else {
           state.lens = { type, value };
           const pl = PLANETS.find(p => p.key === value);
           const el = ELEMENTS.find(e => e.key === value);
           playChime(pl ? pl.freq : (el ? el.freq : 493.9), isSoundOn());
+          const matched = getLensData().lensStars;
+          announce(`已开启共鸣滤镜 ${value}，共 ${matched.length} 枚星辰同频`);
         }
         renderLenses();
         updateBanner();
@@ -960,29 +1098,65 @@ export function mountAstrolabe(container, deps) {
     });
   }
 
+  function updateEmptyState() {
+    const isEmpty = state.scope === 'owned' && getOwnedCount() === 0;
+    if (emptyEl) emptyEl.hidden = !isEmpty;
+    if (isEmpty) {
+      tooltip.hidden = true;
+      state.hoveredId = null;
+      state.focusedId = null;
+    }
+    const prevBtn = container.querySelector('#astroPrevStar');
+    const nextBtn = container.querySelector('#astroNextStar');
+    if (prevBtn) prevBtn.disabled = isEmpty;
+    if (nextBtn) nextBtn.disabled = isEmpty;
+  }
+
   function updateBanner() {
+    updateEmptyState();
+    const ownedN = getOwnedCount();
+    if (state.scope === 'owned' && ownedN === 0) {
+      banner.textContent = `已藏视界：尚未点亮星辰（0 / ${stars.length}），抽卡收录后即可观测专属星网`;
+      return;
+    }
     if (state.lens) {
       const matched = getLensData().lensStars;
       const trads = new Set(matched.map(s => s.card.tradition));
       banner.textContent = `✦ 共鸣滤镜「${state.lens.value}」：跨越 ${trads.size} 个古文明 · ${matched.length} 枚星辰同频`;
-    } else if (state.selectedId) {
-      const c = ctx.pool.card(state.selectedId);
-      const syncs = getSyncs(state.selectedId);
-      banner.textContent = c ? `⌖ 锁定「${c.name_cn}」· 发现 ${syncs.length} 条跨文明共时连线` : '点击任意星辰探索跨文明共时连线';
     } else {
-      const ownedN = Object.keys(ctx.save.cards || {}).length;
-      banner.textContent = `全天 ${stars.length} 枚古符号 · 已点亮 ${ownedN} 枚`;
+      const effectiveSelId = getEffectiveSelectedId();
+      if (effectiveSelId) {
+        const c = ctx.pool.card(effectiveSelId);
+        const { selSyncs } = getSelSyncData(effectiveSelId);
+        banner.textContent = c ? `⌖ 锁定「${c.name_cn}」· 发现 ${selSyncs.length} 条跨文明共时连线` : '点击任意星辰探索跨文明共时连线';
+      } else {
+        banner.textContent = `全天 ${stars.length} 枚古符号 · 已点亮 ${ownedN} 枚`;
+      }
     }
   }
 
   // ── 7. 渲染星辰共鸣档案 ──
   function renderDossier() {
-    const c = state.selectedId ? ctx.pool.card(state.selectedId) : null;
-    if (!c) {
-      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">在上方星盘点击任意一颗星辰，揭示它跨越文明与千年的隐秘共时连线。</p>`;
+    const ownedN = getOwnedCount();
+    if (state.scope === 'owned' && ownedN === 0) {
+      dossier.innerHTML = `
+        <p class="muted" style="color:#594d3e;margin:0 0 10px">已藏星辰视界当前为 0 枚。开启卡包收录古文明符号后，即可在此查看已藏星辰的专属跨文明共鸣档案。</p>
+        <div class="astro-dos-actions" style="margin-bottom:0">
+          <button class="astro-btn primary" type="button" id="astroDossierBackAll">切换回全知视界</button>
+        </div>
+      `;
+      const backBtn = dossier.querySelector('#astroDossierBackAll');
+      if (backBtn) backBtn.onclick = () => setScope('all');
       return;
     }
-    const syncs = getSyncs(c.id);
+
+    const effectiveSelId = getEffectiveSelectedId();
+    const c = effectiveSelId ? ctx.pool.card(effectiveSelId) : null;
+    if (!c) {
+      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">在上方星盘点击或用方向键选择任意一颗星辰，揭示它跨越文明与千年的隐秘共时连线。</p>`;
+      return;
+    }
+    const { selSyncs: syncs } = getSelSyncData(c.id);
     const owned = isOwned(c.id);
     const glyphTxt = (c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦';
     const metaBits = [c.tradition, c.system, c.era, isFilled(c.element) ? '元素·' + c.element : '', isFilled(c.planet) ? '行星·' + c.planet : '', isFilled(c.number) ? '数·' + c.number : ''].filter(Boolean);
@@ -1011,7 +1185,7 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">这枚符号独守孤星之位，试着开启上方「七曜 / 元素」滤镜发现更宏大的星网。</p>`}
+        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已藏星辰中暂无与此符号共鸣的连线，可切换全知视界探索完整星网。' : '这枚符号独守孤星之位，试着开启上方「七曜 / 元素」滤镜发现更宏大的星网。'}</p>`}
       </div>
     `;
 
@@ -1029,9 +1203,45 @@ export function mountAstrolabe(container, deps) {
     });
   }
 
+  function showStarTooltip(star, localX, localY) {
+    if (!star) {
+      tooltip.hidden = true;
+      return;
+    }
+    const owned = isOwned(star.id);
+    tooltip.hidden = false;
+    tooltip.style.left = `${Math.max(80, Math.min(cachedW - 80, localX))}px`;
+    tooltip.style.top = `${Math.max(54, Math.min(cachedH - 12, localY))}px`;
+    tooltip.innerHTML = `<b>${esc(star.card.name_cn)}</b> · ${esc(star.card.rarity)}<span class="t-sub">${esc(star.card.tradition)} · ${esc(star.card.system)} · ${owned ? '已收藏' : '未收藏'}</span>`;
+  }
+
+  function focusStar(id, { panTo = false, announceFocus = true } = {}) {
+    if (!id || !starById.has(id) || !isStarVisible(id)) return;
+    state.focusedId = id;
+    const star = starById.get(id);
+    if (panTo) {
+      const m = viewMetrics();
+      state.cam.x = -star.x * m.scale * 0.32;
+      state.cam.y = -star.y * m.scale * 0.32;
+    }
+    const m = viewMetrics();
+    showStarTooltip(star, m.cx + star.x * m.scale, m.cy + star.y * m.scale);
+    if (announceFocus) {
+      const visible = getVisibleStars();
+      const idx = visible.indexOf(star);
+      announce(formatStarAnnouncement(star.card, isOwned(star.id), {
+        prefix: '聚焦星辰',
+        index: idx >= 0 ? idx : null,
+        total: visible.length,
+      }));
+    }
+    requestDraw();
+  }
+
   function selectStar(id, panTo = false) {
-    if (!starById.has(id)) return;
+    if (!starById.has(id) || !isStarVisible(id)) return;
     state.selectedId = id;
+    state.focusedId = id;
     const star = starById.get(id);
     if (panTo) {
       const m = viewMetrics();
@@ -1040,6 +1250,110 @@ export function mountAstrolabe(container, deps) {
     }
     const el = ELEMENTS.find(e => e.key === star.card.element);
     playChime(el ? el.freq : 523.3, isSoundOn());
+    const { selSyncs } = getSelSyncData(id);
+    announce(formatStarAnnouncement(star.card, isOwned(id), {
+      prefix: '已锁定星辰',
+      syncCount: selSyncs.length,
+    }));
+    updateBanner();
+    renderDossier();
+    requestDraw();
+  }
+
+  function stepStarLinear(delta) {
+    const visible = getVisibleStars();
+    if (!visible.length) {
+      announce('当前视界暂无可导航的星辰');
+      return;
+    }
+    const curId = state.focusedId || getEffectiveSelectedId();
+    const curIdx = curId ? visible.findIndex(s => s.id === curId) : -1;
+    const nextIdx = curIdx < 0
+      ? (delta >= 0 ? 0 : visible.length - 1)
+      : (curIdx + delta + visible.length) % visible.length;
+    focusStar(visible[nextIdx].id, { panTo: false, announceFocus: true });
+  }
+
+  function stepStarDirection(dx, dy) {
+    const visible = getVisibleStars();
+    if (!visible.length) {
+      announce('当前视界暂无可导航的星辰');
+      return;
+    }
+    const curId = state.focusedId || getEffectiveSelectedId();
+    const cur = curId ? starById.get(curId) : null;
+    if (!cur || !isStarVisible(cur.id)) {
+      focusStar(visible[0].id, { panTo: false, announceFocus: true });
+      return;
+    }
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = 0; i < visible.length; i++) {
+      const s = visible[i];
+      if (s.id === cur.id) continue;
+      const vx = s.x - cur.x;
+      const vy = s.y - cur.y;
+      const proj = vx * dx + vy * dy;
+      if (proj <= 0.0001) continue;
+      const perp = Math.abs(vx * dy - vy * dx);
+      const score = proj + perp * 2.2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    if (best) {
+      focusStar(best.id, { panTo: false, announceFocus: true });
+    } else {
+      stepStarLinear(dx + dy >= 0 ? 1 : -1);
+    }
+  }
+
+  function panCamera(dx, dy, label) {
+    state.cam.x += dx;
+    state.cam.y += dy;
+    tooltip.hidden = true;
+    if (label) announce(label);
+    requestDraw();
+  }
+
+  function zoomBy(factor) {
+    state.cam.zoom = Math.max(0.72, Math.min(3.5, state.cam.zoom * factor));
+    announce(`星图缩放 ${Math.round(state.cam.zoom * 100)}%`);
+    requestDraw();
+  }
+
+  function resetView() {
+    state.cam = { x: 0, y: 0, zoom: 1.02 };
+    tooltip.hidden = true;
+    announce('已重置星图视角');
+    updateBanner();
+    requestDraw();
+  }
+
+  function setScope(nextScope) {
+    state.scope = nextScope === 'owned' ? 'owned' : 'all';
+    container.querySelectorAll('[data-scope]').forEach(x => {
+      const active = x.dataset.scope === state.scope;
+      x.classList.toggle('is-on', active);
+      x.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (state.scope === 'owned') {
+      const visible = getVisibleStars();
+      if (!visible.length) {
+        state.focusedId = null;
+        state.hoveredId = null;
+        announce('已切换至已藏星辰视界，当前尚未点亮任何星辰');
+      } else {
+        if (!getEffectiveSelectedId()) state.selectedId = visible[0].id;
+        announce(`已切换至已藏星辰视界，共 ${visible.length} 枚已点亮星辰`);
+      }
+    } else {
+      if (!state.selectedId || !starById.has(state.selectedId)) {
+        state.selectedId = starById.has('egypt-aten') ? 'egypt-aten' : (stars[0] ? stars[0].id : null);
+      }
+      announce(`已切换至全知视界，共 ${stars.length} 枚星辰`);
+    }
     updateBanner();
     renderDossier();
     requestDraw();
@@ -1047,50 +1361,113 @@ export function mountAstrolabe(container, deps) {
 
   // ── 8. 事件绑定 ──
   container.querySelectorAll('[data-scope]').forEach(b => {
-    b.onclick = () => {
-      state.scope = b.dataset.scope;
-      container.querySelectorAll('[data-scope]').forEach(x => x.classList.toggle('is-on', x === b));
-      updateBanner();
-      requestDraw();
-    };
+    b.onclick = () => setScope(b.dataset.scope);
   });
+  const emptyBackBtn = container.querySelector('#astroBackAll');
+  if (emptyBackBtn) emptyBackBtn.onclick = () => setScope('all');
 
-  container.querySelector('#astroZoomIn').onclick = () => {
-    state.cam.zoom = Math.min(3.4, state.cam.zoom * 1.25);
-    requestDraw();
-  };
-  container.querySelector('#astroZoomOut').onclick = () => {
-    state.cam.zoom = Math.max(0.72, state.cam.zoom / 1.25);
-    requestDraw();
-  };
-  container.querySelector('#astroReset').onclick = () => {
-    state.cam = { x: 0, y: 0, zoom: 1.02 };
-    updateBanner();
-    requestDraw();
-  };
+  container.querySelector('#astroZoomIn').onclick = () => zoomBy(1.25);
+  container.querySelector('#astroZoomOut').onclick = () => zoomBy(1 / 1.25);
+  container.querySelector('#astroReset').onclick = () => resetView();
+  container.querySelector('#astroPrevStar').onclick = () => stepStarLinear(-1);
+  container.querySelector('#astroNextStar').onclick = () => stepStarLinear(1);
+  container.querySelector('#astroPanLeft').onclick = () => panCamera(48, 0, '星图已向左平移');
+  container.querySelector('#astroPanRight').onclick = () => panCamera(-48, 0, '星图已向右平移');
+  container.querySelector('#astroPanUp').onclick = () => panCamera(0, 48, '星图已向上平移');
+  container.querySelector('#astroPanDown').onclick = () => panCamera(0, -48, '星图已向下平移');
 
   const searchEl = container.querySelector('#astroSearch');
   searchEl.addEventListener('input', () => {
     const q = searchEl.value.trim().toLowerCase();
     if (!q) return;
-    const hit = stars.find(s =>
+    const poolList = getVisibleStars();
+    const hit = poolList.find(s =>
       (s.card.name_cn && s.card.name_cn.toLowerCase().includes(q))
       || (s.card.name_orig && s.card.name_orig.toLowerCase().includes(q))
       || (s.card.tradition && s.card.tradition.toLowerCase().includes(q))
     );
     if (hit) {
-      state.selectedId = hit.id;
-      const m = viewMetrics();
-      state.cam.x = -hit.x * m.scale * 0.25;
-      state.cam.y = -hit.y * m.scale * 0.25;
-      updateBanner();
-      renderDossier();
+      selectStar(hit.id, true);
+    }
+  });
+
+  // 键盘无障碍导航（无需鼠标或拖拽即可完整操作星图）
+  canvas.addEventListener('focus', () => {
+    const visible = getVisibleStars();
+    if (!visible.length) {
+      announce('已藏星辰视界暂无已点亮星辰，可切换到全知视界探索');
+      return;
+    }
+    const targetId = (state.focusedId && isStarVisible(state.focusedId))
+      ? state.focusedId
+      : (getEffectiveSelectedId() || visible[0].id);
+    focusStar(targetId, { panTo: false, announceFocus: true });
+  });
+  canvas.addEventListener('blur', () => {
+    tooltip.hidden = true;
+    requestDraw();
+  });
+  canvas.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        if (k === 'ArrowLeft') panCamera(48, 0, '星图已向左平移');
+        else if (k === 'ArrowRight') panCamera(-48, 0, '星图已向右平移');
+        else if (k === 'ArrowUp') panCamera(0, 48, '星图已向上平移');
+        else panCamera(0, -48, '星图已向下平移');
+      } else {
+        if (k === 'ArrowLeft') stepStarDirection(-1, 0);
+        else if (k === 'ArrowRight') stepStarDirection(1, 0);
+        else if (k === 'ArrowUp') stepStarDirection(0, -1);
+        else stepStarDirection(0, 1);
+      }
+      return;
+    }
+    if (k === 'Enter' || k === ' ') {
+      e.preventDefault();
+      const targetId = (state.focusedId && isStarVisible(state.focusedId))
+        ? state.focusedId
+        : getEffectiveSelectedId();
+      if (targetId) selectStar(targetId, false);
+      return;
+    }
+    if (k === '+' || k === '=') {
+      e.preventDefault();
+      zoomBy(1.25);
+      return;
+    }
+    if (k === '-' || k === '_') {
+      e.preventDefault();
+      zoomBy(1 / 1.25);
+      return;
+    }
+    if (k === '0' || k === 'Home' || k === 'r' || k === 'R') {
+      e.preventDefault();
+      resetView();
+      return;
+    }
+    if (k === '[' || k === 'PageUp') {
+      e.preventDefault();
+      stepStarLinear(-1);
+      return;
+    }
+    if (k === ']' || k === 'PageDown') {
+      e.preventDefault();
+      stepStarLinear(1);
+      return;
+    }
+    if (k === 'Escape') {
+      tooltip.hidden = true;
+      state.hoveredId = null;
       requestDraw();
     }
   });
 
-  // 画布指针交互（悬停提示、点击锁定、拖拽平移、滚轮缩放）
+  // 画布指针交互（悬停提示、点击锁定、拖拽平移、滚轮缩放；零 pointermove 布局读取）
   canvas.addEventListener('pointerdown', e => {
+    if (cachedW <= 0 || cachedH <= 0) syncStageGeometry();
     state.dragging = true;
     state.dragMoved = false;
     state.dragStart = { x: e.clientX, y: e.clientY, cx: state.cam.x, cy: state.cam.y };
@@ -1112,14 +1489,13 @@ export function mountAstrolabe(container, deps) {
     const hoverChanged = nextHoverId !== state.hoveredId;
     state.hoveredId = nextHoverId;
     if (hit) {
-      const rect = stage.getBoundingClientRect();
-      tooltip.hidden = false;
-      tooltip.style.left = `${Math.max(80, Math.min(rect.width - 80, e.clientX - rect.left))}px`;
-      tooltip.style.top = `${Math.max(54, e.clientY - rect.top)}px`;
       if (hoverChanged) {
-        tooltip.innerHTML = `<b>${esc(hit.card.name_cn)}</b> · ${esc(hit.card.rarity)}<span class="t-sub">${esc(hit.card.tradition)} · ${esc(hit.card.system)}</span>`;
+        showStarTooltip(hit, e.clientX - cachedLeft, e.clientY - cachedTop);
         canvas.style.cursor = 'pointer';
         requestDraw();
+      } else {
+        tooltip.style.left = `${Math.max(80, Math.min(cachedW - 80, e.clientX - cachedLeft))}px`;
+        tooltip.style.top = `${Math.max(54, Math.min(cachedH - 12, e.clientY - cachedTop))}px`;
       }
     } else if (hoverChanged) {
       tooltip.hidden = true;
@@ -1144,71 +1520,36 @@ export function mountAstrolabe(container, deps) {
     requestDraw();
   }, { passive: false });
 
-  // ── 9. 零空转动画生命周期（离屏、隐藏标签、减弱动效时完全停止 rAF） ──
-  let lastTs = 0;
+  // ── 9. 按需脏标重绘生命周期（闲置零 rAF 空转，离屏/隐藏自动暂停） ──
   function isSkyActive() {
     if (ctx.view !== 'astrolabe') return false;
     if (typeof document !== 'undefined' && document.hidden) return false;
     return true;
-  }
-  function shouldAnimate() {
-    return isSkyActive() && !isReducedMotion();
   }
   function stopLoop() {
     if (state.rafId) {
       if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(state.rafId);
       state.rafId = 0;
     }
-    lastTs = 0;
   }
-  function tick(ts) {
+  function tick() {
     state.rafId = 0;
-    if (!isSkyActive()) {
-      lastTs = 0;
-      return;
-    }
-    if (isReducedMotion()) {
-      lastTs = 0;
-      if (state.needsDraw) {
-        state.needsDraw = false;
-        drawSky();
-      }
-      return; // 减弱动效：单次重绘后绝不继续排队 rAF
-    }
-    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
-    lastTs = ts;
-    state.rot += dt;
+    if (!isSkyActive() || !state.needsDraw) return;
     state.needsDraw = false;
     drawSky();
-    if (shouldAnimate() && typeof requestAnimationFrame === 'function') {
-      state.rafId = requestAnimationFrame(tick);
-    }
-  }
-  function startLoop() {
-    if (state.rafId || typeof requestAnimationFrame !== 'function') return;
-    if (!shouldAnimate()) return;
-    lastTs = 0;
-    state.rafId = requestAnimationFrame(tick);
   }
   function syncLoop() {
-    if (shouldAnimate()) {
-      startLoop();
-    } else {
+    if (!isSkyActive()) {
       stopLoop();
       if (typeof document !== 'undefined' && document.hidden) suspendAstroAudio();
-      if (isSkyActive() && state.needsDraw) {
-        state.needsDraw = false;
-        drawSky();
-      }
+      return;
     }
+    if (state.needsDraw) requestDraw();
   }
   function requestDraw() {
     state.needsDraw = true;
     if (!isSkyActive()) return;
-    if (shouldAnimate()) {
-      startLoop();
-    } else if (!state.rafId && typeof requestAnimationFrame === 'function') {
-      // 减弱动效下合并到单帧重绘，绘完即停，零空转
+    if (!state.rafId && typeof requestAnimationFrame === 'function') {
       state.rafId = requestAnimationFrame(tick);
     } else if (typeof requestAnimationFrame !== 'function') {
       state.needsDraw = false;
@@ -1216,36 +1557,29 @@ export function mountAstrolabe(container, deps) {
     }
   }
 
-  // 监听标签页显隐、系统减弱动效与设置面板 reduce-motion 切换
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', syncLoop);
-  }
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    try {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', syncLoop);
-      else if (mq && typeof mq.addListener === 'function') mq.addListener(syncLoop);
-    } catch {}
-  }
-  if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.body) {
-    try {
-      const mo = new MutationObserver(syncLoop);
-      mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    } catch {}
   }
 
   renderLenses();
   updateBanner();
   renderDossier();
-  if (isSkyActive()) drawSky();
-  syncLoop();
+  if (isSkyActive()) {
+    state.needsDraw = false;
+    drawSky();
+  }
 
   controller = {
     container,
     refresh() {
+      syncStageGeometry();
+      starCacheKey = '';
+      if (state.scope === 'owned' && !getEffectiveSelectedId()) {
+        const visible = getVisibleStars();
+        if (visible.length) state.selectedId = visible[0].id;
+      }
       updateBanner();
       renderDossier();
-      syncLoop();
       if (isSkyActive()) requestDraw();
     },
     pause() {
@@ -1257,8 +1591,8 @@ export function mountAstrolabe(container, deps) {
     },
     focusCard(id) {
       if (!starById.has(id)) return;
+      if (!isStarVisible(id)) setScope('all');
       selectStar(id, true);
-      syncLoop();
     },
   };
   return controller;
