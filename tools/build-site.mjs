@@ -15,7 +15,7 @@ const items = [
   'css/style.css', 'css/page.css',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
-  'data/index.json', 'data/sets',
+  'data/index.json', 'data/lore.json', 'data/sets',
   'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/og-image.png',
   'img/plates', 'img/cards', 'img/thumbs',
 ];
@@ -77,8 +77,9 @@ const stripHtml = s => (typeof s === 'string'
   }
 }
 
-// 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）
-const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint'];
+// 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）；
+// meaning / flavor / source 深度文案已拆至按需懒加载的 data/lore.json，不随首屏 pool.json 下发。
+const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint', 'meaning', 'flavor', 'source'];
 const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
   for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json')).sort()) {
@@ -106,6 +107,7 @@ if (existsSync(setsDir)) {
   writeJSON(join(DIST, 'data/pool.json'), { v: 1, keys, col });
   index.shards = {};
   index.poolFile = 'data/pool.json';
+  if (!index.loreFile) index.loreFile = 'data/lore.json';
   writeJSON(idxPath, index);
   for (const f of readdirSync(setsDir)) rmSync(join(setsDir, f), { force: true });
   rmSync(setsDir, { recursive: true, force: true });
@@ -185,7 +187,7 @@ const fontBytes = fontFiles.reduce((acc, n) => acc + statSync(join(subFontsDir, 
 const fontNames = fontFiles.map(n => FONT_LABELS[n] || n.replace(/\.woff2$/, '')).join(' / ');
 const fontSizeKB = (fontBytes / 1024).toFixed(1);
 
-/* 运行时要用的索引比构建用的索引小：notes / arts 只给来源页用。
+/* 运行时要用的索引比构建用的索引小：notes / arts 只给来源页用，recipes 所属合成功能已下线。
    顺手把它内联进首页——省一次往返，卡池分片可以立刻开始下。 */
 const indexPath = join(DIST, 'data/index.json');
 let inlineIndex = '';
@@ -193,15 +195,24 @@ if (existsSync(indexPath)) {
   const slim = readJSON(indexPath);
   delete slim.notes;
   delete slim.arts;
+  delete slim.recipes;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
 }
 
 /* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
-   这里把清单摊平，首屏一次并发取完；优先预载入口 game.js、pool.json、manifest.json、sound.js，
-   排除按需懒加载的 share.js。 */
-const LAZY_PRELOAD_SKIP = new Set(['js/app/share.js']);
+   这里把首屏必需清单摊平，一次并发取完；优先预载入口 game.js、pool.json、manifest.json、sound.js，
+   排除按需懒加载的 share.js 与非主页视图模块。 */
+const LAZY_PRELOAD_SKIP = new Set([
+  'js/app/share.js',
+  'js/app/views/archive.js',
+  'js/app/views/astrolabe.js',
+  'js/app/views/binder.js',
+  'js/app/views/market.js',
+  'js/app/views/settings.js',
+  'js/app/views/trophy.js',
+]);
 const modulePreload = [
   '<link rel="preload" href="data/pool.json" as="fetch" crossorigin="anonymous">',
   '<link rel="preload" href="img/cards/manifest.json" as="fetch" crossorigin="anonymous">',

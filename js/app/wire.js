@@ -2,15 +2,35 @@
 import { ctx, STORE } from './ctx.js';
 import { $ } from './dom.js';
 import { sfx } from './sfx.js';
-import { resolveShortcut } from './shortcuts.js';
+import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
 import { openCard } from './card.js';
 import { go } from './router.js';
-import { bstate, renderBinder } from './views/binder.js';
 import { renderHome } from './views/home.js';
-import { openHistory } from './views/history.js';
-import { openHelp, openSettings, openSaveData, openShortcuts } from './views/settings.js';
+import { isSingleKeyShortcutsEnabled } from './entries.js';
+
+let settingsLoader = null;
+const loadSettings = () => {
+  if (!settingsLoader) {
+    settingsLoader = import('./views/settings.js').catch(err => {
+      settingsLoader = null;
+      throw err;
+    });
+  }
+  return settingsLoader;
+};
+
+let historyLoader = null;
+const loadHistory = () => {
+  if (!historyLoader) {
+    historyLoader = import('./views/history.js').catch(err => {
+      historyLoader = null;
+      throw err;
+    });
+  }
+  return historyLoader;
+};
 
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
@@ -28,12 +48,7 @@ function onEl(id, prop, fn) {
 }
 
 function isReducedMotion() {
-  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  return Boolean(
-    (mq && mq.matches)
-    || (document.body && document.body.classList.contains('reduce-motion'))
-    || (document.documentElement && (document.documentElement.classList.contains('reduce-motion') || document.documentElement.dataset.reduceMotion === 'true')),
-  );
+  return Boolean(window.MysticaMotion && window.MysticaMotion.prefersReducedMotion());
 }
 
 function getFocusables(root) {
@@ -58,11 +73,11 @@ function getActiveModal() {
 
 function bindCoreControls() {
   onEl('dialogClose', 'onclick', () => { const d = $('dialog'); if (d && d.open) d.close(); });
-  onEl('openData', 'onclick', openSaveData);
-  onEl('openAbout', 'onclick', () => openSettings());
-  onEl('openHelp', 'onclick', openHelp);
-  onEl('openShortcuts', 'onclick', openShortcuts);
-  onEl('openHistory', 'onclick', openHistory);
+  onEl('openData', 'onclick', () => loadSettings().then(m => m.openSaveData()).catch(() => {}));
+  onEl('openAbout', 'onclick', () => loadSettings().then(m => m.openSettings()).catch(() => {}));
+  onEl('openHelp', 'onclick', () => loadSettings().then(m => m.openHelp()).catch(() => {}));
+  onEl('openShortcuts', 'onclick', () => loadSettings().then(m => m.openShortcuts()).catch(() => {}));
+  onEl('openHistory', 'onclick', () => loadHistory().then(m => m.openHistory()).catch(() => {}));
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -84,10 +99,6 @@ function bindCoreControls() {
   onEl('tenAgain', 'onclick', () => { $('tenOverlay').hidden = true; if (tenPull(Econ.TEN_PULL_COST)) renderAll(); });
 
   document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
-  ['filterSystem', 'filterElement'].forEach(id => onEl(id, 'onchange', () => { bstate.page = 0; renderBinder(); }));
-  onEl('tabAll', 'onclick', () => { bstate.tab = 'all'; bstate.page = 0; renderBinder(); });
-  onEl('tabFav', 'onclick', () => { bstate.tab = 'fav'; bstate.page = 0; renderBinder(); });
-  onEl('tabSys', 'onclick', () => { bstate.tab = 'sys'; bstate.page = 0; renderBinder(); });
   const empty = $('binderEmpty');
   if (empty) empty.hidden = true;
   onEl('skipCeremony', 'onclick', e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); });
@@ -270,6 +281,8 @@ function bindKeyboardShortcuts() {
     const dlg = $('dialog');
     const filterPanel = $('binderFilterPanel');
     const target = e.target;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    if (e.key !== 'Escape' && (isTypingTarget(target) || isTypingTarget(activeEl))) return;
     const interactive = Boolean(target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SEL));
     const activeModalKind = getActiveModalKind();
     const action = resolveShortcut(e, {
@@ -281,6 +294,14 @@ function bindKeyboardShortcuts() {
       interactive,
     });
     if (!action) return;
+
+    const isSingleKeyAction = action === 'open-shortcuts'
+      || action === 'close-shortcuts'
+      || action === 'draw-one'
+      || action === 'draw-ten'
+      || action === 'draw-space'
+      || action === 'open-history';
+    if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
 
     if (action === 'skip-ceremony') {
       e.preventDefault();
@@ -306,7 +327,7 @@ function bindKeyboardShortcuts() {
     }
     if (action === 'open-shortcuts') {
       e.preventDefault();
-      openShortcuts();
+      loadSettings().then(m => m.openShortcuts()).catch(() => {});
       return;
     }
     if (action === 'close-shortcuts') {
@@ -326,7 +347,7 @@ function bindKeyboardShortcuts() {
     }
     if (action === 'open-history') {
       e.preventDefault();
-      openHistory();
+      loadHistory().then(m => m.openHistory()).catch(() => {});
       return;
     }
     if (action === 'modal-prev' || action === 'modal-next') {
@@ -353,8 +374,8 @@ export function startStars() {
     if (!cv) return;
     const g = cv.getContext('2d');
     if (!g) return;
-    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const isReduced = () => Boolean((mq && mq.matches) || (document.body && document.body.classList.contains('reduce-motion')));
+    const mq = window.matchMedia ? window.matchMedia((window.MysticaMotion && window.MysticaMotion.QUERY) || '(prefers-reduced-motion: reduce)') : null;
+    const isReduced = () => Boolean(window.MysticaMotion && window.MysticaMotion.prefersReducedMotion({ mql: mq }));
     const isPaused = () => Boolean(document.hidden || ctx.view !== 'home');
     let w = 0, h = 0, dots = [], rafId = 0;
     const resize = () => {
@@ -474,7 +495,9 @@ function runSmokeMode(sp) {
   return false;
 }
 
-function runPerfProbe() {
+async function runPerfProbe() {
+  const { bstate, fillFilters, renderBinder } = await import('./views/binder.js');
+  fillFilters();
   const out = {};
   const nav = performance.getEntriesByType('navigation')[0] || {};
   out.dcl = Math.round(nav.domContentLoadedEventEnd || 0);
@@ -574,10 +597,10 @@ const DEV_ACTIONS = {
       }, 300);
     }, 400);
   },
-  help: () => openHelp(),
-  history: () => openHistory(),
-  binder: sp => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); },
-  'binder-sys': () => { go('binder'); bstate.tab = 'sys'; renderBinder(); },
+  help: () => loadSettings().then(m => m.openHelp()).catch(() => {}),
+  history: () => loadHistory().then(m => m.openHistory()).catch(() => {}),
+  binder: sp => import('./views/binder.js').then(({ bstate }) => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); }),
+  'binder-sys': () => import('./views/binder.js').then(({ bstate, renderBinder }) => { go('binder'); bstate.tab = 'sys'; renderBinder(); }),
   archive: () => go('archive'),
   quests: () => {
     for (let i = 0; i < 5; i++) {
