@@ -771,7 +771,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   const ok = tenPull(Econ.TEN_PULL_COST);
   assert.equal(ok, false);
   assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
-  assert.equal(els.get('toast').textContent, '星辰不够');
+  assert.equal(els.get('toast').textContent, `星辰不足，还差 ${Econ.TEN_PULL_COST - 40} 星辰`);
 
   // 切到进度页领取宝箱：立即同步顶部星辰，切回主页后恢复十连可负担状态并与市场保底条同步
   ctx.save.chestReady = 1;
@@ -1686,7 +1686,7 @@ test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档�
   assert.match(html, /100 抽/, '显示历史总抽数');
   assert.match(html, /200 星辰/, '显示累计消耗');
   assert.match(html, /SR 4\/10 · SSR 22\/50 · UR 41\/80/, '显示当前保底进度');
-  assert.match(html, /历史存档共 100 抽/, '旧档显示统计起点提示');
+  assert.match(html, /历史累计 100 抽/, '旧档显示统计起点提示');
   assert.match(html, /50\.0%/, 'N 档实测概率按 trackedPulls=20 计算为 50.0%，不被 pulls=100 稀释');
   assert.match(html, /76\.0 抽/, '显示 UR 平均保底');
   assert.match(html, /18\.0 抽/, '显示 SSR 平均保底');
@@ -1945,7 +1945,7 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
   Settings.openShortcuts();
   const scHtml = els.get('dialogBody').innerHTML;
   assert.match(scHtml, /id="shortcutsToggle"[^>]*aria-pressed="false"[^>]*>关</);
-  assert.match(scHtml, /单键快捷键（1 \/ 0 \/ \?）已停用/);
+  assert.match(scHtml, /单键快捷键（1 \/ 0 \/ D \/ H \/ \?）已停用/);
   els.get('shortcutsToggle').onclick();
   assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
   assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '1');

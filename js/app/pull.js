@@ -71,7 +71,7 @@ export function toggleFav(id) {
     const btn = $('resultBody').querySelector('[data-fav]');
     if (btn) btn.textContent = save.fav.includes(id) ? '取消收藏' : '收藏';
   }
-  toast(save.fav.includes(id) ? '已收藏' : '已取消');
+  toast(save.fav.includes(id) ? '已收藏' : '已取消收藏');
 }
 
 /* 演出层的跨模块可见状态：跳过演出、遮罩点击判断与十连卡阵步进都要用。 */
@@ -210,7 +210,7 @@ export function applyDraw(kind, count, cost = 0) {
       an.recentHighPity.splice(0, an.recentHighPity.length - HIGH_PITY_LIMIT);
     }
     gainExp(Econ.expFor(p.tierIndex));
-    if (p.pityHit) toast('成套保底：这张是你缺的');
+    if (p.pityHit) toast('成套保底命中：必出未收录卡');
     out.push({ id: p.id, ...r });
   }
   if (save.history.length > MAX_HISTORY) {
@@ -230,7 +230,7 @@ export function pityLine() {
 
 export function drawAndShow(kind, cost) {
   // 免费抽不限次数：不做运营式节流
-  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  if (cost > ctx.save.stardust) { toast(`星辰不足，还差 ${cost - ctx.save.stardust} 星辰`); return false; }
   let res;
   batch(() => {
     ctx.save.stardust -= cost;
@@ -244,7 +244,7 @@ export function drawAndShow(kind, cost) {
 }
 
 export function tenPull(cost) {
-  if (cost > ctx.save.stardust) { toast('星辰不够'); return false; }
+  if (cost > ctx.save.stardust) { toast(`星辰不足，还差 ${cost - ctx.save.stardust} 星辰`); return false; }
   sfx.tear();
   let out;
   batch(() => {

@@ -188,10 +188,10 @@ function buildTelemetryHtml(c) {
   const totalOwned = Object.keys(save.cards).length;
   const nextMs = [25, 50, 75, 100].find(m => totalOwned < Math.ceil(pool.size * m / 100));
   const msHint = setOwned === setIds.length && setIds.length > 0
-    ? '套装已集齐'
+    ? '套系已集齐'
     : (nextMs ? `距 ${nextMs}% 差 ${Math.ceil(pool.size * nextMs / 100) - totalOwned} 张` : '全图鉴达成');
 
-  return `<section class="insp-telemetry" aria-label="收藏统计">
+  return `<section class="insp-telemetry" aria-label="收录记录">
     <div class="insp-stat">
       <span class="insp-stat-k">单抽概率 · Lv.${lv}</span>
       <span class="insp-stat-v">1 / ${od.oneIn}</span>
@@ -200,10 +200,10 @@ function buildTelemetryHtml(c) {
     <div class="insp-stat">
       <span class="insp-stat-k">持有与收录</span>
       <span class="insp-stat-v">${count > 0 ? `已收录 ×${count}` : '未收录'}</span>
-      <span class="insp-stat-s">${count > 0 ? (dupes > 0 ? `重复 ${dupes} 张` : '首张珍藏') : '抽卡或兑换可得'}${isFav ? ' · ★' : ''}</span>
+      <span class="insp-stat-s">${count > 0 ? (dupes > 0 ? `重复 ${dupes} 张` : '首次收录') : '抽卡或兑换可得'}${isFav ? ' · ★' : ''}</span>
     </div>
     <div class="insp-stat">
-      <span class="insp-stat-k">套装进度</span>
+      <span class="insp-stat-k">套系进度</span>
       <span class="insp-stat-v">${setOwned} / ${setIds.length}（${setPct}%）</span>
       <span class="insp-stat-s">${esc(msHint)}</span>
     </div>
@@ -217,7 +217,7 @@ function buildLoreHtml(c) {
     ['文化传统', c.tradition],
     ['符号体系', c.system],
     ['所属时代', c.era],
-    ['定档依据', c.rarity_basis],
+    ['稀有度说明', c.rarity_basis],
   ].filter(([, v]) => isFilled(v));
 
   const citeParts = [];
@@ -228,13 +228,13 @@ function buildLoreHtml(c) {
     if (isFilled(c.cite.locator)) citeParts.push(esc(c.cite.locator));
   }
   const sourceLine = citeParts.length
-    ? `典籍著录：${citeParts.join(' · ')}`
-    : (isFilled(c.source) ? `文献来源：${esc(c.source)}` : '');
+    ? `出处：${citeParts.join(' · ')}`
+    : (isFilled(c.source) ? `来源：${esc(c.source)}` : '');
 
   if (!facts.length && !sourceLine) return '';
-  return `<section class="insp-lore" aria-label="渊源与著录">
+  return `<section class="insp-lore" aria-label="背景与出处">
     <div class="insp-lore-head">
-      <h3 class="insp-lore-title">渊源与著录</h3>
+      <h3 class="insp-lore-title">背景与出处</h3>
       ${isFilled(seriesName) ? `<span class="insp-lore-series">${esc(seriesName)}</span>` : ''}
     </div>
     ${facts.length ? `<dl class="insp-dl">${facts.map(([k, v]) => `<div class="insp-dl-item"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
@@ -335,8 +335,8 @@ export function openCard(id, opts = {}) {
 
   const actionsHtml = `<div class="result-actions insp-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
-    <button class="btn" type="button" id="cardAstro">✦ 星图共鸣</button>
-    <button class="btn" type="button" id="cardShare">分享卡面</button>
+    <button class="btn" type="button" id="cardAstro">在星图中查看</button>
+    <button class="btn" type="button" id="cardShare" aria-label="保存卡面图片">存图</button>
     <button class="btn" type="button" id="cardCopyLink">复制链接</button>
   </div>
   <span class="insp-sr" id="inspCopyStatus" role="status" aria-live="polite"></span>`;
@@ -483,8 +483,8 @@ export function openCard(id, opts = {}) {
 
 // ── 对话框 ──
 function targetedBuy(id, price) {
-  if (save.cards[id]) { toast('已经拥有了'); return; }
-  if (save.stardust < price) { toast(`还差 ${price - save.stardust} 星辰`); return; }
+  if (save.cards[id]) { toast('已收录'); return; }
+  if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
   save.stardust -= price;
   sfx.buy(); questTrack('exchange');
   grantCard(id);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf5">
-<meta name="description" content="符号抽卡 · 抽一张符号，看看它想说什么。古今中外神秘学符号收集卡牌。">
+<meta name="description" content="收录古今中外神秘学与文化符号的收藏图鉴。拆包抽卡，查阅来源，收进图鉴。">
 <title>符号抽卡</title>
 <meta property="og:title" content="符号抽卡">
 <meta property="og:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://bing2572770813-cell.github.io/mysterygacha/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="符号抽卡 · Mystery Gacha — 古今中外神秘学符号收集卡牌">
+<meta property="og:image:alt" content="符号抽卡 — 古今中外神秘学符号收藏图鉴">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="符号抽卡">
 <meta name="twitter:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
@@ -55,7 +55,7 @@
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
   <p class="tag">古今中外神秘学符号收集图鉴</p>
-  <p class="lede">点击卡包即可免费抽卡，收录不同文化体系的神秘学符号，在图鉴里查看释义与出处。</p>
+  <p class="lede">点击卡包即可免费抽卡，收录不同文化传统的神秘学符号，在图鉴中查阅释义与来源。</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -77,7 +77,7 @@
     <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b> 张</p>
 
     <div class="first-hint" id="firstHint" hidden>
-      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查看卡片<b>释义与来源</b> → 集齐<b>图鉴</b>与成套奖励。</p>
+      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查阅卡片<b>释义与来源</b> → 集齐<b>图鉴</b>与成套奖励。</p>
       <button class="btn tiny" id="hintClose" type="button">知道了</button>
     </div>
 
@@ -87,15 +87,15 @@
     </div>
     <div class="home-pity-row">
       <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
-      <button class="btn tiny home-history-btn" id="openHistory" type="button" title="查看抽卡记录 (h)">抽卡记录</button>
-      <button class="pool-details-btn" id="openPoolDetails" type="button" aria-label="查看基础卡池概率与卡池列表（快捷键 D）">概率与卡池 (D)</button>
+      <button class="btn tiny home-history-btn" id="openHistory" type="button" title="查看抽卡记录 (H)">抽卡记录</button>
+      <button class="pool-details-btn" id="openPoolDetails" type="button" title="查看基础卡池概率与卡池列表 (D)" aria-label="查看基础卡池概率与卡池列表（快捷键 D）">概率与卡池</button>
     </div>
   </section>
 
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
     <h1 class="view-title">图鉴</h1>
-    <p class="view-lede">按地区与文化体系分册浏览全部 800 张符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
+    <p class="view-lede">按地区与文化分类浏览全部符号卡，点击任意卡片查阅释义、来源与关联符号；未收录卡片显示为 ？？。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button" aria-pressed="true">全部</button>
       <button class="tab" id="tabFav" type="button" aria-pressed="false">已收藏</button>
@@ -188,10 +188,10 @@
   <p class="pity-line" id="pityLine"></p>
   </section>
 
-  <!-- 星图 · 天球共时 -->
+  <!-- 星图 · 符号关联 -->
   <section id="view-astrolabe" class="view">
-    <h1 class="view-title">星图 <span class="count">天球共时</span></h1>
-    <p class="view-lede">观测 800 枚古文明符号之间的隐秘共振：开启七曜、元素与秘数滤镜点亮跨文明连线，点击任意星辰检视共鸣档案与卡面。</p>
+    <h1 class="view-title">星图 <span class="count">符号关联</span></h1>
+    <p class="view-lede">浏览不同文化符号之间的共同属性：启用行星、元素或数字筛选可显示跨体系连线，点击任意节点查看关联符号与卡片详情。</p>
     <div id="astrolabeRoot"></div>
   </section>
 </main>
@@ -207,7 +207,7 @@
 
 <footer class="foot">
   <button class="link" id="openData" type="button">存档数据</button>
-  <button class="link" id="soundToggle" type="button" aria-pressed="true">音效 开</button>
+  <button class="link" id="soundToggle" type="button" aria-pressed="false">音效 关</button>
   <button class="link" id="openHelp" type="button">说明</button>
   <button class="link" id="openAbout" type="button">设置</button>
   <a class="link" href="about.html">关于</a>

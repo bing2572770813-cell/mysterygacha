@@ -45,8 +45,8 @@ function renderPullAnalytics(el, curSave, ls) {
 
   const legacyNote = tracked < totalPulls
     ? `<p class="analytics-note">${tracked === 0
-      ? `历史存档共 ${esc(fmt(totalPulls))} 抽；实测概率与保底统计自本次更新后开始记录。`
-      : `历史存档共 ${esc(fmt(totalPulls))} 抽；以下概率与保底统计基于更新后记录的 ${esc(fmt(tracked))} 抽。`}</p>`
+      ? `历史累计 ${esc(fmt(totalPulls))} 抽；此前抽卡未计入分档统计，新抽卡将自动记录。`
+      : `历史累计 ${esc(fmt(totalPulls))} 抽；以下分档概率与保底基于已记录的 ${esc(fmt(tracked))} 抽（早期抽卡未计入）。`}</p>`
     : '';
 
   const rowsHtml = TIER_ORDER.map(idx => {
@@ -76,7 +76,7 @@ function renderPullAnalytics(el, curSave, ls) {
       const toneCls = TONE_CLASS[pityPillTone(item.tier, item.pity)] || 'is-late';
       return `<button class="pity-hit-pill ${toneCls}" type="button" data-card="${esc(item.id)}" title="${esc(`查看「${name}」详情`)}"><span class="pity-hit-tier">${esc(item.tier)}</span><span class="pity-hit-name">${esc(name)}</span><span class="pity-hit-num">· ${item.pity} 抽</span></button>`;
     }).join('')}</div>`
-    : '<p class="pity-history-empty">暂无 SSR / UR 抽卡记录，去主页撕开卡包吧。</p>';
+    : '<p class="pity-history-empty">暂无 SSR / UR 抽卡记录，前往主页抽卡后将自动统计。</p>';
 
   el.innerHTML = `<div class="analytics-summary">
       <div class="analytics-metric">

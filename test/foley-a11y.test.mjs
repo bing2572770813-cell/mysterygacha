@@ -260,7 +260,7 @@ test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
   assert.equal(formatAudioAnnouncement(false), '音效已开启');
 
   const html = shortcutsDialogHtml();
-  for (const key of ['1', '0', 'D', 'h', '←', '→', '?', 'Esc']) {
+  for (const key of ['1', '0', 'D', 'H', '←', '→', '?', 'Esc']) {
     assert.ok(html.includes(`<kbd class="kbd">${key}</kbd>`), `包含按键 ${key}`);
   }
   assert.match(html, /id="shortcutsToggle"[^>]*aria-pressed="true"[^>]*>开</);

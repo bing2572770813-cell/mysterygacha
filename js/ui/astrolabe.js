@@ -155,13 +155,13 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
     if (crossOnly && other.system === card.system && !isRelated) continue;
     let score = 0;
     const reasons = [];
-    if (isRelated) { score += 50; reasons.push('典籍互证'); }
+    if (isRelated) { score += 50; reasons.push('相关符号'); }
     if (hasPlanet && other.planet === card.planet) { score += 24; reasons.push(planetReason); }
-    if (hasMetal && other.metal === card.metal) { score += 20; reasons.push(`同铸圣金属「${card.metal}」`); }
-    if (hasNumber && other.number === card.number) { score += 14; reasons.push(`同应秘数 ${card.number}`); }
-    if (hasElement && other.element === card.element) { score += 10; reasons.push(`同脉「${card.element}」元素`); }
-    if (hasColor && other.color === card.color) { score += 8; reasons.push(`同辉「${card.color}」色`); }
-    if (hasDirection && other.direction === card.direction) { score += 9; reasons.push(`同指「${card.direction}」位`); }
+    if (hasMetal && other.metal === card.metal) { score += 20; reasons.push(`同属金属「${card.metal}」`); }
+    if (hasNumber && other.number === card.number) { score += 14; reasons.push(`同属数字 ${card.number}`); }
+    if (hasElement && other.element === card.element) { score += 10; reasons.push(`同属元素「${card.element}」`); }
+    if (hasColor && other.color === card.color) { score += 8; reasons.push(`同属颜色「${card.color}」`); }
+    if (hasDirection && other.direction === card.direction) { score += 9; reasons.push(`同属方位「${card.direction}」`); }
     if (score >= 18 || (isRelated && score > 0)) {
       if (other.tradition !== card.tradition) score += 6; // 鼓励跨越大洲与文明
       scored.push({ card: other, score, reasons, tie: hashStr(card.id + other.id) });
@@ -185,14 +185,14 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
 export function formatStarAnnouncement(card, owned, { prefix = '', syncCount = null, index = null, total = null } = {}) {
   if (!card) return '';
   const setLabel = SET_SHORT[card.set] || card.system || card.tradition || '';
-  const ownedLabel = owned ? '已收藏' : '未收藏';
+  const ownedLabel = owned ? '已收录' : '未收录';
   const parts = [];
   if (prefix) parts.push(prefix);
   parts.push(`${card.name_cn || card.id}`);
   if (card.rarity) parts.push(`${card.rarity} 稀有度`);
   if (setLabel) parts.push(setLabel);
   parts.push(ownedLabel);
-  if (typeof syncCount === 'number') parts.push(`${syncCount} 条跨文明共时连线`);
+  if (typeof syncCount === 'number') parts.push(`${syncCount} 条跨体系关联`);
   if (typeof index === 'number' && typeof total === 'number' && total > 0) {
     parts.push(`第 ${index + 1}/${total} 颗`);
   }
@@ -640,37 +640,37 @@ export function mountAstrolabe(container, deps) {
   // ── 3. 初始 DOM 骨架 ──
   container.innerHTML = `
   <div class="astro-shell">
-    <h2 class="sr-only">天球星图画布与控制</h2>
+    <h2 class="sr-only">星图画布与控制</h2>
     <div class="astro-toolbar" role="toolbar" aria-label="星图控制栏">
-      <input class="astro-search" id="astroSearch" type="search" placeholder="定位星辰：输入卡名 / 原文 / 文明…" aria-label="在星图中搜索并定位符号" autocomplete="off">
-      <div class="astro-seg" role="group" aria-label="视界切换">
-        <button type="button" data-scope="all" class="is-on" aria-pressed="true">全知视界 ${stars.length}</button>
-        <button type="button" data-scope="owned" aria-pressed="false">已藏星辰</button>
+      <input class="astro-search" id="astroSearch" type="search" placeholder="搜索符号：输入名称 / 原文 / 体系…" aria-label="在星图中搜索并定位符号" autocomplete="off">
+      <div class="astro-seg" role="group" aria-label="显示范围">
+        <button type="button" data-scope="all" class="is-on" aria-pressed="true">全部符号 ${stars.length}</button>
+        <button type="button" data-scope="owned" aria-pressed="false">已收录</button>
       </div>
       <div class="astro-zbtns" role="group" aria-label="缩放与重置">
         <button class="astro-zbtn" id="astroZoomIn" type="button" aria-label="放大星图">＋</button>
         <button class="astro-zbtn" id="astroZoomOut" type="button" aria-label="缩小星图">－</button>
         <button class="astro-zbtn" id="astroReset" type="button" aria-label="重置视角">⌖</button>
       </div>
-      <button class="astro-dir-toggle${state.directoryOpen ? ' is-on' : ''}" id="astroDirToggle" type="button" aria-expanded="${state.directoryOpen ? 'true' : 'false'}" aria-controls="astroDirectory">星辰名录</button>
+      <button class="astro-dir-toggle${state.directoryOpen ? ' is-on' : ''}" id="astroDirToggle" type="button" aria-expanded="${state.directoryOpen ? 'true' : 'false'}" aria-controls="astroDirectory">符号索引</button>
     </div>
 
-    <div class="astro-lenses" id="astroLenses" role="region" aria-label="跨文明共鸣滤镜"></div>
+    <div class="astro-lenses" id="astroLenses" role="region" aria-label="跨体系关联筛选"></div>
 
     <div class="astro-hud-bar">
-      <div class="astro-banner" id="astroBanner" role="status" aria-live="polite" aria-atomic="true">正在观测天球共时连线…</div>
-      <div class="astro-nav-bar" role="group" aria-label="星辰切换">
-        <button class="astro-zbtn" id="astroPrevStar" type="button" aria-label="上一颗星辰">‹</button>
-        <button class="astro-zbtn" id="astroNextStar" type="button" aria-label="下一颗星辰">›</button>
+      <div class="astro-banner" id="astroBanner" role="status" aria-live="polite" aria-atomic="true">正在计算关联连线…</div>
+      <div class="astro-nav-bar" role="group" aria-label="符号切换">
+        <button class="astro-zbtn" id="astroPrevStar" type="button" aria-label="上一个符号">‹</button>
+        <button class="astro-zbtn" id="astroNextStar" type="button" aria-label="下一个符号">›</button>
       </div>
     </div>
 
-    <p class="sr-only" id="astroKeyHint">星图键盘操作：方向键平移星图，加号放大，减号缩小，0 或 Home 重置视角，左中括号与右中括号切换上一颗或下一颗可见星辰，Enter 打开当前选中星辰的卡面，Escape 关闭悬停提示。</p>
+    <p class="sr-only" id="astroKeyHint">星图键盘操作：方向键平移星图，加号放大，减号缩小，0 或 Home 重置视角，左中括号与右中括号切换上一个或下一个可见符号，Enter 打开当前选中符号的卡面，Escape 关闭悬停提示。</p>
     <div class="sr-only" id="astroLive" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <div class="astro-stage-wrap" id="astroStageWrap">
       <div class="astro-stage" id="astroStage">
-        <canvas class="astro-canvas" id="astroCanvas" tabindex="0" role="region" aria-roledescription="交互式星图画布" aria-label="800 枚古文明符号交互式天球星图" aria-describedby="astroKeyHint"></canvas>
+        <canvas class="astro-canvas" id="astroCanvas" tabindex="0" role="region" aria-roledescription="交互式星图画布" aria-label="古今符号跨体系交互式星图" aria-describedby="astroKeyHint"></canvas>
         <div class="astro-pan-pad" role="group" aria-label="星图平移控制">
           <span aria-hidden="true"></span>
           <button class="astro-zbtn" id="astroPanUp" type="button" aria-label="上移" title="上移">↑</button>
@@ -683,20 +683,20 @@ export function mountAstrolabe(container, deps) {
           <span aria-hidden="true"></span>
         </div>
         <div class="astro-empty" id="astroEmpty" hidden>
-          <p class="astro-empty-title">尚未点亮任何星辰</p>
-          <p class="astro-empty-desc">当前「已藏星辰」视界暂无已收录符号。前往主页开启卡包后，你的收藏将在此点亮并编织专属跨文明星网。</p>
+          <p class="astro-empty-title">暂无已收录符号</p>
+          <p class="astro-empty-desc">当前「已收录」范围暂无符号。前往主页抽卡后，已收录符号将在此显示并生成跨体系关联。</p>
           <div class="astro-empty-actions">
-            <button class="astro-btn primary" type="button" id="astroBackAll">切回全知视界</button>
+            <button class="astro-btn primary" type="button" id="astroBackAll">切回全部符号</button>
             <button class="astro-btn" type="button" id="astroEmptyGoHome">前往主页抽卡</button>
           </div>
         </div>
         <div class="astro-tooltip" id="astroTooltip" hidden></div>
       </div>
 
-      <aside class="astro-dir" id="astroDirectory" aria-label="星辰名录"${state.directoryOpen ? '' : ' hidden'}>
+      <aside class="astro-dir" id="astroDirectory" aria-label="符号索引"${state.directoryOpen ? '' : ' hidden'}>
         <div class="astro-dir-head">
-          <h2 class="astro-dir-title" id="astroDirTitle">星辰名录</h2>
-          <button class="astro-dir-close" id="astroDirClose" type="button" aria-label="关闭星辰名录">×</button>
+          <h2 class="astro-dir-title" id="astroDirTitle">符号索引</h2>
+          <button class="astro-dir-close" id="astroDirClose" type="button" aria-label="关闭符号索引">×</button>
         </div>
         <div class="astro-dir-body" id="astroDirBody"></div>
       </aside>
@@ -1324,9 +1324,9 @@ export function mountAstrolabe(container, deps) {
       return `<button class="astro-pill${on ? ' is-on' : ''}" type="button" aria-pressed="${on ? 'true' : 'false'}" data-lens-type="${esc(type)}" data-lens-val="${esc(value)}">${esc(label)}</button>`;
     };
     lensesEl.innerHTML = `
-      <div class="astro-lens-row"><span class="astro-lens-k">七曜</span>${PLANETS.map(p => pill('planet', p.key, p.label)).join('')}</div>
-      <div class="astro-lens-row"><span class="astro-lens-k">元素</span>${ELEMENTS.map(e => pill('element', e.key, e.label)).join('')}<span class="astro-lens-k" style="margin-left:6px">圣金</span>${METALS.slice(0, 5).map(m => pill('metal', m, m)).join('')}</div>
-      <div class="astro-lens-row"><span class="astro-lens-k">秘数</span>${NUMBERS.map(n => pill('number', n, '数 ' + n)).join('')}<span class="astro-lens-k" style="margin-left:6px">圣色</span>${COLORS.slice(0, 4).map(c => pill('color', c, c)).join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">行星</span>${PLANETS.map(p => pill('planet', p.key, p.label)).join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">元素</span>${ELEMENTS.map(e => pill('element', e.key, e.label)).join('')}<span class="astro-lens-k" style="margin-left:6px">金属</span>${METALS.slice(0, 5).map(m => pill('metal', m, m)).join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">数字</span>${NUMBERS.map(n => pill('number', n, '数 ' + n)).join('')}<span class="astro-lens-k" style="margin-left:6px">颜色</span>${COLORS.slice(0, 4).map(c => pill('color', c, c)).join('')}</div>
     `;
     lensesEl.querySelectorAll('.astro-pill').forEach(btn => {
       btn.onclick = () => {
@@ -1334,14 +1334,14 @@ export function mountAstrolabe(container, deps) {
         const value = btn.dataset.lensVal;
         if (state.lens && state.lens.type === type && state.lens.value === value) {
           state.lens = null;
-          announce('已关闭共鸣滤镜');
+          announce('已关闭关联筛选');
         } else {
           state.lens = { type, value };
           const pl = PLANETS.find(p => p.key === value);
           const el = ELEMENTS.find(e => e.key === value);
           playChime(pl ? pl.freq : (el ? el.freq : 493.9), isSoundOn());
           const matched = getLensData().lensStars;
-          announce(`已开启共鸣滤镜 ${value}，共 ${matched.length} 枚星辰同频`);
+          announce(`已开启筛选「${value}」，共 ${matched.length} 个关联符号`);
         }
         renderLenses();
         updateBanner();
@@ -1381,7 +1381,7 @@ export function mountAstrolabe(container, deps) {
     btn.className = isSel ? 'astro-dir-item is-selected' : 'astro-dir-item';
     btn.dataset.starId = star.id;
     if (isSel) btn.setAttribute('aria-current', 'true');
-    const statusText = owned ? '已点亮' : '未收录星影';
+    const statusText = owned ? '已收录' : '未收录';
     btn.innerHTML = `<span>${esc(c.name_cn)} · ${esc(c.rarity)} · ${statusText}<span class="sr-only">（${esc(secName)}）</span></span>${isSel ? '<span class="astro-dir-dot" aria-hidden="true"></span>' : ''}`;
     btn.onclick = () => {
       selectStar(star.id, true);
@@ -1421,19 +1421,19 @@ export function mountAstrolabe(container, deps) {
     const effectiveSelId = getEffectiveSelectedId();
     if (dirTitleEl) {
       const suffix = state.searchQuery
-        ? `${matched.length} 枚匹配星辰`
-        : (state.lens ? `${matched.length} 枚同频星辰` : `${matched.length} 枚星辰`);
-      dirTitleEl.textContent = `星辰名录 · ${suffix}`;
+        ? `${matched.length} 个匹配符号`
+        : (state.lens ? `${matched.length} 个关联符号` : `${matched.length} 个符号`);
+      dirTitleEl.textContent = `符号索引 · ${suffix}`;
     }
     dirBodyEl.innerHTML = '';
     if (!matched.length) {
       const p = document.createElement('p');
       p.className = 'astro-dir-empty';
       p.textContent = state.scope === 'owned' && getOwnedCount() === 0
-        ? '当前「已藏星辰」视界暂无已收录符号，可切换回全知视界浏览全部 800 枚星辰。'
-        : '当前筛选条件下暂无匹配星辰，可清空搜索词或切换共鸣滤镜。';
+        ? `当前「已收录」范围暂无符号，可切回「全部符号」浏览全部 ${stars.length} 个符号。`
+        : '当前筛选条件下暂无匹配符号，可清空搜索词或切换属性筛选。';
       dirBodyEl.appendChild(p);
-      if (announceCount) announce('星辰名录：当前筛选条件下暂无匹配星辰');
+      if (announceCount) announce('符号索引：当前筛选条件下暂无匹配符号');
       return;
     }
 
@@ -1492,7 +1492,7 @@ export function mountAstrolabe(container, deps) {
     }
     dirBodyEl.appendChild(frag);
     if (announceCount) {
-      announce(`星辰名录已更新，共 ${matched.length} 枚星辰`);
+      announce(`符号索引已更新，共 ${matched.length} 个符号`);
     }
   }
 
@@ -1511,7 +1511,7 @@ export function mountAstrolabe(container, deps) {
     renderDirectory({ announceCount: false });
     if (announceState) {
       const matched = state.directoryOpen ? getDirectoryStars().length : 0;
-      announce(state.directoryOpen ? `已展开星辰名录，共 ${matched} 枚星辰` : '已收起星辰名录');
+      announce(state.directoryOpen ? `已展开符号索引，共 ${matched} 个符号` : '已收起符号索引');
     }
     if (!state.directoryOpen && restoreFocus && dirToggleBtn && typeof dirToggleBtn.focus === 'function') {
       try { dirToggleBtn.focus({ preventScroll: true }); } catch {}
@@ -1545,33 +1545,33 @@ export function mountAstrolabe(container, deps) {
     updateEmptyState();
     const ownedN = getOwnedCount();
     if (state.scope === 'owned' && ownedN === 0) {
-      banner.textContent = `已藏视界：尚未点亮星辰（0 / ${stars.length}），抽卡收录后即可观测专属星网`;
+      banner.textContent = `已收录范围：暂无已收录符号（0 / ${stars.length}），抽卡收录后即可查看关联`;
       return;
     }
     if (state.lens) {
       const matched = getLensData().lensStars;
       const trads = new Set(matched.map(s => s.card.tradition));
-      banner.textContent = `✦ 共鸣滤镜「${state.lens.value}」：跨越 ${trads.size} 个古文明 · ${matched.length} 枚星辰同频`;
+      banner.textContent = `筛选「${state.lens.value}」：跨越 ${trads.size} 个文化传统 · 共 ${matched.length} 个符号`;
     } else {
       const effectiveSelId = getEffectiveSelectedId();
       if (effectiveSelId) {
         const c = ctx.pool.card(effectiveSelId);
         const { selSyncs } = getSelSyncData(effectiveSelId);
-        banner.textContent = c ? `⌖ 锁定「${c.name_cn}」· 发现 ${selSyncs.length} 条跨文明共时连线` : '点击任意星辰探索跨文明共时连线';
+        banner.textContent = c ? `已选「${c.name_cn}」· 共 ${selSyncs.length} 条跨体系关联` : '点击任意节点查看跨体系关联';
       } else {
-        banner.textContent = `全天 ${stars.length} 枚古符号 · 已点亮 ${ownedN} 枚`;
+        banner.textContent = `共 ${stars.length} 个符号 · 已收录 ${ownedN} 个`;
       }
     }
   }
 
-  // ── 7. 渲染星辰共鸣档案 ──
+  // ── 7. 渲染符号关联档案 ──
   function renderDossier() {
     const ownedN = getOwnedCount();
     if (state.scope === 'owned' && ownedN === 0) {
       dossier.innerHTML = `
-        <p class="muted" style="color:#594d3e;margin:0 0 10px">已藏星辰视界当前为 0 枚。开启卡包收录古文明符号后，即可在此查看已藏星辰的专属跨文明共鸣档案。</p>
+        <p class="muted" style="color:#594d3e;margin:0 0 10px">当前尚未收录任何符号。前往主页抽卡收录后，即可在此查看跨体系关联。</p>
         <div class="astro-dos-actions" style="margin-bottom:0">
-          <button class="astro-btn primary" type="button" id="astroDossierBackAll">切回全知视界</button>
+          <button class="astro-btn primary" type="button" id="astroDossierBackAll">切回全部符号</button>
           <button class="astro-btn" type="button" id="astroDossierGoHome">前往主页抽卡</button>
         </div>
       `;
@@ -1585,7 +1585,7 @@ export function mountAstrolabe(container, deps) {
     const effectiveSelId = getEffectiveSelectedId();
     const c = effectiveSelId ? ctx.pool.card(effectiveSelId) : null;
     if (!c) {
-      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">在上方星盘点击或用方向键选择任意一颗星辰，揭示它跨越文明与千年的隐秘共时连线。</p>`;
+      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">点击上方星图中的任意节点，查看该符号与其他文化符号的共同属性。</p>`;
       return;
     }
     const { selSyncs: syncs } = getSelSyncData(c.id);
@@ -1597,17 +1597,17 @@ export function mountAstrolabe(container, deps) {
       <div class="astro-dos-head">
         <div class="astro-glyph-orb" aria-hidden="true">${esc(glyphTxt)}</div>
         <div class="astro-dos-meta">
-          <h2 class="astro-dos-title">${esc(c.name_cn)} <span class="astro-badge" style="font-size:10px;padding:2px 8px">${esc(c.rarity)} · ${owned ? '已点亮' : '未收录星影'}</span></h2>
+          <h2 class="astro-dos-title">${esc(c.name_cn)} <span class="astro-badge" style="font-size:10px;padding:2px 8px">${esc(c.rarity)} · ${owned ? '已收录' : '未收录'}</span></h2>
           <p class="astro-dos-orig">${esc(isFilled(c.name_orig) ? c.name_orig + ' · ' : '')}${esc(metaBits.join(' · '))}</p>
         </div>
       </div>
       ${isFilled(c.flavor) ? `<p class="astro-dos-flavor">「${esc(c.flavor)}」</p>` : ''}
       ${isFilled(c.meaning) ? `<p class="astro-dos-meaning">${esc(c.meaning)}</p>` : ''}
       <div class="astro-dos-actions">
-        <button class="astro-btn primary" type="button" id="astroOpenCard">检视卡面</button>
-        ${syncs.length ? `<button class="astro-btn" type="button" id="astroHopSync">✦ 沿星轨漫游</button>` : ''}
+        <button class="astro-btn primary" type="button" id="astroOpenCard">查看卡片</button>
+        ${syncs.length ? `<button class="astro-btn" type="button" id="astroHopSync">查看关联符号</button>` : ''}
       </div>
-      <h3 class="astro-sync-title">跨文明共时连线（${syncs.length} 处隐秘共振）</h3>
+      <h3 class="astro-sync-title">关联符号（共 ${syncs.length} 个）</h3>
       <div class="astro-sync-list">
         ${syncs.length ? syncs.map(syn => `
           <button class="astro-sync-item" type="button" data-jump="${esc(syn.card.id)}">
@@ -1617,7 +1617,7 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已藏星辰中暂无与此符号共鸣的连线，可切换全知视界探索完整星网。' : '这枚符号独守孤星之位，试着开启上方「七曜 / 元素」滤镜发现更宏大的星网。'}</p>`}
+        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '已收录符号中暂无与该符号关联的条目，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无关联符号，可切换上方行星或元素筛选查看其他关联。'}</p>`}
       </div>
     `;
 
@@ -1685,7 +1685,7 @@ export function mountAstrolabe(container, deps) {
     const key = `${star.id}|${owned ? 1 : 0}`;
     if (key !== lastTooltipKey) {
       lastTooltipKey = key;
-      tooltip.innerHTML = `<b>${esc(star.card.name_cn)}</b> · ${esc(star.card.rarity)}<span class="t-sub">${esc(star.card.tradition)} · ${esc(star.card.system)} · ${owned ? '已收藏' : '未收藏'}</span>`;
+      tooltip.innerHTML = `<b>${esc(star.card.name_cn)}</b> · ${esc(star.card.rarity)}<span class="t-sub">${esc(star.card.tradition)} · ${esc(star.card.system)} · ${owned ? '已收录' : '未收录'}</span>`;
     }
     tooltip.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,calc(-100% - 8px))`;
     tooltip.hidden = false;
@@ -1830,16 +1830,16 @@ export function mountAstrolabe(container, deps) {
         state.selectedId = null;
         state.focusedId = null;
         state.hoveredId = null;
-        announce('已切换至已藏星辰视界，当前尚未点亮任何星辰');
+        announce('已切换至已收录范围，当前暂无已收录符号');
       } else {
         if (!getEffectiveSelectedId()) state.selectedId = visible[0].id;
-        announce(`已切换至已藏星辰视界，共 ${visible.length} 枚已点亮星辰`);
+        announce(`已切换至已收录范围，共 ${visible.length} 个已收录符号`);
       }
     } else {
       if (!state.selectedId || !starById.has(state.selectedId)) {
         state.selectedId = starById.has('egypt-aten') ? 'egypt-aten' : (stars[0] ? stars[0].id : null);
       }
-      announce(`已切换至全知视界，共 ${stars.length} 枚星辰`);
+      announce(`已切换至全部符号，共 ${stars.length} 个符号`);
     }
     updateBanner();
     renderDossier();
@@ -1887,8 +1887,8 @@ export function mountAstrolabe(container, deps) {
       selectStar(hit.id, true);
     } else {
       const msg = state.scope === 'owned'
-        ? `未在已藏星辰中找到「${raw}」`
-        : `未找到匹配「${raw}」的星辰`;
+        ? `未在已收录符号中找到「${raw}」`
+        : `未找到匹配「${raw}」的符号`;
       banner.textContent = msg;
       announce(msg);
     }
@@ -1898,7 +1898,7 @@ export function mountAstrolabe(container, deps) {
   canvas.addEventListener('focus', () => {
     const visible = getVisibleStars();
     if (!visible.length) {
-      announce('已藏星辰视界暂无已点亮星辰，可切换到全知视界探索');
+      announce('已收录范围暂无符号，可切回全部符号浏览');
       return;
     }
     const targetId = (state.focusedId && isStarVisible(state.focusedId))

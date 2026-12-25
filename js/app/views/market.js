@@ -23,13 +23,13 @@ const PACK_SETS = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
 
 const SHELF_REROLL_COST = 80;
 const VAULT_OFFERS = Object.freeze([
-  { id: 'vault-sr', name: '未收录 SR+ 星匣', minTier: 2, maxTier: 4, cost: 320, tag: '必出未收录 SR 及以上' },
-  { id: 'vault-ssr', name: '未收录 SSR 星匣', minTier: 3, maxTier: 3, cost: 900, tag: '必出未收录 SSR · 省 300' },
-  { id: 'vault-ur', name: '未收录 UR 星匣', minTier: 4, maxTier: 4, cost: 2400, tag: '必出未收录 UR · 省 1,200' },
+  { id: 'vault-sr', name: '未收录 SR+ 卡包', minTier: 2, maxTier: 4, cost: 320, tag: '必出未收录 SR 及以上' },
+  { id: 'vault-ssr', name: '未收录 SSR 卡包', minTier: 3, maxTier: 3, cost: 900, tag: '必出未收录 SSR · 省 300' },
+  { id: 'vault-ur', name: '未收录 UR 卡包', minTier: 4, maxTier: 4, cost: 2400, tag: '必出未收录 UR · 省 1,200' },
 ]);
 const PITY_BOOSTS = Object.freeze([
-  { id: 'boost-ssr', stat: 'ssr', name: 'SSR 保底共振', step: 10, cost: 200, desc: 'SSR 保底进度 +10 抽' },
-  { id: 'boost-ur', stat: 'ur', name: 'UR 至臻共振', step: 15, cost: 360, desc: 'UR 保底进度 +15 抽' },
+  { id: 'boost-ssr', stat: 'ssr', name: 'SSR 保底充能', step: 10, cost: 200, desc: 'SSR 保底进度 +10 抽' },
+  { id: 'boost-ur', stat: 'ur', name: 'UR 保底充能', step: 15, cost: 360, desc: 'UR 保底进度 +15 抽' },
 ]);
 
 /* 各套卡包的专属典藏函套配色：深靛墨与矿物颜料基调，搭配印金细框与朱砂封印。 */
@@ -306,7 +306,7 @@ function renderLateGameVault() {
     const disabled = alreadyReady || lack > 0;
     const pct = cap > 0 ? Math.min(100, Math.round((cur / cap) * 100)) : 0;
     const statusText = alreadyReady ? '下一抽必出保底' : `当前 ${cur}/${cap}（差 ${left} 抽）`;
-    const btnText = alreadyReady ? '下抽已保底' : (lack > 0 ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）` : `共振 · ${fmt(b.cost)} 星辰`);
+    const btnText = alreadyReady ? '下抽已保底' : (lack > 0 ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）` : `充能 · ${fmt(b.cost)} 星辰`);
     return `<div class="shop-row boost-card${!disabled ? ' is-ready-indigo' : ''}">
       <div class="vault-card-head">
         <b>${esc(b.name)}</b>
@@ -319,8 +319,8 @@ function renderLateGameVault() {
   }).join('');
 
   box.innerHTML = `
-    <p class="sec-title vault-title">高阶星匣与保底共振</p>
-    <p class="muted market-note vault-note">中后期星辰进阶去处：直接开启未收录高阶星匣，或为祭坛保底充能加速。</p>
+    <p class="sec-title vault-title">高阶卡包与保底充能</p>
+    <p class="muted market-note vault-note">中后期星辰用途：开启必出未收录卡的高阶卡包，或为保底充能以减少保底所需抽数。</p>
     <div class="vault-grid">${vaultCardsHtml}</div>
     <div class="boost-grid">${boostCardsHtml}</div>`;
 
@@ -478,7 +478,7 @@ export function renderMarket() {
         ? `今日免费 · 省 ${basePrice} 星辰`
         : `货架特惠 · 定向价 ${directPrice}（省 ${directPrice - price}）`;
       const label = owned
-        ? '已拥有'
+        ? '已收录'
         : (freeUsed
           ? '今日已领'
           : (lack > 0 ? `星辰不足（缺 ${lack}）` : (price ? `兑换 · ${price} 星辰` : '免费领取')));
@@ -505,7 +505,7 @@ export function renderMarket() {
         const i = ids.indexOf(id);
         const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
         if (i === 0 && save.shelf.free) { toast('今天的免费已经领过'); return; }
-        if (save.cards[id]) { toast('已经拥有这张卡'); return; }
+        if (save.cards[id]) { toast('已收录这张卡'); return; }
         if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
         save.stardust -= price;
         if (i === 0) save.shelf.free = true;

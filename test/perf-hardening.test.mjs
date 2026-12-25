@@ -26,18 +26,18 @@ function refComputeSynchronicities(card, allCards, { limit = 10, crossOnly = tru
     if (crossOnly && other.system === card.system && !relatedSet.has(other.id)) continue;
     let score = 0;
     const reasons = [];
-    if (relatedSet.has(other.id)) { score += 50; reasons.push('典籍互证'); }
+    if (relatedSet.has(other.id)) { score += 50; reasons.push('相关符号'); }
     if (isFilled(card.planet) && other.planet === card.planet) {
       score += 24;
       reasons.push(`同属${card.planet}${PLANET_SYMS[card.planet] ? ' ' + PLANET_SYMS[card.planet] : ''}`);
     }
-    if (isFilled(card.metal) && other.metal === card.metal) { score += 20; reasons.push(`同铸圣金属「${card.metal}」`); }
+    if (isFilled(card.metal) && other.metal === card.metal) { score += 20; reasons.push(`同属金属「${card.metal}」`); }
     if (isFilled(card.number) && other.number === card.number && /^\d+$/.test(String(card.number))) {
-      score += 14; reasons.push(`同应秘数 ${card.number}`);
+      score += 14; reasons.push(`同属数字 ${card.number}`);
     }
-    if (isFilled(card.element) && other.element === card.element) { score += 10; reasons.push(`同脉「${card.element}」元素`); }
-    if (isFilled(card.color) && other.color === card.color) { score += 8; reasons.push(`同辉「${card.color}」色`); }
-    if (isFilled(card.direction) && other.direction === card.direction) { score += 9; reasons.push(`同指「${card.direction}」位`); }
+    if (isFilled(card.element) && other.element === card.element) { score += 10; reasons.push(`同属元素「${card.element}」`); }
+    if (isFilled(card.color) && other.color === card.color) { score += 8; reasons.push(`同属颜色「${card.color}」`); }
+    if (isFilled(card.direction) && other.direction === card.direction) { score += 9; reasons.push(`同属方位「${card.direction}」`); }
     if (score >= 18 || (relatedSet.has(other.id) && score > 0)) {
       if (other.tradition !== card.tradition) score += 6;
       scored.push({ card: other, score, reasons });
@@ -154,7 +154,7 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroUi, /id="astroDirToggle"[^>]*aria-expanded="[^"]*"[^>]*aria-controls="astroDirectory"/, 'Star Directory toggle must expose aria-expanded and aria-controls');
   assert.match(astroUi, /id="astroDirectory"/, 'Star Directory drawer must exist');
   assert.match(astroUi, /class="astro-pan-pad"/, '4-way directional pan pad must exist inside stage');
-  assert.match(astroUi, /<h2 class="sr-only">天球星图画布与控制<\/h2>/, 'astrolabe must include sr-only h2 heading');
+  assert.match(astroUi, /<h2 class="sr-only">星图画布与控制<\/h2>/, 'astrolabe must include sr-only h2 heading');
   assert.match(astroUi, /<h2 class="astro-dos-title">/, 'dossier title must use h2 to avoid skipped heading levels');
   assert.match(astroUi, /<h3 class="astro-sync-title">/, 'synchronicity section heading must use h3');
   assert.doesNotMatch(astroUi, /\.astro-tooltip\{[^}]*pointer-events:\s*none/, 'astro-tooltip must not disable pointer-events so users can hover it');
@@ -171,10 +171,10 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   const msgUnowned = formatStarAnnouncement(aten, false, { prefix: '聚焦星辰', index: 0, total: 800 });
   assert.ok(msgUnowned.includes(aten.name_cn), 'announcement must include star name');
   assert.ok(msgUnowned.includes(aten.rarity), 'announcement must include rarity');
-  assert.ok(msgUnowned.includes('未收藏'), 'announcement must include unowned status');
+  assert.ok(msgUnowned.includes('未收录'), 'announcement must include unowned status');
   const msgOwned = formatStarAnnouncement(aten, true, { prefix: '已锁定星辰', syncCount: 5 });
-  assert.ok(msgOwned.includes('已收藏'), 'announcement must include owned status');
-  assert.ok(msgOwned.includes('5 条跨文明共时连线'), 'announcement must include sync count');
+  assert.ok(msgOwned.includes('已收录'), 'announcement must include owned status');
+  assert.ok(msgOwned.includes('5 条跨体系关联'), 'announcement must include sync count');
 
   // 3. Owned-only empty state & non-overlapping responsive layout
   assert.match(astroUi, /id="astroEmpty"/, 'astrolabe must provide owned-only empty state');
@@ -183,9 +183,9 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
   assert.match(astroUi, /height:clamp\(260px,\s*calc\(100dvh\s*-\s*var\(--astro-stage-top/, 'astro-stage must subtract top offset and dock clearance clamped between 260px and 450px');
   assert.match(astroUi, /--astro-stage-top/, 'syncStageGeometry must update --astro-stage-top for viewport-aware stage height');
-  assert.match(astroUi, /id="astroDossierBackAll"[^>]*>切回全知视界</, 'dossier empty state must offer 切回全知视界 button');
+  assert.match(astroUi, /id="astroDossierBackAll"[^>]*>切回全部符号</, 'dossier empty state must offer 切回全部符号 button');
   assert.match(astroUi, /id="astroDossierGoHome"[^>]*>前往主页抽卡</, 'dossier empty state must offer 前往主页抽卡 button');
-  assert.match(astroUi, /未在已藏星辰中找到/, 'search must report no-match status in owned scope');
+  assert.match(astroUi, /未在已收录符号中找到/, 'search must report no-match status in owned scope');
   assert.match(astroUi, /padY\s*=\s*24[\s\S]*?\/\s*1\.07/, 'viewMetrics must reserve >=24px label padding for outer 1.07 ring');
 });
 

@@ -67,7 +67,7 @@ export function shortcutsDialogHtml(opts = {}) {
     [['0'], '十连抽 · 主页直接开启十连'],
     [['D'], '主页打开基础卡池的概率与卡池详情'],
     [['Space'], '主页空白处撕开卡包'],
-    [['h'], '主页打开抽卡记录弹窗'],
+    [['H'], '主页打开抽卡记录弹窗'],
     [['←', '→'], '卡牌详情或十连结果中切换上一张 / 下一张'],
     [['?'], '打开或关闭键盘快捷键说明'],
     [['Esc'], '跳过抽卡演出，或关闭当前弹窗与筛选面板'],
@@ -76,10 +76,10 @@ export function shortcutsDialogHtml(opts = {}) {
   const toggleRow = `<div class="set-row shortcut-toggle-row">
     <div class="set-row-text">
       <span class="set-row-title">单键快捷键</span>
-      <span class="set-row-desc">关闭后停用 1 / 0 / ? 单键触发，避免语音输入误触</span>
+      <span class="set-row-desc">关闭后停用 1 / 0 / D / H / ? 单键触发，避免语音输入误触</span>
     </div>
     <button class="btn tiny" id="shortcutsToggle" type="button" aria-pressed="${charShortcuts ? 'true' : 'false'}">${charShortcuts ? '开' : '关'}</button>
   </div>`;
-  const statusNote = `<p class="muted shortcut-intro" id="shortcutsStatusNote"${charShortcuts ? ' hidden' : ''}>单键快捷键（1 / 0 / ?）已停用；Esc、Tab、Space 与方向键仍可正常使用。</p>`;
+  const statusNote = `<p class="muted shortcut-intro" id="shortcutsStatusNote"${charShortcuts ? ' hidden' : ''}>单键快捷键（1 / 0 / D / H / ?）已停用；Esc、Tab、Space 与方向键仍可正常使用。</p>`;
   return `${toggleRow}${statusNote}<p class="muted shortcut-intro">输入框聚焦时快捷键自动暂停，不会干扰搜索或存档编辑。</p><ul class="shortcut-list">${rows.map(([ks, d]) => `<li class="shortcut-row"><span class="shortcut-keys">${ks.map(k => `<kbd class="kbd">${k}</kbd>`).join('<span class="shortcut-sep" aria-hidden="true">/</span>')}</span><span class="shortcut-desc">${d}</span></li>`).join('')}</ul>`;
 }

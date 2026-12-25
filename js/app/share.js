@@ -86,8 +86,8 @@ export function buildCardSharePayload(cardOrId, { pool = ctx.pool, save = ctx.sa
   const filename = `symbol-${safeFilenameToken(rawId)}.png`;
 
   if (!c) {
-    const title = '符号抽卡 · MYSTICA 典藏图录';
-    const text = '符号抽卡 · MYSTICA 典藏卡面';
+    const title = '符号抽卡 · 图鉴';
+    const text = '符号抽卡 · 符号卡';
     return {
       title,
       text,
@@ -117,7 +117,7 @@ export function buildCardSharePayload(cardOrId, { pool = ctx.pool, save = ctx.sa
   else if (meaning) lines.push(meaning);
 
   const badge = collectorBadgeText(c, { save, pool });
-  lines.push(badge ? `符号抽卡 · MYSTICA｜${badge}` : '符号抽卡 · MYSTICA 典藏');
+  lines.push(badge ? `符号抽卡 · ${badge}` : '符号抽卡');
 
   const text = lines.join('\n');
   const summary = url ? `${text}\n${url}` : text;
@@ -142,13 +142,13 @@ export function buildTenSharePayload(list, { pool = ctx.pool, save = ctx.save, b
     .map(c => `${cleanText(c.name_cn)}（${cleanText(c.rarity)}）`)
     .filter(Boolean);
 
-  const lines = [`十连开册 · ${stats.join(' · ')}`];
-  if (highlights.length) lines.push(`典藏亮点：${highlights.join('、')}`);
+  const lines = [`十连结果 · ${stats.join(' · ')}`];
+  if (highlights.length) lines.push(`高稀有收获：${highlights.join('、')}`);
 
   const unique = save && save.cards && typeof save.cards === 'object' ? Object.keys(save.cards).length : 0;
   const total = pool && Number.isFinite(pool.size) ? pool.size : 0;
-  if (unique > 0 && total > 0) lines.push(`符号抽卡 · MYSTICA｜图鉴进度 ${unique}/${total}`);
-  else lines.push('符号抽卡 · MYSTICA 典藏');
+  if (unique > 0 && total > 0) lines.push(`符号抽卡 · 图鉴进度 ${unique}/${total}`);
+  else lines.push('符号抽卡');
 
   const url = formatCardShareUrl('', { baseUrl });
   const text = lines.join('\n');
@@ -182,17 +182,17 @@ export function buildCollectionSharePayload(save = ctx.save, { pool = ctx.pool, 
 
   const progress = total > 0 ? `已收录 ${unique} / ${total}（${pct}%）` : `已收录 ${unique} 枚符号`;
   const badges = [];
-  if (favCount > 0) badges.push(`星标典藏 ${favCount}`);
+  if (favCount > 0) badges.push(`已收藏 ${favCount}`);
   if (urCount > 0) badges.push(`UR ×${urCount}`);
   if (ssrCount > 0) badges.push(`SSR ×${ssrCount}`);
 
-  const lines = ['符号抽卡 · MYSTICA 典藏名录', progress];
+  const lines = ['符号抽卡 · 收集进度', progress];
   if (badges.length) lines.push(badges.join(' · '));
   const url = formatCardShareUrl('', { baseUrl });
   const text = lines.join('\n');
 
   return {
-    title: '符号抽卡 · MYSTICA 典藏名录',
+    title: '符号抽卡 · 收集进度',
     text,
     url,
     summary: url ? `${text}\n${url}` : text,
@@ -1043,7 +1043,7 @@ async function buildCardCanvas(id, { skipArt = false } = {}) {
   x.fillStyle = '#a89c86';
   x.textAlign = 'left';
   x.font = `500 10.5px ${FONT_SANS}`;
-  x.fillText(`符号抽卡 · MYSTICA · ${code}`, px, footerY);
+  x.fillText(`符号抽卡 · ${code}`, px, footerY);
   if (c.era && c.era !== '—') {
     x.textAlign = 'right';
     x.fillText(fitText(x, c.era, innerW * 0.42), px + innerW, footerY);
@@ -1176,7 +1176,7 @@ async function buildTenCanvas(list, { skipArt = false } = {}) {
       glyphSize: Math.round(cw * 0.42),
     });
 
-    // NEW 标记
+    // 新收标记
     if (r.isNew) {
       x.save();
       roundRectPath(x, cx + 14, cy + 14, 34, 16, 8);
@@ -1186,7 +1186,7 @@ async function buildTenCanvas(list, { skipArt = false } = {}) {
       x.textAlign = 'center';
       x.textBaseline = 'middle';
       x.font = `700 9.5px ${FONT_SANS}`;
-      x.fillText('NEW', cx + 31, cy + 22.5);
+      x.fillText('新收', cx + 31, cy + 22.5);
       x.restore();
     }
 
@@ -1207,7 +1207,7 @@ async function buildTenCanvas(list, { skipArt = false } = {}) {
   x.textBaseline = 'alphabetic';
   x.fillStyle = '#a89c86';
   x.font = `500 12.5px ${FONT_SANS}`;
-  x.fillText('符号抽卡 · MYSTICA', padX, H - 28);
+  x.fillText('符号抽卡', padX, H - 28);
   x.textAlign = 'right';
   x.font = `500 12px ui-monospace, SFMono-Regular, Menlo, monospace`;
   x.fillText(formatDateStamp(), W - padX, H - 28);

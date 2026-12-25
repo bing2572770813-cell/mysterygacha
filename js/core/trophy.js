@@ -7,81 +7,81 @@
   'use strict';
 
   const TIERS = Object.freeze({
-    bronze: '铜阶',
-    silver: '银阶',
-    gold: '金阶',
-    prism: '曜阶',
+    bronze: '铜牌',
+    silver: '银牌',
+    gold: '金牌',
+    prism: '钻石',
   });
 
   const CATEGORIES = Object.freeze({
-    pulls: '解封历程',
+    pulls: '抽卡次数',
     unique: '图鉴收录',
-    ur: '至臻珍藏',
-    setsDone: '体系成套',
-    level: '祭坛等级',
-    favorites: '偏爱收藏',
-    synths: '工坊转化',
+    ur: 'UR 收录',
+    setsDone: '套系集齐',
+    level: '等级进度',
+    favorites: '个人收藏',
+    synths: '卡片合成',
   });
 
   // need(stat) 返回当前值与目标的比较结果；stat 取 stats 里同名字段
   // 保留所有既有 id 与首条 first，确保旧存档 achieved 100% 兼容。
   const TROPHIES = Object.freeze([
-    /* ── 解封历程（pulls） ── */
+    /* ── 抽卡次数（pulls） ── */
     { id: 'first', category: 'pulls', tier: 'bronze', name: '第一张', desc: '抽出你的第一张符号卡 · +30 星辰', stat: 'pulls', need: 1, reward: 30 },
-    { id: 'ten', category: 'pulls', tier: 'bronze', name: '十连的人', desc: '累计抽 10 次 · +60 星辰', stat: 'pulls', need: 10, reward: 60 },
-    { id: 'pulls50', category: 'pulls', tier: 'bronze', name: '常驻书案', desc: '累计抽 50 次 · +90 星辰', stat: 'pulls', need: 50, reward: 90 },
-    { id: 'hundred', category: 'pulls', tier: 'silver', name: '档案馆常客', desc: '累计抽 100 次 · +160 星辰', stat: 'pulls', need: 100, reward: 160 },
-    { id: 'pulls250', category: 'pulls', tier: 'silver', name: '卷帙日增', desc: '累计抽 250 次 · +220 星辰', stat: 'pulls', need: 250, reward: 220 },
-    { id: 'pulls500', category: 'pulls', tier: 'gold', name: '百包之后', desc: '累计抽 500 次 · +360 星辰', stat: 'pulls', need: 500, reward: 360 },
-    { id: 'pulls1500', category: 'pulls', tier: 'gold', name: '千抽秘仪', desc: '累计抽 1500 次 · +600 星辰', stat: 'pulls', need: 1500, reward: 600 },
-    { id: 'pulls3000', category: 'pulls', tier: 'prism', name: '无尽解封', desc: '累计抽 3000 次 · +1000 星辰', stat: 'pulls', need: 3000, reward: 1000 },
+    { id: 'ten', category: 'pulls', tier: 'bronze', name: '十抽', desc: '累计抽 10 次 · +60 星辰', stat: 'pulls', need: 10, reward: 60 },
+    { id: 'pulls50', category: 'pulls', tier: 'bronze', name: '五十抽', desc: '累计抽 50 次 · +90 星辰', stat: 'pulls', need: 50, reward: 90 },
+    { id: 'hundred', category: 'pulls', tier: 'silver', name: '一百抽', desc: '累计抽 100 次 · +160 星辰', stat: 'pulls', need: 100, reward: 160 },
+    { id: 'pulls250', category: 'pulls', tier: 'silver', name: '二百五十抽', desc: '累计抽 250 次 · +220 星辰', stat: 'pulls', need: 250, reward: 220 },
+    { id: 'pulls500', category: 'pulls', tier: 'gold', name: '五百抽', desc: '累计抽 500 次 · +360 星辰', stat: 'pulls', need: 500, reward: 360 },
+    { id: 'pulls1500', category: 'pulls', tier: 'gold', name: '一千五百抽', desc: '累计抽 1500 次 · +600 星辰', stat: 'pulls', need: 1500, reward: 600 },
+    { id: 'pulls3000', category: 'pulls', tier: 'prism', name: '三千抽', desc: '累计抽 3000 次 · +1000 星辰', stat: 'pulls', need: 3000, reward: 1000 },
 
     /* ── 图鉴收录（unique） ── */
-    { id: 'collect10', category: 'unique', tier: 'bronze', name: '初具规模', desc: '图鉴收录 10 张 · +50 星辰', stat: 'unique', need: 10, reward: 50 },
-    { id: 'collect20', category: 'unique', tier: 'bronze', name: '启封索引', desc: '图鉴收录 20 张 · +75 星辰', stat: 'unique', need: 20, reward: 75 },
-    { id: 'collect40', category: 'unique', tier: 'bronze', name: '半个柜子', desc: '图鉴收录 40 张 · +140 星辰', stat: 'unique', need: 40, reward: 140 },
-    { id: 'collect80', category: 'unique', tier: 'silver', name: '通览者', desc: '图鉴收录 80 张 · +240 星辰', stat: 'unique', need: 80, reward: 240 },
-    { id: 'collect120', category: 'unique', tier: 'silver', name: '百符目录', desc: '图鉴收录 120 张 · +280 星辰', stat: 'unique', need: 120, reward: 280 },
-    { id: 'collect200', category: 'unique', tier: 'silver', name: '典藏室', desc: '图鉴收录 200 张 · +420 星辰', stat: 'unique', need: 200, reward: 420 },
-    { id: 'collect400', category: 'unique', tier: 'gold', name: '半壁符号', desc: '图鉴收录 400 张 · +720 星辰', stat: 'unique', need: 400, reward: 720 },
-    { id: 'collect600', category: 'unique', tier: 'gold', name: '大典编纂者', desc: '图鉴收录 600 张 · +1100 星辰', stat: 'unique', need: 600, reward: 1100 },
-    { id: 'collect800', category: 'unique', tier: 'prism', name: '全图鉴', desc: '图鉴收录全部 800 张 · +2000 星辰', stat: 'unique', need: 800, reward: 2000 },
+    { id: 'collect10', category: 'unique', tier: 'bronze', name: '收录 10 张', desc: '图鉴收录 10 张 · +50 星辰', stat: 'unique', need: 10, reward: 50 },
+    { id: 'collect20', category: 'unique', tier: 'bronze', name: '收录 20 张', desc: '图鉴收录 20 张 · +75 星辰', stat: 'unique', need: 20, reward: 75 },
+    { id: 'collect40', category: 'unique', tier: 'bronze', name: '收录 40 张', desc: '图鉴收录 40 张 · +140 星辰', stat: 'unique', need: 40, reward: 140 },
+    { id: 'collect80', category: 'unique', tier: 'silver', name: '收录 80 张', desc: '图鉴收录 80 张 · +240 星辰', stat: 'unique', need: 80, reward: 240 },
+    { id: 'collect120', category: 'unique', tier: 'silver', name: '收录 120 张', desc: '图鉴收录 120 张 · +280 星辰', stat: 'unique', need: 120, reward: 280 },
+    { id: 'collect200', category: 'unique', tier: 'silver', name: '收录 200 张', desc: '图鉴收录 200 张 · +420 星辰', stat: 'unique', need: 200, reward: 420 },
+    { id: 'collect400', category: 'unique', tier: 'gold', name: '收录过半', desc: '图鉴收录 400 张 · +720 星辰', stat: 'unique', need: 400, reward: 720 },
+    { id: 'collect600', category: 'unique', tier: 'gold', name: '收录 600 张', desc: '图鉴收录 600 张 · +1100 星辰', stat: 'unique', need: 600, reward: 1100 },
+    { id: 'collect800', category: 'unique', tier: 'prism', name: '全图鉴', desc: '图鉴收录 800 张 · +2000 星辰', stat: 'unique', need: 800, reward: 2000 },
 
-    /* ── 至臻珍藏（ur） ── */
-    { id: 'ur1', category: 'ur', tier: 'bronze', name: '至臻', desc: '抽到第一张 UR · +120 星辰', stat: 'ur', need: 1, reward: 120 },
-    { id: 'ur3', category: 'ur', tier: 'silver', name: '三至高', desc: '收录 3 张 UR · +220 星辰', stat: 'ur', need: 3, reward: 220 },
-    { id: 'ur6', category: 'ur', tier: 'silver', name: '六星拱辰', desc: '收录 6 张 UR · +320 星辰', stat: 'ur', need: 6, reward: 320 },
-    { id: 'ur10', category: 'ur', tier: 'gold', name: '十曜齐辉', desc: '收录 10 张 UR · +480 星辰', stat: 'ur', need: 10, reward: 480 },
-    { id: 'ur18', category: 'ur', tier: 'gold', name: '穹顶星图', desc: '收录 18 张 UR · +700 星辰', stat: 'ur', need: 18, reward: 700 },
-    { id: 'ur28', category: 'ur', tier: 'prism', name: '全至臻', desc: '收齐全部 28 张 UR · +1200 星辰', stat: 'ur', need: 28, reward: 1200 },
+    /* ── UR 收录（ur） ── */
+    { id: 'ur1', category: 'ur', tier: 'bronze', name: '首张 UR', desc: '抽到第一张 UR · +120 星辰', stat: 'ur', need: 1, reward: 120 },
+    { id: 'ur3', category: 'ur', tier: 'silver', name: '三张 UR', desc: '收录 3 张 UR · +220 星辰', stat: 'ur', need: 3, reward: 220 },
+    { id: 'ur6', category: 'ur', tier: 'silver', name: '六张 UR', desc: '收录 6 张 UR · +320 星辰', stat: 'ur', need: 6, reward: 320 },
+    { id: 'ur10', category: 'ur', tier: 'gold', name: '十张 UR', desc: '收录 10 张 UR · +480 星辰', stat: 'ur', need: 10, reward: 480 },
+    { id: 'ur18', category: 'ur', tier: 'gold', name: '十八张 UR', desc: '收录 18 张 UR · +700 星辰', stat: 'ur', need: 18, reward: 700 },
+    { id: 'ur28', category: 'ur', tier: 'prism', name: 'UR 全收录', desc: '收录 28 张 UR · +1200 星辰', stat: 'ur', need: 28, reward: 1200 },
 
-    /* ── 体系成套（setsDone） ── */
-    { id: 'set1', category: 'setsDone', tier: 'bronze', name: '成套', desc: '集齐任意 1 套体系 · +150 星辰', stat: 'setsDone', need: 1, reward: 150 },
-    { id: 'set2', category: 'setsDone', tier: 'bronze', name: '双脉初成', desc: '集齐任意 2 套体系 · +200 星辰', stat: 'setsDone', need: 2, reward: 200 },
-    { id: 'set3', category: 'setsDone', tier: 'silver', name: '体系学者', desc: '集齐 3 套体系 · +320 星辰', stat: 'setsDone', need: 3, reward: 320 },
-    { id: 'set5', category: 'setsDone', tier: 'silver', name: '五卷兼修', desc: '集齐 5 套体系 · +440 星辰', stat: 'setsDone', need: 5, reward: 440 },
-    { id: 'set7', category: 'setsDone', tier: 'gold', name: '七脉贯通', desc: '集齐 7 套体系 · +600 星辰', stat: 'setsDone', need: 7, reward: 600 },
-    { id: 'set10', category: 'setsDone', tier: 'gold', name: '十典通晓', desc: '集齐 10 套体系 · +750 星辰', stat: 'setsDone', need: 10, reward: 750 },
-    { id: 'set14', category: 'setsDone', tier: 'gold', name: '万象宗师', desc: '集齐 14 套体系 · +950 星辰', stat: 'setsDone', need: 14, reward: 950 },
-    { id: 'set21', category: 'setsDone', tier: 'prism', name: '全套归位', desc: '集齐全部 21 套体系 · +1600 星辰', stat: 'setsDone', need: 21, reward: 1600 },
+    /* ── 套系集齐（setsDone） ── */
+    { id: 'set1', category: 'setsDone', tier: 'bronze', name: '首套集齐', desc: '集齐任意 1 套 · +150 星辰', stat: 'setsDone', need: 1, reward: 150 },
+    { id: 'set2', category: 'setsDone', tier: 'bronze', name: '两套集齐', desc: '集齐任意 2 套 · +200 星辰', stat: 'setsDone', need: 2, reward: 200 },
+    { id: 'set3', category: 'setsDone', tier: 'silver', name: '三套集齐', desc: '集齐 3 套 · +320 星辰', stat: 'setsDone', need: 3, reward: 320 },
+    { id: 'set5', category: 'setsDone', tier: 'silver', name: '五套集齐', desc: '集齐 5 套 · +440 星辰', stat: 'setsDone', need: 5, reward: 440 },
+    { id: 'set7', category: 'setsDone', tier: 'gold', name: '七套集齐', desc: '集齐 7 套 · +600 星辰', stat: 'setsDone', need: 7, reward: 600 },
+    { id: 'set10', category: 'setsDone', tier: 'gold', name: '十套集齐', desc: '集齐 10 套 · +750 星辰', stat: 'setsDone', need: 10, reward: 750 },
+    { id: 'set14', category: 'setsDone', tier: 'gold', name: '十四套集齐', desc: '集齐 14 套 · +950 星辰', stat: 'setsDone', need: 14, reward: 950 },
+    { id: 'set21', category: 'setsDone', tier: 'prism', name: '全套集齐', desc: '集齐 21 套 · +1600 星辰', stat: 'setsDone', need: 21, reward: 1600 },
 
     /* ── 历史兼容（由 OFF_TROPHIES 过滤） ── */
-    { id: 'synth1', category: 'synths', tier: 'bronze', name: '第一次转化', desc: '完成一次合成 · +80 星辰', stat: 'synths', need: 1, reward: 80 },
-    { id: 'synth5', category: 'synths', tier: 'silver', name: '作坊主', desc: '完成五次合成 · +240 星辰', stat: 'synths', need: 5, reward: 240 },
+    { id: 'synth1', category: 'synths', tier: 'bronze', name: '首次合成', desc: '完成一次合成 · +80 星辰', stat: 'synths', need: 1, reward: 80 },
+    { id: 'synth5', category: 'synths', tier: 'silver', name: '五次合成', desc: '完成五次合成 · +240 星辰', stat: 'synths', need: 5, reward: 240 },
 
-    /* ── 祭坛等级（level） ── */
-    { id: 'level3', category: 'level', tier: 'bronze', name: '初阶司仪', desc: '等级到达 3 级 · +50 星辰', stat: 'level', need: 3, reward: 50 },
-    { id: 'level5', category: 'level', tier: 'bronze', name: '五级祭坛', desc: '等级到达 5 级 · +90 星辰', stat: 'level', need: 5, reward: 90 },
-    { id: 'level8', category: 'level', tier: 'silver', name: '八级典藏官', desc: '等级到达 8 级 · +150 星辰', stat: 'level', need: 8, reward: 150 },
-    { id: 'level12', category: 'level', tier: 'silver', name: '十二级馆长', desc: '等级到达 12 级 · +240 星辰', stat: 'level', need: 12, reward: 240 },
-    { id: 'level18', category: 'level', tier: 'gold', name: '秘仪司书', desc: '等级到达 18 级 · +320 星辰', stat: 'level', need: 18, reward: 320 },
-    { id: 'level25', category: 'level', tier: 'gold', name: '秘典长老', desc: '等级到达 25 级 · +450 星辰', stat: 'level', need: 25, reward: 450 },
-    { id: 'level40', category: 'level', tier: 'prism', name: '大档案馆主', desc: '等级到达 40 级 · +700 星辰', stat: 'level', need: 40, reward: 700 },
+    /* ── 等级进度（level） ── */
+    { id: 'level3', category: 'level', tier: 'bronze', name: '等级 3', desc: '等级到达 3 级 · +50 星辰', stat: 'level', need: 3, reward: 50 },
+    { id: 'level5', category: 'level', tier: 'bronze', name: '等级 5', desc: '等级到达 5 级 · +90 星辰', stat: 'level', need: 5, reward: 90 },
+    { id: 'level8', category: 'level', tier: 'silver', name: '等级 8', desc: '等级到达 8 级 · +150 星辰', stat: 'level', need: 8, reward: 150 },
+    { id: 'level12', category: 'level', tier: 'silver', name: '等级 12', desc: '等级到达 12 级 · +240 星辰', stat: 'level', need: 12, reward: 240 },
+    { id: 'level18', category: 'level', tier: 'gold', name: '等级 18', desc: '等级到达 18 级 · +320 星辰', stat: 'level', need: 18, reward: 320 },
+    { id: 'level25', category: 'level', tier: 'gold', name: '等级 25', desc: '等级到达 25 级 · +450 星辰', stat: 'level', need: 25, reward: 450 },
+    { id: 'level40', category: 'level', tier: 'prism', name: '等级 40', desc: '等级到达 40 级 · +700 星辰', stat: 'level', need: 40, reward: 700 },
 
-    /* ── 偏爱收藏（favorites） ── */
-    { id: 'favorite', category: 'favorites', tier: 'bronze', name: '偏爱', desc: '收藏任意 1 张卡 · +40 星辰', stat: 'favorites', need: 1, reward: 40 },
-    { id: 'fav5', category: 'favorites', tier: 'bronze', name: '案头五签', desc: '收藏 5 张卡 · +60 星辰', stat: 'favorites', need: 5, reward: 60 },
-    { id: 'fav15', category: 'favorites', tier: 'silver', name: '私人藏书票', desc: '收藏 15 张卡 · +120 星辰', stat: 'favorites', need: 15, reward: 120 },
+    /* ── 个人收藏（favorites） ── */
+    { id: 'favorite', category: 'favorites', tier: 'bronze', name: '首张收藏', desc: '收藏任意 1 张卡 · +40 星辰', stat: 'favorites', need: 1, reward: 40 },
+    { id: 'fav5', category: 'favorites', tier: 'bronze', name: '收藏 5 张', desc: '收藏 5 张卡 · +60 星辰', stat: 'favorites', need: 5, reward: 60 },
+    { id: 'fav15', category: 'favorites', tier: 'silver', name: '收藏 15 张', desc: '收藏 15 张卡 · +120 星辰', stat: 'favorites', need: 15, reward: 120 },
   ].map(t => Object.freeze(t)));
 
   /* 预构建只读索引：O(1) ID 查表、按统计项升序分桶（供 evaluate 剪枝与 nextInCategory 零分配查询）与总计缓存。 */
