@@ -200,6 +200,13 @@ export function formatStarAnnouncement(card, owned, { prefix = '', syncCount = n
 }
 
 /* ── 轻灵星盘音效（尊重静音与减弱动效） ── */
+function isReducedMotion() {
+  if (typeof window === 'undefined') return false;
+  if (window.MysticaMotion && typeof window.MysticaMotion.prefersReducedMotion === 'function') {
+    return Boolean(window.MysticaMotion.prefersReducedMotion());
+  }
+  return Boolean(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 let astroAc = null;
 function suspendAstroAudio() {
   if (astroAc && astroAc.state === 'running' && typeof astroAc.suspend === 'function') {
@@ -276,6 +283,18 @@ function ensureStyle() {
 }
 .astro-zbtn:hover{background:#fbf2da;color:#1f1912;border-color:var(--gold-accent,#9e6d12)}
 .astro-zbtn:disabled{opacity:.42;cursor:not-allowed}
+.astro-dir-toggle{
+  min-height:32px;padding:4px 13px;border-radius:999px;font-size:12px;font-weight:600;
+  background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#3f3529;
+  border:1px solid rgba(176,130,44,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  cursor:pointer;transition:all .15s var(--ease);
+}
+.astro-dir-toggle:hover{background:#fbf2da;border-color:#d4a23e;color:#1f1912}
+.astro-dir-toggle.is-on{
+  background:linear-gradient(155deg,#fbe292,#e3b142);color:#241a0a;
+  border-color:#c99226;font-weight:700;
+  box-shadow:0 2px 8px rgba(202,152,56,.22),inset 0 1px 0 rgba(255,253,240,.85);
+}
 
 .astro-lenses{display:flex;flex-direction:column;gap:5px;margin-bottom:8px;position:relative;z-index:2}
 .astro-lens-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -300,19 +319,38 @@ function ensureStyle() {
 }
 .astro-nav-bar{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 
-.astro-stage{
-  position:relative;border-radius:14px;overflow:hidden;
-  background:radial-gradient(circle at 50% 48%,#ffffff 0%,#fdfaf2 56%,#f5eedc 100%);
+.astro-stage-wrap{
+  position:relative;display:flex;align-items:stretch;
+  border-radius:14px;overflow:hidden;
   border:1px solid rgba(196,148,52,.46);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 10px 24px -14px rgba(120,88,32,.20);
+  background:#f8f2e2;
+}
+.astro-stage{
+  position:relative;flex:1 1 auto;min-width:0;overflow:hidden;
+  background:radial-gradient(circle at 50% 48%,#ffffff 0%,#fdfaf2 56%,#f5eedc 100%);
   height:clamp(260px, calc(100dvh - var(--astro-stage-top, 340px) - 84px - env(safe-area-inset-bottom, 0px)), 450px);
   touch-action:none;cursor:grab;
 }
 .astro-stage:active{cursor:grabbing}
 .astro-canvas{display:block;width:100%;height:100%}
 .astro-canvas:focus-visible{outline:3px solid #2b4c7e;outline-offset:-3px;border-radius:12px}
+.astro-pan-pad{
+  position:absolute;right:14px;bottom:14px;z-index:4;
+  display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);
+  gap:3px;align-items:center;justify-items:center;
+}
+.astro-pan-pad .astro-zbtn{
+  width:30px;height:30px;min-width:30px;min-height:30px;padding:0;font-size:12px;font-weight:700;
+  background:rgba(255,254,250,.94);
+}
+.astro-pan-center{
+  width:24px;height:24px;border-radius:50%;
+  border:1px solid rgba(176,130,44,.28);background:rgba(244,238,223,.55);
+  pointer-events:none;
+}
 .astro-empty{
-  position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:20px;gap:8px;
   background:radial-gradient(circle at 50% 48%,rgba(255,253,247,.94) 0%,rgba(249,242,226,.92) 100%);
 }
@@ -321,13 +359,67 @@ function ensureStyle() {
 .astro-empty-desc{margin:0;max-width:320px;font-size:12px;line-height:1.6;color:#594d3e}
 .astro-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
 .astro-tooltip{
-  position:absolute;left:0;top:0;pointer-events:none;z-index:5;padding:7px 10px;border-radius:10px;
-  background:rgba(255,254,250,.97);border:1px solid rgba(202,152,56,.65);
+  position:absolute;left:0;top:0;pointer-events:auto;z-index:6;padding:7px 10px;border-radius:10px;
+  background:rgba(255,254,250,.98);border:1px solid rgba(202,152,56,.65);
   color:#1f1912;font-size:11.5px;line-height:1.45;box-shadow:0 12px 24px rgba(100,72,24,.18);
-  max-width:210px;transform:translate(-50%,-115%);will-change:transform;
+  max-width:220px;transform:translate(-50%,calc(-100% - 8px));will-change:transform;
 }
 .astro-tooltip b{color:#734c0b;font-size:12.5px}
 .astro-tooltip .t-sub{display:block;color:#594d3e;font-size:10.5px}
+
+/* 星辰名录侧栏抽屉 */
+.astro-dir{
+  flex:0 0 33.333%;min-width:250px;max-width:340px;
+  height:clamp(320px, 48dvh, 460px);
+  border-left:1px solid rgba(196,148,52,.38);
+  background:rgba(250,244,228,.96);
+  display:flex;flex-direction:column;overflow:hidden;
+  z-index:7;transition:opacity .15s var(--ease);
+}
+.astro-dir[hidden]{display:none}
+.astro-dir-head{
+  padding:10px 12px;border-bottom:1px solid rgba(196,148,52,.32);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;
+}
+.astro-dir-title{margin:0;font-size:12px;font-weight:700;color:#2c2214;letter-spacing:.03em}
+.astro-dir-close{
+  width:26px;height:26px;min-width:26px;min-height:26px;border-radius:50%;
+  border:1px solid rgba(176,130,44,.36);background:#fdfbf5;color:#594d3e;
+  font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+}
+.astro-dir-close:hover{background:#fbf2da;color:#1f1912;border-color:#d4a23e}
+.astro-dir-body{
+  flex:1 1 auto;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;
+  scrollbar-width:thin;scrollbar-color:#decfa9 transparent;
+}
+.astro-dir-group{border:0;margin:0;padding:0}
+.astro-dir-summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:3px 2px;margin-bottom:5px;color:#594d3e;font-size:11px;font-weight:600;user-select:none;
+}
+.astro-dir-summary::-webkit-details-marker{display:none}
+.astro-dir-summary::before{
+  content:"▸";display:inline-block;margin-right:4px;font-size:10px;color:#8f6212;
+  transition:transform .15s var(--ease);
+}
+.astro-dir-group[open] > .astro-dir-summary::before{transform:rotate(90deg)}
+.astro-dir-civ{margin:0;font-size:11px;font-weight:600;color:#594d3e;display:inline;flex:1 1 auto}
+.astro-dir-cnt{font-size:10.5px;color:#7a6b56;font-variant-numeric:tabular-nums}
+.astro-dir-list{display:flex;flex-direction:column;gap:5px;padding-left:2px}
+.astro-dir-item{
+  width:100%;text-align:left;padding:8px 10px;border-radius:11px;
+  background:#fdfbf5;border:1px solid rgba(176,130,44,.28);color:#1f1912;
+  font-size:12px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  transition:background .12s var(--ease),border-color .12s var(--ease);
+}
+.astro-dir-item:hover{background:#f6eedb;border-color:#d4a23e}
+.astro-dir-item.is-selected{
+  background:rgba(245,223,150,.48);border-color:#b88b28;font-weight:700;
+  box-shadow:0 0 0 2px rgba(223,182,71,.36);
+}
+.astro-dir-dot{width:7px;height:7px;border-radius:50%;background:#b88b28;flex:0 0 auto}
+.astro-dir-empty{margin:12px 2px;font-size:12px;color:#594d3e;line-height:1.6}
 
 /* 星辰共鸣档案 */
 .astro-dossier{
@@ -372,6 +464,14 @@ function ensureStyle() {
 .astro-sync-trad{font-size:10.5px;color:#594d3e}
 .astro-sync-why{font-size:11px;color:#8f6212;margin-top:3px}
 
+@media (max-width:859px){
+  .astro-dir{
+    position:absolute;top:0;right:0;bottom:0;height:auto;
+    width:min(86%,320px);max-width:320px;min-width:220px;
+    background:#faf4e4;
+    box-shadow:-10px 0 28px rgba(45,35,24,.18);
+  }
+}
 @media (max-width:560px){
   .astro-shell{padding:10px 10px 14px}
   .astro-lens-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -380,6 +480,11 @@ function ensureStyle() {
 }
 @media (pointer:coarse),(max-width:768px){
   .astro-zbtn{min-width:36px;min-height:36px}
+  .astro-pan-pad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);right:10px;bottom:10px}
+  .astro-pan-pad .astro-zbtn{width:34px;height:34px;min-width:34px;min-height:34px}
+}
+@media (prefers-reduced-motion:reduce){
+  .astro-dir,.astro-dir-item,.astro-dir-toggle,.astro-dir-summary::before,.astro-pill,.astro-btn,.astro-sync-item{transition:none!important}
 }
 `;
   document.head.appendChild(st);
@@ -395,7 +500,7 @@ export function mountAstrolabe(container, deps) {
     return controller;
   }
 
-  const { ctx, openCard, isMuted, goHome } = deps;
+  const { ctx, openCard, isMuted, goHome, announce: sharedAnnounce } = deps;
   const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save && ctx.save.sound));
   function navigateHome() {
     if (typeof goHome === 'function') {
@@ -469,9 +574,19 @@ export function mountAstrolabe(container, deps) {
   });
 
   // ── 2. 交互状态 ──
+  const DIR_SESSION_KEY = 'mystica_astro_dir_open';
+  let initialDirOpen = false;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      initialDirOpen = sessionStorage.getItem(DIR_SESSION_KEY) === '1';
+    }
+  } catch {}
+
   const state = {
     scope: 'all',              // 'all' | 'owned'
     lens: { type: 'planet', value: '太阳' }, // 默认点亮「太阳 ☉」跨文明共鸣，开场即惊艳！
+    searchQuery: '',
+    directoryOpen: initialDirOpen,
     selectedId: 'egypt-aten',  // 默认聚焦「太阳圆盘」，立刻展示跨文明连线
     focusedId: null,           // 键盘聚焦星辰（独立于悬停，支持无鼠完整操作）
     hoveredId: null,
@@ -525,6 +640,7 @@ export function mountAstrolabe(container, deps) {
   // ── 3. 初始 DOM 骨架 ──
   container.innerHTML = `
   <div class="astro-shell">
+    <h2 class="sr-only">天球星图画布与控制</h2>
     <div class="astro-toolbar" role="toolbar" aria-label="星图控制栏">
       <input class="astro-search" id="astroSearch" type="search" placeholder="定位星辰：输入卡名 / 原文 / 文明…" aria-label="在星图中搜索并定位符号" autocomplete="off">
       <div class="astro-seg" role="group" aria-label="视界切换">
@@ -536,36 +652,54 @@ export function mountAstrolabe(container, deps) {
         <button class="astro-zbtn" id="astroZoomOut" type="button" aria-label="缩小星图">－</button>
         <button class="astro-zbtn" id="astroReset" type="button" aria-label="重置视角">⌖</button>
       </div>
+      <button class="astro-dir-toggle${state.directoryOpen ? ' is-on' : ''}" id="astroDirToggle" type="button" aria-expanded="${state.directoryOpen ? 'true' : 'false'}" aria-controls="astroDirectory">星辰名录</button>
     </div>
 
     <div class="astro-lenses" id="astroLenses" role="region" aria-label="跨文明共鸣滤镜"></div>
 
     <div class="astro-hud-bar">
-      <div class="astro-banner" id="astroBanner">正在观测天球共时连线…</div>
-      <div class="astro-nav-bar" role="group" aria-label="无拖拽平移与星辰切换">
+      <div class="astro-banner" id="astroBanner" role="status" aria-live="polite" aria-atomic="true">正在观测天球共时连线…</div>
+      <div class="astro-nav-bar" role="group" aria-label="星辰切换">
         <button class="astro-zbtn" id="astroPrevStar" type="button" aria-label="上一颗星辰">‹</button>
         <button class="astro-zbtn" id="astroNextStar" type="button" aria-label="下一颗星辰">›</button>
-        <button class="astro-zbtn" id="astroPanLeft" type="button" aria-label="向左平移星图">←</button>
-        <button class="astro-zbtn" id="astroPanUp" type="button" aria-label="向上平移星图">↑</button>
-        <button class="astro-zbtn" id="astroPanDown" type="button" aria-label="向下平移星图">↓</button>
-        <button class="astro-zbtn" id="astroPanRight" type="button" aria-label="向右平移星图">→</button>
       </div>
     </div>
 
-    <p class="sr-only" id="astroKeyHint">星图键盘操作：方向键在星辰间导航，Shift 加方向键平移星图，Enter 或空格锁定当前聚焦星辰，加号放大，减号缩小，0 或 Home 重置视角，中括号切换上下星辰。</p>
+    <p class="sr-only" id="astroKeyHint">星图键盘操作：方向键平移星图，加号放大，减号缩小，0 或 Home 重置视角，左中括号与右中括号切换上一颗或下一颗可见星辰，Enter 打开当前选中星辰的卡面，Escape 关闭悬停提示。</p>
     <div class="sr-only" id="astroLive" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <div class="astro-stage" id="astroStage">
-      <canvas class="astro-canvas" id="astroCanvas" tabindex="0" role="application" aria-roledescription="交互式天球星图" aria-label="800 枚古文明符号交互式天球星图" aria-describedby="astroKeyHint"></canvas>
-      <div class="astro-empty" id="astroEmpty" hidden>
-        <p class="astro-empty-title">尚未点亮任何星辰</p>
-        <p class="astro-empty-desc">当前「已藏星辰」视界暂无已收录符号。前往主页开启卡包后，你的收藏将在此点亮并编织专属跨文明星网。</p>
-        <div class="astro-empty-actions">
-          <button class="astro-btn primary" type="button" id="astroBackAll">切回全知视界</button>
-          <button class="astro-btn" type="button" id="astroEmptyGoHome">前往主页抽卡</button>
+    <div class="astro-stage-wrap" id="astroStageWrap">
+      <div class="astro-stage" id="astroStage">
+        <canvas class="astro-canvas" id="astroCanvas" tabindex="0" role="region" aria-roledescription="交互式星图画布" aria-label="800 枚古文明符号交互式天球星图" aria-describedby="astroKeyHint"></canvas>
+        <div class="astro-pan-pad" role="group" aria-label="星图平移控制">
+          <span aria-hidden="true"></span>
+          <button class="astro-zbtn" id="astroPanUp" type="button" aria-label="上移" title="上移">↑</button>
+          <span aria-hidden="true"></span>
+          <button class="astro-zbtn" id="astroPanLeft" type="button" aria-label="左移" title="左移">←</button>
+          <span class="astro-pan-center" aria-hidden="true"></span>
+          <button class="astro-zbtn" id="astroPanRight" type="button" aria-label="右移" title="右移">→</button>
+          <span aria-hidden="true"></span>
+          <button class="astro-zbtn" id="astroPanDown" type="button" aria-label="下移" title="下移">↓</button>
+          <span aria-hidden="true"></span>
         </div>
+        <div class="astro-empty" id="astroEmpty" hidden>
+          <p class="astro-empty-title">尚未点亮任何星辰</p>
+          <p class="astro-empty-desc">当前「已藏星辰」视界暂无已收录符号。前往主页开启卡包后，你的收藏将在此点亮并编织专属跨文明星网。</p>
+          <div class="astro-empty-actions">
+            <button class="astro-btn primary" type="button" id="astroBackAll">切回全知视界</button>
+            <button class="astro-btn" type="button" id="astroEmptyGoHome">前往主页抽卡</button>
+          </div>
+        </div>
+        <div class="astro-tooltip" id="astroTooltip" hidden></div>
       </div>
-      <div class="astro-tooltip" id="astroTooltip" hidden></div>
+
+      <aside class="astro-dir" id="astroDirectory" aria-label="星辰名录"${state.directoryOpen ? '' : ' hidden'}>
+        <div class="astro-dir-head">
+          <h2 class="astro-dir-title" id="astroDirTitle">星辰名录</h2>
+          <button class="astro-dir-close" id="astroDirClose" type="button" aria-label="关闭星辰名录">×</button>
+        </div>
+        <div class="astro-dir-body" id="astroDirBody"></div>
+      </aside>
     </div>
 
     <div class="astro-dossier" id="astroDossier"></div>
@@ -579,11 +713,20 @@ export function mountAstrolabe(container, deps) {
   const lensesEl = container.querySelector('#astroLenses');
   const emptyEl = container.querySelector('#astroEmpty');
   const liveEl = container.querySelector('#astroLive');
+  const dirEl = container.querySelector('#astroDirectory');
+  const dirToggleBtn = container.querySelector('#astroDirToggle');
+  const dirCloseBtn = container.querySelector('#astroDirClose');
+  const dirTitleEl = container.querySelector('#astroDirTitle');
+  const dirBodyEl = container.querySelector('#astroDirBody');
   const g2d = canvas.getContext('2d');
 
   function announce(text) {
-    if (!liveEl || !text) return;
-    liveEl.textContent = text;
+    if (!text) return;
+    if (typeof sharedAnnounce === 'function') {
+      sharedAnnounce(text);
+      return;
+    }
+    if (liveEl) liveEl.textContent = text;
   }
 
   // ── 4. 空间网格索引 + 缓存布局与滤镜（O(1) 命中测试与零每帧布局读取） ──
@@ -1202,9 +1345,186 @@ export function mountAstrolabe(container, deps) {
         }
         renderLenses();
         updateBanner();
+        renderDirectory({ announceCount: state.directoryOpen });
         requestDraw();
       };
     });
+  }
+
+  // ── 6b. 星辰名录抽屉（按 21 文明分组，未筛选全量时折叠并惰性挂载子节点） ──
+  function matchesSearch(star, q) {
+    if (!q) return true;
+    const c = star.card;
+    const setShort = SET_SHORT[c.set] || '';
+    return Boolean(
+      (c.name_cn && c.name_cn.toLowerCase().includes(q))
+      || (c.name_orig && c.name_orig.toLowerCase().includes(q))
+      || (c.tradition && c.tradition.toLowerCase().includes(q))
+      || (c.system && c.system.toLowerCase().includes(q))
+      || (setShort && setShort.toLowerCase().includes(q))
+    );
+  }
+
+  function getDirectoryStars() {
+    const base = state.lens ? getLensData().lensStars : getVisibleStars();
+    const q = state.searchQuery;
+    if (!q) return base;
+    return base.filter(s => matchesSearch(s, q));
+  }
+
+  function buildDirButton(star, secName, effectiveSelId) {
+    const c = star.card;
+    const owned = isOwned(star.id);
+    const isSel = star.id === effectiveSelId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isSel ? 'astro-dir-item is-selected' : 'astro-dir-item';
+    btn.dataset.starId = star.id;
+    if (isSel) btn.setAttribute('aria-current', 'true');
+    const statusText = owned ? '已点亮' : '未收录星影';
+    btn.innerHTML = `<span>${esc(c.name_cn)} · ${esc(c.rarity)} · ${statusText}<span class="sr-only">（${esc(secName)}）</span></span>${isSel ? '<span class="astro-dir-dot" aria-hidden="true"></span>' : ''}`;
+    btn.onclick = () => {
+      selectStar(star.id, true);
+    };
+    return btn;
+  }
+
+  function syncDirectorySelection() {
+    if (!state.directoryOpen || !dirBodyEl) return;
+    const effectiveSelId = getEffectiveSelectedId();
+    dirBodyEl.querySelectorAll('.astro-dir-item').forEach(btn => {
+      const isSel = btn.dataset.starId === effectiveSelId;
+      btn.classList.toggle('is-selected', isSel);
+      if (isSel) {
+        btn.setAttribute('aria-current', 'true');
+        if (!btn.querySelector('.astro-dir-dot')) {
+          const dot = document.createElement('span');
+          dot.className = 'astro-dir-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          btn.appendChild(dot);
+        }
+      } else {
+        btn.removeAttribute('aria-current');
+        const dot = btn.querySelector('.astro-dir-dot');
+        if (dot) dot.remove();
+      }
+    });
+  }
+
+  function renderDirectory({ announceCount = false } = {}) {
+    if (!dirEl || !dirBodyEl) return;
+    if (!state.directoryOpen) {
+      dirBodyEl.innerHTML = '';
+      return;
+    }
+    const matched = getDirectoryStars();
+    const effectiveSelId = getEffectiveSelectedId();
+    if (dirTitleEl) {
+      const suffix = state.searchQuery
+        ? `${matched.length} 枚匹配星辰`
+        : (state.lens ? `${matched.length} 枚同频星辰` : `${matched.length} 枚星辰`);
+      dirTitleEl.textContent = `星辰名录 · ${suffix}`;
+    }
+    dirBodyEl.innerHTML = '';
+    if (!matched.length) {
+      const p = document.createElement('p');
+      p.className = 'astro-dir-empty';
+      p.textContent = state.scope === 'owned' && getOwnedCount() === 0
+        ? '当前「已藏星辰」视界暂无已收录符号，可切换回全知视界浏览全部 800 枚星辰。'
+        : '当前筛选条件下暂无匹配星辰，可清空搜索词或切换共鸣滤镜。';
+      dirBodyEl.appendChild(p);
+      if (announceCount) announce('星辰名录：当前筛选条件下暂无匹配星辰');
+      return;
+    }
+
+    const bySet = new Map();
+    for (let i = 0; i < matched.length; i++) {
+      const s = matched[i];
+      const sid = s.card.set || 'set-misc';
+      let arr = bySet.get(sid);
+      if (!arr) { arr = []; bySet.set(sid, arr); }
+      arr.push(s);
+    }
+
+    const autoExpand = Boolean(state.lens || state.searchQuery || matched.length <= 80);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < sectorMeta.length; i++) {
+      const sec = sectorMeta[i];
+      const groupStars = bySet.get(sec.id);
+      if (!groupStars || !groupStars.length) continue;
+
+      const details = document.createElement('details');
+      details.className = 'astro-dir-group';
+      details.dataset.sector = sec.id;
+
+      const summary = document.createElement('summary');
+      summary.className = 'astro-dir-summary';
+      summary.innerHTML = `<h3 class="astro-dir-civ">${esc(sec.name)}</h3><span class="astro-dir-cnt">${groupStars.length}</span>`;
+      details.appendChild(summary);
+
+      const listEl = document.createElement('div');
+      listEl.className = 'astro-dir-list';
+      details.appendChild(listEl);
+
+      let populated = false;
+      const populate = () => {
+        if (populated) return;
+        populated = true;
+        const selId = getEffectiveSelectedId();
+        const lf = document.createDocumentFragment();
+        for (let j = 0; j < groupStars.length; j++) {
+          lf.appendChild(buildDirButton(groupStars[j], sec.name, selId));
+        }
+        listEl.appendChild(lf);
+      };
+
+      const hasSelected = Boolean(effectiveSelId && groupStars.some(s => s.id === effectiveSelId));
+      if (autoExpand || hasSelected) {
+        details.open = true;
+        populate();
+      } else {
+        details.addEventListener('toggle', () => {
+          if (details.open) populate();
+        });
+      }
+
+      frag.appendChild(details);
+    }
+    dirBodyEl.appendChild(frag);
+    if (announceCount) {
+      announce(`星辰名录已更新，共 ${matched.length} 枚星辰`);
+    }
+  }
+
+  function setDirectoryOpen(nextOpen, { restoreFocus = false, announceState = true } = {}) {
+    state.directoryOpen = Boolean(nextOpen);
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(DIR_SESSION_KEY, state.directoryOpen ? '1' : '0');
+      }
+    } catch {}
+    if (dirEl) dirEl.hidden = !state.directoryOpen;
+    if (dirToggleBtn) {
+      dirToggleBtn.classList.toggle('is-on', state.directoryOpen);
+      dirToggleBtn.setAttribute('aria-expanded', state.directoryOpen ? 'true' : 'false');
+    }
+    renderDirectory({ announceCount: false });
+    if (announceState) {
+      const matched = state.directoryOpen ? getDirectoryStars().length : 0;
+      announce(state.directoryOpen ? `已展开星辰名录，共 ${matched} 枚星辰` : '已收起星辰名录');
+    }
+    if (!state.directoryOpen && restoreFocus && dirToggleBtn && typeof dirToggleBtn.focus === 'function') {
+      try { dirToggleBtn.focus({ preventScroll: true }); } catch {}
+    }
+    if (typeof requestAnimationFrame === 'function' && !isReducedMotion()) {
+      requestAnimationFrame(() => {
+        syncStageGeometry();
+        if (isSkyActive()) requestDraw();
+      });
+    } else {
+      syncStageGeometry();
+      if (isSkyActive()) requestDraw();
+    }
   }
 
   function updateEmptyState() {
@@ -1277,7 +1597,7 @@ export function mountAstrolabe(container, deps) {
       <div class="astro-dos-head">
         <div class="astro-glyph-orb" aria-hidden="true">${esc(glyphTxt)}</div>
         <div class="astro-dos-meta">
-          <h3 class="astro-dos-title">${esc(c.name_cn)} <span class="astro-badge" style="font-size:10px;padding:2px 8px">${esc(c.rarity)} · ${owned ? '已点亮' : '未收录星影'}</span></h3>
+          <h2 class="astro-dos-title">${esc(c.name_cn)} <span class="astro-badge" style="font-size:10px;padding:2px 8px">${esc(c.rarity)} · ${owned ? '已点亮' : '未收录星影'}</span></h2>
           <p class="astro-dos-orig">${esc(isFilled(c.name_orig) ? c.name_orig + ' · ' : '')}${esc(metaBits.join(' · '))}</p>
         </div>
       </div>
@@ -1287,7 +1607,7 @@ export function mountAstrolabe(container, deps) {
         <button class="astro-btn primary" type="button" id="astroOpenCard">检视卡面</button>
         ${syncs.length ? `<button class="astro-btn" type="button" id="astroHopSync">✦ 沿星轨漫游</button>` : ''}
       </div>
-      <p class="astro-sync-title">跨文明共时连线（${syncs.length} 处隐秘共振）</p>
+      <h3 class="astro-sync-title">跨文明共时连线（${syncs.length} 处隐秘共振）</h3>
       <div class="astro-sync-list">
         ${syncs.length ? syncs.map(syn => `
           <button class="astro-sync-item" type="button" data-jump="${esc(syn.card.id)}">
@@ -1316,27 +1636,69 @@ export function mountAstrolabe(container, deps) {
   }
 
   let lastTooltipKey = '';
-  function hideStarTooltip() {
+  let tooltipHover = false;
+  let tooltipHideTimer = 0;
+
+  function clearTooltipTimer() {
+    if (tooltipHideTimer) {
+      clearTimeout(tooltipHideTimer);
+      tooltipHideTimer = 0;
+    }
+  }
+
+  function hideTooltipNow() {
+    clearTooltipTimer();
+    tooltipHover = false;
     tooltip.hidden = true;
     lastTooltipKey = '';
+    if (state.hoveredId) {
+      state.hoveredId = null;
+      canvas.style.cursor = 'grab';
+      requestDraw();
+    }
+  }
+
+  function hideStarTooltip() {
+    hideTooltipNow();
+  }
+
+  function scheduleHideTooltip() {
+    clearTooltipTimer();
+    tooltipHideTimer = setTimeout(() => {
+      tooltipHideTimer = 0;
+      if (!tooltipHover && !state.hoveredId) {
+        tooltip.hidden = true;
+        lastTooltipKey = '';
+      }
+    }, 150);
   }
 
   function showStarTooltip(star, localX, localY) {
     if (!star) {
-      hideStarTooltip();
+      scheduleHideTooltip();
       return;
     }
+    clearTooltipTimer();
     const owned = isOwned(star.id);
-    const tx = Math.round(Math.max(80, Math.min(cachedW - 80, localX)));
-    const ty = Math.round(Math.max(54, Math.min(cachedH - 12, localY)));
+    const tx = Math.round(Math.max(88, Math.min(cachedW - 88, localX)));
+    const ty = Math.round(Math.max(58, Math.min(cachedH - 12, localY)));
     const key = `${star.id}|${owned ? 1 : 0}`;
     if (key !== lastTooltipKey) {
       lastTooltipKey = key;
       tooltip.innerHTML = `<b>${esc(star.card.name_cn)}</b> · ${esc(star.card.rarity)}<span class="t-sub">${esc(star.card.tradition)} · ${esc(star.card.system)} · ${owned ? '已收藏' : '未收藏'}</span>`;
     }
-    tooltip.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,-115%)`;
+    tooltip.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,calc(-100% - 8px))`;
     tooltip.hidden = false;
   }
+
+  tooltip.addEventListener('pointerenter', () => {
+    tooltipHover = true;
+    clearTooltipTimer();
+  });
+  tooltip.addEventListener('pointerleave', () => {
+    tooltipHover = false;
+    scheduleHideTooltip();
+  });
 
   function focusStar(id, { panTo = false, announceFocus = true } = {}) {
     if (!id || !starById.has(id) || !isStarVisible(id)) return;
@@ -1380,6 +1742,7 @@ export function mountAstrolabe(container, deps) {
     }));
     updateBanner();
     renderDossier();
+    syncDirectorySelection();
     requestDraw();
   }
 
@@ -1394,7 +1757,7 @@ export function mountAstrolabe(container, deps) {
     const nextIdx = curIdx < 0
       ? (delta >= 0 ? 0 : visible.length - 1)
       : (curIdx + delta + visible.length) % visible.length;
-    focusStar(visible[nextIdx].id, { panTo: false, announceFocus: true });
+    selectStar(visible[nextIdx].id, false);
   }
 
   function stepStarDirection(dx, dy) {
@@ -1435,7 +1798,7 @@ export function mountAstrolabe(container, deps) {
   function panCamera(dx, dy, label) {
     state.cam.x += dx;
     state.cam.y += dy;
-    hideStarTooltip();
+    hideTooltipNow();
     if (label) announce(label);
     requestDraw();
   }
@@ -1448,7 +1811,7 @@ export function mountAstrolabe(container, deps) {
 
   function resetView() {
     state.cam = { x: 0, y: 0, zoom: 1 };
-    hideStarTooltip();
+    hideTooltipNow();
     announce('已重置星图视角');
     updateBanner();
     requestDraw();
@@ -1480,6 +1843,7 @@ export function mountAstrolabe(container, deps) {
     }
     updateBanner();
     renderDossier();
+    renderDirectory({ announceCount: state.directoryOpen });
     requestDraw();
   }
 
@@ -1491,6 +1855,9 @@ export function mountAstrolabe(container, deps) {
   if (emptyBackBtn) emptyBackBtn.onclick = () => setScope('all');
   const emptyHomeBtn = container.querySelector('#astroEmptyGoHome');
   if (emptyHomeBtn) emptyHomeBtn.onclick = () => navigateHome();
+
+  if (dirToggleBtn) dirToggleBtn.onclick = () => setDirectoryOpen(!state.directoryOpen);
+  if (dirCloseBtn) dirCloseBtn.onclick = () => setDirectoryOpen(false, { restoreFocus: true });
 
   container.querySelector('#astroZoomIn').onclick = () => zoomBy(1.25);
   container.querySelector('#astroZoomOut').onclick = () => zoomBy(1 / 1.25);
@@ -1506,16 +1873,16 @@ export function mountAstrolabe(container, deps) {
   searchEl.addEventListener('input', () => {
     const raw = searchEl.value.trim();
     const q = raw.toLowerCase();
+    state.searchQuery = q;
+    if (state.directoryOpen) {
+      renderDirectory({ announceCount: true });
+    }
     if (!q) {
       updateBanner();
       return;
     }
     const poolList = getVisibleStars();
-    const hit = poolList.find(s =>
-      (s.card.name_cn && s.card.name_cn.toLowerCase().includes(q))
-      || (s.card.name_orig && s.card.name_orig.toLowerCase().includes(q))
-      || (s.card.tradition && s.card.tradition.toLowerCase().includes(q))
-    );
+    const hit = poolList.find(s => matchesSearch(s, q));
     if (hit) {
       selectStar(hit.id, true);
     } else {
@@ -1540,7 +1907,7 @@ export function mountAstrolabe(container, deps) {
     focusStar(targetId, { panTo: false, announceFocus: true });
   });
   canvas.addEventListener('blur', () => {
-    hideStarTooltip();
+    scheduleHideTooltip();
     requestDraw();
   });
   canvas.addEventListener('keydown', e => {
@@ -1548,25 +1915,17 @@ export function mountAstrolabe(container, deps) {
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
       e.preventDefault();
-      if (e.shiftKey) {
-        if (k === 'ArrowLeft') panCamera(48, 0, '星图已向左平移');
-        else if (k === 'ArrowRight') panCamera(-48, 0, '星图已向右平移');
-        else if (k === 'ArrowUp') panCamera(0, 48, '星图已向上平移');
-        else panCamera(0, -48, '星图已向下平移');
-      } else {
-        if (k === 'ArrowLeft') stepStarDirection(-1, 0);
-        else if (k === 'ArrowRight') stepStarDirection(1, 0);
-        else if (k === 'ArrowUp') stepStarDirection(0, -1);
-        else stepStarDirection(0, 1);
-      }
+      if (k === 'ArrowLeft') panCamera(48, 0, '星图已向左平移');
+      else if (k === 'ArrowRight') panCamera(-48, 0, '星图已向右平移');
+      else if (k === 'ArrowUp') panCamera(0, 48, '星图已向上平移');
+      else panCamera(0, -48, '星图已向下平移');
       return;
     }
     if (k === 'Enter' || k === ' ') {
       e.preventDefault();
-      const targetId = (state.focusedId && isStarVisible(state.focusedId))
-        ? state.focusedId
-        : getEffectiveSelectedId();
-      if (targetId) selectStar(targetId, false);
+      const targetId = getEffectiveSelectedId()
+        || (state.focusedId && isStarVisible(state.focusedId) ? state.focusedId : null);
+      if (targetId && typeof openCard === 'function') openCard(targetId);
       return;
     }
     if (k === '+' || k === '=') {
@@ -1595,9 +1954,10 @@ export function mountAstrolabe(container, deps) {
       return;
     }
     if (k === 'Escape') {
-      hideStarTooltip();
-      state.hoveredId = null;
-      requestDraw();
+      if (!tooltip.hidden) {
+        e.preventDefault();
+        hideTooltipNow();
+      }
     }
   });
 
@@ -1626,7 +1986,7 @@ export function mountAstrolabe(container, deps) {
         requestDraw();
       }
     } else if (hoverChanged) {
-      hideStarTooltip();
+      scheduleHideTooltip();
       canvas.style.cursor = 'grab';
       requestDraw();
     }
@@ -1639,14 +1999,15 @@ export function mountAstrolabe(container, deps) {
     cancelPendingPointer();
     if (!state.dragging && state.hoveredId !== null) {
       state.hoveredId = null;
-      hideStarTooltip();
       canvas.style.cursor = 'grab';
       requestDraw();
     }
+    scheduleHideTooltip();
   });
   canvas.addEventListener('pointerdown', e => {
     cancelPendingPointer();
     if (geomDirty || cachedW <= 0 || cachedH <= 0) syncStageGeometry();
+    hideTooltipNow();
     state.dragging = true;
     state.dragMoved = false;
     state.dragStart = { x: e.clientX, y: e.clientY, cx: state.cam.x, cy: state.cam.y };
@@ -1661,7 +2022,7 @@ export function mountAstrolabe(container, deps) {
       state.cam.x = state.dragStart.cx + dx;
       state.cam.y = state.dragStart.cy + dy;
       requestDraw();
-      hideStarTooltip();
+      hideTooltipNow();
       return;
     }
     state.pendingPointer = { clientX: e.clientX, clientY: e.clientY };
@@ -1738,6 +2099,7 @@ export function mountAstrolabe(container, deps) {
   renderLenses();
   updateBanner();
   renderDossier();
+  renderDirectory({ announceCount: false });
   if (isSkyActive()) {
     state.needsDraw = false;
     drawSky();
@@ -1758,11 +2120,16 @@ export function mountAstrolabe(container, deps) {
       }
       updateBanner();
       renderDossier();
+      renderDirectory({ announceCount: false });
       if (isSkyActive()) requestDraw();
     },
     pause() {
       stopLoop();
+      hideTooltipNow();
       suspendAstroAudio();
+    },
+    dismissTooltip() {
+      hideTooltipNow();
     },
     isLoopRunning() {
       return state.rafId !== 0;

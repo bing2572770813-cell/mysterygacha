@@ -146,13 +146,25 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   const tickBlock = astroUi.slice(astroUi.indexOf('function tick('), astroUi.indexOf('function syncLoop('));
   assert.doesNotMatch(tickBlock, /requestAnimationFrame/, 'dirty-flag tick must not re-queue idle 60fps rAF');
 
-  // 2. WCAG 2.2 Accessibility: keyboard focusable canvas, live region, ARIA states, non-drag controls
+  // 2. WCAG 2.2 Accessibility: keyboard focusable canvas, live region, ARIA states, non-drag controls, Star Directory drawer, hoverable tooltip, heading hierarchy
   assert.match(astroUi, /id="astroCanvas"[^>]*tabindex="0"/, 'astroCanvas must be keyboard focusable');
+  assert.match(astroUi, /id="astroCanvas"[^>]*role="region"[^>]*aria-roledescription="交互式星图画布"/, 'astroCanvas must expose region role and aria-roledescription');
+  assert.match(astroUi, /id="astroBanner"[^>]*role="status"[^>]*aria-live="polite"/, 'astroBanner must expose polite status live region');
   assert.match(astroUi, /id="astroLive"[^>]*aria-live="polite"/, 'astrolabe must expose aria-live="polite" status region');
+  assert.match(astroUi, /id="astroDirToggle"[^>]*aria-expanded="[^"]*"[^>]*aria-controls="astroDirectory"/, 'Star Directory toggle must expose aria-expanded and aria-controls');
+  assert.match(astroUi, /id="astroDirectory"/, 'Star Directory drawer must exist');
+  assert.match(astroUi, /class="astro-pan-pad"/, '4-way directional pan pad must exist inside stage');
+  assert.match(astroUi, /<h2 class="sr-only">天球星图画布与控制<\/h2>/, 'astrolabe must include sr-only h2 heading');
+  assert.match(astroUi, /<h2 class="astro-dos-title">/, 'dossier title must use h2 to avoid skipped heading levels');
+  assert.match(astroUi, /<h3 class="astro-sync-title">/, 'synchronicity section heading must use h3');
+  assert.doesNotMatch(astroUi, /\.astro-tooltip\{[^}]*pointer-events:\s*none/, 'astro-tooltip must not disable pointer-events so users can hover it');
   assert.match(astroUi, /aria-pressed="/, 'scope and lens toggle buttons must expose aria-pressed');
   for (const id of ['astroPrevStar', 'astroNextStar', 'astroPanLeft', 'astroPanUp', 'astroPanDown', 'astroPanRight']) {
     assert.match(astroUi, new RegExp(`id="${id}"`), `non-drag accessible control #${id} must exist`);
   }
+
+  const astroView = readFileSync(new URL('../js/app/views/astrolabe.js', import.meta.url), 'utf8');
+  assert.match(astroView, /announce/, 'views/astrolabe.js must pass shared announce helper to mountAstrolabe');
 
   // Screen-reader announcement formatting parity
   const aten = cards.find(c => c.id === 'egypt-aten') || cards[0];

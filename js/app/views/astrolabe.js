@@ -1,6 +1,6 @@
 /* 星图视图懒加载入口：仅在进入「星图」视图时按需载入 js/ui/astrolabe.js，首屏零开销。 */
 import { ctx } from '../ctx.js';
-import { $ } from '../dom.js';
+import { $, announce } from '../dom.js';
 import { sfx } from '../sfx.js';
 import { openCard } from '../card.js';
 import { ensureLore } from '../entries.js';
@@ -34,6 +34,7 @@ export function renderAstrolabe(opts) {
     ctrl = mod.mountAstrolabe(mount, {
       ctx,
       openCard,
+      announce,
       isMuted: () => sfx.isMuted(),
       goHome: () => { if (typeof onGoHome === 'function') onGoHome(); },
     });
@@ -65,3 +66,14 @@ export function focusAstrolabeCard(id) {
 export function pauseAstrolabe() {
   if (ctrl && typeof ctrl.pause === 'function') ctrl.pause();
 }
+
+export function dismissAstrolabeTooltip() {
+  if (ctrl && typeof ctrl.dismissTooltip === 'function') {
+    ctrl.dismissTooltip();
+    return;
+  }
+  const tip = $('astroTooltip');
+  if (tip) tip.hidden = true;
+}
+
+ctx.dismissAstrolabeTooltip = dismissAstrolabeTooltip;
