@@ -70,37 +70,49 @@ function renderLoadedView(name, mod) {
 
 const DEFAULT_VIEW = 'home';
 const VIEWS = new Set(['home', 'binder', 'astrolabe', 'archive', 'trophy', 'market']);
+const HAS_OWN = Object.prototype.hasOwnProperty;
+const CTRL_RE = /[\u0000-\u001F\u007F]/;
 
 /* 兼容常用别名：#draw -> home，#workshop -> archive，#sky/#stars -> astrolabe */
-const VIEW_ALIASES = {
+const VIEW_ALIASES = Object.assign(Object.create(null), {
   draw: 'home',
   workshop: 'archive',
   sky: 'astrolabe',
   stars: 'astrolabe',
-};
+});
 
 /* 受 features.js 守门开关控制的路由 */
-const FEATURE_GATES = {
+const FEATURE_GATES = Object.assign(Object.create(null), {
   synth: 'synth',
   craft: 'synth',
   rarepack: 'rarePack',
   rotateshelf: 'rotateShelf',
   craftsort: 'craftSort',
-};
+});
 
 let activeCardId = null;
 let silentCloseCount = 0;
 let routerBound = false;
+let boundDialog = null;
+
+function safeDecode(str) {
+  try {
+    const decoded = decodeURIComponent(str);
+    return CTRL_RE.test(decoded) ? null : decoded;
+  } catch {
+    return null;
+  }
+}
 
 function isGatedOff(key, features = FEATURES) {
   if (!key || !features) return false;
-  const flag = FEATURE_GATES[key] || (key in features ? key : null);
+  const flag = FEATURE_GATES[key] || (HAS_OWN.call(features, key) ? key : null);
   return !!(flag && !features[flag]);
 }
 
 function resolveView(raw, features = FEATURES) {
-  if (typeof raw !== 'string') return null;
-  const key = raw.trim().toLowerCase();
+  if (typeof raw !== 'string' || CTRL_RE.test(raw)) return null;
+  const key = raw.trim().replace(/^#/, '').replace(/^\/+|\/+$/g, '').trim().toLowerCase();
   if (!key || isGatedOff(key, features)) return null;
   const view = VIEW_ALIASES[key] || key;
   if (isGatedOff(view, features)) return null;
@@ -120,17 +132,17 @@ export function cardUrl(id) {
 }
 
 export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
-  const str = String(rawHash || '').replace(/^#\/?/, '').trim();
+  const fallback = { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+  const raw = rawHash == null ? '' : String(rawHash);
+  if (CTRL_RE.test(raw)) return fallback;
+  const str = raw.trim().replace(/^#/, '').replace(/^\/+|\/+$/g, '').trim();
   if (!str) {
     return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
   }
-  if (str.toLowerCase() === 'main') {
-    return { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true };
-  }
-  const cardMatch = /^card\/(.+?)\/?$/i.exec(str);
+  const cardMatch = /^card\/(.+)$/i.exec(str);
   if (cardMatch) {
-    let id = '';
-    try { id = decodeURIComponent(cardMatch[1]).trim(); } catch { id = ''; }
+    const decoded = safeDecode(cardMatch[1]);
+    const id = decoded ? decoded.trim() : '';
     const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
     if (card) {
       return {
@@ -141,13 +153,22 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
         valid: true,
       };
     }
-    return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+    return fallback;
   }
-  const view = resolveView(str, features);
+  const decoded = safeDecode(str);
+  if (decoded === null) return fallback;
+  const normalized = decoded.trim().replace(/^\/+|\/+$/g, '');
+  if (!normalized) {
+    return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
+  }
+  if (normalized.toLowerCase() === 'main') {
+    return { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true };
+  }
+  const view = resolveView(normalized, features);
   if (view) {
     return { kind: 'view', view, card: null, canonical: '#' + view, valid: true };
   }
-  return { kind: 'fallback', view: DEFAULT_VIEW, card: null, canonical: '#' + DEFAULT_VIEW, valid: false };
+  return fallback;
 }
 
 function writeHistory(mode, state, hash) {
@@ -265,25 +286,56 @@ function syncFromLocation(state, { initial = false } = {}) {
   }
 }
 
+function onPopState(e) {
+  syncFromLocation(e && e.state);
+}
+
+function onHashChange() {
+  syncFromLocation(typeof history !== 'undefined' ? history.state : null);
+}
+
+function onDialogClose() {
+  if (silentCloseCount > 0) {
+    silentCloseCount--;
+    return;
+  }
+  const dlg = boundDialog || (typeof document !== 'undefined' ? $('dialog') : null);
+  if ((dlg && dlg.open) || !activeCardId) return;
+  activeCardId = null;
+  writeHistory('replace', { view: ctx.view, card: null }, '#' + ctx.view);
+}
+
+function detachListeners() {
+  if (routerBound && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+    window.removeEventListener('popstate', onPopState);
+    window.removeEventListener('hashchange', onHashChange);
+    routerBound = false;
+  }
+  if (boundDialog && typeof boundDialog.removeEventListener === 'function') {
+    boundDialog.removeEventListener('close', onDialogClose);
+    boundDialog = null;
+  }
+}
+
 export function initRouter() {
   if (!routerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     routerBound = true;
-    window.addEventListener('popstate', e => syncFromLocation(e && e.state));
-    window.addEventListener('hashchange', () => syncFromLocation(typeof history !== 'undefined' ? history.state : null));
-    const dlg = typeof document !== 'undefined' ? $('dialog') : null;
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onHashChange);
+  }
+  const dlg = typeof document !== 'undefined' ? $('dialog') : null;
+  if (dlg !== boundDialog) {
+    if (boundDialog && typeof boundDialog.removeEventListener === 'function') {
+      boundDialog.removeEventListener('close', onDialogClose);
+    }
+    boundDialog = null;
     if (dlg && typeof dlg.addEventListener === 'function') {
-      dlg.addEventListener('close', () => {
-        if (silentCloseCount > 0) {
-          silentCloseCount--;
-          return;
-        }
-        if (dlg.open || !activeCardId) return;
-        activeCardId = null;
-        writeHistory('replace', { view: ctx.view, card: null }, '#' + ctx.view);
-      });
+      dlg.addEventListener('close', onDialogClose);
+      boundDialog = dlg;
     }
   }
   syncFromLocation(typeof history !== 'undefined' ? history.state : null, { initial: true });
+  return detachListeners;
 }
 
 export function renderWallet() {
