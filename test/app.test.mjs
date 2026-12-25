@@ -2360,3 +2360,273 @@ test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAtt
   }
   reset();
 });
+
+test('store：QuotaExceededError、SecurityError 与 localStorage 不可用时安全降级并上报状态', () => {
+  reset();
+  const origDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    // 1. QuotaExceededError：写失败不抛错、记录错误状态、连续失败仅提示一次，恢复后清零状态
+    let setCalls = 0;
+    const quotaStorage = {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: () => {
+        setCalls++;
+        const err = new Error('quota exceeded');
+        err.name = 'QuotaExceededError';
+        throw err;
+      },
+      removeItem: k => store.delete(k),
+    };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: quotaStorage });
+
+    els.get('toast').textContent = '';
+    S.collect(sampleCardId);
+    S.persist();
+    assert.deepEqual(S.storageStatus(), { ok: false, error: 'QuotaExceededError' });
+    assert.match(els.get('toast').textContent, /本地存储空间已满/);
+
+    els.get('toast').textContent = 'sentinel';
+    ctx.save.stardust += 5;
+    S.persist();
+    assert.equal(els.get('toast').textContent, 'sentinel', '连续配额溢出不重复弹窗');
+    assert.equal(setCalls, 2);
+
+    // 恢复正常存储后写入成功并清除错误标记
+    Object.defineProperty(globalThis, 'localStorage', origDesc);
+    S.persist();
+    assert.deepEqual(S.storageStatus(), { ok: true, error: null });
+
+    // 2. SecurityError：访问 localStorage 抛错时读写均安全降级为内存模式
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        const err = new Error('storage blocked');
+        err.name = 'SecurityError';
+        throw err;
+      },
+    });
+    const memSave = S.initSave();
+    assert.equal(memSave.stardust, 220);
+    assert.deepEqual(S.storageStatus(), { ok: false, error: 'SecurityError' });
+    S.collect(sampleCardId);
+    S.persist();
+    assert.equal(ctx.save.cards[sampleCardId], 1, '存储受限时内存进度保持有效');
+    assert.deepEqual(S.storageStatus(), { ok: false, error: 'SecurityError' });
+
+    // 3. localStorage 不可用（undefined）时安全回落
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: undefined });
+    const noStoreSave = S.initSave();
+    assert.equal(noStoreSave.stardust, 220);
+    assert.deepEqual(S.storageStatus(), { ok: false, error: 'StorageUnavailable' });
+    S.persist();
+    assert.deepEqual(S.storageStatus(), { ok: false, error: 'StorageUnavailable' });
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', origDesc);
+    localStorage.removeItem('mystica-save-1');
+    S.initSave();
+    reset();
+  }
+});
+
+test('store：截断 JSON、非对象载荷、原型污染键与导入入参不可变校验', () => {
+  reset();
+  // 截断 JSON 自愈并回写有效存档
+  localStorage.setItem('mystica-save-1', '{"v":2,"stardust":300');
+  const healed = S.initSave();
+  assert.equal(healed.stardust, 220);
+  assert.equal(JSON.parse(localStorage.getItem('mystica-save-1')).v, 2);
+
+  // 非对象 JSON 载荷回落新档
+  for (const raw of ['true', '"str"', '42', '[]', 'null']) {
+    localStorage.setItem('mystica-save-1', raw);
+    const s = S.initSave();
+    assert.equal(s.stardust, 220);
+    assert.deepEqual(s.cards, {});
+  }
+
+  // 原型污染载荷：禁止污染 Object.prototype 且过滤 __proto__/constructor/prototype
+  const hostileJson = `{"v":2,"stardust":333,"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"prototype":{"polluted":true},"cards":{"__proto__":9,"constructor":5,"prototype":3,"${sampleCardId}":2},"fav":["__proto__","${sampleCardId}"],"pity":{"__proto__":{"polluted":true},"sr":3},"history":[{"id":"${sampleCardId}","ts":1700000000000,"pity":{"__proto__":{"polluted":true},"sr":1}}]}`;
+  S.importSave('\uFEFF' + hostileJson);
+  assert.equal(({}).polluted, undefined, '不得污染 Object.prototype');
+  assert.equal(Object.prototype.hasOwnProperty.call(ctx.save, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(ctx.save, 'constructor'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(ctx.save, 'prototype'), false);
+  assert.deepEqual(ctx.save.cards, { [sampleCardId]: 2 });
+  assert.deepEqual(ctx.save.fav, [sampleCardId]);
+  assert.equal(ctx.save.stardust, 333);
+  assert.equal(ctx.save.pity.sr, 3);
+  assert.equal(ctx.save.history.length, 1);
+
+  // importSave 对象入参不得被改写
+  const callerInput = {
+    v: 2,
+    stardust: 450,
+    cards: { [sampleCardId]: 3, 'ghost-id': 1 },
+    fav: [sampleCardId, 'ghost-id'],
+    pity: { sr: 2, ssr: 5, ur: 5, urSeen: false },
+  };
+  const beforeSnap = JSON.stringify(callerInput);
+  S.importSave(callerInput);
+  assert.equal(JSON.stringify(callerInput), beforeSnap, 'importSave 不得修改调用方入参对象');
+  assert.deepEqual(ctx.save.cards, { [sampleCardId]: 3 });
+
+  // collect 拒绝原型键与未知卡 id
+  assert.deepEqual(S.collect('__proto__'), { isNew: false, dust: 0, tier: 0 });
+  assert.deepEqual(S.collect('constructor'), { isNew: false, dust: 0, tier: 0 });
+  assert.deepEqual(S.collect('no-such-card'), { isNew: false, dust: 0, tier: 0 });
+  assert.equal(({}).polluted, undefined);
+
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('store：非有限值、负数与溢出计数器清洗（stardust/exp/pity/timestamps/level）', () => {
+  reset();
+  const dirty = {
+    v: 2,
+    stardust: Number.NaN,
+    exp: Number.POSITIVE_INFINITY,
+    pulls: Number.NEGATIVE_INFINITY,
+    synths: -5,
+    chestReady: Number.NaN,
+    chestValue: -99,
+    opened: 1e309,
+    pity: { sr: Number.NaN, ssr: -3, ur: Number.POSITIVE_INFINITY, urSeen: true },
+    history: [{
+      id: sampleCardId,
+      ts: -100,
+      dust: Number.POSITIVE_INFINITY,
+      pity: { sr: Number.NaN, ssr: -1, ur: 1e309 },
+    }],
+    analytics: {
+      trackedPulls: -5,
+      stardustSpent: Number.NaN,
+      tierCounts: [-1, Number.NaN, Number.POSITIVE_INFINITY, 2, 1],
+      pitySums: { sr: Number.NaN, ssr: -2, ur: Number.POSITIVE_INFINITY },
+      pityHits: { sr: Number.POSITIVE_INFINITY, ssr: -1, ur: 3 },
+    },
+  };
+  const clean = S.migrate(dirty);
+  assert.equal(clean.stardust, 220);
+  assert.equal(clean.exp, 0);
+  assert.equal(clean.pulls, 0);
+  assert.equal(clean.synths, 0);
+  assert.equal(clean.chestReady, 0);
+  assert.equal(clean.chestValue, 0);
+  assert.equal(clean.opened, 0);
+  assert.deepEqual(clean.pity, { sr: 0, ssr: 0, ur: 0, urSeen: true });
+  assert.equal(clean.history[0].ts, 0);
+  assert.equal(clean.history[0].dust, 0);
+  assert.deepEqual(clean.history[0].pity, { sr: 0, ssr: 0, ur: 0 });
+  assert.equal(clean.analytics.trackedPulls, 3);
+  assert.equal(clean.analytics.stardustSpent, 0);
+  assert.deepEqual(clean.analytics.tierCounts, [0, 0, 0, 2, 1]);
+  assert.deepEqual(clean.analytics.pitySums, { sr: 0, ssr: 0, ur: 0 });
+  assert.deepEqual(clean.analytics.pityHits, { sr: 0, ssr: 0, ur: 3 });
+
+  // gainExp 忽略 NaN、Infinity、负数、0 与非数字
+  const expBefore = ctx.save.exp;
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -100, 0, '50', null]) {
+    S.gainExp(bad);
+  }
+  assert.equal(ctx.save.exp, expBefore);
+  assert.equal(ctx.save.chestReady, 0);
+
+  // 内存字段被外部破坏为非有限/负数时 levelState 与 stats 仍返回有限非负值
+  ctx.save.exp = Number.NaN;
+  ctx.save.pulls = -8;
+  ctx.save.synths = Number.POSITIVE_INFINITY;
+  assert.equal(S.levelState().level, 1);
+  const st = S.stats();
+  assert.equal(st.pulls, 0);
+  assert.equal(st.synths, 0);
+  assert.equal(st.level, 1);
+  reset();
+});
+
+test('router：畸形百分号编码、控制字符、未知/原型键路由与规范化解析', () => {
+  // 畸形 percent-encoding 不抛 URIError，统一回落默认视图
+  for (const badHash of ['#%E0%A4%A', '#%', '#%GG', '#card/%E0%A4%A', '#card/%GG']) {
+    const r = R.parseHash(badHash);
+    assert.deepEqual(r, { kind: 'fallback', view: 'home', card: null, canonical: '#home', valid: false });
+  }
+
+  // 原始及编码后的控制字符一律拦截回落
+  for (const ctrlHash of ['#binder\x00', '#\nmarket', `#card/${sampleCardId}\x7f`, '#binder%00', '#%0Amarket', `#card/${sampleCardId}%0D`]) {
+    const r = R.parseHash(ctrlHash);
+    assert.deepEqual(r, { kind: 'fallback', view: 'home', card: null, canonical: '#home', valid: false });
+  }
+
+  // 未知路由与原型键路由均回落默认视图
+  for (const unknown of ['#unknown-route', '#__proto__', '#constructor', '#prototype', '#toString', '#valueOf']) {
+    const r = R.parseHash(unknown);
+    assert.deepEqual(r, { kind: 'fallback', view: 'home', card: null, canonical: '#home', valid: false });
+  }
+
+  // 规范化：多余斜杠、大小写、合法百分号编码与别名
+  assert.deepEqual(R.parseHash('#'), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
+  assert.deepEqual(R.parseHash('#/'), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
+  assert.deepEqual(R.parseHash('#/BINDER/'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
+  assert.deepEqual(R.parseHash('#///binder///'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
+  assert.deepEqual(R.parseHash('#%62inder'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
+  assert.deepEqual(R.parseHash('#/WORKSHOP/'), { kind: 'view', view: 'archive', card: null, canonical: '#archive', valid: true });
+  assert.deepEqual(R.parseHash(`#CARD/${encodeURIComponent(sampleCardId)}/`), {
+    kind: 'card',
+    view: null,
+    card: sampleCardId,
+    canonical: '#card/' + encodeURIComponent(sampleCardId),
+    valid: true,
+  });
+});
+
+test('router：重复导航短接与 initRouter 监听器幂等及卸载生命周期', () => {
+  reset();
+  const prevRemove = globalThis.removeEventListener;
+  globalThis.removeEventListener = (ev, fn) => {
+    const list = winListeners.get(ev);
+    if (!list) return;
+    const idx = list.indexOf(fn);
+    if (idx >= 0) list.splice(idx, 1);
+  };
+  try {
+    location.hash = '#archive';
+    history.state = null;
+    const dispose1 = R.initRouter();
+    const popCount1 = (winListeners.get('popstate') || []).length;
+    const hashCount1 = (winListeners.get('hashchange') || []).length;
+    const dispose2 = R.initRouter();
+    assert.equal((winListeners.get('popstate') || []).length, popCount1, '重复 initRouter 不重复绑定 popstate');
+    assert.equal((winListeners.get('hashchange') || []).length, hashCount1, '重复 initRouter 不重复绑定 hashchange');
+    assert.equal(typeof dispose1, 'function');
+    assert.equal(dispose1, dispose2);
+
+    // 通过规范名、别名或大小写/斜杠变体重复导航到当前激活视图时不写入历史
+    histLog.length = 0;
+    R.go('archive');
+    R.go('workshop');
+    R.go('#/ARCHIVE/');
+    assert.equal(histLog.length, 0, '重复导航到当前视图应为空操作');
+
+    // 对已激活的规范 hash 再次触发 hashchange 不产生冗余历史记录
+    emitWindow('hashchange');
+    assert.equal(histLog.length, 0);
+
+    // 卸载监听器后 hashchange 不再驱动视图切换；重新 initRouter 后恢复监听
+    dispose1();
+    location.hash = '#market';
+    emitWindow('hashchange');
+    assert.equal(ctx.view, 'archive', '卸载后不应继续响应 hashchange');
+
+    R.initRouter();
+    assert.equal(ctx.view, 'market', '重新初始化后同步当前 hash');
+    location.hash = '#binder';
+    emitWindow('hashchange');
+    assert.equal(ctx.view, 'binder', '重新初始化后恢复响应 hashchange');
+  } finally {
+    if (prevRemove === undefined) delete globalThis.removeEventListener;
+    else globalThis.removeEventListener = prevRemove;
+    location.hash = '';
+    R.go('home', { history: 'replace', force: true });
+    reset();
+  }
+});

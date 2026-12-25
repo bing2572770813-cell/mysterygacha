@@ -34,7 +34,7 @@ export function freshSave() {
   };
 }
 // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
-if (new URLSearchParams(location.search).has('nostore')) {
+if (typeof location !== 'undefined' && location.search && new URLSearchParams(location.search).has('nostore')) {
   try {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -43,9 +43,34 @@ if (new URLSearchParams(location.search).has('nostore')) {
   } catch {}
 }
 
-const isPlainObject = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
-const nonNegNum = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fallback);
-const nonNegInt = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback);
+const HAS_OWN = Object.prototype.hasOwnProperty;
+const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+const isBadKey = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
+const isPlainObject = v => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
+const own = (obj, key) => (isPlainObject(obj) && HAS_OWN.call(obj, key) ? obj[key] : undefined);
+const nonNegNum = (v, fallback) => {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  if (v <= 0) return 0;
+  return v > MAX_SAFE ? MAX_SAFE : v;
+};
+const nonNegInt = (v, fallback) => {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  if (v <= 0) return 0;
+  const n = Math.floor(v);
+  return n > MAX_SAFE ? MAX_SAFE : n;
+};
+const copySafeOwn = obj => {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (isBadKey(k)) continue;
+    out[k] = v;
+  }
+  return out;
+};
 
 /* 版本升级链：key 为旧版本号，值为 (save) => nextSave。
    升 SAVE_VERSION 时在此追加对应步骤即可，load() 与导入会自动按序执行。 */
@@ -54,106 +79,133 @@ export const MIGRATIONS = {
   1: s => ({ ...s, v: 2, history: Array.isArray(s.history) ? s.history : [] }),
 };
 
-/* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
+/* 字段逐项修补：缺失项回填默认值，非法类型、污染键与已下架卡 id 安全清理。 */
 function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   const base = freshSave();
   const src = isPlainObject(raw) ? raw : {};
   const out = { ...base };
   for (const [k, v] of Object.entries(src)) {
-    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (isBadKey(k)) continue;
     out[k] = v;
   }
   out.v = targetVersion;
 
-  out.stardust = nonNegNum(src.stardust, 220);
-  out.exp = nonNegNum(src.exp, 0);
-  out.pulls = nonNegInt(src.pulls, 0);
-  out.synths = nonNegInt(src.synths, 0);
-  out.chestReady = nonNegInt(src.chestReady, 0);
-  out.chestValue = nonNegNum(src.chestValue, 0);
-  out.opened = nonNegInt(src.opened, 0);
-  out.sound = typeof src.sound === 'boolean' ? src.sound : true;
-  out.seenHint = Boolean(src.seenHint);
+  out.stardust = nonNegNum(own(src, 'stardust'), 220);
+  out.exp = nonNegNum(own(src, 'exp'), 0);
+  out.pulls = nonNegInt(own(src, 'pulls'), 0);
+  out.synths = nonNegInt(own(src, 'synths'), 0);
+  out.chestReady = nonNegInt(own(src, 'chestReady'), 0);
+  out.chestValue = nonNegNum(own(src, 'chestValue'), 0);
+  out.opened = nonNegInt(own(src, 'opened'), 0);
+  const rawSound = own(src, 'sound');
+  out.sound = typeof rawSound === 'boolean' ? rawSound : true;
+  out.seenHint = Boolean(own(src, 'seenHint'));
 
   const cards = {};
-  if (isPlainObject(src.cards)) {
+  const rawCards = own(src, 'cards');
+  if (isPlainObject(rawCards)) {
     // 卡池换版本后可能有不存在的 id：静默丢弃，避免后续按档位取值时炸掉
-    for (const [id, count] of Object.entries(src.cards)) {
-      if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
-      if (pool.cards.has(id) && typeof count === 'number' && Number.isFinite(count) && count >= 1) {
-        cards[id] = Math.floor(count);
+    for (const [id, count] of Object.entries(rawCards)) {
+      if (isBadKey(id)) continue;
+      const n = nonNegInt(count, 0);
+      if (pool.cards.has(id) && n >= 1) {
+        cards[id] = n;
       }
     }
   }
   out.cards = cards;
 
-  out.fav = Array.isArray(src.fav)
-    ? [...new Set(src.fav.filter(id => typeof id === 'string' && pool.cards.has(id)))]
+  const rawFav = own(src, 'fav');
+  out.fav = Array.isArray(rawFav)
+    ? [...new Set(rawFav.filter(id => typeof id === 'string' && !isBadKey(id) && pool.cards.has(id)))]
     : [];
-  out.achieved = Array.isArray(src.achieved)
-    ? [...new Set(src.achieved.filter(id => typeof id === 'string' && id.length > 0))]
+  const rawAchieved = own(src, 'achieved');
+  out.achieved = Array.isArray(rawAchieved)
+    ? [...new Set(rawAchieved.filter(id => typeof id === 'string' && id.length > 0 && !isBadKey(id)))]
     : [];
-  out.setsClaimed = Array.isArray(src.setsClaimed)
-    ? [...new Set(src.setsClaimed.filter(id => typeof id === 'string' && id.length > 0))]
+  const rawSetsClaimed = own(src, 'setsClaimed');
+  out.setsClaimed = Array.isArray(rawSetsClaimed)
+    ? [...new Set(rawSetsClaimed.filter(id => typeof id === 'string' && id.length > 0 && !isBadKey(id)))]
     : [];
-  out.milestones = Array.isArray(src.milestones)
-    ? [...new Set(src.milestones.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0))]
+  const rawMilestones = own(src, 'milestones');
+  out.milestones = Array.isArray(rawMilestones)
+    ? [...new Set(rawMilestones.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0).map(n => (n === 0 ? 0 : n)))]
     : [];
 
   const basePity = Econ.newPity();
-  const rawPity = isPlainObject(src.pity) ? src.pity : {};
+  const rawPity = own(src, 'pity');
+  const pitySrc = isPlainObject(rawPity) ? rawPity : {};
+  const rawUrSeen = own(pitySrc, 'urSeen');
   out.pity = {
     ...basePity,
-    sr: nonNegInt(rawPity.sr, basePity.sr),
-    ssr: nonNegInt(rawPity.ssr, basePity.ssr),
-    ur: nonNegInt(rawPity.ur, basePity.ur),
-    urSeen: typeof rawPity.urSeen === 'boolean' ? rawPity.urSeen : basePity.urSeen,
+    sr: nonNegInt(own(pitySrc, 'sr'), basePity.sr),
+    ssr: nonNegInt(own(pitySrc, 'ssr'), basePity.ssr),
+    ur: nonNegInt(own(pitySrc, 'ur'), basePity.ur),
+    urSeen: typeof rawUrSeen === 'boolean' ? rawUrSeen : basePity.urSeen,
   };
 
-  out.shelf = isPlainObject(src.shelf)
-    ? { date: typeof src.shelf.date === 'string' ? src.shelf.date : '', free: Boolean(src.shelf.free) }
+  const rawShelf = own(src, 'shelf');
+  out.shelf = isPlainObject(rawShelf)
+    ? {
+      date: typeof own(rawShelf, 'date') === 'string' ? own(rawShelf, 'date') : '',
+      free: Boolean(own(rawShelf, 'free')),
+    }
     : { date: '', free: false };
 
-  if (isPlainObject(src.quests) && Array.isArray(src.quests.items)) {
+  const rawQuests = own(src, 'quests');
+  const rawQuestItems = isPlainObject(rawQuests) ? own(rawQuests, 'items') : null;
+  if (isPlainObject(rawQuests) && Array.isArray(rawQuestItems)) {
     const seenQuests = new Set();
     const items = [];
-    for (const item of src.quests.items) {
-      if (!isPlainObject(item) || typeof item.id !== 'string' || !item.id.length || seenQuests.has(item.id)) continue;
-      seenQuests.add(item.id);
-      items.push({ id: item.id, progress: nonNegInt(item.progress, 0), claimed: Boolean(item.claimed) });
+    for (const item of rawQuestItems) {
+      if (!isPlainObject(item)) continue;
+      const qid = own(item, 'id');
+      if (typeof qid !== 'string' || !qid.length || isBadKey(qid) || seenQuests.has(qid)) continue;
+      seenQuests.add(qid);
+      items.push({ id: qid, progress: nonNegInt(own(item, 'progress'), 0), claimed: Boolean(own(item, 'claimed')) });
     }
     out.quests = {
-      date: typeof src.quests.date === 'string' ? src.quests.date : '',
+      date: typeof own(rawQuests, 'date') === 'string' ? own(rawQuests, 'date') : '',
       items,
     };
   } else {
     out.quests = { date: '', items: [] };
   }
 
-  out.free = isPlainObject(src.free)
-    ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
+  const rawFree = own(src, 'free');
+  out.free = isPlainObject(rawFree)
+    ? {
+      date: typeof own(rawFree, 'date') === 'string' ? own(rawFree, 'date') : '',
+      used: nonNegInt(own(rawFree, 'used'), 0),
+    }
     : { date: '', used: 0 };
 
-  if (Array.isArray(src.history)) {
+  const rawHistory = own(src, 'history');
+  if (Array.isArray(rawHistory)) {
     const history = [];
-    for (const item of src.history) {
-      if (!isPlainObject(item) || typeof item.id !== 'string' || !pool.cards.has(item.id)) continue;
-      const rawTier = typeof item.tier === 'number' && Number.isInteger(item.tier) && item.tier >= 0 && item.tier <= 4
-        ? item.tier
-        : pool.tierIndex(item.id);
-      const rawP = isPlainObject(item.pity) ? item.pity : {};
+    for (const item of rawHistory) {
+      if (!isPlainObject(item)) continue;
+      const hid = own(item, 'id');
+      if (typeof hid !== 'string' || isBadKey(hid) || !pool.cards.has(hid)) continue;
+      const itemTier = own(item, 'tier');
+      const rawTier = typeof itemTier === 'number' && Number.isInteger(itemTier) && itemTier >= 0 && itemTier <= 4
+        ? itemTier
+        : pool.tierIndex(hid);
+      const itemPity = own(item, 'pity');
+      const rawP = isPlainObject(itemPity) ? itemPity : {};
+      const itemKind = own(item, 'kind');
       history.push({
-        ts: nonNegInt(item.ts, 0),
-        id: item.id,
-        kind: typeof item.kind === 'string' && item.kind.length > 0 ? item.kind : 'base',
+        ts: nonNegInt(own(item, 'ts'), 0),
+        id: hid,
+        kind: typeof itemKind === 'string' && itemKind.length > 0 ? itemKind : 'base',
         tier: rawTier,
-        isNew: Boolean(item.isNew),
-        dust: nonNegInt(item.dust, 0),
-        pityHit: Boolean(item.pityHit),
+        isNew: Boolean(own(item, 'isNew')),
+        dust: nonNegInt(own(item, 'dust'), 0),
+        pityHit: Boolean(own(item, 'pityHit')),
         pity: {
-          sr: nonNegInt(rawP.sr, 0),
-          ssr: nonNegInt(rawP.ssr, 0),
-          ur: nonNegInt(rawP.ur, 0),
+          sr: nonNegInt(own(rawP, 'sr'), 0),
+          ssr: nonNegInt(own(rawP, 'ssr'), 0),
+          ur: nonNegInt(own(rawP, 'ur'), 0),
         },
       });
     }
@@ -162,36 +214,43 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
     out.history = [];
   }
 
-  const rawAn = isPlainObject(src.analytics) ? src.analytics : {};
-  const rawTiers = Array.isArray(rawAn.tierCounts) ? rawAn.tierCounts : [];
+  const rawAnSrc = own(src, 'analytics');
+  const rawAn = isPlainObject(rawAnSrc) ? rawAnSrc : {};
+  const rawTiersSrc = own(rawAn, 'tierCounts');
+  const rawTiers = Array.isArray(rawTiersSrc) ? rawTiersSrc : [];
   const tierCounts = [0, 1, 2, 3, 4].map(i => nonNegInt(rawTiers[i], 0));
-  const tierSum = tierCounts[0] + tierCounts[1] + tierCounts[2] + tierCounts[3] + tierCounts[4];
-  const rawSums = isPlainObject(rawAn.pitySums) ? rawAn.pitySums : {};
-  const rawHits = isPlainObject(rawAn.pityHits) ? rawAn.pityHits : {};
+  const tierSum = nonNegInt(tierCounts[0] + tierCounts[1] + tierCounts[2] + tierCounts[3] + tierCounts[4], 0);
+  const rawSumsSrc = own(rawAn, 'pitySums');
+  const rawSums = isPlainObject(rawSumsSrc) ? rawSumsSrc : {};
+  const rawHitsSrc = own(rawAn, 'pityHits');
+  const rawHits = isPlainObject(rawHitsSrc) ? rawHitsSrc : {};
   const recentHighPity = [];
-  if (Array.isArray(rawAn.recentHighPity)) {
-    for (const item of rawAn.recentHighPity) {
+  const rawRecent = own(rawAn, 'recentHighPity');
+  if (Array.isArray(rawRecent)) {
+    for (const item of rawRecent) {
       if (!isPlainObject(item)) continue;
-      if (typeof item.id !== 'string' || !pool.cards.has(item.id)) continue;
-      if (item.tier !== 'SSR' && item.tier !== 'UR') continue;
-      const pityVal = nonNegInt(item.pity, 0);
+      const rid = own(item, 'id');
+      const rtier = own(item, 'tier');
+      if (typeof rid !== 'string' || isBadKey(rid) || !pool.cards.has(rid)) continue;
+      if (rtier !== 'SSR' && rtier !== 'UR') continue;
+      const pityVal = nonNegInt(own(item, 'pity'), 0);
       if (pityVal < 1) continue;
-      recentHighPity.push({ id: item.id, tier: item.tier, pity: pityVal });
+      recentHighPity.push({ id: rid, tier: rtier, pity: pityVal });
     }
   }
   out.analytics = {
-    trackedPulls: Math.max(nonNegInt(rawAn.trackedPulls, 0), tierSum),
-    stardustSpent: nonNegInt(rawAn.stardustSpent, 0),
+    trackedPulls: Math.max(nonNegInt(own(rawAn, 'trackedPulls'), 0), tierSum),
+    stardustSpent: nonNegInt(own(rawAn, 'stardustSpent'), 0),
     tierCounts,
     pitySums: {
-      sr: nonNegInt(rawSums.sr, 0),
-      ssr: nonNegInt(rawSums.ssr, 0),
-      ur: nonNegInt(rawSums.ur, 0),
+      sr: nonNegInt(own(rawSums, 'sr'), 0),
+      ssr: nonNegInt(own(rawSums, 'ssr'), 0),
+      ur: nonNegInt(own(rawSums, 'ur'), 0),
     },
     pityHits: {
-      sr: nonNegInt(rawHits.sr, 0),
-      ssr: nonNegInt(rawHits.ssr, 0),
-      ur: nonNegInt(rawHits.ur, 0),
+      sr: nonNegInt(own(rawHits, 'sr'), 0),
+      ssr: nonNegInt(own(rawHits, 'ssr'), 0),
+      ur: nonNegInt(own(rawHits, 'ur'), 0),
     },
     recentHighPity: recentHighPity.slice(-HIGH_PITY_LIMIT),
   };
@@ -209,23 +268,25 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     return freshSave();
   }
 
+  const rawV = own(raw, 'v');
   let ver;
-  if (raw.v === undefined || raw.v === null) {
+  if (rawV === undefined || rawV === null) {
     ver = 0;
-  } else if (typeof raw.v !== 'number' || !Number.isInteger(raw.v) || raw.v < 0) {
+  } else if (typeof rawV !== 'number' || !Number.isInteger(rawV) || rawV < 0) {
     if (strict) throw new Error('存档版本号无效');
     return freshSave();
   } else {
-    ver = raw.v;
+    ver = rawV;
   }
 
   if (ver > targetVersion) {
     throw new Error(`存档版本过新（v${ver}），当前最高支持 v${targetVersion}，请更新页面后再试`);
   }
 
-  let cur = { ...raw, v: ver };
+  let cur = copySafeOwn(raw);
+  cur.v = ver;
   while (ver < targetVersion) {
-    const step = migrations && migrations[ver];
+    const step = migrations && HAS_OWN.call(migrations, ver) ? migrations[ver] : null;
     if (typeof step !== 'function') {
       throw new Error(`缺少从 v${ver} 升级的迁移步骤`);
     }
@@ -233,11 +294,13 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     if (!isPlainObject(next)) {
       throw new Error(`迁移步骤 v${ver} 返回了无效存档`);
     }
-    const nextVer = typeof next.v === 'number' && Number.isInteger(next.v) && next.v > ver
-      ? next.v
+    const nextRawV = own(next, 'v');
+    const nextVer = typeof nextRawV === 'number' && Number.isInteger(nextRawV) && nextRawV > ver
+      ? nextRawV
       : ver + 1;
     ver = nextVer;
-    cur = { ...next, v: ver };
+    cur = copySafeOwn(next);
+    cur.v = ver;
   }
 
   return sanitizeSave(cur, targetVersion);
@@ -254,15 +317,39 @@ export function storageStatus() {
   return { ok: storageError === null, error: storageError };
 }
 
-function safeSetItem(key, value) {
+function isQuotaError(err, name) {
+  return name === 'QuotaExceededError'
+    || name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || Boolean(err && (err.code === 22 || err.code === 1014));
+}
+
+function getStorage() {
   try {
-    localStorage.setItem(key, value);
+    const s = typeof localStorage !== 'undefined' ? localStorage : null;
+    if (!s || typeof s.getItem !== 'function' || typeof s.setItem !== 'function') {
+      storageError = 'StorageUnavailable';
+      return null;
+    }
+    return s;
+  } catch (err) {
+    storageError = (err && err.name) ? err.name : 'SecurityError';
+    return null;
+  }
+}
+
+function safeSetItem(key, value) {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
     storageError = null;
+    quotaWarned = false;
     if (key === STORE) lastSavedJson = value;
     return true;
   } catch (err) {
-    storageError = (err && err.name) ? err.name : 'StorageError';
-    if (!quotaWarned && (storageError === 'QuotaExceededError' || storageError === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+    const name = (err && err.name) ? err.name : 'StorageError';
+    storageError = name;
+    if (!quotaWarned && isQuotaError(err, name)) {
       quotaWarned = true;
       toast('本地存储空间已满，进度暂存内存，请及时在「存档数据」中导出备份');
     }
@@ -271,15 +358,20 @@ function safeSetItem(key, value) {
 }
 
 function load() {
+  const storage = getStorage();
+  if (!storage) return freshSave();
   let raw;
   try {
-    raw = localStorage.getItem(STORE);
+    raw = storage.getItem(STORE);
     storageError = null;
   } catch (err) {
     storageError = (err && err.name) ? err.name : 'SecurityError';
     return freshSave();
   }
-  if (!raw) return freshSave();
+  if (typeof raw !== 'string' || !raw) {
+    lastSavedJson = null;
+    return freshSave();
+  }
 
   let parsed;
   try {
@@ -310,7 +402,6 @@ let microtaskScheduled = false;
 function writeSaveNow() {
   persistDirty = false;
   ctx.rev++;
-  saveMutationSeq++;
   const clean = sanitizeSave(ctx.save, SAVE_VERSION);
   applySave(clean);
   const json = JSON.stringify(ctx.save);
@@ -367,14 +458,18 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 export function levelState() {
-  const ls = Econ.levelFromExp(ctx.save.exp);
-  return ls;
+  return Econ.levelFromExp(nonNegNum(ctx.save && ctx.save.exp, 0));
 }
 
 export function stats() {
   const s = ctx.save;
-  const owned = Object.keys(s.cards);
-  const key = `${saveMutationSeq}|${ctx.rev}|${s.pulls}|${s.exp}|${s.synths}|${s.fav.length}|${owned.length}|${owned[owned.length - 1] || ''}`;
+  const cards = isPlainObject(s && s.cards) ? s.cards : {};
+  const fav = Array.isArray(s && s.fav) ? s.fav : [];
+  const pulls = nonNegInt(s && s.pulls, 0);
+  const exp = nonNegNum(s && s.exp, 0);
+  const synths = nonNegInt(s && s.synths, 0);
+  const owned = Object.keys(cards);
+  const key = `${saveMutationSeq}|${ctx.rev}|${pulls}|${exp}|${synths}|${fav.length}|${owned.length}|${owned[owned.length - 1] || ''}`;
   if (key === cachedStatsKey && cachedStatsVal) return { ...cachedStatsVal };
   let ur = 0;
   for (let i = 0; i < owned.length; i++) if (pool.tier(owned[i]) === 'UR') ur++;
@@ -383,49 +478,62 @@ export function stats() {
     const ids = pool.sets[i].ids;
     let ok = true;
     for (let j = 0; j < ids.length; j++) {
-      if (!s.cards[ids[j]]) { ok = false; break; }
+      if (!HAS_OWN.call(cards, ids[j]) || !(cards[ids[j]] > 0)) { ok = false; break; }
     }
     if (ok) setsDone++;
   }
   cachedStatsKey = key;
   cachedStatsVal = {
-    pulls: s.pulls,
+    pulls,
     unique: owned.length,
     ur,
     setsDone,
-    synths: s.synths,
+    synths,
     level: levelState().level,
-    favorites: s.fav.length,
+    favorites: fav.length,
   };
   return { ...cachedStatsVal };
 }
 
 export function gainExp(amount) {
-  if (!amount) return;
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) return;
   saveMutationSeq++;
+  const curExp = nonNegNum(ctx.save.exp, 0);
+  ctx.save.exp = curExp;
   const before = levelState().level;
-  ctx.save.exp += amount;
+  ctx.save.exp = nonNegNum(curExp + amount, curExp);
   const after = levelState().level;
   if (after > before) {
     let value = 0;
+    let ready = nonNegInt(ctx.save.chestReady, 0);
     for (let lv = before + 1; lv <= after; lv++) {
       value += Econ.chestFor(lv).stardust;
-      ctx.save.chestReady += 1;
+      ready += 1;
     }
-    ctx.save.chestValue += value;   // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
+    ctx.save.chestReady = nonNegInt(ready, ready);
+    ctx.save.chestValue = nonNegNum(nonNegNum(ctx.save.chestValue, 0) + value, 0); // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
     toast(`升到 ${after} 级 · 宝箱 ×${after - before}（+${value} 星辰）`);
   }
 }
 
 /* 收录一张卡：返回是否新卡与回收的星辰。 */
 export function collect(id) {
+  if (typeof id !== 'string' || isBadKey(id) || !pool.cards.has(id)) {
+    return { isNew: false, dust: 0, tier: 0 };
+  }
   saveMutationSeq++;
   const tier = pool.tierIndex(id);
-  const isNew = !ctx.save.cards[id];
-  if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
-  ctx.save.cards[id] += 1;
+  const curDust = nonNegNum(ctx.save.stardust, 0);
+  const prevCount = HAS_OWN.call(ctx.save.cards, id) ? nonNegInt(ctx.save.cards[id], 0) : 0;
+  const isNew = prevCount < 1;
+  if (isNew) {
+    ctx.save.cards[id] = 1;
+    ctx.save.stardust = nonNegNum(curDust + 10, curDust);
+    return { isNew, dust: 10, tier };
+  }
+  ctx.save.cards[id] = nonNegInt(prevCount + 1, prevCount);
   const dust = Econ.stardustFor(tier);
-  ctx.save.stardust += dust;
+  ctx.save.stardust = nonNegNum(curDust + dust, curDust);
   return { isNew, dust, tier };
 }
 
@@ -445,10 +553,12 @@ export function grantCard(id) {
 
 export function checkTrophies() {
   const got = Trophy.evaluate(stats(), ctx.save.achieved, OFF_TROPHIES);
+  let curDust = nonNegNum(ctx.save.stardust, 0);
   for (const t of got) {
     ctx.save.achieved.push(t.id);
-    ctx.save.stardust += t.reward;
+    curDust = nonNegNum(curDust + nonNegNum(t.reward, 0), curDust);
   }
+  ctx.save.stardust = curDust;
   if (got.length) {
     sfx.trophy();
     toast(`奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
@@ -475,7 +585,8 @@ export function claimQuest(id) {
   const def = Quests.def(id);
   if (!item || !def || item.claimed || !Quests.isDone(item)) return;
   item.claimed = true;
-  ctx.save.stardust += def.reward;
+  const curDust = nonNegNum(ctx.save.stardust, 0);
+  ctx.save.stardust = nonNegNum(curDust + nonNegNum(def.reward, 0), curDust);
   sfx.coin();
   persist(); ctx.renderAll();
   toast(`委托完成：${def.name} +${def.reward} 星辰`);
@@ -496,8 +607,12 @@ export function initSave() {
 /* 原地改写 ctx.save，不换对象引用。 */
 function applySave(clean) {
   saveMutationSeq++;
+  if (!isPlainObject(ctx.save)) ctx.save = {};
   for (const k of Object.keys(ctx.save)) delete ctx.save[k];
-  Object.assign(ctx.save, clean);
+  for (const [k, v] of Object.entries(clean)) {
+    if (isBadKey(k)) continue;
+    ctx.save[k] = v;
+  }
   return ctx.save;
 }
 
@@ -511,8 +626,9 @@ export function resetSave(next) {
 export function importSave(raw, opts = {}) {
   let parsed = raw;
   if (typeof raw === 'string') {
+    const text = raw.charCodeAt(0) === 0xFEFF ? raw.slice(1) : raw;
     try {
-      parsed = JSON.parse(raw);
+      parsed = JSON.parse(text);
     } catch {
       throw new Error('存档格式无效，无法解析 JSON');
     }
