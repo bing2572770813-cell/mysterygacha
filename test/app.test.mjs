@@ -1920,7 +1920,6 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
   reset();
   const Settings = await import('../js/app/views/settings.js');
   const { bindEvents } = await import('../js/app/wire.js');
-  const { pstate } = await import('../js/app/pull.js');
 
   assert.equal(Settings.SHORTCUTS_KEY, 'mystica-shortcuts-enabled');
 
@@ -2004,9 +2003,6 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
     assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
     assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
     assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), true, '停用单键快捷键时非字符键 Space 仍保持有效');
-    if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') pstate.ceremony.cancel();
-    pstate.ceremony = null;
-    pstate.revealing = false;
     els.get('resultOverlay').hidden = true;
 
     // 重新开启单键快捷键
@@ -2041,9 +2037,6 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
     assert.equal(dispatchKey({ key: 'Escape', target: document.body }), true);
     assert.equal(els.get('dialog').open, false);
   } finally {
-    if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') pstate.ceremony.cancel();
-    pstate.ceremony = null;
-    pstate.revealing = false;
     document.addEventListener = origDocAdd;
     document.activeElement = origActive;
     document.querySelector = origQuerySel;
