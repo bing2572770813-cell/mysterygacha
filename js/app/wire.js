@@ -31,6 +31,17 @@ const loadHistory = () => {
   return historyLoader;
 };
 
+let packDetailsLoader = null;
+const loadPackDetails = () => {
+  if (!packDetailsLoader) {
+    packDetailsLoader = import('./pack-details.js').catch(err => {
+      packDetailsLoader = null;
+      throw err;
+    });
+  }
+  return packDetailsLoader;
+};
+
 const Econ = window.MysticaEconomy;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
@@ -77,6 +88,7 @@ function bindCoreControls() {
   onEl('openHelp', 'onclick', () => loadSettings().then(m => m.openHelp()).catch(() => {}));
   onEl('openShortcuts', 'onclick', () => loadSettings().then(m => m.openShortcuts()).catch(() => {}));
   onEl('openHistory', 'onclick', () => loadHistory().then(m => m.openHistory()).catch(() => {}));
+  onEl('openPoolDetails', 'onclick', () => loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {}));
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -354,6 +366,11 @@ function bindKeyboardShortcuts() {
       loadHistory().then(m => m.openHistory()).catch(() => {});
       return;
     }
+    if (action === 'open-details') {
+      e.preventDefault();
+      loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {});
+      return;
+    }
     if (action === 'modal-prev' || action === 'modal-next') {
       const delta = action === 'modal-prev' ? -1 : 1;
       const kind = getActiveModalKind();
@@ -609,6 +626,7 @@ const DEV_ACTIONS = {
   },
   help: () => loadSettings().then(m => m.openHelp()).catch(() => {}),
   history: () => loadHistory().then(m => m.openHistory()).catch(() => {}),
+  details: sp => loadPackDetails().then(m => m.openPackDetails(sp.get('kind') || 'base', { tab: sp.get('tab') || 'odds' })).catch(() => {}),
   binder: sp => import('./views/binder.js').then(({ bstate }) => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); }),
   'binder-sys': () => import('./views/binder.js').then(({ bstate, renderBinder }) => { go('binder'); bstate.tab = 'sys'; renderBinder(); }),
   archive: () => go('archive'),

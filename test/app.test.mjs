@@ -129,6 +129,7 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaOddsReport = require('../js/core/odds-report.js');
 window.MysticaMotion = require('../js/ui/motion.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
@@ -1704,6 +1705,49 @@ test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档�
   assert.equal(location.hash, '#card/' + urCard.id);
   dlg.close();
   reset();
+});
+
+test('openPackDetails 与 openHelp：实时概率、三标签结构与套包过滤', async () => {
+  reset();
+  // 升到高等级以验证非 Lv1 动态概率
+  S.gainExp(5000);
+  const lv = S.levelState().level;
+  assert.ok(lv > 1, '经验提升后等级应大于 1');
+  const liveOdds = Econ.levelOdds(lv);
+
+  const { openPackDetails, renderPackDetailsMarkup } = await import('../js/app/pack-details.js');
+  const { openHelp } = await import('../js/app/views/settings.js');
+
+  const rep = openPackDetails('base');
+  assert.equal(rep.level, lv);
+  const dlg = document.getElementById('dialog');
+  assert.equal(dlg.open, true);
+  assert.match(document.getElementById('dialogTitle').textContent, /基础卡池/);
+  const bodyHtml = document.getElementById('dialogBody').innerHTML;
+  assert.ok(bodyHtml.includes('role="tablist"'));
+  assert.ok(bodyHtml.includes('当前概率'));
+  assert.ok(bodyHtml.includes('卡池列表'));
+  assert.ok(bodyHtml.includes('规则与保底'));
+  assert.ok(bodyHtml.includes(`Lv.${lv} 实时概率`));
+  assert.ok(bodyHtml.includes(`${liveOdds[4].toFixed(2)}%`), 'UR 实时概率与 levelOdds 对齐');
+  assert.ok(bodyHtml.includes(`${liveOdds[3].toFixed(2)}%`), 'SSR 实时概率与 levelOdds 对齐');
+
+  // 市场成套包：不含缺席档位，完整渲染卡池列表含全部卡牌
+  const setRep = openPackDetails('set:set-metals');
+  const fullHtml = renderPackDetailsMarkup(setRep, 'pool', false);
+  const metals = pool.set('set-metals');
+  for (const id of metals.ids) {
+    assert.ok(fullHtml.includes(`data-pool-card="${id}"`), `卡池列表包含 ${id}`);
+  }
+  assert.ok(!fullHtml.includes('tier-N'), '七金属成套包省略缺席的 N 档');
+
+  // 页脚说明弹窗显示当前等级实时概率而非写死 Lv1
+  openHelp();
+  const helpHtml = document.getElementById('dialogBody').innerHTML;
+  assert.ok(helpHtml.includes(`Lv.${lv}：`), '说明弹窗显示当前等级');
+  assert.ok(helpHtml.includes(`UR ${liveOdds[4].toFixed(2)}%`), '说明弹窗显示实时 UR 概率');
+  assert.ok(helpHtml.includes('id="helpOpenDetails"'), '说明弹窗提供跳转概率与卡池详情按钮');
+  dlg.close();
 });
 
 test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.reduce-motion 开关', () => {

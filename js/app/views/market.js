@@ -5,6 +5,7 @@ import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../st
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
 import { PACK_SET_MIN_CARDS } from './../progression.js';
+import { openPackDetails } from './../pack-details.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -627,6 +628,7 @@ export function renderMarket() {
           ${barHtml}
           <p class="tile-meta">${t.metaHtml}</p>
           <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+          <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
         </div>`;
       }).join('');
 
@@ -641,6 +643,10 @@ export function renderMarket() {
           }
           if (ok) renderAll();
         };
+      });
+
+      shopEl.querySelectorAll('[data-pack-details]').forEach(b => {
+        b.onclick = () => openPackDetails(b.dataset.packDetails);
       });
     }
   }

@@ -12,7 +12,7 @@ function describeTrigger(el) {
   if (!el || typeof el.getAttribute !== 'function') return '';
   const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : s => s.replace(/["\\]/g, '\\$&');
   if (el.id) return `#${escCss(el.id)}`;
-  for (const attr of ['data-card', 'data-rel', 'data-buy', 'data-shelf', 'data-view']) {
+  for (const attr of ['data-card', 'data-rel', 'data-buy', 'data-pack-details', 'data-shelf', 'data-view']) {
     const val = el.getAttribute(attr);
     if (val) return `[${attr}="${escCss(val)}"]`;
   }
@@ -97,12 +97,15 @@ export function openDialog(title, html) {
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg && dlg.open) dlg.close();
+    });
     dlg.addEventListener('close', () => {
       const target = dialogTrigger;
       const sel = dialogTriggerSel;
       dialogTrigger = null;
       dialogTriggerSel = '';
-      if (target || sel) restoreFocus(target, sel);
+      restoreFocus(target, sel);
     });
   }
   dlg.setAttribute('aria-labelledby', 'dialogTitle');
