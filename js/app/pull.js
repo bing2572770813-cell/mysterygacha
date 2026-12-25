@@ -280,7 +280,7 @@ function bindResultActions(res) {
   const fav = $('resultBody').querySelector('[data-fav]');
   if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
   const shareBtn = $('resultBody').querySelector('[data-share]');
-  if (shareBtn) shareBtn.onclick = () => import('./share.js').then(m => m.saveCardImage(shareBtn.dataset.share)).catch(() => toast('存图失败'));
+  if (shareBtn) shareBtn.onclick = () => import('./share.js').then(m => m.saveCardImage(shareBtn.dataset.share)).catch(() => toast('保存卡面图片失败，请稍后重试'));
 }
 
 export function showResult(res, { fromSpread = false } = {}) {
@@ -422,7 +422,7 @@ function showTen(list) {
   pstate.spreadList = list;
   pstate.spreadIndex = -1;
   announce(formatDrawAnnouncement(list, pool));
-  $('tenShare').onclick = () => import('./share.js').then(m => m.saveTenImage(list)).catch(() => toast('存图失败'));
+  $('tenShare').onclick = () => import('./share.js').then(m => m.saveTenImage(list)).catch(() => toast('保存十连结果图片失败，请稍后重试'));
   $('tenGrid').querySelectorAll('[data-card]').forEach((btn, i) => {
     btn.onclick = () => {
       const r = list[i];

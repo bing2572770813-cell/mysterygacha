@@ -734,13 +734,13 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(ctx.save.cards[data.cards[0].id], 3);
-  assert.equal(els.get('toast').textContent, '已导入');
+  assert.equal(els.get('toast').textContent, '存档已导入');
 
   // 非法 JSON 文件给出错误提示且不覆盖当前存档
   fileInput.files = [{ text: async () => '{bad json' }];
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
-  assert.equal(els.get('toast').textContent, '存档无法识别');
+  assert.equal(els.get('toast').textContent, '存档格式无效，请粘贴或选择本网站导出的 JSON 存档');
   reset();
 });
 
@@ -2142,7 +2142,7 @@ test('计数一致性：说明、进度与市场共享规范的 6 档里程碑�
   Settings.openHelp();
   const helpHtml = els.get('dialogBody').innerHTML;
   assert.match(helpHtml, new RegExp(`${COLLECTION_MILESTONES.length} 档收集里程碑`));
-  assert.match(helpHtml, new RegExp(`${pool.sets.length} 套各自奖励`));
+  assert.match(helpHtml, new RegExp(`${pool.sets.length} 套系集齐奖励`));
   assert.doesNotMatch(helpHtml, /四档收集里程碑/);
   els.get('dialog').close();
 
@@ -2151,7 +2151,7 @@ test('计数一致性：说明、进度与市场共享规范的 6 档里程碑�
   try {
     ctx.pool = null;
     Settings.openHelp();
-    assert.match(els.get('dialogBody').innerHTML, /0 套各自奖励/);
+    assert.match(els.get('dialogBody').innerHTML, /0 套系集齐奖励/);
     els.get('dialog').close();
   } finally {
     ctx.pool = origPool;

@@ -1715,7 +1715,7 @@ export function mountAstrolabe(container, deps) {
       const visible = getVisibleStars();
       const idx = visible.indexOf(star);
       announce(formatStarAnnouncement(star.card, isOwned(star.id), {
-        prefix: '聚焦星辰',
+        prefix: '聚焦符号',
         index: idx >= 0 ? idx : null,
         total: visible.length,
       }));
@@ -1737,7 +1737,7 @@ export function mountAstrolabe(container, deps) {
     playChime(el ? el.freq : 523.3, isSoundOn());
     const { selSyncs } = getSelSyncData(id);
     announce(formatStarAnnouncement(star.card, isOwned(id), {
-      prefix: '已锁定星辰',
+      prefix: '已选中符号',
       syncCount: selSyncs.length,
     }));
     updateBanner();
@@ -1749,7 +1749,7 @@ export function mountAstrolabe(container, deps) {
   function stepStarLinear(delta) {
     const visible = getVisibleStars();
     if (!visible.length) {
-      announce('当前视界暂无可导航的星辰');
+      announce('当前范围暂无可定位的符号，可切换范围或清除筛选');
       return;
     }
     const curId = state.focusedId || getEffectiveSelectedId();
@@ -1763,7 +1763,7 @@ export function mountAstrolabe(container, deps) {
   function stepStarDirection(dx, dy) {
     const visible = getVisibleStars();
     if (!visible.length) {
-      announce('当前视界暂无可导航的星辰');
+      announce('当前范围暂无可定位的符号，可切换范围或清除筛选');
       return;
     }
     const curId = state.focusedId || getEffectiveSelectedId();

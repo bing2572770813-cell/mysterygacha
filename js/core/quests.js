@@ -12,7 +12,7 @@
     /* ── 抽卡类（每日必出一条，保证短线即开即玩） ── */
     Object.freeze({ id: 'draw3', type: 'draw', slot: 'draw', category: '抽卡', target: 3, name: '撕开三包', desc: '在主页或市场累计抽 3 次', reward: 45 }),
     Object.freeze({ id: 'draw5', type: 'draw', slot: 'draw', category: '抽卡', target: 5, name: '撕开五包', desc: '在主页或市场累计抽 5 次', reward: 65 }),
-    Object.freeze({ id: 'draw10', type: 'draw', slot: 'draw', category: '抽卡', target: 10, name: '十抽巡礼', desc: '累计抽 10 次（十连一次即可完成）', reward: 110 }),
+    Object.freeze({ id: 'draw10', type: 'draw', slot: 'draw', category: '抽卡', target: 10, name: '抽卡十次', desc: '累计抽 10 次（十连一次即可完成）', reward: 110 }),
     Object.freeze({ id: 'draw12', type: 'draw', slot: 'draw', category: '抽卡', target: 12, name: '撕开十二包', desc: '累计抽 12 次', reward: 135 }),
 
     /* ── 发现与整理类（收录新符号或收藏偏爱） ── */
@@ -24,10 +24,10 @@
     Object.freeze({ id: 'fav2', type: 'fav', slot: 'discover', category: '整理', target: 2, name: '收藏两张卡', desc: '标记 2 张喜爱的符号卡', reward: 75 }),
 
     /* ── 市场与稀有度目标类（串联集市、成套包与高阶稀有度） ── */
-    Object.freeze({ id: 'pack1', type: 'pack', slot: 'goal', category: '集市', target: 1, name: '买一次成套包', desc: '在市场任选一套体系卡包购买 1 次', reward: 90 }),
-    Object.freeze({ id: 'exchange1', type: 'exchange', slot: 'goal', category: '集市', target: 1, name: '完成一次星辰兑换', desc: '在市场货架兑换、回收重复卡或图鉴定向兑换 1 次', reward: 100 }),
+    Object.freeze({ id: 'pack1', type: 'pack', slot: 'goal', category: '市场', target: 1, name: '购买套系卡包', desc: '在市场购买任意 1 个套系卡包', reward: 90 }),
+    Object.freeze({ id: 'exchange1', type: 'exchange', slot: 'goal', category: '市场', target: 1, name: '完成一次星辰兑换', desc: '在市场货架兑换、回收重复卡或图鉴定向兑换 1 次', reward: 100 }),
     Object.freeze({ id: 'ssr1', type: 'ssr', slot: 'goal', category: '稀有', target: 1, name: '抽到一张 SSR 及以上', desc: '抽出 1 张 SSR 或 UR 品质符号', reward: 160 }),
-    Object.freeze({ id: 'ur1', type: 'ur', slot: 'goal', category: '稀有', target: 1, name: '抽到一张 UR', desc: '抽出 1 张至臻 UR 符号', reward: 300, heavy: true }),
+    Object.freeze({ id: 'ur1', type: 'ur', slot: 'goal', category: '稀有', target: 1, name: '抽到一张 UR', desc: '抽出 1 张 UR 符号', reward: 300, heavy: true }),
 
     /* ── 历史兼容项（由 OFF_QUESTS 过滤，保留定义避免旧存档报错） ── */
     Object.freeze({ id: 'synth1', type: 'synth', slot: 'goal', category: '工坊', target: 1, name: '完成一次合成', desc: '完成 1 次符号合成', reward: 80 }),
