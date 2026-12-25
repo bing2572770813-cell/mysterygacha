@@ -320,7 +320,7 @@ function renderLateGameVault() {
 
   box.innerHTML = `
     <p class="sec-title vault-title">高阶卡包与保底充能</p>
-    <p class="muted market-note vault-note">星辰多了可以花在这里：直接开必出新卡的高级卡包，或者给保底充能（少抽几次就能出保底）。</p>
+    <p class="muted market-note vault-note">中后期星辰用途：开启必出未收录卡的高阶卡包，或为保底充能以减少保底所需抽数。</p>
     <div class="vault-grid">${vaultCardsHtml}</div>
     <div class="boost-grid">${boostCardsHtml}</div>`;
 
