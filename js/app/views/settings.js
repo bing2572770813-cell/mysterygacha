@@ -8,8 +8,12 @@ import { FEATURES } from './../features.js';
 import { COLLECTION_MILESTONES } from './../progression.js';
 import {
   SHORTCUTS_KEY,
+  AUTO_SKIP_KEY,
   isSingleKeyShortcutsEnabled,
   setSingleKeyShortcutsEnabled,
+  readAutoSkipPref,
+  writeAutoSkipPref,
+  isAutoSkipEnabled,
   readMotionPref,
   writeMotionPref,
   applyMotionPref,
@@ -27,8 +31,12 @@ bindSoundToggles();
 
 export {
   SHORTCUTS_KEY,
+  AUTO_SKIP_KEY,
   isSingleKeyShortcutsEnabled,
   setSingleKeyShortcutsEnabled,
+  readAutoSkipPref,
+  writeAutoSkipPref,
+  isAutoSkipEnabled,
   renderHint,
   renderSound,
   toggleSound,
@@ -75,6 +83,7 @@ export function openShortcuts() {
 export function openSettings() {
   const soundOn = !sfx.isMuted();
   const motionOn = document.body.classList.contains('reduce-motion');
+  const autoSkipOn = isAutoSkipEnabled();
   const shortcutsOn = isSingleKeyShortcutsEnabled();
   openDialog('设置', `
     <div class="setting-row">
@@ -93,6 +102,13 @@ export function openSettings() {
     </div>
     <div class="setting-row">
       <div class="setting-row-text">
+        <span class="setting-row-title">自动跳过动画</span>
+        <span class="setting-row-desc">跳过拆包、翻牌与 SSR/UR 揭示演出，直接显示结果</span>
+      </div>
+      <button class="btn tiny" id="setAutoSkip" type="button" aria-pressed="${autoSkipOn ? 'true' : 'false'}">${autoSkipOn ? '开' : '关'}</button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-row-text">
         <span class="setting-row-title">单键快捷键</span>
         <span class="setting-row-desc">关闭后停用 1 / 0 / ? 单键触发，避免语音输入误触</span>
       </div>
@@ -107,6 +123,18 @@ export function openSettings() {
     btn.textContent = on ? '开' : '关';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
+  };
+  $('setAutoSkip').onclick = () => {
+    const next = !isAutoSkipEnabled();
+    writeAutoSkipPref(next);
+    const btn = $('setAutoSkip');
+    if (btn) {
+      btn.textContent = next ? '开' : '关';
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    }
+    const msg = next ? '已开启自动跳过动画' : '已关闭自动跳过动画';
+    toast(msg);
+    announce(msg);
   };
   $('setShortcuts').onclick = toggleCharShortcuts;
 }

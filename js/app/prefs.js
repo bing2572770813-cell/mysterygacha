@@ -8,6 +8,7 @@ import { persist } from './store.js';
 
 const MOTION_KEY = 'mystica-reduce-motion';
 export const SHORTCUTS_KEY = 'mystica-shortcuts-enabled';
+export const AUTO_SKIP_KEY = 'mystica-autoskip';
 let charShortcutsEnabled = true;
 let shortcutsStorageFailed = false;
 
@@ -17,6 +18,20 @@ export function readMotionPref() {
 
 export function writeMotionPref(on) {
   try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
+}
+
+export function readAutoSkipPref() {
+  try { return localStorage.getItem(AUTO_SKIP_KEY) === '1'; } catch { return Boolean(ctx.autoSkip); }
+}
+
+export function writeAutoSkipPref(on) {
+  const next = Boolean(on);
+  ctx.autoSkip = next;
+  try { localStorage.setItem(AUTO_SKIP_KEY, next ? '1' : '0'); } catch {}
+}
+
+export function isAutoSkipEnabled() {
+  return readAutoSkipPref();
 }
 
 export function isSingleKeyShortcutsEnabled() {
