@@ -1,0 +1,37 @@
+/* ── 共享令牌：日光雪花石膏 + 象牙白羊皮纸 + 乌墨字迹 + 鎏金细线 + 朱砂火漆 ── */
+:root {
+  --paper: #fcfaf5;
+  --paper-2: #fffefc;
+  --paper-3: #f7f3e8;
+  --well: #f1ebdc;
+  --ink: #1f1912;
+  --ink-soft: #3f3529;
+  --muted: #54483a;
+  --faint: #615445;
+  --indigo: #29467a;
+  --gold: #85590d;
+  --gold-accent: #9e6d12;
+  --gold-2: #694409;
+  --seal: #a83324;
+  --seal-bg: #a83324;
+  --line: #b88c383d;
+  --line-control: #966f26;
+  --line-strong: #966f26;
+  --progress-fill-start: #9e6d10;
+  --progress-fill-end: #734c0b;
+  --bevel: inset 0 1px 0 #fffffff5, inset 0 -1px 0 #a8803424;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 8px 20px -12px #7858202e;
+  --shadow-md: 0 22px 44px -18px #6e4e1c38;
+  --n: #5e5449;
+  --r: #2560a3;
+  --sr: #6741ad;
+  --ssr: #825409;
+  --ur: #9e306a;
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.042'/%3E%3C/svg%3E");
+}

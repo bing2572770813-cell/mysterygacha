@@ -12,7 +12,7 @@ mkdirSync(DIST, { recursive: true });
 
 const items = [
   'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
-  'css/style.css', 'css/page.css',
+  'css/tokens.css', 'css/style.css', 'css/page.css',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
   'data/index.json', 'data/lore.json', 'data/sets',
