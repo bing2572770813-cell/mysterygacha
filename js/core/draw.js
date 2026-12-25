@@ -194,7 +194,7 @@
         }
         const pityAtPull = { sr: pity.sr, ssr: pity.ssr, ur: pity.ur };
         econ.settlePity(pity, tierIndex);
-        pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pity: pityAtPull };
+        pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pity: pityAtPull, pityAtHit: pityAtPull };
       }
       return { pulls, pity, odds };
     }
@@ -213,7 +213,7 @@
       if (batchOwned) batchOwned[id] = (batchOwned[id] || 0) + 1;
       const pityAtPull = { sr: pity.sr, ssr: pity.ssr, ur: pity.ur };
       econ.settlePity(pity, tierIndex);
-      pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pity: pityAtPull };
+      pulls[i] = { id, tierIndex, floor, pityHit: !!forced, pity: pityAtPull, pityAtHit: pityAtPull };
     }
     return { pulls, pity, odds };
   }

@@ -1503,6 +1503,102 @@ test('history: 存档校验过滤无效条目并截断至最近 1,000 条，导�
   reset();
 });
 
+test('抽卡统计：sanitizeSave 安全修复残缺与越界 analytics 数据，并将高稀有记录截断为最新 24 条', () => {
+  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  assert.ok(ssrCard && urCard);
+
+  // 1. 缺失 analytics 的旧存档：保留原 pulls，analytics 回落默认值
+  const legacy = S.migrate({ v: 1, pulls: 120, stardust: 300 });
+  assert.equal(legacy.pulls, 120);
+  assert.deepEqual(legacy.analytics, {
+    trackedPulls: 0,
+    stardustSpent: 0,
+    tierCounts: [0, 0, 0, 0, 0],
+    pitySums: { sr: 0, ssr: 0, ur: 0 },
+    pityHits: { sr: 0, ssr: 0, ur: 0 },
+    recentHighPity: [],
+  });
+
+  // 2. 畸形字段 + 超过 24 条高稀有记录：过滤非法条目并保留最新 24 条
+  const manyHits = [];
+  for (let i = 1; i <= 30; i++) {
+    manyHits.push({ id: i % 2 === 0 ? urCard.id : ssrCard.id, tier: i % 2 === 0 ? 'UR' : 'SSR', pity: i });
+  }
+  const malformed = {
+    v: 1,
+    pulls: 50,
+    analytics: {
+      trackedPulls: -10,
+      stardustSpent: 'bad',
+      tierCounts: [10, -2, 'x', 3.9, 1, 999],
+      pitySums: { sr: -5, ssr: 42.7, ur: NaN },
+      pityHits: { sr: 'bad', ssr: 2, ur: -1 },
+      recentHighPity: [
+        null,
+        { id: 'ghost-card', tier: 'UR', pity: 10 },
+        { id: ssrCard.id, tier: 'SR', pity: 8 },
+        { id: ssrCard.id, tier: 'SSR', pity: 0 },
+        ...manyHits,
+      ],
+    },
+  };
+  const cleaned = S.migrate(malformed);
+  assert.deepEqual(cleaned.analytics.tierCounts, [10, 0, 0, 3, 1]);
+  assert.equal(cleaned.analytics.trackedPulls, 14, 'trackedPulls 至少不小于各档计数之和');
+  assert.equal(cleaned.analytics.stardustSpent, 0);
+  assert.deepEqual(cleaned.analytics.pitySums, { sr: 0, ssr: 42, ur: 0 });
+  assert.deepEqual(cleaned.analytics.pityHits, { sr: 0, ssr: 2, ur: 0 });
+  assert.equal(cleaned.analytics.recentHighPity.length, S.HIGH_PITY_LIMIT);
+  assert.equal(cleaned.analytics.recentHighPity[0].pity, 7, '超出 24 条时淘汰最旧记录');
+  assert.equal(cleaned.analytics.recentHighPity.at(-1).pity, 30, '保留最新记录');
+  assert.ok(JSON.stringify(cleaned.analytics).length < 2048, 'analytics 序列化体积必须小于 2 KB');
+});
+
+test('抽卡统计：免费单抽不计消耗、付费十连与成套包计入消耗，并原子持久化与 24 条上限封顶', async () => {
+  reset();
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { drawAndShow, tenPull, applyDraw } = await import('../js/app/pull.js');
+
+  ctx.save.stardust = 1000;
+  S.persist();
+
+  // 免费单抽：stardustSpent +0，trackedPulls +1
+  assert.equal(drawAndShow('base', 0), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 1);
+  assert.equal(ctx.save.analytics.stardustSpent, 0);
+
+  // 付费十连：stardustSpent +100，trackedPulls +10
+  assert.equal(tenPull(Econ.TEN_PULL_COST), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 11);
+  assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST);
+
+  // 付费成套单抽：stardustSpent +60，trackedPulls +1
+  const set = pool.sets.find(s => s.ids.length >= 4);
+  assert.equal(drawAndShow('set:' + set.id, 60), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 12);
+  assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST + 60);
+
+  // 重载存档后 analytics 完整持久化
+  const reloaded = S.initSave();
+  assert.equal(reloaded.analytics.trackedPulls, 12);
+  assert.equal(reloaded.analytics.stardustSpent, Econ.TEN_PULL_COST + 60);
+  const sumTiers = reloaded.analytics.tierCounts.reduce((a, b) => a + b, 0);
+  assert.equal(sumTiers, 12);
+
+  // 连续批量抽卡直到高稀有记录超过 24 条，验证环形缓冲封顶与体积约束
+  S.batch(() => {
+    for (let i = 0; i < 40; i++) applyDraw('base', 20, 0);
+    S.persist();
+  });
+  assert.equal(ctx.save.analytics.recentHighPity.length, 24);
+  assert.ok(ctx.save.analytics.pityHits.ssr > 0 && ctx.save.analytics.pityHits.ur > 0);
+  assert.ok(JSON.stringify(ctx.save.analytics).length < 2048, '大量抽卡后 analytics 体积仍小于 2 KB');
+
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
 test('history: applyDraw 记录单抽、十连与成套包，并支持筛选、分页与 CSV/JSON 导出', async () => {
   reset();
   const P = await import('../js/app/pull.js');
@@ -1549,6 +1645,64 @@ test('history: applyDraw 记录单抽、十连与成套包，并支持筛选、�
   assert.equal(parsed[0].kind, 'set:set-runes');
   assert.equal(parsed[0].source, pool.set('set-runes').name);
   assert.ok(typeof parsed[0].pity.sr === 'number');
+  reset();
+});
+
+test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档提示与可点击保底胶囊', async () => {
+  reset();
+  const { renderArchive, pityPillTone, formatAvgPity } = await import('../js/app/views/archive.js');
+
+  // 辅助函数：平均保底与色阶分档
+  assert.equal(formatAvgPity(0, 0), '—');
+  assert.equal(formatAvgPity(194, 10), '19.4 抽');
+  assert.equal(pityPillTone('UR', 24), 'early');
+  assert.equal(pityPillTone('UR', 62), 'mid');
+  assert.equal(pityPillTone('UR', 76), 'late');
+  assert.equal(pityPillTone('SSR', 18), 'early');
+  assert.equal(pityPillTone('SSR', 31), 'mid');
+  assert.equal(pityPillTone('SSR', 44), 'late');
+
+  // 1. 旧档场景：pulls=100 但 trackedPulls=20，显示提示且实测概率按 trackedPulls=20 计算
+  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  ctx.save.pulls = 100;
+  ctx.save.pity = { sr: 4, ssr: 22, ur: 41, urSeen: true };
+  ctx.save.analytics = {
+    trackedPulls: 20,
+    stardustSpent: 200,
+    tierCounts: [10, 6, 2, 1, 1],
+    pitySums: { sr: 12, ssr: 18, ur: 76 },
+    pityHits: { sr: 2, ssr: 1, ur: 1 },
+    recentHighPity: [
+      { id: ssrCard.id, tier: 'SSR', pity: 18 },
+      { id: urCard.id, tier: 'UR', pity: 76 },
+    ],
+  };
+  ctx.rev++;
+  renderArchive();
+
+  const html = els.get('pullAnalytics').innerHTML;
+  assert.match(html, /100 抽/, '显示历史总抽数');
+  assert.match(html, /200 星辰/, '显示累计消耗');
+  assert.match(html, /SR 4\/10 · SSR 22\/50 · UR 41\/80/, '显示当前保底进度');
+  assert.match(html, /历史存档共 100 抽/, '旧档显示统计起点提示');
+  assert.match(html, /50\.0%/, 'N 档实测概率按 trackedPulls=20 计算为 50.0%，不被 pulls=100 稀释');
+  assert.match(html, /76\.0 抽/, '显示 UR 平均保底');
+  assert.match(html, /18\.0 抽/, '显示 SSR 平均保底');
+  assert.match(html, /6\.0 抽/, '显示 SR 平均保底');
+  assert.match(html, /pity-hit-pill is-early/, '低保底 SSR 胶囊使用绿色');
+  assert.match(html, /pity-hit-pill is-late/, '近保底 UR 胶囊使用红色');
+
+  // 2. 点击保底胶囊打开对应卡牌详情弹窗
+  const dlg = els.get('dialog');
+  dlg.open = false;
+  els.get('pullAnalytics').dispatchEvent({
+    type: 'click',
+    target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: urCard.id } } : null) },
+  });
+  assert.equal(dlg.open, true, '点击保底胶囊应打开卡牌详情弹窗');
+  assert.equal(location.hash, '#card/' + urCard.id);
+  dlg.close();
   reset();
 });
 
@@ -2126,7 +2280,6 @@ test('冷启动与视图隔离：主页冷启动与抽卡不改动进度页节�
     reset();
   }
 });
-
 test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAttribution 优先读取 plates-full.json', async () => {
   reset();
   // 快速连续切换多个视图，最终停在 home，确保不会抛未处理异常且最终视图一致

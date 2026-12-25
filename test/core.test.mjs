@@ -713,3 +713,31 @@ test('Draw.run 返回每抽结算前的保底快照（常规与批量路径一�
     assert.ok(p.pity && p.pity.sr >= 1 && p.pity.ssr >= 1 && p.pity.ur >= 1);
   }
 });
+
+test('Draw.run：在保底清零前精确记录 pityAtHit（单抽、保底命中与批量路径）', () => {
+  // 1. 单抽命中 SR 保底：入参 sr=9，推进后 sr=10，结算后 sr 清零但 pityAtHit.sr 应为 10
+  const pSr = { sr: Econ.PITY.sr - 1, ssr: 14, ur: 14, urSeen: false };
+  const rSr = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: pSr, rng: seqRng(0.1), owned: {} });
+  assert.ok(rSr.pulls[0].tierIndex >= 2);
+  assert.deepEqual(rSr.pulls[0].pityAtHit, { sr: 10, ssr: 15, ur: 15 });
+  assert.equal(rSr.pity.sr, 0, 'SR 命中后保底计数清零');
+
+  // 2. 单抽命中 UR 保底：首张 UR 50 抽保底
+  const pUr = { sr: 5, ssr: 49, ur: Econ.PITY.urFirst - 1, urSeen: false };
+  const rUr = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: pUr, rng: seqRng(0.1), owned: {} });
+  assert.equal(rUr.pulls[0].tierIndex, 4);
+  assert.deepEqual(rUr.pulls[0].pityAtHit, { sr: 6, ssr: 50, ur: 50 });
+  assert.deepEqual(rUr.pity, { sr: 0, ssr: 0, ur: 0, urSeen: true });
+
+  // 3. 批量路径（count > 32 且传入 owned）：每抽均输出有效 pityAtHit 且与保底推进一致
+  const bulk = Draw.run(pool, Econ, { kind: 'base', count: 60, level: 10, pity: freshPity(), seed: 2026, owned: {} });
+  assert.equal(bulk.pulls.length, 60);
+  let expSr = 0, expSsr = 0, expUr = 0;
+  for (const item of bulk.pulls) {
+    expSr += 1; expSsr += 1; expUr += 1;
+    assert.deepEqual(item.pityAtHit, { sr: expSr, ssr: expSsr, ur: expUr });
+    if (item.tierIndex >= 2) expSr = 0;
+    if (item.tierIndex >= 3) expSsr = 0;
+    if (item.tierIndex >= 4) expUr = 0;
+  }
+});
