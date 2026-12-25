@@ -23,6 +23,8 @@ function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
 
+const CATALOG_IDS = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];
+
 export function cardMarkup(id, extra = '', moreExtra = '') {
   const c = pool.card(id);
   const chips = [
@@ -88,12 +90,19 @@ function bindCardTilt(cardEl) {
     cardEl.style.setProperty('--sheen-o', '1');
   };
 
+  let cachedRect = null;
+  const invalidateRect = () => { cachedRect = null; };
+
+  const onEnter = () => {
+    cachedRect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
+  };
+
   const onMove = e => {
     if (isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
       if (active) onLeave();
       return;
     }
-    const rect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
+    const rect = cachedRect || (typeof cardEl.getBoundingClientRect === 'function' ? (cachedRect = cardEl.getBoundingClientRect()) : null);
     if (!rect || !rect.width || !rect.height) return;
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
@@ -112,6 +121,7 @@ function bindCardTilt(cardEl) {
 
   const onLeave = () => {
     active = false;
+    cachedRect = null;
     if (rafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -125,18 +135,26 @@ function bindCardTilt(cardEl) {
     if (typeof document !== 'undefined' && document.hidden) onLeave();
   };
 
+  cardEl.addEventListener('pointerenter', onEnter, { passive: true });
   cardEl.addEventListener('pointermove', onMove, { passive: true });
   cardEl.addEventListener('pointerleave', onLeave);
   cardEl.addEventListener('pointercancel', onLeave);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', invalidateRect, { passive: true });
+  }
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', onVis);
   }
 
   return () => {
     onLeave();
+    cardEl.removeEventListener('pointerenter', onEnter);
     cardEl.removeEventListener('pointermove', onMove);
     cardEl.removeEventListener('pointerleave', onLeave);
     cardEl.removeEventListener('pointercancel', onLeave);
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('resize', invalidateRect);
+    }
     if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
       document.removeEventListener('visibilitychange', onVis);
     }
@@ -182,8 +200,7 @@ function resolveNavList(id, opts) {
   }
   const binderIds = activeBinderIds();
   if (binderIds && binderIds.includes(id)) return binderIds;
-  const catalog = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];
-  return catalog.includes(id) ? catalog : [id];
+  return CATALOG_IDS.includes(id) ? CATALOG_IDS : [id];
 }
 
 function formatDropPct(p) {
@@ -263,8 +280,7 @@ function buildLoreHtml(c) {
   </section>`;
 }
 
-function buildNavHtml(id, navList) {
-  const idx = navList.indexOf(id);
+function buildNavHtml(id, navList, idx = navList.indexOf(id)) {
   const total = navList.length;
   const prevId = idx > 0 ? navList[idx - 1] : null;
   const nextId = idx >= 0 && idx < total - 1 ? navList[idx + 1] : null;
@@ -344,6 +360,7 @@ export function openCard(id, opts = {}) {
   clearTimeout(copyResetTimer);
 
   const navList = resolveNavList(c.id, opts);
+  const navIdx = navList.indexOf(c.id);
   activeCardId = c.id;
   activeNavList = navList;
 
@@ -365,7 +382,7 @@ export function openCard(id, opts = {}) {
   const cardBlock = `<div class="insp-stage">${cardMarkup(id, actionsHtml, moreHtml)}</div>`;
   const telemetryHtml = buildTelemetryHtml(c);
   const loreHtml = buildLoreHtml(c);
-  const navHtml = buildNavHtml(c.id, navList);
+  const navHtml = buildNavHtml(c.id, navList, navIdx);
 
   /* 未拥有的卡只留一条「定向兑换」：市场里买现成卡是随机价，这里花三倍价买任意一张。
      以前这里还有一个原价按钮，等于同一个结果两个价钱，用户没法判断该按哪个。 */
@@ -408,8 +425,7 @@ export function openCard(id, opts = {}) {
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   if (opts.history !== 'none') sfx.flip();
   if (opts.inPlace && opts.history !== 'none') {
-    const pos = navList.indexOf(c.id);
-    if (pos >= 0) announce(`第 ${pos + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
+    if (navIdx >= 0) announce(`第 ${navIdx + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
   }
 
   const cardEl = $('dialogBody')?.querySelector?.('.card');
@@ -417,16 +433,15 @@ export function openCard(id, opts = {}) {
 
   const prevBtn = $('cardPrev');
   const nextBtn = $('cardNext');
-  const idx = navList.indexOf(c.id);
-  const canPrev = idx > 0;
-  const canNext = idx >= 0 && idx < navList.length - 1;
+  const canPrev = navIdx > 0;
+  const canNext = navIdx >= 0 && navIdx < navList.length - 1;
   if (prevBtn) {
     prevBtn.disabled = !canPrev;
-    if (canPrev) prevBtn.onclick = () => openCard(navList[idx - 1], { history: 'replace', inPlace: true, list: navList });
+    if (canPrev) prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });
   }
   if (nextBtn) {
     nextBtn.disabled = !canNext;
-    if (canNext) nextBtn.onclick = () => openCard(navList[idx + 1], { history: 'replace', inPlace: true, list: navList });
+    if (canNext) nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: 'replace', inPlace: true, list: navList });
   }
 
   const tbuy = $('targetBuy');

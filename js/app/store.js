@@ -294,9 +294,9 @@ export function levelState() {
 
 export function stats() {
   const s = ctx.save;
-  const key = `${saveMutationSeq}|${ctx.rev}|${s.pulls}|${s.exp}|${s.synths}|${s.fav.length}|${Object.keys(s.cards).length}`;
-  if (key === cachedStatsKey && cachedStatsVal) return cachedStatsVal;
   const owned = Object.keys(s.cards);
+  const key = `${saveMutationSeq}|${ctx.rev}|${s.pulls}|${s.exp}|${s.synths}|${s.fav.length}|${owned.length}|${owned[owned.length - 1] || ''}`;
+  if (key === cachedStatsKey && cachedStatsVal) return { ...cachedStatsVal };
   let ur = 0;
   for (let i = 0; i < owned.length; i++) if (pool.tier(owned[i]) === 'UR') ur++;
   let setsDone = 0;
@@ -318,11 +318,12 @@ export function stats() {
     level: levelState().level,
     favorites: s.fav.length,
   };
-  return cachedStatsVal;
+  return { ...cachedStatsVal };
 }
 
 export function gainExp(amount) {
   if (!amount) return;
+  saveMutationSeq++;
   const before = levelState().level;
   ctx.save.exp += amount;
   const after = levelState().level;

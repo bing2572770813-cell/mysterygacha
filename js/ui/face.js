@@ -140,6 +140,8 @@
   /* ── 3D 指针微倾 + 全息箔光控制器（仅在浏览器真实 DOM 激活，按需驱动 rAF，静置即停） ── */
   const HOLO_SELECTOR = '.card.r-R, .card.r-SR, .card.r-SSR, .card.r-UR';
   let activeCard = null;
+  let cachedHoloRect = null;
+  let cachedHoloCard = null;
   let curRx = 0, curRy = 0, targetRx = 0, targetRy = 0;
   let curHx = 50, curHy = 50, targetHx = 50, targetHy = 50;
   let curOp = 0, targetOp = 0;
@@ -173,6 +175,8 @@
     lastHoloNow = 0;
     if (activeCard) clearCardStyle(activeCard);
     activeCard = null;
+    cachedHoloCard = null;
+    cachedHoloRect = null;
     curRx = curRy = targetRx = targetRy = 0;
     curHx = curHy = targetHx = targetHy = 50;
     curOp = targetOp = 0;
@@ -244,6 +248,11 @@
     document.addEventListener('pointermove', e => {
       if (isReducedMotion() || document.hidden) return;
       if (e.pointerType === 'touch') return;
+      // 非结果遮罩激活且无当前悬停卡时直接 O(1) 短路，避免全站鼠标移动反复触发 closest()
+      if (!activeCard) {
+        const resOv = typeof document.getElementById === 'function' ? document.getElementById('resultOverlay') : null;
+        if (resOv && resOv.hidden) return;
+      }
       const rawTarget = e.target && typeof e.target.closest === 'function' ? e.target.closest(HOLO_SELECTOR) : null;
       const target = rawTarget && (!rawTarget.closest || !rawTarget.closest('.insp-stage')) ? rawTarget : null;
       if (!target) {
@@ -257,11 +266,15 @@
         clearCardStyle(activeCard);
         curRx = curRy = curOp = 0;
       }
+      if (cachedHoloCard !== target) {
+        cachedHoloCard = target;
+        cachedHoloRect = target.getBoundingClientRect();
+      }
       activeCard = target;
       if (activeCard.classList) activeCard.classList.add('is-holo-active');
 
-      const rect = target.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      const rect = cachedHoloRect || target.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
       const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
       const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
       const highTier = target.classList.contains('r-SSR') || target.classList.contains('r-UR');
@@ -276,6 +289,8 @@
     }, { passive: true });
 
     const release = () => {
+      cachedHoloCard = null;
+      cachedHoloRect = null;
       if (!activeCard) return;
       targetRx = 0; targetRy = 0; targetOp = 0;
       kickHolo();
@@ -284,6 +299,7 @@
     document.addEventListener('pointercancel', release, { passive: true });
     if (typeof root.addEventListener === 'function') {
       root.addEventListener('blur', resetHolo, { passive: true });
+      root.addEventListener('resize', () => { cachedHoloRect = null; }, { passive: true });
     }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) resetHolo();

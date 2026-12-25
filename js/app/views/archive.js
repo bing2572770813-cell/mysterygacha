@@ -18,10 +18,14 @@ const OFF_T = new Set(OFF_TROPHIES);
 let lastOverviewSig = '';
 
 const justClaimed = new Set();
+let claimFlashRev = 0;
+let lastArchiveSig = '';
 function markClaimed(key) {
   justClaimed.add(key);
+  claimFlashRev++;
   setTimeout(() => {
     justClaimed.delete(key);
+    claimFlashRev++;
   }, 1100);
 }
 
@@ -342,9 +346,17 @@ function renderArchiveOverview() {
 
 export function renderArchive() {
   renderArchiveOverview();
+  ensureQuests();
+  const setList = $('setList');
+  const today = todayKey();
+  const qItems = Array.isArray(save.quests && save.quests.items) ? save.quests.items : [];
+  const qSig = qItems.map(i => `${i.id}:${i.progress}:${i.claimed ? 1 : 0}`).join(',');
+  const archSig = `${ctx.rev}|${today}|${claimFlashRev}|${save.stardust}|${Object.keys(save.cards || {}).length}|${(save.milestones || []).length}|${(save.setsClaimed || []).length}|${save.dailyBonusDate || ''}|${qSig}`;
+  if (archSig === lastArchiveSig && setList && setList.childElementCount) return;
+  lastArchiveSig = archSig;
+
   renderMilestones();
   renderQuests();
-  const setList = $('setList');
   if (!setList) return;
   if (!Array.isArray(save.setsClaimed)) save.setsClaimed = [];
 

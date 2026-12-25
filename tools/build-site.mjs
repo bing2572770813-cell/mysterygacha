@@ -224,43 +224,20 @@ const modulePreload = [
     .map(f => `<link rel="modulepreload" href="${f}">`),
 ].join('\n');
 
-/* 零依赖确定性 CSS 压缩：保留字符串与 calc() 空格，去掉注释与多余空白。 */
-function minifyCss(src) {
-  let out = '';
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const ch = src[i];
-    if (ch === '"' || ch === "'") {
-      const q = ch;
-      out += ch;
-      i++;
-      while (i < n) {
-        const c = src[i++];
-        out += c;
-        if (c === '\\' && i < n) out += src[i++];
-        else if (c === q) break;
-      }
-      continue;
-    }
-    if (ch === '/' && src[i + 1] === '*') {
-      i += 2;
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
-      i += 2;
-      continue;
-    }
-    if (/\s/.test(ch)) {
-      while (i < n && /\s/.test(src[i])) i++;
-      out += ' ';
-      continue;
-    }
-    out += ch;
-    i++;
-  }
-  return out
-    .replace(/\s*([{}:;,])\s*/g, '$1')
-    .replace(/;}/g, '}')
+/* 安全 CSS 精简（零依赖、确定性）：保留引号字符串与 url(...)，剥离注释与冗余空白，不改写 calc() 与选择器空格语义。 */
+function minifyCss(css) {
+  const tokens = [];
+  const masked = css.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\((?:[^()'"\\]|\\.)*\)|\/\*[\s\S]*?\*\//g, m => {
+    if (m.startsWith('/*')) return '';
+    const idx = tokens.push(m) - 1;
+    return `__CSS_TOK_${idx}__`;
+  });
+  const compact = masked
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, (m, ch) => (ch === ':' ? m : ch))
+    .replace(/;\}/g, '}')
     .trim();
+  return compact.replace(/__CSS_TOK_(\d+)__/g, (_, i) => tokens[Number(i)]);
 }
 
 /* 零依赖确定性 JS 瘦身：词法级保留字符串、模板字面量与正则字面量，

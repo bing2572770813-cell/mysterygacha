@@ -1202,6 +1202,42 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   delete window.__cardArt;
 });
 
+test('store.stats 缓存随 collect / gainExp / resetSave 精确失效且返回独立副本', () => {
+  S.resetSave(S.freshSave());
+  const s0 = S.stats();
+  assert.equal(s0.unique, 0);
+  s0.unique = 999; // 外部修改返回副本不得污染缓存
+  assert.equal(S.stats().unique, 0);
+
+  const firstId = ctx.data.cards[0].id;
+  S.collect(firstId);
+  assert.equal(S.stats().unique, 1);
+  S.gainExp(500);
+  assert.ok(S.stats().level >= 2, 'gainExp 后 stats().level 应立即更新');
+  S.resetSave(S.freshSave());
+  assert.equal(S.stats().unique, 0);
+});
+
+test('Face.miniCard 直接输出无障碍标记，且 pull.showResult 切换前取消旧时间轴', async () => {
+  require('../js/ui/face.js');
+  const html = window.MysticaFace.miniCard(ctx.data.cards[0], { owned: true });
+  assert.ok(html.includes('<span class="mini-face" aria-hidden="true">'), 'mini-face 应直接带 aria-hidden');
+  assert.ok(!/button[^>]*aria-label=/.test(html), 'miniCard 按钮不应重复加 aria-label');
+
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  let canceled = 0;
+  pstate.ceremony = { cancel() { canceled++; }, skip() {} };
+  showResult({ id: ctx.data.cards[0].id, isNew: true, dust: 0, tier: 0 });
+  assert.equal(canceled, 1, '再次调用 showResult 前应取消旧 ceremony 时间轴');
+  if (pstate.ceremony && pstate.ceremony.cancel) pstate.ceremony.cancel();
+});
+
+test('build-site：预载核心 JSON 数据并排除懒加载 share.js', () => {
+  const buildSrc = readFileSync(new URL('../tools/build-site.mjs', import.meta.url), 'utf8');
+  assert.ok(buildSrc.includes('href="data/pool.json" as="fetch"'), '应预载 data/pool.json');
+  assert.ok(buildSrc.includes("js/app/share.js"), '应排除按需懒加载模块 js/app/share.js');
+});
+
 test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.reduce-motion 开关', () => {
   const Motion = window.MysticaMotion;
   assert.equal(Motion.QUERY, '(prefers-reduced-motion: reduce)');

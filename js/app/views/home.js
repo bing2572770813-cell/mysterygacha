@@ -16,7 +16,7 @@ export function renderHome() {
   const ownedCount = Object.keys(save.cards).length;
   const sig = [
     ctx.rev, save.stardust, save.exp, save.chestReady, save.chestValue,
-    ownedCount, save.pity?.sr, save.pity?.ssr, save.pity?.ur,
+    ownedCount, save.pity?.sr, save.pity?.ssr, save.pity?.ur, save.pity?.urSeen ? 1 : 0,
   ].join('|');
   const poolCountEl = $('poolCount');
   if (sig === lastHomeSig && poolCountEl && poolCountEl.textContent) return;
