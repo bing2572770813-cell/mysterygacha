@@ -285,15 +285,9 @@ function bindKeyboardShortcuts() {
       filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
       tooltipOpen: Boolean(astroTooltip && !astroTooltip.hidden),
       interactive,
+      charShortcuts: isSingleKeyShortcutsEnabled(),
     });
     if (!action) return;
-
-    const isSingleKeyAction = action === 'open-shortcuts'
-      || action === 'close-shortcuts'
-      || action === 'draw-one'
-      || action === 'draw-ten'
-      || action === 'draw-space';
-    if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
 
     if (action === 'close-tooltip') {
       e.preventDefault();
@@ -301,7 +295,6 @@ function bindKeyboardShortcuts() {
       else if (astroTooltip) astroTooltip.hidden = true;
       return;
     }
-
     if (action === 'skip-ceremony') {
       e.preventDefault();
       pstate.ceremony.skip();

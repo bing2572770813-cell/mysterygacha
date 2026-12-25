@@ -7,7 +7,9 @@ import { formatAudioAnnouncement } from './shortcuts.js';
 import { persist } from './store.js';
 
 const MOTION_KEY = 'mystica-reduce-motion';
-export const SHORTCUTS_KEY = 'mystica-single-key-shortcuts';
+export const SHORTCUTS_KEY = 'mystica-shortcuts-enabled';
+let charShortcutsEnabled = true;
+let shortcutsStorageFailed = false;
 
 export function readMotionPref() {
   try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
@@ -18,12 +20,27 @@ export function writeMotionPref(on) {
 }
 
 export function isSingleKeyShortcutsEnabled() {
-  try { return localStorage.getItem(SHORTCUTS_KEY) !== '0'; } catch { return true; }
+  if (shortcutsStorageFailed) return charShortcutsEnabled;
+  try {
+    const raw = localStorage.getItem(SHORTCUTS_KEY);
+    if (raw === '0') { charShortcutsEnabled = false; return false; }
+    if (raw === '1') { charShortcutsEnabled = true; return true; }
+    charShortcutsEnabled = true;
+    return true;
+  } catch {
+    return charShortcutsEnabled;
+  }
 }
 
 export function setSingleKeyShortcutsEnabled(on) {
   const enabled = Boolean(on);
-  try { localStorage.setItem(SHORTCUTS_KEY, enabled ? '1' : '0'); } catch {}
+  charShortcutsEnabled = enabled;
+  try {
+    localStorage.setItem(SHORTCUTS_KEY, enabled ? '1' : '0');
+    shortcutsStorageFailed = false;
+  } catch {
+    shortcutsStorageFailed = true;
+  }
   return enabled;
 }
 

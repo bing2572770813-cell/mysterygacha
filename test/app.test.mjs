@@ -1381,10 +1381,12 @@ test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测�
   assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
 });
 
-test('设置与快捷键：单键快捷键开关持久化，且在停用或输入态/弹窗态拦截 1/0/?/Space', async () => {
+test('设置与快捷键：单键快捷键开关持久化、存储异常内存回退，停用时拦截 1/0/? 而保留 Space/Esc', async () => {
   reset();
   const Settings = await import('../js/app/views/settings.js');
   const { bindEvents } = await import('../js/app/wire.js');
+
+  assert.equal(Settings.SHORTCUTS_KEY, 'mystica-shortcuts-enabled');
 
   // 默认开启
   localStorage.removeItem(Settings.SHORTCUTS_KEY);
@@ -1403,15 +1405,44 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
   assert.equal(els.get('setShortcuts').textContent, '关');
   assert.equal(els.get('setShortcuts').getAttribute('aria-pressed'), 'false');
 
-  // 快捷键说明弹窗应提示单键快捷键已停用
+  // 快捷键说明弹窗包含同步开关与停用提示，且可直接切换
   Settings.openShortcuts();
-  assert.match(els.get('dialogBody').innerHTML, /单键快捷键.*已在「设置」中停用/);
+  const scHtml = els.get('dialogBody').innerHTML;
+  assert.match(scHtml, /id="shortcutsToggle"[^>]*aria-pressed="false"[^>]*>关</);
+  assert.match(scHtml, /单键快捷键（1 \/ 0 \/ \?）已停用/);
+  els.get('shortcutsToggle').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '1');
+  assert.equal(els.get('shortcutsToggle').getAttribute('aria-pressed'), 'true');
+  // 再次从快捷键弹窗关闭
+  els.get('shortcutsToggle').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '0');
   els.get('dialog').close();
 
-  // 挂载键盘监听，验证停用时 1/0/?/Space 均被拦截，Esc 仍有效
+  // 存储抛错时（无痕模式 / ?nostore）安全回退到模块内存
+  const origStorage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = {
+      getItem() { throw new Error('SecurityError'); },
+      setItem() { throw new Error('QuotaExceededError'); },
+      removeItem() { throw new Error('SecurityError'); },
+    };
+    assert.equal(Settings.setSingleKeyShortcutsEnabled(true), true);
+    assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+    assert.equal(Settings.setSingleKeyShortcutsEnabled(false), false);
+    assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  } finally {
+    globalThis.localStorage = origStorage;
+    Settings.setSingleKeyShortcutsEnabled(false);
+  }
+
+  // 挂载键盘监听，验证停用时 1/0/? 被拦截，Space/Esc 仍有效
   const docListeners = new Map();
   const origDocAdd = document.addEventListener;
   const origActive = document.activeElement;
+  const origQuerySel = document.querySelector;
+  document.querySelector = () => null;
   document.addEventListener = (ev, fn) => {
     if (!docListeners.has(ev)) docListeners.set(ev, []);
     docListeners.get(ev).push(fn);
@@ -1430,12 +1461,13 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
     els.get('dialog').open = false;
     document.activeElement = document.body;
 
-    // 停用状态下按 ? / 1 / 0 / Space 均不触发
+    // 停用状态下按 ? / 1 / 0 均不触发，非字符键 Space 在非交互元素上仍有效
     assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), false);
     assert.equal(els.get('dialog').open, false, '停用单键快捷键时按 ? 不打开快捷键弹窗');
     assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
     assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
-    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), false, '停用单键快捷键时按 Space 不抽卡');
+    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), true, '停用单键快捷键时非字符键 Space 仍保持有效');
+    els.get('resultOverlay').hidden = true;
 
     // 重新开启单键快捷键
     Settings.setSingleKeyShortcutsEnabled(true);
@@ -1471,7 +1503,9 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
   } finally {
     document.addEventListener = origDocAdd;
     document.activeElement = origActive;
+    document.querySelector = origQuerySel;
     localStorage.removeItem(Settings.SHORTCUTS_KEY);
+    Settings.setSingleKeyShortcutsEnabled(true);
     reset();
   }
 });
@@ -1515,17 +1549,30 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
     assert.equal(nextBtn.disabled, true);
     assert.equal(document.activeElement, prevBtn, '末张 #cardNext 禁用时应回退到 #cardPrev');
 
-    // 4. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
+    // 4. 聚焦 #cardPrev 切回首张：#cardPrev 被禁用，焦点平稳回退到 #cardNext
+    prevBtn.focus();
+    assert.equal(openCard(list[0], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(prevBtn.disabled, true);
+    assert.equal(document.activeElement, nextBtn, '首张 #cardPrev 禁用时应回退到 #cardNext');
+
+    // 5. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
     favBtn.focus();
-    assert.equal(openCard(list[2], { inPlace: true, history: 'none', list }), true);
+    assert.equal(openCard(list[0], { inPlace: true, history: 'none', list }), true);
     assert.equal(document.activeElement, favBtn, '收藏原地重绘后焦点应保留在 #cardFav');
 
-    // 5. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
+    // 6. 聚焦 [data-rel] 关联卡按钮并原地切换：回退到 #dialogClose
+    const relBtn = makeFocusable(fakeEl(''));
+    relBtn.setAttribute('data-rel', list[1]);
+    relBtn.focus();
+    assert.equal(openCard(list[1], { list }), true);
+    assert.equal(document.activeElement, closeBtn, '关联卡按钮消失后应回退到 #dialogClose');
+
+    // 7. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
     closeBtn.focus();
-    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(openCard(list[2], { inPlace: true, history: 'replace', list }), true);
     assert.equal(document.activeElement, closeBtn);
 
-    // 6. 关闭弹窗：焦点还回原触发元素
+    // 8. 关闭弹窗：焦点还回原触发元素
     dlg.close();
     assert.equal(document.activeElement, triggerBtn, '关闭弹窗后焦点应还回触发元素');
   } finally {

@@ -33,12 +33,32 @@ export {
   toggleSound,
 };
 
+function syncShortcutToggleUi(on) {
+  for (const id of ['setShortcuts', 'shortcutsToggle']) {
+    const btn = $(id);
+    if (btn) {
+      btn.textContent = on ? '开' : '关';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  const note = $('shortcutsStatusNote');
+  if (note) note.hidden = on;
+}
+
+function toggleCharShortcuts() {
+  const on = setSingleKeyShortcutsEnabled(!isSingleKeyShortcutsEnabled());
+  syncShortcutToggleUi(on);
+  const msg = on ? '已开启单键快捷键' : '已关闭单键快捷键';
+  toast(msg);
+  announce(msg);
+  return on;
+}
+
 export function openShortcuts() {
   const enabled = isSingleKeyShortcutsEnabled();
-  const statusNote = enabled
-    ? ''
-    : '<p class="muted shortcut-intro">单键快捷键（1 / 0 / ? / Space）已在「设置」中停用；Esc、Tab 与方向键仍可正常使用。</p>';
-  openDialog('键盘快捷键', statusNote + shortcutsDialogHtml());
+  openDialog('键盘快捷键', shortcutsDialogHtml({ charShortcuts: enabled }));
+  const toggleBtn = $('shortcutsToggle');
+  if (toggleBtn) toggleBtn.onclick = toggleCharShortcuts;
   const dlg = $('dialog');
   if (dlg && dlg.dataset) {
     dlg.dataset.shortcutsDialog = '1';
@@ -73,7 +93,7 @@ export function openSettings() {
     <div class="set-row">
       <div class="set-row-text">
         <span class="set-row-title">单键快捷键</span>
-        <span class="set-row-desc">关闭后停用 1 / 0 / ? / Space 等单键触发，避免语音输入误触</span>
+        <span class="set-row-desc">关闭后停用 1 / 0 / ? 单键触发，避免语音输入误触</span>
       </div>
       <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
     </div>
@@ -87,15 +107,7 @@ export function openSettings() {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     toast(on ? '已开启弱化动效' : '已关闭弱化动效');
   };
-  $('setShortcuts').onclick = () => {
-    const on = setSingleKeyShortcutsEnabled(!isSingleKeyShortcutsEnabled());
-    const btn = $('setShortcuts');
-    btn.textContent = on ? '开' : '关';
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const msg = on ? '已开启单键快捷键' : '已关闭单键快捷键';
-    toast(msg);
-    announce(msg);
-  };
+  $('setShortcuts').onclick = toggleCharShortcuts;
 }
 
 // 「说明」改成设置面板；玩法与概率说明放在里面的一节

@@ -1,6 +1,6 @@
 /* 单张卡：卡面标记、典藏详情检视器（3D 审视 / 著录 / 统计 / 快捷切换 / 分享 / 深链）、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, esc, toast, announce, openDialog } from './dom.js';
+import { $, esc, toast, announce, openDialog, updateDialog } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
@@ -362,20 +362,23 @@ export function openCard(id, opts = {}) {
   const titleText = `${c.tradition} · ${c.name_cn}`;
   const fullHtml = navHtml + cardBlock + telemetryHtml + loreHtml + buyHtml;
   const updateInPlace = Boolean(dlg && dlg.open && (opts.inPlace || (dlg.dataset && dlg.dataset.inspCard)));
-  const body = $('dialogBody');
-  const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
-  const prevFocusId = prevFocus && prevFocus.id ? String(prevFocus.id) : '';
-  const prevFocusInBody = Boolean(
-    updateInPlace && prevFocus && (
-      (body && typeof body.contains === 'function' && body.contains(prevFocus))
-      || (prevFocusId && prevFocusId !== 'dialogClose' && prevFocusId !== 'dialog')
-      || (typeof prevFocus.getAttribute === 'function' && prevFocus.getAttribute('data-rel'))
-    ),
-  );
+  const idx = navList.indexOf(c.id);
+  const canPrev = idx > 0;
+  const canNext = idx >= 0 && idx < navList.length - 1;
 
   if (updateInPlace) {
-    $('dialogTitle').textContent = titleText;
-    body.innerHTML = fullHtml;
+    updateDialog(titleText, fullHtml, {
+      fallbackSelectors: {
+        '#cardPrev': ['#cardNext', '#dialogClose'],
+        '#cardNext': ['#cardPrev', '#dialogClose'],
+      },
+      afterRender: () => {
+        const p = $('cardPrev');
+        const n = $('cardNext');
+        if (p) p.disabled = !canPrev;
+        if (n) n.disabled = !canNext;
+      },
+    });
   } else {
     if (dlg && dlg.open) {
       if (ctx.closeCardSilently) ctx.closeCardSilently();
@@ -461,30 +464,6 @@ export function openCard(id, opts = {}) {
     b.onclick = () => openCard(b.dataset.rel);
   });
 
-  if (updateInPlace) {
-    const curActive = typeof document !== 'undefined' ? document.activeElement : null;
-    const lostFocus = prevFocusInBody
-      || !curActive
-      || curActive === document.body
-      || (dlg && typeof dlg.contains === 'function' && !dlg.contains(curActive));
-    if (lostFocus) {
-      const tryFocus = el => {
-        if (!el || el.disabled || el.hidden || typeof el.focus !== 'function') return false;
-        try { el.focus({ preventScroll: true }); return true; } catch { return false; }
-      };
-      const candidates = [];
-      if (prevFocusId) {
-        candidates.push($(prevFocusId));
-        if (prevFocusId === 'cardNext') candidates.push(prevBtn);
-        else if (prevFocusId === 'cardPrev') candidates.push(nextBtn);
-      }
-      candidates.push($('dialogClose'), dlg);
-      for (const el of candidates) {
-        if (tryFocus(el)) break;
-      }
-    }
-  }
-
   const hadLore = isLoreLoaded();
   const hadPlates = isPlatesLoaded();
   if (!hadLore || !hadPlates) {
@@ -498,14 +477,7 @@ export function openCard(id, opts = {}) {
       if (!gotNew) return;
       const curDlg = $('dialog');
       if (activeCardId !== reqId || !curDlg || !curDlg.open) return;
-      const focusedId = typeof document !== 'undefined' && document.activeElement ? document.activeElement.id : '';
       openCard(reqId, { history: 'none', inPlace: true, list: navList });
-      if (focusedId) {
-        const el = $(focusedId);
-        if (el && typeof el.focus === 'function') {
-          try { el.focus({ preventScroll: true }); } catch {}
-        }
-      }
     }).catch(() => {});
   }
   return true;

@@ -11,17 +11,28 @@ export function isTypingTarget(t) {
 export function resolveShortcut(e, s = {}) {
   if (!e) return null;
   const key = String(e.key || ''), code = String(e.code || '');
-  const { view = 'home', activeModal = null, shortcutsOpen = false, revealing = false, filterPanelOpen = false, tooltipOpen = false, interactive = false } = s;
+  const {
+    view = 'home',
+    activeModal = null,
+    shortcutsOpen = false,
+    revealing = false,
+    filterPanelOpen = false,
+    tooltipOpen = false,
+    interactive = false,
+    charShortcuts = true,
+  } = s;
 
   if (key === 'Escape') return tooltipOpen ? 'close-tooltip' : (revealing ? 'skip-ceremony' : (activeModal ? 'close-modal' : (filterPanelOpen ? 'close-filter' : null)));
   if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) return null;
-  if (key === '?' || (code === 'Slash' && e.shiftKey)) return shortcutsOpen ? 'close-shortcuts' : (!activeModal ? 'open-shortcuts' : null);
+  if (charShortcuts && (key === '?' || (code === 'Slash' && e.shiftKey))) {
+    return shortcutsOpen ? 'close-shortcuts' : (!activeModal ? 'open-shortcuts' : null);
+  }
   if ((key === 'ArrowLeft' || key === 'ArrowRight') && (activeModal === 'ten' || activeModal === 'result')) {
     return key === 'ArrowLeft' ? 'modal-prev' : 'modal-next';
   }
   if (activeModal || view !== 'home') return null;
-  if (key === '1' && !e.shiftKey) return 'draw-one';
-  if (key === '0' && !e.shiftKey) return 'draw-ten';
+  if (charShortcuts && key === '1' && !e.shiftKey) return 'draw-one';
+  if (charShortcuts && key === '0' && !e.shiftKey) return 'draw-ten';
   if (code === 'Space' && !interactive) return 'draw-space';
   return null;
 }
@@ -47,7 +58,8 @@ export function formatDrawAnnouncement(items, pool) {
 export const formatBinderAnnouncement = (shown, total) => (shown <= 0 ? '图鉴筛选结果：未找到匹配的符号卡' : `图鉴筛选结果：共 ${shown} 张符号卡（全图鉴 ${total} 张）`);
 export const formatAudioAnnouncement = muted => (muted ? '音效已静音' : '音效已开启');
 
-export function shortcutsDialogHtml() {
+export function shortcutsDialogHtml(opts = {}) {
+  const charShortcuts = opts.charShortcuts !== false;
   const rows = [
     [['1'], '单抽 · 主页直接撕开一包'],
     [['0'], '十连抽 · 主页直接开启十连'],
@@ -57,5 +69,13 @@ export function shortcutsDialogHtml() {
     [['Esc'], '跳过抽卡演出，或关闭当前弹窗与筛选面板'],
     [['Tab'], '在弹窗与交互控件间顺序移动焦点'],
   ];
-  return `<p class="muted shortcut-intro">输入框聚焦时快捷键自动暂停，不会干扰搜索或存档编辑。</p><ul class="shortcut-list">${rows.map(([ks, d]) => `<li class="shortcut-row"><span class="shortcut-keys">${ks.map(k => `<kbd class="kbd">${k}</kbd>`).join('<span class="shortcut-sep" aria-hidden="true">/</span>')}</span><span class="shortcut-desc">${d}</span></li>`).join('')}</ul>`;
+  const toggleRow = `<div class="set-row shortcut-toggle-row">
+    <div class="set-row-text">
+      <span class="set-row-title">单键快捷键</span>
+      <span class="set-row-desc">关闭后停用 1 / 0 / ? 单键触发，避免语音输入误触</span>
+    </div>
+    <button class="btn tiny" id="shortcutsToggle" type="button" aria-pressed="${charShortcuts ? 'true' : 'false'}">${charShortcuts ? '开' : '关'}</button>
+  </div>`;
+  const statusNote = `<p class="muted shortcut-intro" id="shortcutsStatusNote"${charShortcuts ? ' hidden' : ''}>单键快捷键（1 / 0 / ?）已停用；Esc、Tab、Space 与方向键仍可正常使用。</p>`;
+  return `${toggleRow}${statusNote}<p class="muted shortcut-intro">输入框聚焦时快捷键自动暂停，不会干扰搜索或存档编辑。</p><ul class="shortcut-list">${rows.map(([ks, d]) => `<li class="shortcut-row"><span class="shortcut-keys">${ks.map(k => `<kbd class="kbd">${k}</kbd>`).join('<span class="shortcut-sep" aria-hidden="true">/</span>')}</span><span class="shortcut-desc">${d}</span></li>`).join('')}</ul>`;
 }
