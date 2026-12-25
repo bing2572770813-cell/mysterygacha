@@ -171,3 +171,95 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
 });
 
+test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache install', async () => {
+  const { runInNewContext } = await import('node:vm');
+
+  // 1. boot.js defers navigator.serviceWorker.register('sw.js') until window load + idle/timer
+  const bootSrc = readFileSync(new URL('../js/app/boot.js', import.meta.url), 'utf8');
+  assert.match(bootSrc, /document\.readyState === 'complete'/, 'boot.js must check document.readyState === complete');
+  assert.match(bootSrc, /window\.addEventListener\('load'/, 'boot.js must wait for window load event when not yet complete');
+  assert.match(bootSrc, /requestIdleCallback/, 'boot.js must schedule SW registration with requestIdleCallback');
+  assert.match(bootSrc, /setTimeout\(/, 'boot.js must include setTimeout fallback for SW registration');
+  assert.match(bootSrc, /q\.has\('sw'\)/, 'boot.js must preserve ?sw query parameter');
+  assert.match(bootSrc, /!q\.has\('nosw'\)/, 'boot.js must preserve ?nosw query parameter');
+
+  // 2. sw.js SHELL excludes duplicate './' and non-boot / lazy assets
+  const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const shellMatch = swSrc.match(/const SHELL = \[([\s\S]*?)\];/);
+  assert.ok(shellMatch, 'sw.js must define SHELL');
+  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL must not contain duplicate entries');
+  for (const forbidden of [
+    './',
+    'data/index.json',
+    'js/app/share.js',
+    'js/ui/astrolabe.js',
+    'img/icon-192.png',
+    'img/icon-512.png',
+    'css/page.css',
+    'about.html',
+    'privacy.html',
+    'sources.html',
+    '404.html',
+  ]) {
+    assert.ok(!shellItems.includes(forbidden), `SHELL must exclude non-boot or duplicate entry: ${forbidden}`);
+  }
+
+  // 3. Behavioral install test: clean install uses default fetch(url); upgrade uses { cache: 'no-cache' }
+  async function runInstall(existingCacheNames) {
+    const listeners = new Map();
+    const fetchCalls = [];
+    const putUrls = [];
+    const cacheNames = [...existingCacheNames];
+    const sandbox = {
+      location: { origin: 'https://example.test' },
+      URL,
+      Response,
+      caches: {
+        async keys() { return [...cacheNames]; },
+        async open(name) {
+          if (!cacheNames.includes(name)) cacheNames.push(name);
+          return {
+            async put(url) { putUrls.push(url); },
+            async keys() { return []; },
+          };
+        },
+        async delete() { return true; },
+      },
+      async fetch(url, opts) {
+        fetchCalls.push({ url, opts });
+        return { ok: true, clone() { return this; } };
+      },
+      self: null,
+    };
+    sandbox.self = {
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      async skipWaiting() {},
+      clients: { async claim() {} },
+    };
+    runInNewContext(swSrc, sandbox);
+    const onInstall = listeners.get('install');
+    assert.ok(typeof onInstall === 'function', 'sw.js must register an install listener');
+    let pending = null;
+    onInstall({ waitUntil(p) { pending = p; } });
+    await pending;
+    return { fetchCalls, putUrls };
+  }
+
+  const fresh = await runInstall([]);
+  assert.equal(fresh.fetchCalls.length, shellItems.length, 'clean install should fetch each SHELL entry once');
+  assert.ok(
+    fresh.fetchCalls.every(c => c.opts === undefined),
+    `clean install must use default fetch(url) without no-cache, got: ${JSON.stringify(fresh.fetchCalls)}`,
+  );
+  assert.deepEqual(fresh.putUrls, shellItems, 'clean install should cache all SHELL entries');
+
+  const upgrade = await runInstall(['mystica-prev-hash']);
+  assert.equal(upgrade.fetchCalls.length, shellItems.length, 'upgrade install should fetch each SHELL entry once');
+  assert.ok(
+    upgrade.fetchCalls.every(c => c.opts && c.opts.cache === 'no-cache'),
+    `upgrade install must use { cache: 'no-cache' } for all SHELL entries, got: ${JSON.stringify(upgrade.fetchCalls)}`,
+  );
+  assert.deepEqual(upgrade.putUrls, shellItems, 'upgrade install should cache all SHELL entries');
+});
+

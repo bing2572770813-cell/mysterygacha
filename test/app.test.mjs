@@ -1155,7 +1155,10 @@ test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版�
   assert.ok(!shellItems.some(x => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
 
   const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\n\}\);/)?.[0] || '';
-  assert.doesNotMatch(installBlock, /cache:\s*'no-cache'/, 'install 预缓存不应强制 no-cache 绕过首屏 HTTP 缓存');
+  assert.match(installBlock, /caches\.keys\(\)/, 'install 应通过 caches.keys() 检测是否从旧 mystica- 缓存升级');
+  assert.match(installBlock, /isUpgrade/, 'install 应区分首访与升级缓存策略');
+  assert.match(installBlock, /await fetch\(url\)/, '首访 install 应沿用浏览器 HTTP 缓存避免重复拉取');
+  assert.match(installBlock, /cache:\s*'no-cache'/, '升级 install 应使用 no-cache 绕过 300s HTTP 缓存');
   assert.match(swSrc, /MAX_MEDIA_ENTRIES\s*=/, 'sw.js 应对运行时媒体缓存设上限');
   assert.match(swSrc, /trimMediaCache/, 'sw.js 应对图卡/缩略图执行有界淘汰');
 
