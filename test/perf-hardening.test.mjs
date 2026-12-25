@@ -26,7 +26,7 @@ function refComputeSynchronicities(card, allCards, { limit = 10, crossOnly = tru
     if (crossOnly && other.system === card.system && !relatedSet.has(other.id)) continue;
     let score = 0;
     const reasons = [];
-    if (relatedSet.has(other.id)) { score += 50; reasons.push('典籍互证'); }
+    if (relatedSet.has(other.id)) { score += 50; reasons.push('相关符号'); }
     if (isFilled(card.planet) && other.planet === card.planet) {
       score += 24;
       reasons.push(`同属${card.planet}${PLANET_SYMS[card.planet] ? ' ' + PLANET_SYMS[card.planet] : ''}`);

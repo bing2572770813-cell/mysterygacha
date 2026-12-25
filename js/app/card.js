@@ -217,7 +217,7 @@ function buildLoreHtml(c) {
     ['文化传统', c.tradition],
     ['符号体系', c.system],
     ['所属时代', c.era],
-    ['定档依据', c.rarity_basis],
+    ['稀有度说明', c.rarity_basis],
   ].filter(([, v]) => isFilled(v));
 
   const citeParts = [];
@@ -228,13 +228,13 @@ function buildLoreHtml(c) {
     if (isFilled(c.cite.locator)) citeParts.push(esc(c.cite.locator));
   }
   const sourceLine = citeParts.length
-    ? `典籍著录：${citeParts.join(' · ')}`
-    : (isFilled(c.source) ? `文献来源：${esc(c.source)}` : '');
+    ? `出处：${citeParts.join(' · ')}`
+    : (isFilled(c.source) ? `来源：${esc(c.source)}` : '');
 
   if (!facts.length && !sourceLine) return '';
-  return `<section class="insp-lore" aria-label="渊源与著录">
+  return `<section class="insp-lore" aria-label="背景与出处">
     <div class="insp-lore-head">
-      <h3 class="insp-lore-title">渊源与著录</h3>
+      <h3 class="insp-lore-title">背景与出处</h3>
       ${isFilled(seriesName) ? `<span class="insp-lore-series">${esc(seriesName)}</span>` : ''}
     </div>
     ${facts.length ? `<dl class="insp-dl">${facts.map(([k, v]) => `<div class="insp-dl-item"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}

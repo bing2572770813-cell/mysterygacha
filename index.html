@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf5">
-<meta name="description" content="收录古今中外神秘学与文化符号的静态收藏图鉴。拆包抽卡，查考出处，收进图鉴。">
+<meta name="description" content="收录古今中外神秘学与文化符号的收藏图鉴。拆包抽卡，看介绍和来源，收进图鉴。">
 <title>符号抽卡</title>
 <meta property="og:title" content="符号抽卡">
 <meta property="og:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
@@ -55,7 +55,7 @@
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
   <p class="tag">古今中外神秘学符号收集图鉴</p>
-  <p class="lede">点击卡包即可免费抽卡，收录不同文化体系的神秘学符号，在图鉴里查看释义与出处。</p>
+  <p class="lede">点击卡包就能免费抽卡，收集世界各地的神秘学符号，在图鉴里看介绍和来源。</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -77,7 +77,7 @@
     <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b> 张</p>
 
     <div class="first-hint" id="firstHint" hidden>
-      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查看卡片<b>释义与来源</b> → 集齐<b>图鉴</b>与成套奖励。</p>
+      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 看卡片<b>介绍和来源</b> → 集齐<b>图鉴</b>拿成套奖励。</p>
       <button class="btn tiny" id="hintClose" type="button">知道了</button>
     </div>
 
@@ -95,7 +95,7 @@
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
     <h1 class="view-title">图鉴</h1>
-    <p class="view-lede">按地区与文化体系分册浏览全部符号卡，点击任意卡片查看释义、来源与关联符号；未收录卡片显示为 ？？。</p>
+    <p class="view-lede">按地区和文化分类浏览全部符号卡，点开卡片可以看介绍、来源和相关符号；未收录的卡片显示为 ？？。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button" aria-pressed="true">全部</button>
       <button class="tab" id="tabFav" type="button" aria-pressed="false">已收藏</button>
@@ -188,10 +188,10 @@
   <p class="pity-line" id="pityLine"></p>
   </section>
 
-  <!-- 星图 · 跨体系关联 -->
+  <!-- 星图 · 符号关联 -->
   <section id="view-astrolabe" class="view">
-    <h1 class="view-title">星图 <span class="count">跨体系关联</span></h1>
-    <p class="view-lede">查看不同文化体系符号之间的共同属性关联：开启行星、元素与数字筛选以显示跨体系连线，点击任意节点查看关联记录与卡面。</p>
+    <h1 class="view-title">星图 <span class="count">符号关联</span></h1>
+    <p class="view-lede">看不同文化里的符号有哪些共同点：点选行星、元素或数字就能连线显示，点任意圆点就能看关联卡片和详情。</p>
     <div id="astrolabeRoot"></div>
   </section>
 </main>

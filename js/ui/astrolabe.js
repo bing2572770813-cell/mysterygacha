@@ -155,7 +155,7 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
     if (crossOnly && other.system === card.system && !isRelated) continue;
     let score = 0;
     const reasons = [];
-    if (isRelated) { score += 50; reasons.push('典籍互证'); }
+    if (isRelated) { score += 50; reasons.push('相关符号'); }
     if (hasPlanet && other.planet === card.planet) { score += 24; reasons.push(planetReason); }
     if (hasMetal && other.metal === card.metal) { score += 20; reasons.push(`同属金属「${card.metal}」`); }
     if (hasNumber && other.number === card.number) { score += 14; reasons.push(`同属数字 ${card.number}`); }
@@ -1569,7 +1569,7 @@ export function mountAstrolabe(container, deps) {
     const ownedN = getOwnedCount();
     if (state.scope === 'owned' && ownedN === 0) {
       dossier.innerHTML = `
-        <p class="muted" style="color:#594d3e;margin:0 0 10px">「已收录」范围当前为 0 个符号。抽卡收录后，即可在此查看已收录符号的跨体系关联记录。</p>
+        <p class="muted" style="color:#594d3e;margin:0 0 10px">你还没有已收录的符号。去主页抽卡后，就能在这里看它们的关联。</p>
         <div class="astro-dos-actions" style="margin-bottom:0">
           <button class="astro-btn primary" type="button" id="astroDossierBackAll">切回全部符号</button>
           <button class="astro-btn" type="button" id="astroDossierGoHome">前往主页抽卡</button>
@@ -1585,7 +1585,7 @@ export function mountAstrolabe(container, deps) {
     const effectiveSelId = getEffectiveSelectedId();
     const c = effectiveSelId ? ctx.pool.card(effectiveSelId) : null;
     if (!c) {
-      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">在上方星图点击任意节点，查看它与其他体系符号的共同属性关联。</p>`;
+      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">点一下上面的星图圆点，就能看到它和哪些其他符号有共同点。</p>`;
       return;
     }
     const { selSyncs: syncs } = getSelSyncData(c.id);
@@ -1604,10 +1604,10 @@ export function mountAstrolabe(container, deps) {
       ${isFilled(c.flavor) ? `<p class="astro-dos-flavor">「${esc(c.flavor)}」</p>` : ''}
       ${isFilled(c.meaning) ? `<p class="astro-dos-meaning">${esc(c.meaning)}</p>` : ''}
       <div class="astro-dos-actions">
-        <button class="astro-btn primary" type="button" id="astroOpenCard">检视卡面</button>
+        <button class="astro-btn primary" type="button" id="astroOpenCard">查看卡片</button>
         ${syncs.length ? `<button class="astro-btn" type="button" id="astroHopSync">查看关联符号</button>` : ''}
       </div>
-      <h3 class="astro-sync-title">跨体系关联（${syncs.length} 处共同属性关联）</h3>
+      <h3 class="astro-sync-title">相关符号（共 ${syncs.length} 个）</h3>
       <div class="astro-sync-list">
         ${syncs.length ? syncs.map(syn => `
           <button class="astro-sync-item" type="button" data-jump="${esc(syn.card.id)}">
@@ -1617,7 +1617,7 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已收录符号中暂无与此符号的共同属性关联，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无关联符号，可切换上方行星或元素筛选查看其他关联。'}</p>`}
+        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '你已收录的符号里暂时没有和它相关的，切回「全部符号」可以查看全部关联。' : '当前筛选下没有相关符号，可以点上面的行星或元素按钮试试。'}</p>`}
       </div>
     `;
 
