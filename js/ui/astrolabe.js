@@ -1569,7 +1569,7 @@ export function mountAstrolabe(container, deps) {
     const ownedN = getOwnedCount();
     if (state.scope === 'owned' && ownedN === 0) {
       dossier.innerHTML = `
-        <p class="muted" style="color:#594d3e;margin:0 0 10px">当前尚未收录任何符号。前往主页抽卡收录后，即可在此查看跨体系关联。</p>
+        <p class="muted" style="color:#594d3e;margin:0 0 10px">当前暂无已收录符号。前往主页抽卡后，即可在此查看关联。</p>
         <div class="astro-dos-actions" style="margin-bottom:0">
           <button class="astro-btn primary" type="button" id="astroDossierBackAll">切回全部符号</button>
           <button class="astro-btn" type="button" id="astroDossierGoHome">前往主页抽卡</button>
@@ -1585,7 +1585,7 @@ export function mountAstrolabe(container, deps) {
     const effectiveSelId = getEffectiveSelectedId();
     const c = effectiveSelId ? ctx.pool.card(effectiveSelId) : null;
     if (!c) {
-      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">点击上方星图中的任意节点，查看该符号与其他文化符号的共同属性。</p>`;
+      dossier.innerHTML = `<p class="muted" style="color:#594d3e;margin:0">点击上方星图节点或使用方向键选择，查看与其他符号的属性关联。</p>`;
       return;
     }
     const { selSyncs: syncs } = getSelSyncData(c.id);
@@ -1617,7 +1617,7 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '已收录符号中暂无与该符号关联的条目，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无关联符号，可切换上方行星或元素筛选查看其他关联。'}</p>`}
+        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已收录符号中暂无与之关联的条目，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无相关符号，可切换上方行星或元素筛选。'}</p>`}
       </div>
     `;
 
@@ -1715,7 +1715,7 @@ export function mountAstrolabe(container, deps) {
       const visible = getVisibleStars();
       const idx = visible.indexOf(star);
       announce(formatStarAnnouncement(star.card, isOwned(star.id), {
-        prefix: '聚焦星辰',
+        prefix: '聚焦符号',
         index: idx >= 0 ? idx : null,
         total: visible.length,
       }));
@@ -1737,7 +1737,7 @@ export function mountAstrolabe(container, deps) {
     playChime(el ? el.freq : 523.3, isSoundOn());
     const { selSyncs } = getSelSyncData(id);
     announce(formatStarAnnouncement(star.card, isOwned(id), {
-      prefix: '已锁定星辰',
+      prefix: '已选中符号',
       syncCount: selSyncs.length,
     }));
     updateBanner();
@@ -1749,7 +1749,7 @@ export function mountAstrolabe(container, deps) {
   function stepStarLinear(delta) {
     const visible = getVisibleStars();
     if (!visible.length) {
-      announce('当前视界暂无可导航的星辰');
+      announce('当前范围暂无可定位的符号，可切换范围或清除筛选');
       return;
     }
     const curId = state.focusedId || getEffectiveSelectedId();
@@ -1763,7 +1763,7 @@ export function mountAstrolabe(container, deps) {
   function stepStarDirection(dx, dy) {
     const visible = getVisibleStars();
     if (!visible.length) {
-      announce('当前视界暂无可导航的星辰');
+      announce('当前范围暂无可定位的符号，可切换范围或清除筛选');
       return;
     }
     const curId = state.focusedId || getEffectiveSelectedId();

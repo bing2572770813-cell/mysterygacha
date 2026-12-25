@@ -117,7 +117,7 @@ export function openSettings() {
       </div>
       <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
     </div>
-    <p class="muted settings-note">进度只存在这台设备的浏览器里。导出、导入、清空都在页脚的「存档数据」里。</p>`);
+    <p class="muted settings-note">进度仅保存在当前设备的浏览器本地存储中；如需导出、导入或清空，请点击页脚「存档数据」。</p>`);
   $('setSound').onclick = toggleSound;
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
@@ -152,20 +152,20 @@ export function openHelp() {
   const milestoneCount = COLLECTION_MILESTONES.length;
   const setCount = ctx.pool && Array.isArray(ctx.pool.sets) ? ctx.pool.sets.length : 0;
   openDialog('说明', `
-    <p><b>怎么玩</b></p>
+    <p><b>玩法规则</b></p>
     <dl class="detail-grid">
-      <dt>抽卡</dt><dd>撕开一包（免费、可无限）或买十连 / 成套包；稀有度 N→R→SR→SSR→UR</dd>
-      <dt>收录</dt><dd>抽到的卡进图鉴，按体系分组；重复卡自动拆成星辰，新卡额外 +10</dd>
-      <dt>差一张</dt><dd>某套只剩 1–2 张时，买该套卡包<b>必出缺的那张</b>（成套保底）</dd>
-      <dt>定向兑换</dt><dd>任意未拥有的卡可在详情里直接兑换，价格为随机价的三倍（兜底手段）</dd>
-      <dt>目标</dt><dd>每日三个委托、${milestoneCount} 档收集里程碑、${setCount} 套各自奖励${FEATURES.synth ? '，合成 30 条配方含二级链条' : ''}</dd>
+      <dt>抽卡</dt><dd>主页单抽免费且不限次数，也可消耗星辰进行十连抽或购买套系卡包；稀有度分为 N / R / SR / SSR / UR 五档</dd>
+      <dt>收录</dt><dd>抽到的卡片自动计入图鉴并按体系归类；重复卡转化为星辰，首次收录额外 +10 星辰</dd>
+      <dt>成套保底</dt><dd>某套系仅剩 1–2 张未收录时，购买该套系卡包<b>必出未收录卡</b></dd>
+      <dt>定向兑换</dt><dd>任意未收录卡片均可在卡片详情页直接用星辰兑换，价格为今日货架价的三倍</dd>
+      <dt>目标</dt><dd>包含每日 3 项委托、${milestoneCount} 档收集里程碑、${setCount} 套系集齐奖励${FEATURES.synth ? '及 30 条卡片合成配方' : ''}</dd>
     </dl>
-    <p class="settings-sub"><b>数值</b></p>
+    <p class="settings-sub"><b>数值规则</b></p>
     <dl class="detail-grid">
       <dt>概率</dt><dd>${liveLine}，随等级移向上限（${limitLine}）</dd>
       <dt>保底</dt><dd>10 抽内 SR+，50 抽内 SSR+；首张 UR 前 50 抽、之后 80 抽</dd>
       <dt>回收</dt><dd>N 1 / R 2 / SR 5 / SSR 20 / UR 100 星辰</dd>
-      <dt>定价</dt><dd>市场随机 20–1200；定向兑换为三倍；十连 100</dd>
+      <dt>定价</dt><dd>今日货架 20–1200 星辰；定向兑换为三倍；十连抽 100 星辰</dd>
     </dl>
     <div class="row">
       <button class="btn" id="helpOpenDetails" type="button">查看实时概率与卡池详情</button>
@@ -180,10 +180,10 @@ function importSaveText(raw) {
     importSave(raw);
     renderSound();
     renderHint();
-    renderAll(); $('dialog').close(); toast('已导入');
+    renderAll(); $('dialog').close(); toast('存档已导入');
     return true;
   } catch {
-    toast('存档无法识别');
+    toast('存档格式无效，请粘贴或选择本网站导出的 JSON 存档');
     return false;
   }
 }
@@ -191,7 +191,7 @@ function importSaveText(raw) {
 /* 存档数据对话框：导出、导入、清空。 */
 export function openSaveData() {
     openDialog('存档数据', `
-      <p class="muted">存档只存在这台设备的浏览器里。换设备时导出这段文本或文件，再到新设备导入。</p>
+      <p class="muted">存档仅保存在当前设备的浏览器本地存储中。更换设备时，请先复制下方 JSON 文本或下载文件，再于新设备导入。</p>
       <textarea id="saveBox" spellcheck="false"></textarea>
       <div class="row">
         <button class="btn" id="exportCopy" type="button">导出并复制</button>
@@ -205,7 +205,7 @@ export function openSaveData() {
     $('exportCopy').onclick = async () => {
       const text = JSON.stringify(save);
       $('saveBox').value = text;
-      try { await navigator.clipboard.writeText(text); toast('已复制'); } catch { toast('复制失败，请手动全选'); }
+      try { await navigator.clipboard.writeText(text); toast('存档 JSON 已复制'); } catch { toast('复制失败，请手动全选文本框内容后复制'); }
     };
     $('exportFile').onclick = () => {
       const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
@@ -228,14 +228,14 @@ export function openSaveData() {
         $('saveBox').value = text;
         importSaveText(text);
       } catch {
-        toast('文件读取失败');
+        toast('存档文件读取失败，请重新选择有效的 JSON 文件');
       } finally {
         fileInput.value = '';
       }
     };
     $('clearSave').onclick = () => {
       if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderSound(); renderHint(); renderAll(); $('dialog').close(); toast('已清空');
+        resetSave(freshSave()); persist(); renderSound(); renderHint(); renderAll(); $('dialog').close(); toast('本地存档已清空');
       } else {
         $('clearSave').dataset.armed = '1';
         $('clearSave').textContent = '再点一次确认';

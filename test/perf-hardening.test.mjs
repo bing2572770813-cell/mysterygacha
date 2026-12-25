@@ -168,11 +168,11 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
 
   // Screen-reader announcement formatting parity
   const aten = cards.find(c => c.id === 'egypt-aten') || cards[0];
-  const msgUnowned = formatStarAnnouncement(aten, false, { prefix: '聚焦星辰', index: 0, total: 800 });
+  const msgUnowned = formatStarAnnouncement(aten, false, { prefix: '聚焦符号', index: 0, total: 800 });
   assert.ok(msgUnowned.includes(aten.name_cn), 'announcement must include star name');
   assert.ok(msgUnowned.includes(aten.rarity), 'announcement must include rarity');
   assert.ok(msgUnowned.includes('未收录'), 'announcement must include unowned status');
-  const msgOwned = formatStarAnnouncement(aten, true, { prefix: '已锁定星辰', syncCount: 5 });
+  const msgOwned = formatStarAnnouncement(aten, true, { prefix: '已选中符号', syncCount: 5 });
   assert.ok(msgOwned.includes('已收录'), 'announcement must include owned status');
   assert.ok(msgOwned.includes('5 条跨体系关联'), 'announcement must include sync count');
 

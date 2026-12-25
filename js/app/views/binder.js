@@ -476,11 +476,14 @@ export function renderBinder() {
     grid.innerHTML = pageList.map(cardHtml).join('');
   }
   $('binderEmpty').hidden = list.length > 0;
+  const hasFilter = Boolean(q || bstate.tier || bstate.volume || system || element);
   $('binderEmpty').textContent = bstate.tab === 'fav'
-    ? '暂无收藏 · 打开任意卡片点击「收藏」'
-    : bstate.owned === 'owned' ? '暂无已收录卡片'
-    : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
-    : '暂无卡片';
+    ? (hasFilter ? '当前筛选条件下暂无已收藏卡片，可清空搜索词或重置筛选' : '暂无收藏 · 打开任意卡片点击「收藏」')
+    : bstate.owned === 'owned'
+      ? (hasFilter ? '当前筛选条件下暂无已收录卡片，可清空搜索词或重置筛选' : '暂无已收录卡片，前往主页抽卡后将显示在此处')
+    : bstate.owned === 'unowned'
+      ? '当前筛选条件下已全部收录，可切换其他体系或状态查看'
+    : '当前筛选条件下暂无匹配卡片，可清空搜索词或重置筛选';
   renderPager(bstate.tab === 'sys' ? 1 : pages, list.length);
 }
 

@@ -353,8 +353,8 @@ export function openCard(id, opts = {}) {
   const buyHtml = unowned
     ? `<div class="basis-box is-exchange">
          <p class="basis-title">定向兑换</p>
-         <p>用 <b>${price} 星辰</b> 直接收下这张卡。市场货架上的卡是这个价的三分之一，但只能买到当天刷出来的那几张。</p>
-         <p><button class="btn" type="button" id="targetBuy">收下</button></p>
+         <p>消耗 <b>${price} 星辰</b> 直接兑换并收录这张卡。市场今日货架价格为定向兑换的三分之一，仅供应当日刷新的条目。</p>
+         <p><button class="btn" type="button" id="targetBuy">兑换这张卡</button></p>
        </div>`
     : '';
 
@@ -427,7 +427,7 @@ export function openCard(id, opts = {}) {
       shareBtn.textContent = '生成中…';
       import('./share.js')
         .then(m => m.saveCardImage(c.id))
-        .catch(() => toast('存图失败'))
+        .catch(() => toast('保存卡面图片失败，请稍后重试'))
         .finally(() => {
           shareBtn.disabled = false;
           shareBtn.textContent = origLabel;
@@ -483,12 +483,12 @@ export function openCard(id, opts = {}) {
 
 // ── 对话框 ──
 function targetedBuy(id, price) {
-  if (save.cards[id]) { toast('已收录'); return; }
+  if (save.cards[id]) { toast('该符号已收录，无需重复兑换'); return; }
   if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
   save.stardust -= price;
   sfx.buy(); questTrack('exchange');
   grantCard(id);
-  toast(`收下「${pool.card(id).name_cn}」`);
+  toast(`已兑换并收录「${pool.card(id).name_cn}」`);
 }
 
 ctx.openCard = openCard;

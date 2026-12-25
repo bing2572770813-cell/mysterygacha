@@ -313,7 +313,7 @@ function bindHistoryModal() {
   if (csvBtn) {
     csvBtn.onclick = () => {
       const list = filterHistory(ctx.save.history, hstate, pool);
-      if (!list.length) { toast('暂无可导出的记录'); return; }
+      if (!list.length) { toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件'); return; }
       downloadBlob(formatHistoryCsv(list, pool), 'text/csv;charset=utf-8', 'csv');
       toast(`已导出 ${list.length} 条 CSV 记录`);
     };
@@ -323,7 +323,7 @@ function bindHistoryModal() {
   if (jsonBtn) {
     jsonBtn.onclick = () => {
       const list = filterHistory(ctx.save.history, hstate, pool);
-      if (!list.length) { toast('暂无可导出的记录'); return; }
+      if (!list.length) { toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件'); return; }
       downloadBlob(formatHistoryJson(list, pool), 'application/json;charset=utf-8', 'json');
       toast(`已导出 ${list.length} 条 JSON 记录`);
     };
