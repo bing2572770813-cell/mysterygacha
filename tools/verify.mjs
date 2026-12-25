@@ -1,19 +1,26 @@
 // 一把梭：把发布前该跑的全跑一遍——回归、冒烟、界面、离线、性能预算。
 // 每轮改动后跑这个，避免漏掉某一项（上一轮就是漏看了 CI 的结论才发现）。
-// 用法：node tools/verify.mjs [--url https://...]
+// 用法：node tools/verify.mjs [--browser-only] [--url https://...]
 import { execFileSync } from 'node:child_process';
-import { arg, isTruthyEnv, ROOT } from './lib/common.mjs';
+import { existsSync } from 'node:fs';
+import { arg, fromRoot, hasFlag, isTruthyEnv, ROOT } from './lib/common.mjs';
 import { findChrome } from './lib/harness.mjs';
 
 const URL_ = arg('--url', '');
+const BROWSER_ONLY = hasFlag('--browser-only');
 const REQUIRE_BROWSER = isTruthyEnv('MYSTICA_REQUIRE_BROWSER');
+
+if (BROWSER_ONLY && !existsSync(fromRoot('dist'))) {
+  console.error('没有 dist/，请先构建产物（node tools/build-site.mjs 或 npm run check）后再跑 --browser-only');
+  process.exit(1);
+}
 
 /* 环境：浏览器路径可以显式给；缺了就由各工具自己以「跳过」退出（码 2）。
    跳过在这里显示成 ◌ 并单独计数——以前它显示成 ✔，等于绿勾但零覆盖。
    CI 中设置 MYSTICA_REQUIRE_BROWSER=1 时，缺失浏览器或跳过一律视为失败。 */
 const hasBrowser = !isTruthyEnv('MYSTICA_NO_BROWSER') && Boolean(findChrome());
 
-const steps = [
+const allSteps = [
   ['回归（构建/接线/单测/审计/资产/体积/dist）', ['tools/regression.mjs'], false],
   ['冒烟（部署形态）', ['tools/smoke.mjs', ...(URL_ ? ['--url', URL_] : [])], false],
   ['界面（视图与错误态）', ['tools/check-ui.mjs', ...(URL_ ? ['--url', URL_] : [])], true],
@@ -21,6 +28,7 @@ const steps = [
   ['交互边界（连点/快捷键/收尾）', ['tools/check-edges.mjs'], true],
   ['性能预算（启动/CLS/LCP/交互）', ['tools/perf-budget.mjs'], true],
 ];
+const steps = BROWSER_ONLY ? allSteps.filter(([, , needsBrowser]) => needsBrowser) : allSteps;
 
 const results = [];
 const t0 = Date.now();

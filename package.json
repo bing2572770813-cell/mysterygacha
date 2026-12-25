@@ -13,6 +13,7 @@
     "smoke": "node tools/smoke.mjs",
     "check": "node tools/regression.mjs",
     "verify": "node tools/verify.mjs",
+    "verify:browser": "node tools/verify.mjs --browser-only",
     "ui": "node tools/check-ui.mjs",
     "offline": "node tools/check-offline.mjs",
     "edges": "node tools/check-edges.mjs",
