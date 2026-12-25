@@ -4,6 +4,7 @@ import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { PACK_SET_MIN_CARDS } from './../progression.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -17,7 +18,7 @@ let salvageArmed = false;
 let salvageTimer = 0;
 let lastMarketSig = '';
 const ALL_R_PLUS = pool.byTier.slice(1).flat();
-const PACK_SETS = pool.sets.filter(s => s.ids.length >= 4);
+const PACK_SETS = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
 
 const SHELF_REROLL_COST = 80;
 const VAULT_OFFERS = Object.freeze([

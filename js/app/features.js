@@ -12,12 +12,5 @@ export const FEATURES = Object.freeze({
 export const OFF_QUESTS = Object.freeze(['synth1', 'synth2', 'synth3']);
 export const OFF_TROPHIES = Object.freeze(['synth1', 'synth5']);
 
-/* 阶梯式收集里程碑（规范配置）：在保留既有 0.25/0.5/0.75/1 键值兼容旧存档的基础上，补齐前期 5%/10% 目标。 */
-export const MILESTONES = Object.freeze([
-  Object.freeze({ at: 0.05, reward: 80, name: '初入秘库' }),
-  Object.freeze({ at: 0.1, reward: 140, name: '十分之一' }),
-  Object.freeze({ at: 0.25, reward: 240, name: '四分之一' }),
-  Object.freeze({ at: 0.5, reward: 480, name: '过半' }),
-  Object.freeze({ at: 0.75, reward: 900, name: '四分之三' }),
-  Object.freeze({ at: 1, reward: 2000, name: '全收集' }),
-]);
+/* 兼容导出：里程碑规范配置已迁至 js/app/progression.js */
+export { COLLECTION_MILESTONES as MILESTONES } from './progression.js';

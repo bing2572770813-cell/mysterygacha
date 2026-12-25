@@ -3,7 +3,8 @@ import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
 import { persist, levelState, ensureQuests, claimQuest, checkTrophies, todayKey, stats } from './../store.js';
-import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { COLLECTION_MILESTONES, PACK_SET_MIN_CARDS } from './../progression.js';
 import { openCard } from './../card.js';
 
 const Quests = window.MysticaQuests;
@@ -41,7 +42,7 @@ function countClaimable(owned, total, today) {
   let count = 0;
   let totalDust = 0;
 
-  for (const m of MILESTONES) {
+  for (const m of COLLECTION_MILESTONES) {
     const need = Math.ceil(total * m.at);
     if (owned >= need && !msList.includes(m.at)) { count += 1; totalDust += m.reward; }
   }
@@ -80,7 +81,7 @@ function claimAllReady() {
   let claimedCount = 0;
   let gainedDust = 0;
 
-  for (const m of MILESTONES) {
+  for (const m of COLLECTION_MILESTONES) {
     const need = Math.ceil(total * m.at);
     if (owned >= need && !save.milestones.includes(m.at)) {
       save.milestones.push(m.at);
@@ -230,7 +231,7 @@ function renderMilestones() {
   const today = todayKey();
   const pending = countClaimable(owned, total, today);
   const pendingCount = pending.count;
-  const nextMs = MILESTONES.find(m => !save.milestones.includes(m.at));
+  const nextMs = COLLECTION_MILESTONES.find(m => !save.milestones.includes(m.at));
   const nextNeed = nextMs ? Math.ceil(total * nextMs.at) : total;
   const nextHint = nextMs
     ? (owned >= nextNeed
@@ -251,7 +252,7 @@ function renderMilestones() {
     <div class="ms-overview-hint">${esc(nextHint)}</div>
   </div>`;
 
-  const cardsHtml = MILESTONES.map(m => {
+  const cardsHtml = COLLECTION_MILESTONES.map(m => {
     const need = Math.ceil(total * m.at);
     const done = owned >= need;
     const claimed = save.milestones.includes(m.at);
@@ -279,7 +280,7 @@ function renderMilestones() {
   el2.querySelectorAll('[data-ms]').forEach(b => {
     b.onclick = () => {
       const at = Number(b.dataset.ms);
-      const m = MILESTONES.find(x => x.at === at);
+      const m = COLLECTION_MILESTONES.find(x => x.at === at);
       if (!m || save.milestones.includes(at)) return;
       if (Object.keys(save.cards || {}).length < Math.ceil(pool.size * at)) return;
       save.milestones.push(at);
@@ -427,7 +428,7 @@ export function renderArchive() {
     const dust = Number(s.reward && s.reward.stardust) || 0;
     const flashKey = 'set:' + s.id;
     const stateCls = cardStateClass(flashKey, ready, claimed);
-    const pityTag = !done && miss <= 2 && total >= 4
+    const pityTag = !done && miss <= 2 && total >= PACK_SET_MIN_CARDS
       ? '<span class="pity-pill">市场保底缺卡</span>'
       : '';
     const statusText = done
