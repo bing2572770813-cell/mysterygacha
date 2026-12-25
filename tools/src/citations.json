@@ -587,5 +587,803 @@
     "locator": "第二卷第 27 章（人体比例与五芒星几何图式）",
     "version": "1533 年科隆初刊拉丁文本",
     "level": "entry"
+  },
+  "egypt-scarab": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List L 类 /《亡灵书》心形圣甲虫护符篇",
+    "locator": "符号 L1（圣甲虫 ḫpr）及《亡灵书》第 30B 章",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+131A3；新王国纸草抄本",
+    "level": "entry"
+  },
+  "egypt-djed": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List R 类 /《亡灵书》护符篇",
+    "locator": "符号 R11（杰德柱 ḏd）及《亡灵书》第 155 章（金杰德柱咒文）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+132BB；新王国纸草抄本",
+    "level": "entry"
+  },
+  "egypt-tyet": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List V 类 /《亡灵书》护符篇",
+    "locator": "符号 V39（提耶特结 tyt）及《亡灵书》第 156 章（伊西斯之结护符咒文）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+133AC；新王国纸草抄本",
+    "level": "entry"
+  },
+  "egypt-uraeus": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《金字塔铭文》",
+    "part": "Sign List I 类 / 王冠圣蛇护佑铭文",
+    "locator": "符号 I12（昂首眼镜蛇圣蛇 iꜥrt）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+13197",
+    "level": "entry"
+  },
+  "egypt-cartouche": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》",
+    "part": "Sign List（圣书体符号表）V 类",
+    "locator": "符号 V10（王名圈 šnw，环绕法老王名之绳圈）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+13378",
+    "level": "entry"
+  },
+  "egypt-ba": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List G 类 /《亡灵书》灵体团聚篇",
+    "locator": "符号 G53（人首鸟身巴鸟 bꜣ）及《亡灵书》第 89 章（令巴返回躯壳咒文）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+13162；新王国纸草抄本",
+    "level": "entry"
+  },
+  "egypt-ka": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》",
+    "part": "Sign List（圣书体符号表）D 类",
+    "locator": "符号 D28（高举双臂之生命灵「卡」kꜣ）",
+    "version": "牛津大学出版社第 3 版（1957 年）",
+    "level": "entry"
+  },
+  "egypt-was": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》",
+    "part": "Sign List（圣书体符号表）S 类",
+    "locator": "符号 S40（瓦斯权杖 wꜣs，象征权能与统御）",
+    "version": "牛津大学出版社第 3 版（1957 年）",
+    "level": "entry"
+  },
+  "egypt-shen": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》",
+    "part": "Sign List（圣书体符号表）V 类",
+    "locator": "符号 V9（申环 šn，象征永恒护佑之绳环）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+13376",
+    "level": "entry"
+  },
+  "egypt-nefer": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》",
+    "part": "Sign List（圣书体符号表）F 类",
+    "locator": "符号 F35（心与气管形「美善」符 nfr）",
+    "version": "牛津大学出版社第 3 版（1957 年）",
+    "level": "entry"
+  },
+  "egypt-heart": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List F 类 /《亡灵书》审判篇",
+    "locator": "符号 F34（心脏符 ib）及《亡灵书》第 30B 章（祈愿心脏勿在审判厅反证）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+13123；新王国纸草抄本",
+    "level": "entry"
+  },
+  "egypt-thoth": {
+    "work": "Alan H. Gardiner《Egyptian Grammar》与《亡灵书》",
+    "part": "Sign List G 类 / 奥西里斯大厅审判图",
+    "locator": "符号 G26（立于神座之朱鹭托特）及《亡灵书》第 125 章（托特录判称心结果）",
+    "version": "牛津大学出版社第 3 版（1957 年）；Unicode U+1315D；阿尼纸草（大英博物馆 EA 10470）",
+    "level": "entry"
+  },
+  "tao-wuxing": {
+    "work": "《尚书》",
+    "part": "《周书·洪范》",
+    "locator": "九畴「初一曰五行」（一曰水，二曰火，三曰木，四曰金，五曰土）",
+    "version": "《十三经注疏》通行本",
+    "level": "entry"
+  },
+  "tao-ershibaxiu": {
+    "work": "《史记》与《淮南子》",
+    "part": "《史记·天官书》与《淮南子·天文训》",
+    "locator": "二十八舍星宿体系（东方苍龙至北方玄武四象分度）",
+    "version": "西汉成书；中华书局点校本通行体系",
+    "level": "entry"
+  },
+  "tao-shier-chen": {
+    "work": "《史记》与《汉书》",
+    "part": "《史记·律书》与《汉书·律历志》",
+    "locator": "十二辰（子至亥地支序列与律吕方位配属）",
+    "version": "两汉正史通行本",
+    "level": "entry"
+  },
+  "tao-lingbao": {
+    "work": "《正统道藏》与张君房《云笈七签》",
+    "part": "洞玄部本文类《太上洞玄灵宝赤书玉篇真文》/《云笈七签》卷三",
+    "locator": "《云笈七签》卷三《道教三洞宗元》（灵宝天尊居禹余天说洞玄经）",
+    "version": "北宋天禧年间编纂；明正统十年（1445 年）《正统道藏》刊本",
+    "level": "entry"
+  },
+  "tao-daode": {
+    "work": "《史记》与《正统道藏》",
+    "part": "《老子韩非列传》/ 洞神部本文类《太上老君开天经》",
+    "locator": "太上老君（道德天尊）化生天地与授道统绪",
+    "version": "中华书局点校本；明《正统道藏》通行本",
+    "level": "entry"
+  },
+  "tao-yuhuang": {
+    "work": "《正统道藏》",
+    "part": "洞真部本文类《高上玉皇本行集经》",
+    "locator": "卷上《清微天宫神通品第一》（玉皇大帝本行与尊号）",
+    "version": "明《正统道藏》通行本",
+    "level": "entry"
+  },
+  "tao-zhenwu": {
+    "work": "《正统道藏》",
+    "part": "洞神部本文类《太上说玄天大圣真武本传神咒妙经》",
+    "locator": "卷一（净乐国太子修道武当山与玄天上帝神号）",
+    "version": "明《正统道藏》通行本",
+    "level": "entry"
+  },
+  "tao-xiwangmu": {
+    "work": "《山海经》与《穆天子传》",
+    "part": "《西山经》与《穆天子传》卷三",
+    "locator": "《西山经》玉山条（「西王母居之」）及卷三瑶池觞咏段",
+    "version": "晋郭璞注通行本",
+    "level": "entry"
+  },
+  "tao-jinguang": {
+    "work": "《正统道藏》与道教《早晚功课经》",
+    "part": "玄门日诵早晚功课八大神咒",
+    "locator": "《金光神咒》（「天地玄宗，万炁本根」）",
+    "version": "明清全真与正一通行科仪本",
+    "level": "entry"
+  },
+  "tao-jingtiandi": {
+    "work": "《正统道藏》与道教《早晚功课经》",
+    "part": "玄门日诵早晚功课八大神咒",
+    "locator": "《净天地神咒》（「天地自然，秽炁分散」）",
+    "version": "明清全真与正一通行科仪本",
+    "level": "entry"
+  },
+  "kab-binah": {
+    "work": "《创造之书》（Sefer Yetzirah）与《光辉之书》（Zohar）",
+    "part": "十质点体系 / 至高三质点篇",
+    "locator": "第三质点「理解」（Binah，受纳智慧之光并孕育下七质点）",
+    "version": "中世纪希伯来与阿拉姆语抄本传统",
+    "level": "entry"
+  },
+  "kab-chesed": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第四质点「慈悲 / 伟大」（Chesed / Gedullah，右柱之首）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-gevurah": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第五质点「严厉 / 权能」（Gevurah / Din，左柱审断之力）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-tiferet": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第六质点「美 / 荣华」（Tiferet，中柱调和慈悲与严厉）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-netzach": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第七质点「胜利 / 永恒」（Netzach，右柱下位）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-hod": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第八质点「荣耀 / 威严」（Hod，左柱下位）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-yesod": {
+    "work": "《光明之书》（Sefer ha-Bahir）与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《箴言》第 10 章第 25 节）",
+    "locator": "第九质点「基础」（Yesod，中柱汇流诸质点之枢）",
+    "version": "12 世纪普罗旺斯及 13 世纪西班牙希伯来抄本传统",
+    "level": "entry"
+  },
+  "kab-malkuth": {
+    "work": "《历代志上》与《光辉之书》（Zohar）",
+    "part": "十质点体系（引《历代志上》第 29 章第 11 节）",
+    "locator": "第十质点「王国」（Malkuth，承接上流并显化于受造界）",
+    "version": "希伯来圣经马所拉本；13 世纪西班牙《光辉之书》传统",
+    "level": "entry"
+  },
+  "kab-mem": {
+    "work": "《创造之书》（Sefer Yetzirah）",
+    "part": "第三章（三母字母 א מ ש）",
+    "locator": "第三章第 1–4 节（母字母 מ 与水元素）",
+    "version": "希伯来语抄本传统",
+    "level": "entry"
+  },
+  "kab-shin": {
+    "work": "《创造之书》（Sefer Yetzirah）",
+    "part": "第三章（三母字母 א מ ש）",
+    "locator": "第三章第 1–4 节（母字母 ש 与火元素）",
+    "version": "希伯来语抄本传统",
+    "level": "entry"
+  },
+  "kab-bet": {
+    "work": "《创造之书》（Sefer Yetzirah）",
+    "part": "第四章（七双字母 ב ג ד כ פ ר ת）",
+    "locator": "第四章第 1–5 节（首双字母 ב 与智慧对偶）",
+    "version": "希伯来语抄本传统",
+    "level": "entry"
+  },
+  "kab-atziluth": {
+    "work": "摩西·科尔多韦罗（Moses Cordovero）《石榴园》（Pardes Rimmonim）",
+    "part": "第十六门（四界论：流出、创造、形成、行动）",
+    "locator": "第十六门（最高界「流出界」Atziluth 与十质点合一）",
+    "version": "1548 年采法特成书；1591 年克拉科夫初刊本",
+    "level": "entry"
+  },
+  "india-muladhara": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 4–13 颂（四瓣莲花海底轮 Mūlādhāra 与地元素种子字 Laṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-svadhisthana": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 14–18 颂（六瓣莲花生殖轮 Svādhiṣṭhāna 与水元素种子字 Vaṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-manipura": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 19–21 颂（十瓣莲花脐轮 Maṇipūra 与火元素种子字 Raṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-anahata": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 22–27 颂（十二瓣莲花心轮 Anāhata 与风元素种子字 Yaṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-vishuddha": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 28–31 颂（十六瓣莲花喉轮 Viśuddha 与空元素种子字 Haṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-ajna": {
+    "work": "普尔南达（Pūrṇānanda）《六轮释义》（Ṣaṭ-Cakra-Nirūpaṇa）",
+    "part": "《师利塔特瓦钦塔玛尼》第六品",
+    "locator": "第 32–38 颂（二瓣莲花眉心轮 Ājñā 与圣音 Oṃ）",
+    "version": "1577 年梵文原典；Arthur Avalon（1919 年）英译校本",
+    "level": "entry"
+  },
+  "india-agni": {
+    "work": "《梨俱吠陀》（Ṛgveda）",
+    "part": "第一卷首篇火神赞歌",
+    "locator": "第一卷第 1 首第 1–9 颂（火神阿耆尼作为祭司与诸神使者）",
+    "version": "吠陀口传与古典梵文通行本",
+    "level": "entry"
+  },
+  "india-indra": {
+    "work": "《梨俱吠陀》（Ṛgveda）",
+    "part": "第一卷雷神因陀罗赞歌",
+    "locator": "第一卷第 32 首第 1–15 颂（因陀罗执金刚杵斩旱魔弗栗多）",
+    "version": "吠陀口传与古典梵文通行本",
+    "level": "entry"
+  },
+  "india-soma": {
+    "work": "《梨俱吠陀》（Ṛgveda）",
+    "part": "第九卷《滤净苏摩赞歌》（Soma Pavamāna Maṇḍala）",
+    "locator": "第九卷第 1–114 首（专颂圣饮苏摩压榨与献祭仪轨）",
+    "version": "吠陀口传与古典梵文通行本",
+    "level": "entry"
+  },
+  "india-yama": {
+    "work": "《梨俱吠陀》（Ṛgveda）",
+    "part": "第十卷冥王阎摩赞歌",
+    "locator": "第十卷第 14 首（阎摩开辟亡者之路与双犬守门）",
+    "version": "吠陀口传与古典梵文通行本",
+    "level": "entry"
+  },
+  "india-bija-ah": {
+    "work": "《大毗卢遮那成佛神变加持经》（《大日经》）",
+    "part": "卷二《入漫荼罗具缘真言品》与《字轮品》",
+    "locator": "「阿字本不生」梵文首字母 अ 观想法门",
+    "version": "唐开元十三年（725 年）善无畏、一行译本（大正藏 T848）",
+    "level": "entry"
+  },
+  "india-five-buddhas": {
+    "work": "《金刚顶一切如来真实摄大乘现证大教王经》（《金刚顶经》）",
+    "part": "卷上（金刚界大曼荼罗）",
+    "locator": "中央毗卢遮那与四方阿閦、宝生、无量寿、不空成就五方佛体系",
+    "version": "唐不空译本（大正藏 T865）",
+    "level": "entry"
+  },
+  "alch-solutio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第二门（Of Solution，溶解）",
+    "locator": "第二门（以哲人之水化固为液）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-separatio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第三门（Of Separation，分离）",
+    "locator": "第三门（析出轻清与重浊诸元素）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-coniunctio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第四门（Of Conjunction，结合）",
+    "locator": "第四门（阴阳对立质料重归合一）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-putrefactio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第五门（Of Putrefaction，腐化）",
+    "locator": "第五门（黑化腐朽以孕新生胚芽）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-congelatio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第六门（Of Congelation，凝固）",
+    "locator": "第六门（白化定形使挥发之灵固着）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-sublimatio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第八门（Of Sublimation，升华）",
+    "locator": "第八门（使质料灵化上升、脱去滓秽）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-fermentatio": {
+    "work": "乔治·里普利（George Ripley）《炼金术十二门》（The Compound of Alchymy）",
+    "part": "第九门（Of Fermentation，发酵）",
+    "locator": "第九门（以金银之酵赋予药石嬗变之力）",
+    "version": "1471 年成书；1591 年伦敦初刊本",
+    "level": "entry"
+  },
+  "alch-salt": {
+    "work": "帕拉塞尔苏斯（Paracelsus）《三原质论》（Tria Prima）",
+    "part": "《帕拉米鲁姆》（Opus Paramirum）第一卷",
+    "locator": "卷一（凝定与形体之基「盐」Sal）",
+    "version": "1531 年成书；1562 年穆尔豪森初刊本",
+    "level": "entry"
+  },
+  "alch-fire": {
+    "work": "亚里士多德《论生灭》（De Generatione et Corruptione）",
+    "part": "第二卷（四元素与冷热干湿四性质）",
+    "locator": "第二卷第 2–3 章（热与干合成「火」元素，330a–331a）",
+    "version": "公元前 4 世纪希腊文原典；贝克尔标准本",
+    "level": "entry"
+  },
+  "alch-water": {
+    "work": "亚里士多德《论生灭》（De Generatione et Corruptione）",
+    "part": "第二卷（四元素与冷热干湿四性质）",
+    "locator": "第二卷第 2–3 章（冷与湿合成「水」元素，330a–331a）",
+    "version": "公元前 4 世纪希腊文原典；贝克尔标准本",
+    "level": "entry"
+  },
+  "alch-aqua-regia": {
+    "work": "托名贾比尔（Pseudo-Geber）《真理之发现》（De Inventione Veritatis）",
+    "part": "拉丁炼金术溶金水配方篇",
+    "locator": "第 23 章（以硝酸合硇砂配制能溶黄金之王水）",
+    "version": "13–14 世纪拉丁炼金抄本；1541 年纽伦堡刊本",
+    "level": "entry"
+  },
+  "alch-wedding": {
+    "work": "《哲人玫瑰园》（Rosarium Philosophorum）",
+    "part": "炼金术二十幅木刻图版系列",
+    "locator": "第 5 图《结合》（Coniunctio，太阳王与月亮后神圣结合）",
+    "version": "1550 年法兰克福初刊拉丁文本",
+    "level": "entry"
+  },
+  "norse-ymir": {
+    "work": "《散文埃达》与《诗体埃达》",
+    "part": "Gylfaginning（《欺骗古鲁菲》）/ Vafþrúðnismál",
+    "locator": "《欺骗古鲁菲》第 5–8 章及《瓦夫斯鲁德尼尔之歌》第 21 节（尤弥尔之躯化为天地）",
+    "version": "Snorri Sturluson（13 世纪）；Codex Regius（13 世纪抄本）",
+    "level": "entry"
+  },
+  "norse-audumbla": {
+    "work": "《散文埃达》",
+    "part": "Gylfaginning（《欺骗古鲁菲》）",
+    "locator": "第 6 章（原初母牛奥杜姆布拉以乳哺尤弥尔并舔霜石出布里）",
+    "version": "Snorri Sturluson，13 世纪",
+    "level": "entry"
+  },
+  "norse-valhalla": {
+    "work": "《诗体埃达》",
+    "part": "Grímnismál（《格里姆尼尔之歌》）",
+    "locator": "第 8 节与第 23 节（英灵殿五百四十门与英灵出战）",
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "entry"
+  },
+  "norse-huginn": {
+    "work": "《诗体埃达》",
+    "part": "Grímnismál（《格里姆尼尔之歌》）",
+    "locator": "第 20 节（双鸦「思想」胡金与「记忆」穆宁日飞九界）",
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "entry"
+  },
+  "norse-ratatoskr": {
+    "work": "《诗体埃达》",
+    "part": "Grímnismál（《格里姆尼尔之歌》）",
+    "locator": "第 32 节（松鼠拉塔托斯克传语于世界树巅鹰与根下毒龙之间）",
+    "version": "Codex Regius，13 世纪抄本",
+    "level": "entry"
+  },
+  "norse-urdarbrunnr": {
+    "work": "《诗体埃达》与《散文埃达》",
+    "part": "Völuspá（《女占卜者的预言》）/ Gylfaginning",
+    "locator": "《女占卜者的预言》第 19–20 节及《欺骗古鲁菲》第 15 章（世界树下命运之泉）",
+    "version": "Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）",
+    "level": "entry"
+  },
+  "norse-mimisbrunnr": {
+    "work": "《诗体埃达》与《散文埃达》",
+    "part": "Völuspá（《女占卜者的预言》）/ Gylfaginning",
+    "locator": "《女占卜者的预言》第 28 节及《欺骗古鲁菲》第 15 章（奥丁质眼饮米米尔智慧之泉）",
+    "version": "Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）",
+    "level": "entry"
+  },
+  "norse-baldr": {
+    "work": "《散文埃达》与《诗体埃达》",
+    "part": "Gylfaginning（《欺骗古鲁菲》）/ Völuspá",
+    "locator": "《欺骗古鲁菲》第 49 章及《女占卜者的预言》第 31–33 节（槲寄生射杀巴德尔）",
+    "version": "Snorri Sturluson（13 世纪）；Codex Regius（13 世纪抄本）",
+    "level": "entry"
+  },
+  "norse-heimdall": {
+    "work": "《诗体埃达》与《散文埃达》",
+    "part": "Grímnismál（《格里姆尼尔之歌》）/ Gylfaginning",
+    "locator": "《格里姆尼尔之歌》第 13 节及《欺骗古鲁菲》第 27 章（希敏约格守望者海姆达尔）",
+    "version": "Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）",
+    "level": "entry"
+  },
+  "norse-gjallarhorn": {
+    "work": "《诗体埃达》与《散文埃达》",
+    "part": "Völuspá（《女占卜者的预言》）/ Gylfaginning",
+    "locator": "《女占卜者的预言》第 46 节及《欺骗古鲁菲》第 27、51 章（吹响加拉尔号角警示末日）",
+    "version": "Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）",
+    "level": "entry"
+  },
+  "norse-gungnir": {
+    "work": "《散文埃达》",
+    "part": "Skáldskaparmál（《诗语篇》）",
+    "locator": "第 35 章（伊瓦尔迪之子锻造奥丁神枪冈格尼尔）",
+    "version": "Snorri Sturluson，13 世纪",
+    "level": "entry"
+  },
+  "norse-sleipnir": {
+    "work": "《散文埃达》",
+    "part": "Gylfaginning（《欺骗古鲁菲》）",
+    "locator": "第 42 章（洛基化牝马诞八足骏马斯雷普尼尔献予奥丁）",
+    "version": "Snorri Sturluson，13 世纪",
+    "level": "entry"
+  },
+  "mes-apsu": {
+    "work": "《埃努玛·埃利什》（Enūma Eliš）",
+    "part": "巴比伦创世史诗开篇",
+    "locator": "第一泥板第 1–70 行（原初淡水深渊之神阿普苏为恩基制服）",
+    "version": "尼尼微亚述巴尼拔图书馆标准泥板本（约公元前 7 世纪）",
+    "level": "entry"
+  },
+  "mes-qingu": {
+    "work": "《埃努玛·埃利什》（Enūma Eliš）",
+    "part": "命运泥板与造人篇",
+    "locator": "第一泥板第 148–161 行及第六泥板第 29–34 行（以金古之血合土造人）",
+    "version": "尼尼微亚述巴尼拔图书馆标准泥板本",
+    "level": "entry"
+  },
+  "mes-enki": {
+    "work": "《埃努玛·埃利什》与《恩基与宁胡尔萨格》（Enki and Ninhursag）",
+    "part": "智慧与淡水主神神谱",
+    "locator": "《埃努玛·埃利什》第一泥板第 60–72 行（恩基筑阿普苏圣殿）",
+    "version": "尼普尔苏美尔泥板与尼尼微标准泥板本",
+    "level": "entry"
+  },
+  "mes-enkidu": {
+    "work": "《吉尔伽美什史诗》（Standard Babylonian Epic of Gilgamesh）",
+    "part": "辛-莱基-温尼尼编定十二泥板本",
+    "locator": "第一泥板（阿鲁鲁抟土造恩奇都）及第七至第八泥板（恩奇都之死与哀歌）",
+    "version": "尼尼微亚述巴尼拔图书馆泥板系统；Andrew George 校本",
+    "level": "entry"
+  },
+  "mes-utnapishtim": {
+    "work": "《吉尔伽美什史诗》（Standard Babylonian Epic of Gilgamesh）",
+    "part": "大洪水与永生篇",
+    "locator": "第十一泥板（乌特纳匹什提姆追述大洪水与造舟得永生）",
+    "version": "尼尼微亚述巴尼拔图书馆泥板（大英博物馆 K 3375）",
+    "level": "entry"
+  },
+  "mes-flood-tablet": {
+    "work": "《阿特拉哈西斯史诗》（Atra-ḫasīs）",
+    "part": "古巴比伦创世与大洪水泥板",
+    "locator": "第三泥板（恩基示警阿特拉哈西斯拆屋造舟避大洪水）",
+    "version": "古巴比伦西帕尔泥板（公元前 17 世纪，大英博物馆藏）",
+    "level": "entry"
+  },
+  "mes-shamash": {
+    "work": "《汉谟拉比法典碑》（Code of Hammurabi）",
+    "part": "石碑浮雕、序言与结语",
+    "locator": "石碑上部浮雕及结语（太阳与正义之神沙马什向汉谟拉比授法）",
+    "version": "约公元前 1750 年巴比伦玄武岩碑（卢浮宫博物馆 Sb 8）",
+    "level": "entry"
+  },
+  "mes-zodiac": {
+    "work": "《犁星书》（MUL.APIN）",
+    "part": "美索不达米亚标准天文学泥板汇编",
+    "locator": "第一泥板第四栏（月行之道十八星座，后世黄道十二宫之源）",
+    "version": "新亚述至新巴比伦泥板抄本（大英博物馆 BM 86378）",
+    "level": "entry"
+  },
+  "meso-tezcatlipoca": {
+    "work": "贝尔纳迪诺·德·萨阿贡《佛罗伦萨抄本》（Florentine Codex）",
+    "part": "第一卷《诸神》",
+    "locator": "第一卷第 3 章（烟镜之主特斯卡特利波卡神性与祭仪）",
+    "version": "1577 年纳瓦特尔语与西班牙语对照抄本（劳伦齐阿纳图书馆藏）",
+    "level": "entry"
+  },
+  "meso-huitzilopochtli": {
+    "work": "贝尔纳迪诺·德·萨阿贡《佛罗伦萨抄本》（Florentine Codex）",
+    "part": "第一卷《诸神》与第三卷《诸神起源》",
+    "locator": "第一卷第 1 章及第三卷第 1 章（科阿特佩克山维齐洛波奇特利降生）",
+    "version": "1577 年纳瓦特尔语与西班牙语对照抄本（劳伦齐阿纳图书馆藏）",
+    "level": "entry"
+  },
+  "meso-tlaloc": {
+    "work": "贝尔纳迪诺·德·萨阿贡《佛罗伦萨抄本》（Florentine Codex）",
+    "part": "第一卷《诸神》",
+    "locator": "第一卷第 4 章（雨神特拉洛克司雨雹与农耕）",
+    "version": "1577 年纳瓦特尔语与西班牙语对照抄本（劳伦齐阿纳图书馆藏）",
+    "level": "entry"
+  },
+  "meso-coatlicue": {
+    "work": "贝尔纳迪诺·德·萨阿贡《佛罗伦萨抄本》与科阿特利库埃玄武岩巨像",
+    "part": "第三卷《诸神起源》及特诺奇蒂特兰大神庙雕塑",
+    "locator": "第三卷第 1 章（蛇裙大地女神孕育太阳战神）",
+    "version": "1577 年抄本；墨西哥国立人类学博物馆藏 15 世纪末石雕",
+    "level": "entry"
+  },
+  "meso-eagle-cactus": {
+    "work": "《门多萨抄本》（Codex Mendoza）",
+    "part": "第一部（特诺奇蒂特兰建城史）",
+    "locator": "第 2r 页（苍鹰栖于仙人掌建城徽记）",
+    "version": "约 1541 年墨西哥绘本（牛津大学博德利图书馆 MS. Arch. Selden. A. 1）",
+    "level": "entry"
+  },
+  "meso-chaac": {
+    "work": "《德累斯顿抄本》（Codex Dresdensis）",
+    "part": "雨神恰克（God B）历法占卜表",
+    "locator": "第 30b–45b 页（四方雨神恰克执雷斧行雨图版）",
+    "version": "11–12 世纪玛雅抄本（萨克森州立图书馆藏）",
+    "level": "entry"
+  },
+  "meso-xbalanque": {
+    "work": "《波波尔·乌》（Popol Vuh）",
+    "part": "第二部（英雄双子胡纳赫普与希巴兰克）",
+    "locator": "第二部（希巴兰克破西巴尔巴冥界考验并升天化月）",
+    "version": "约 1550 年代基切玛雅语抄本；西门尼斯神父 1701 年录存本",
+    "level": "entry"
+  },
+  "meso-camazotz": {
+    "work": "《波波尔·乌》（Popol Vuh）",
+    "part": "第二部（西巴尔巴冥界考验篇）",
+    "locator": "第二部《蝙蝠之屋》段（死蝙蝠神卡玛佐兹斩落胡纳赫普首级）",
+    "version": "约 1550 年代基切玛雅语抄本；西门尼斯神父 1701 年录存本",
+    "level": "entry"
+  },
+  "ea-izanami": {
+    "work": "《古事记》",
+    "part": "上卷（神代篇）",
+    "locator": "生火神迦具土神而崩、退居黄泉国及黄泉比良坂绝妻誓段",
+    "version": "和铜五年（712 年）太安万侣献上；真福寺本系统",
+    "level": "entry"
+  },
+  "ea-susanoo": {
+    "work": "《古事记》",
+    "part": "上卷（神代篇）",
+    "locator": "出云肥河上斩八岐大蛇、得草薙剑并咏八云立和歌段",
+    "version": "和铜五年（712 年）太安万侣献上；真福寺本系统",
+    "level": "entry"
+  },
+  "ea-tsukuyomi": {
+    "work": "《古事记》与《日本书纪》",
+    "part": "《古事记》上卷（神代篇）",
+    "locator": "伊邪那岐洗右目生月读命、敕令治理夜之食国段",
+    "version": "8 世纪官修史书系统（712 年 / 720 年）",
+    "level": "entry"
+  },
+  "ea-ookuninushi": {
+    "work": "《古事记》",
+    "part": "上卷（神代篇）",
+    "locator": "因幡之白兔、根之坚洲国试炼与出云国让段",
+    "version": "和铜五年（712 年）太安万侣献上；真福寺本系统",
+    "level": "entry"
+  },
+  "ea-yasakani": {
+    "work": "《古事记》",
+    "part": "上卷（神代篇）",
+    "locator": "天岩户段玉祖命作八尺琼勾玉及天孙降临授三神器段",
+    "version": "和铜五年（712 年）太安万侣献上；真福寺本系统",
+    "level": "entry"
+  },
+  "ea-shimenawa": {
+    "work": "《古事记》",
+    "part": "上卷（神代篇）",
+    "locator": "天岩户复出段布刀玉命以尻久米绳控度石户后段",
+    "version": "和铜五年（712 年）太安万侣献上；真福寺本系统",
+    "level": "entry"
+  },
+  "ea-shikigami": {
+    "work": "《今昔物语集》",
+    "part": "卷二十四（阴阳道逸话）",
+    "locator": "卷二十四第十六话（安倍晴明役使式神启闭门户与护身）",
+    "version": "12 世纪初平安晚期编纂",
+    "level": "entry"
+  },
+  "slav-dazhbog": {
+    "work": "《往年纪事》与《伊戈尔远征记》（Слово о полку Игореве）",
+    "part": "基辅神坛纪事与古罗斯英雄史诗",
+    "locator": "《往年纪事》980 年条（太阳神达日博格）及《伊戈尔远征记》「达日博格之孙」称谓",
+    "version": "约 1113 年编年史；12 世纪末古罗斯史诗",
+    "level": "entry"
+  },
+  "slav-svarog": {
+    "work": "《往年纪事》（伊帕季耶夫抄本）",
+    "part": "引拜占庭约翰·马拉拉斯《编年史》注记",
+    "locator": "1114 年条（天火锻造神斯瓦罗格与太阳神达日博格父子谱系）",
+    "version": "15 世纪伊帕季耶夫抄本（转录 12 世纪罗斯文献）",
+    "level": "entry"
+  },
+  "slav-koschei": {
+    "work": "亚历山大·阿法纳西耶夫《俄罗斯民间故事集》（Народные русские сказки）",
+    "part": "东斯拉夫魔法故事卷",
+    "locator": "第 156–159 号故事（如《玛丽亚·莫列芙娜》中的不死魔王柯谢伊）",
+    "version": "1855–1863 年莫斯科初刊本（普罗普整理标准编号）",
+    "level": "entry"
+  },
+  "slav-firebird": {
+    "work": "亚历山大·阿法纳西耶夫《俄罗斯民间故事集》（Народные русские сказки）",
+    "part": "东斯拉夫魔法故事卷",
+    "locator": "第 168–170 号故事（《伊万王子、火鸟与灰狼》）",
+    "version": "1855–1863 年莫斯科初刊本（普罗普整理标准编号）",
+    "level": "entry"
+  },
+  "slav-zmey": {
+    "work": "亚历山大·阿法纳西耶夫《俄罗斯民间故事集》与基辅壮士歌（Былины）",
+    "part": "东斯拉夫屠龙叙事卷",
+    "locator": "第 137–139 号故事及壮士歌《多布雷尼亚与三头龙戈雷内奇》",
+    "version": "1855–1863 年莫斯科初刊本；19 世纪俄国民俗采集本",
+    "level": "entry"
+  },
+  "celt-nuada": {
+    "work": "《第二次莫伊图拉战役》（Cath Maige Tuired）",
+    "part": "爱尔兰神话循环",
+    "locator": "第 11–14 节及第 33–35 节（达努神族之王努阿达断臂与银手复位）",
+    "version": "16 世纪哈利抄本（Harley 5280，源出 9–11 世纪古爱尔兰语本）",
+    "level": "entry"
+  },
+  "celt-balor": {
+    "work": "《第二次莫伊图拉战役》（Cath Maige Tuired）",
+    "part": "爱尔兰神话循环",
+    "locator": "第 133–135 节（弗摩尔族独眼魔神巴罗尔被鲁格投石贯穿邪眼）",
+    "version": "16 世纪哈利抄本（Harley 5280）",
+    "level": "entry"
+  },
+  "celt-ogma": {
+    "work": "《第二次莫伊图拉战役》与《诗人入门》（Auraicept na n-Éces）",
+    "part": "爱尔兰神话循环与古爱尔兰文法书",
+    "locator": "《第二次莫伊图拉战役》第 59 节及《诗人入门》欧甘字母创制者奥格玛条",
+    "version": "Harley 5280 / 14 世纪《巴利莫特之书》抄本",
+    "level": "entry"
+  },
+  "celt-dian-cecht": {
+    "work": "《第二次莫伊图拉战役》（Cath Maige Tuired）",
+    "part": "爱尔兰神话循环",
+    "locator": "第 33–35 节（铸银手）与第 123 节（医神迪安·凯赫特司起死回生之泉）",
+    "version": "16 世纪哈利抄本（Harley 5280）",
+    "level": "entry"
+  },
+  "celt-lia-fail": {
+    "work": "《爱尔兰入侵之书》（Lebor Gabála Érenn）与《第二次莫伊图拉战役》",
+    "part": "达努神族四圣宝篇",
+    "locator": "《第二次莫伊图拉战役》第 1–6 节（法利亚斯城带来的塔拉加冕「命运之石」）",
+    "version": "中世纪爱尔兰抄本传统（《伦斯特之书》/ Harley 5280）",
+    "level": "entry"
+  },
+  "celt-mistletoe": {
+    "work": "老普林尼（Pliny the Elder）《自然史》（Naturalis Historia）",
+    "part": "第十六卷（林木志与高卢德鲁伊仪俗）",
+    "locator": "第十六卷第 95 章（XVI.249–251，德鲁伊白袍金镰自橡树采割槲寄生）",
+    "version": "公元 77 年拉丁文原典",
+    "level": "entry"
+  },
+  "afr-odu-ejiogbe": {
+    "work": "William Bascom《Ifa Divination: Communication Between Gods and Men in West Africa》",
+    "part": "十六主卦（Ojú Odù）圣诗录",
+    "locator": "第 1 主卦 Èjì Ogbè（伊法占卜卦序之首，象征光明与开端）",
+    "version": "印第安纳大学出版社，1969 年初版",
+    "level": "entry"
+  },
+  "afr-odu-oyeku": {
+    "work": "William Bascom《Ifa Divination: Communication Between Gods and Men in West Africa》",
+    "part": "十六主卦（Ojú Odù）圣诗录",
+    "locator": "第 2 主卦 Ọ̀yẹ̀kú Méjì（与 Èjì Ogbè 相对，象征黑夜与转换）",
+    "version": "印第安纳大学出版社，1969 年初版",
+    "level": "entry"
+  },
+  "afr-odu-iwori": {
+    "work": "William Bascom《Ifa Divination: Communication Between Gods and Men in West Africa》",
+    "part": "十六主卦（Ojú Odù）圣诗录",
+    "locator": "第 3 主卦 Ìwòrì Méjì（十六主卦第三位，象征内省与洞察）",
+    "version": "印第安纳大学出版社，1969 年初版",
+    "level": "entry"
+  },
+  "afr-obatala": {
+    "work": "E. Bolaji Idowu《Olódùmarè: God in Yoruba Belief》",
+    "part": "约鲁巴奥里沙神学研究",
+    "locator": "第六章（奥巴塔拉 / Òrìṣà-nlá 抟土造人司职）",
+    "version": "伦敦 Longmans，1962 年初版",
+    "level": "volume"
+  },
+  "poly-tu": {
+    "work": "George Grey《Polynesian Mythology and Ancient Traditional History of the New Zealand Race》",
+    "part": "毛利创世口传（Te Arawa 部落传统）",
+    "locator": "第一篇《天地之子》（战神与人类始祖图 Tūmatauenga 挺立抵御风暴之神）",
+    "version": "1855 年伦敦初刊本（据毛利酋长 Wiremu Maihi Te Rangikāheke 口述录存）",
+    "level": "entry"
+  },
+  "poly-tangaroa": {
+    "work": "George Grey《Polynesian Mythology and Ancient Traditional History of the New Zealand Race》",
+    "part": "毛利创世口传（Te Arawa 部落传统）",
+    "locator": "第一篇《天地之子》（海洋与鱼类之神塔加罗阿 Tangaroa 隐入深海）",
+    "version": "1855 年伦敦初刊本（据毛利酋长 Wiremu Maihi Te Rangikāheke 口述录存）",
+    "level": "entry"
+  },
+  "poly-lono": {
+    "work": "Martha Beckwith《Hawaiian Mythology》",
+    "part": "夏威夷四大主神与农耕祭仪志",
+    "locator": "第三章（丰饶与和平之神洛诺 Lono 与马卡希基岁时祭典）",
+    "version": "耶鲁大学出版社，1940 年初版",
+    "level": "volume"
+  },
+  "inuit-igaluk": {
+    "work": "Franz Boas《The Central Eskimo》",
+    "part": "美国民族学局第六年度报告（巴芬岛因纽特神话）",
+    "locator": "《日月传说》节（月神伊加卢克追逐太阳妹妹玛丽娜升空成日月）",
+    "version": "华盛顿史密森学会，1888 年刊本",
+    "level": "entry"
+  },
+  "inuit-malina": {
+    "work": "Franz Boas《The Central Eskimo》",
+    "part": "美国民族学局第六年度报告（巴芬岛因纽特神话）",
+    "locator": "《日月传说》节（太阳女神玛丽娜持火炬飞升为日）",
+    "version": "华盛顿史密森学会，1888 年刊本",
+    "level": "volume"
+  },
+  "inuit-tupilaq": {
+    "work": "Gustav Holm《Ethnological Sketch of the Angmagsalik Eskimo》",
+    "part": "东格陵兰安马萨利克因纽特民族志",
+    "locator": "巫术与灵物章（图皮拉克 Tupilaq 骨木拼合复仇灵物制作口述）",
+    "version": "哥本哈根《Meddelelser om Grønland》第 39 卷，1914 年英译刊本",
+    "level": "volume"
   }
 }
