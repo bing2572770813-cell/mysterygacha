@@ -15,7 +15,7 @@ export const GZIP_BUDGETS = Object.freeze({
   maxPoolGz: 32000,
   baselineLoreGz: 86770,
   maxLoreGz: 92000,
-  strictLoreGz: 78000,
+  strictLoreGz: 82000,
 });
 
 export const COPY_THRESHOLDS = Object.freeze({

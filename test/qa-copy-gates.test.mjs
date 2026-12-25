@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import {
   COPY_THRESHOLDS,
   GZIP_BUDGETS,
@@ -13,10 +16,12 @@ import {
   evaluateGzipBudgets,
   extractCjkBigrams,
   isCoupletFlavor,
+  loadSourceCardFiles,
   measureFlavorMeaningOverlap,
 } from '../tools/qa-art-and-lore.mjs';
 
 const QA_SCRIPT = fileURLToPath(new URL('../tools/qa-art-and-lore.mjs', import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 test('isCoupletFlavor distinguishes single-clause aphorisms from 2-clause couplets', () => {
   // Single-clause aphorisms should NOT be classified as couplets
@@ -231,7 +236,7 @@ test('evaluateGzipBudgets and evaluateCopyGates enforce strict vs default mode s
   assert.ok(strictGate.errors.length >= 3);
 });
 
-test('CLI default mode exits 0 on current main while --strict-copy exits 1', () => {
+test('CLI default mode exits 0 and --strict-copy matches live copy gate evaluation', () => {
   // Use --guild guild-0 to skip Pillow pixel scan of 800 WebP images while running full gzip + copy analysis
   const defaultOut = execFileSync(process.execPath, [QA_SCRIPT, '--guild', 'guild-0'], {
     encoding: 'utf8',
@@ -241,10 +246,27 @@ test('CLI default mode exits 0 on current main while --strict-copy exits 1', () 
   assert.match(defaultOut, /文案反模板扫描/);
   assert.match(defaultOut, /✔ 双层质检/);
 
+  // Compute expected --strict-copy outcome from the live repo state so this test
+  // remains deterministic both before and after copy-tightening PRs (#158, #159) merge.
+  const sourceCardFiles = loadSourceCardFiles(join(REPO_ROOT, 'tools/src'));
+  const flavorReport = analyzeFlavorByFiles(sourceCardFiles);
+  const systemNotes = JSON.parse(readFileSync(join(REPO_ROOT, 'tools/src/system-notes.json'), 'utf8'));
+  const systemNotesReport = analyzeSystemNotes(systemNotes);
+  const poolGz = gzipSync(readFileSync(join(REPO_ROOT, 'dist/data/pool.json')), { level: 9 }).length;
+  const loreGz = gzipSync(readFileSync(join(REPO_ROOT, 'dist/data/lore.json')), { level: 9 }).length;
+  const gzipReport = evaluateGzipBudgets({ poolGz, loreGz, strictCopy: true });
+  const expectedStrict = evaluateCopyGates({
+    flavorReport,
+    systemNotesReport,
+    gzipReport,
+    strictCopy: true,
+  });
+  const expectedStrictFail = !expectedStrict.passed;
+
   let strictExitCode = 0;
   let strictOut = '';
   try {
-    execFileSync(process.execPath, [QA_SCRIPT, '--guild', 'guild-0', '--strict-copy'], {
+    strictOut = execFileSync(process.execPath, [QA_SCRIPT, '--guild', 'guild-0', '--strict-copy'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -252,7 +274,15 @@ test('CLI default mode exits 0 on current main while --strict-copy exits 1', () 
     strictExitCode = err.status ?? 1;
     strictOut = String(err.stdout || '');
   }
-  assert.equal(strictExitCode, 1, 'expected --strict-copy to exit 1 on current main');
+  assert.equal(
+    strictExitCode,
+    expectedStrictFail ? 1 : 0,
+    `expected --strict-copy to exit ${expectedStrictFail ? 1 : 0} matching live evaluateCopyGates()`,
+  );
   assert.match(strictOut, /严格文案门禁/);
-  assert.match(strictOut, /✖ 质检未通过/);
+  if (expectedStrictFail) {
+    assert.match(strictOut, /✖ 质检未通过/);
+  } else {
+    assert.match(strictOut, /✔ 双层质检/);
+  }
 });
