@@ -25,7 +25,7 @@
 
   // need(stat) 返回当前值与目标的比较结果；stat 取 stats 里同名字段
   // 保留所有既有 id 与首条 first，确保旧存档 achieved 100% 兼容。
-  const TROPHIES = [
+  const TROPHIES = Object.freeze([
     /* ── 解封历程（pulls） ── */
     { id: 'first', category: 'pulls', tier: 'bronze', name: '第一张', desc: '抽出你的第一张符号卡 · +30 星辰', stat: 'pulls', need: 1, reward: 30 },
     { id: 'ten', category: 'pulls', tier: 'bronze', name: '十连的人', desc: '累计抽 10 次 · +60 星辰', stat: 'pulls', need: 10, reward: 60 },
@@ -82,55 +82,143 @@
     { id: 'favorite', category: 'favorites', tier: 'bronze', name: '偏爱', desc: '收藏任意 1 张卡 · +40 星辰', stat: 'favorites', need: 1, reward: 40 },
     { id: 'fav5', category: 'favorites', tier: 'bronze', name: '案头五签', desc: '收藏 5 张卡 · +60 星辰', stat: 'favorites', need: 5, reward: 60 },
     { id: 'fav15', category: 'favorites', tier: 'silver', name: '私人藏书票', desc: '收藏 15 张卡 · +120 星辰', stat: 'favorites', need: 15, reward: 120 },
-  ];
+  ].map(t => Object.freeze(t)));
 
-  /* 返回本次新达成（尚未在 achieved 里）的奖杯。 */
+  /* 预构建只读索引：O(1) ID 查表、按统计项升序分桶（供 evaluate 剪枝与 nextInCategory 零分配查询）与总计缓存。 */
+  const BY_ID = new Map();
+  const BY_STAT = new Map();
+  let TOTAL_REWARD = 0;
+  for (let i = 0; i < TROPHIES.length; i++) {
+    const t = TROPHIES[i];
+    BY_ID.set(t.id, t);
+    TOTAL_REWARD += t.reward;
+    let bucket = BY_STAT.get(t.stat);
+    if (!bucket) {
+      bucket = [];
+      BY_STAT.set(t.stat, bucket);
+    }
+    bucket.push(t);
+  }
+  const STAT_BUCKETS = [];
+  for (const [stat, list] of BY_STAT) {
+    list.sort((a, b) => a.need - b.need);
+    Object.freeze(list);
+    STAT_BUCKETS.push([stat, list]);
+  }
+  const TOTAL_COUNT = TROPHIES.length;
+
+  const EMPTY_SET = new Set();
+  function toIdSet(src) {
+    if (!src) return EMPTY_SET;
+    if (src instanceof Set) return src;
+    if (Array.isArray(src)) {
+      if (src.length === 0) return EMPTY_SET;
+      const out = new Set();
+      for (let i = 0; i < src.length; i++) {
+        if (typeof src[i] === 'string' && src[i].length > 0) out.add(src[i]);
+      }
+      return out;
+    }
+    if (typeof src !== 'string' && typeof src[Symbol.iterator] === 'function') {
+      const out = new Set();
+      for (const v of src) {
+        if (typeof v === 'string' && v.length > 0) out.add(v);
+      }
+      return out;
+    }
+    return EMPTY_SET;
+  }
+
+  const def = id => (typeof id === 'string' ? BY_ID.get(id) : undefined);
+
+  /* 返回本次新达成（尚未在 achieved 里）的奖杯；按统计项分桶 + 升序阈值提前剪枝。 */
   function evaluate(stats, achieved, exclude) {
-    const got = new Set(achieved || []);
-    const skip = new Set(exclude || []);
-    const st = stats && typeof stats === 'object' ? stats : {};
-    return TROPHIES.filter(t => {
-      if (got.has(t.id) || skip.has(t.id)) return false;
-      const v = Number(st[t.stat]);
-      return Number.isFinite(v) && v >= t.need;
-    });
+    if (!stats || typeof stats !== 'object') return [];
+    const got = toIdSet(achieved);
+    const skip = toIdSet(exclude);
+    const hasGot = got.size > 0;
+    const hasSkip = skip.size > 0;
+    const out = [];
+    for (let i = 0; i < STAT_BUCKETS.length; i++) {
+      const stat = STAT_BUCKETS[i][0];
+      const list = STAT_BUCKETS[i][1];
+      const v = Number(stats[stat]);
+      if (!Number.isFinite(v) || v < list[0].need) continue;
+      for (let j = 0; j < list.length; j++) {
+        const t = list[j];
+        if (v < t.need) break;
+        if ((!hasGot || !got.has(t.id)) && (!hasSkip || !skip.has(t.id))) {
+          out.push(t);
+        }
+      }
+    }
+    return out;
+  }
+
+  /* 幂等解锁：把新达成的奖杯写入 achieved（若为数组）并返回本次解锁列表与星辰总奖励，绝不重复发放。 */
+  function unlock(stats, achieved, exclude) {
+    const unlocked = evaluate(stats, achieved, exclude);
+    if (unlocked.length === 0) return { unlocked, reward: 0 };
+    const mutable = Array.isArray(achieved);
+    let reward = 0;
+    for (let i = 0; i < unlocked.length; i++) {
+      const t = unlocked[i];
+      if (mutable) achieved.push(t.id);
+      reward += t.reward;
+    }
+    return { unlocked, reward };
   }
 
   function progress(trophy, stats) {
-    if (!trophy) return { cur: 0, need: 0, done: false };
-    const raw = stats && typeof stats === 'object' ? Number(stats[trophy.stat]) : 0;
+    const t = typeof trophy === 'string' ? BY_ID.get(trophy) : trophy;
+    if (!t || typeof t !== 'object') return { cur: 0, need: 0, done: false };
+    const needRaw = Number(t.need);
+    const need = Number.isFinite(needRaw) && needRaw > 0 ? needRaw : 0;
+    const raw = stats && typeof stats === 'object' ? Number(stats[t.stat]) : 0;
     const cur = Number.isFinite(raw) && raw > 0 ? raw : 0;
-    return { cur: Math.min(cur, trophy.need), need: trophy.need, done: cur >= trophy.need };
+    return { cur: Math.min(cur, need), need, done: need > 0 ? cur >= need : false };
   }
 
   /* 查找某一统计项下尚未达成的下一个奖杯，供进度页展示下一阶段目标。 */
   function nextInCategory(stat, curValue, achieved, exclude) {
-    const got = new Set(achieved || []);
-    const skip = new Set(exclude || []);
-    const raw = Number(curValue);
-    const val = Number.isFinite(raw) && raw > 0 ? raw : 0;
-    return TROPHIES
-      .filter(t => t.stat === stat && !skip.has(t.id) && !got.has(t.id))
-      .sort((a, b) => a.need - b.need)
-      .find(t => t.need > val || !got.has(t.id)) || null;
+    if (typeof stat !== 'string') return null;
+    const list = BY_STAT.get(stat);
+    if (!list) return null;
+    const got = toIdSet(achieved);
+    const skip = toIdSet(exclude);
+    const hasGot = got.size > 0;
+    const hasSkip = skip.size > 0;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if ((!hasSkip || !skip.has(t.id)) && (!hasGot || !got.has(t.id))) return t;
+    }
+    return null;
   }
 
   function summary(achieved, exclude) {
-    const got = new Set(achieved || []);
-    const skip = new Set(exclude || []);
-    const active = TROPHIES.filter(t => !skip.has(t.id));
+    const got = toIdSet(achieved);
+    const skip = toIdSet(exclude);
+    let total = TOTAL_COUNT;
+    let rewardTotal = TOTAL_REWARD;
+    for (const id of skip) {
+      const t = BY_ID.get(id);
+      if (t) {
+        total -= 1;
+        rewardTotal -= t.reward;
+      }
+    }
     let earned = 0;
     let rewardEarned = 0;
-    let rewardTotal = 0;
-    for (const t of active) {
-      rewardTotal += t.reward;
-      if (got.has(t.id)) {
+    for (const id of got) {
+      if (skip.has(id)) continue;
+      const t = BY_ID.get(id);
+      if (t) {
         earned += 1;
         rewardEarned += t.reward;
       }
     }
-    return { earned, total: active.length, rewardEarned, rewardTotal };
+    return { earned, total, rewardEarned, rewardTotal };
   }
 
-  return { TROPHIES, TIERS, CATEGORIES, evaluate, progress, nextInCategory, summary };
+  return { TROPHIES, TIERS, CATEGORIES, def, evaluate, unlock, progress, nextInCategory, summary };
 });
