@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { AUDIO_STORAGE_KEY, createSoundEngine } from '../js/ui/sound.js';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
@@ -863,3 +864,314 @@ test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确
   assert.equal(ssrFull.biasChance, 0);
   assert.equal(ssrFull.biasActive, false);
 });
+
+/* ── Wave 13C：draw.js 与 sound.js 健壮性与边界单测 ───────────────── */
+
+test('Draw.run / pityLeft / tierUnownedChance：保底溢出、继承键、非法权重与空卡包安全兜底', () => {
+  // 1. 原型继承键与超大保底值不溢出、不污染、不改写 caller 入参
+  const protoPity = { sr: 9, ssr: 49, ur: 49, urSeen: true };
+  const inheritedPity = Object.create(protoPity);
+  const resInherited = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: inheritedPity, rng: seqRng(0.1), owned: {} });
+  assert.deepEqual(resInherited.pity, { sr: 1, ssr: 1, ur: 1, urSeen: false }, '仅读取自有保底字段');
+
+  const hugePity = { sr: Number.MAX_SAFE_INTEGER, ssr: Number.MAX_SAFE_INTEGER, ur: Number.MAX_SAFE_INTEGER, urSeen: false };
+  const hugeSnap = JSON.stringify(hugePity);
+  const resHuge = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: hugePity, rng: seqRng(0.1), owned: {} });
+  assert.equal(JSON.stringify(hugePity), hugeSnap, '极大保底入参不得被改写');
+  assert.equal(resHuge.pulls.length, 1);
+  assert.equal(resHuge.pulls[0].tierIndex, 4, '超大保底仍必触发 UR 保底');
+  assert.ok(Number.isSafeInteger(resHuge.pulls[0].pity.ur));
+  assert.deepEqual(Draw.pityLeft(Econ, hugePity), { sr: 0, ssr: 0, ur: 0 });
+  assert.deepEqual(Draw.pityLeft(null, hugePity), { sr: 0, ssr: 0, ur: 0 });
+
+  // 2. 非有限 / 负数 / 全零权重从自定义 econ 传入时安全归一并正常出卡
+  const badOddsCases = [
+    [NaN, Infinity, -5, 10, 0],
+    [0, 0, 0, 0, 0],
+    [NaN, NaN, NaN, NaN, NaN],
+    null,
+  ];
+  for (const bad of badOddsCases) {
+    const customEcon = { ...Econ, levelOdds: () => bad };
+    const r = Draw.run(pool, customEcon, { kind: 'base', count: 5, level: 1, pity: freshPity(), seed: 202613, owned: {} });
+    assert.equal(r.pulls.length, 5);
+    assert.equal(r.odds.length, 5);
+    assert.ok(r.odds.every(w => typeof w === 'number' && Number.isFinite(w) && w >= 0));
+    assert.ok(r.odds.reduce((a, b) => a + b, 0) > 0);
+    for (const p of r.pulls) assert.ok(pool.has(p.id));
+  }
+
+  // 3. 空卡包 / 畸形卡池 / 非法 count 不抛错且不推进保底
+  const emptyPool = Pool.createPool({ cards: [], sets: [] });
+  for (const [targetPool, kind] of [[pool, 'set:no-such-set'], [pool, ''], [emptyPool, 'base'], [null, 'base']]) {
+    const p0 = { sr: 3, ssr: 12, ur: 20, urSeen: false };
+    const r = Draw.run(targetPool, Econ, { kind, count: 10, level: 1, pity: p0, seed: 7 });
+    assert.deepEqual(r.pulls, []);
+    assert.deepEqual(r.pity, p0);
+  }
+  const emptyRunner = Draw.createRunner(emptyPool, Econ, { kind: 'base', seed: 1 });
+  assert.equal(emptyRunner.pullOne(1, 0), null);
+  assert.equal(emptyRunner.pity.sr, 0);
+
+  // 4. tierUnownedChance 拒绝非有限 floor 与越界 tierIndex
+  assert.equal(Draw.tierUnownedChance(3, 0.1, Infinity), 0);
+  assert.equal(Draw.tierUnownedChance(4, 0.1, NaN), 0);
+  assert.equal(Draw.tierUnownedChance(-1, 0.9, 4), 0);
+  assert.equal(Draw.tierUnownedChance(99, 0.9, 4), 0);
+});
+
+test('Draw.run / createRunner：原型污染防御、零入参改写、确定性与对抗性 RNG', () => {
+  const set = pool.sets.find(s => s.ids.length >= 4);
+  const missing = set.ids[0];
+  // 在 owned 原型链挂入缺卡 id，确认 setPity / maybePickUnowned 只认自有正计数
+  const ownedProto = { [missing]: 1, toString: 1 };
+  const owned = Object.create(ownedProto);
+  for (let i = 1; i < set.ids.length; i++) owned[set.ids[i]] = 1;
+  Object.defineProperty(owned, 'constructor', { value: 1, enumerable: true });
+  owned[missing] = 0; // 非正计数仍视为未收录
+
+  const beforeKeys = Object.keys(owned).slice();
+  const res = Draw.run(pool, Econ, { kind: 'set:' + set.id, count: 1, level: 1, pity: freshPity(), seed: 42, owned });
+  assert.equal(res.pulls[0].id, missing, '原型继承键与 0 计数不得阻断成套保底');
+  assert.equal(res.pulls[0].pityHit, true);
+  assert.deepEqual(Object.keys(owned), beforeKeys, 'owned 键集合不得被改写');
+  assert.equal(owned[missing], 0, 'owned 键值不得被改写');
+
+  // createRunner 克隆 owned 时过滤原型污染键与非正计数
+  const runner = Draw.createRunner(pool, Econ, { kind: 'set:' + set.id, seed: 42, owned });
+  assert.equal(runner.owned.constructor, undefined);
+  assert.equal(runner.owned[missing], undefined);
+  const pulled = runner.pullOne(1, 0);
+  assert.equal(pulled.id, missing);
+  assert.equal(pulled.pityHit, true);
+  assert.equal(owned[missing], 0, 'createRunner 不得改写调用方 owned');
+
+  // 确定性：同一种子在单抽、十连与批量（>32）路径下逐抽一致
+  const optsA = { kind: 'base', count: 40, level: 15, pity: { sr: 2, ssr: 10, ur: 10, urSeen: false }, seed: 'wave13c', owned: { [missing]: 1 } };
+  const run1 = Draw.run(pool, Econ, optsA);
+  const run2 = Draw.run(pool, Econ, optsA);
+  assert.deepEqual(run1, run2);
+
+  // 对抗性 RNG（返回 NaN / 负数 / >=1 / Infinity）不抛错且总产出有效卡
+  for (const badRng of [() => NaN, () => -5, () => 1.5, () => Infinity, () => -Infinity]) {
+    const r = Draw.run(pool, Econ, { kind: 'base', count: 10, level: 20, pity: freshPity(), rng: badRng, owned: {} });
+    assert.equal(r.pulls.length, 10);
+    for (const p of r.pulls) {
+      assert.ok(pool.has(p.id), `对抗性 RNG 产出非法卡 id: ${p.id}`);
+      assert.ok(p.tierIndex >= 0 && p.tierIndex <= 4);
+    }
+  }
+});
+
+test('sound: 无头/空配置、closed AudioContext 自动恢复与拒绝 resume() 不抛错且无未处理拒绝', async () => {
+  // 1. 传入 null / 无 AudioContext / 坏 storage / 坏 matchMedia 均安全空操作
+  const headless = createSoundEngine(null);
+  assert.equal(headless.isMuted(), true);
+  assert.equal(headless.setMuted(false, null), false);
+  assert.equal(headless.packTear(), false);
+  assert.equal(headless.cardFlip(), false);
+  assert.equal(headless.reveal('UR'), false);
+  assert.equal(headless.chime('coin'), false);
+
+  const throwingEnv = createSoundEngine({
+    AudioContext: null,
+    storage: { getItem() { throw new Error('denied'); }, setItem() { throw new Error('quota'); } },
+    matchMedia() { throw new Error('no-mm'); },
+    document: null,
+  });
+  assert.equal(throwingEnv.isReducedMotion(), false);
+  assert.equal(throwingEnv.unlock(), false);
+  assert.equal(throwingEnv.toggleMuted(), false);
+  assert.equal(throwingEnv.isMuted(), false);
+
+  // 2. 自动播放策略拒绝 resume()：不产生 unhandledRejection，unlocked 保持 false，后续手势可重试
+  let resumeAttempts = 0;
+  let shouldReject = true;
+  class RejectingResumeCtx {
+    constructor() {
+      this.state = 'suspended';
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.destination = {};
+    }
+    resume() {
+      resumeAttempts += 1;
+      if (shouldReject) return Promise.reject(new Error('NotAllowedError'));
+      this.state = 'running';
+      return Promise.resolve();
+    }
+    createGain() {
+      return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} }, connect() {}, disconnect() {} };
+    }
+    createOscillator() {
+      return { type: 'sine', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, detune: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} };
+    }
+  }
+
+  let unhandled = 0;
+  const onUnhandled = () => { unhandled += 1; };
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const eng = createSoundEngine({ AudioContext: RejectingResumeCtx, defaultMuted: false, matchMedia: () => ({ matches: false }), document: null });
+    assert.equal(eng.unlock(), true);
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(unhandled, 0, 'resume() 拒绝不得泄漏 unhandledRejection');
+    assert.equal(eng.getState().unlocked, false, 'resume() 被拒后 unlocked 应为 false');
+    assert.equal(resumeAttempts, 1);
+
+    // 放行后再次解锁成功
+    shouldReject = false;
+    assert.equal(eng.unlock(), true);
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(eng.getState().unlocked, true);
+    assert.equal(resumeAttempts, 2);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+
+  // 3. AudioContext 进入 closed 后自动重建；若始终 closed 则静默返回 false
+  let ctxCount = 0;
+  let lastCtx = null;
+  class ClosableCtx {
+    constructor() {
+      ctxCount += 1;
+      this.state = 'running';
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.destination = {};
+      lastCtx = this;
+    }
+    createGain() {
+      return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} }, connect() {}, disconnect() {} };
+    }
+    createOscillator() {
+      return { type: 'sine', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, detune: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} };
+    }
+  }
+  const rec = createSoundEngine({ AudioContext: ClosableCtx, defaultMuted: false, matchMedia: () => ({ matches: false }), document: null });
+  assert.equal(rec.chime('coin'), true);
+  assert.equal(ctxCount, 1);
+  lastCtx.state = 'closed';
+  assert.equal(rec.chime('coin'), true, 'closed 后应重建新上下文并继续播放');
+  assert.equal(ctxCount, 2);
+
+  class AlwaysClosedCtx extends ClosableCtx {
+    constructor() { super(); this.state = 'closed'; }
+  }
+  const dead = createSoundEngine({ AudioContext: AlwaysClosedCtx, defaultMuted: false, matchMedia: () => ({ matches: false }), document: null });
+  assert.equal(dead.chime('coin'), false);
+  assert.equal(dead.getState().hasContext, false);
+});
+
+test('sound: 非有限音频参数夹逼、原型键防护、高频连发节点上限与断开回收', () => {
+  const liveNodes = new Set();
+  const assertFinite = (v, label) => {
+    assert.ok(typeof v === 'number' && Number.isFinite(v), `非有限音频参数 ${label}=${v}`);
+  };
+  const makeStrictParam = (init = 1) => ({
+    value: init,
+    setValueAtTime(v, t) { assertFinite(v, 'setValue.v'); assertFinite(t, 'setValue.t'); this.value = v; },
+    linearRampToValueAtTime(v, t) { assertFinite(v, 'linearRamp.v'); assertFinite(t, 'linearRamp.t'); this.value = v; },
+    exponentialRampToValueAtTime(v, t) { assertFinite(v, 'expRamp.v'); assertFinite(t, 'expRamp.t'); assert.ok(v > 0); this.value = v; },
+    cancelScheduledValues(t) { assertFinite(t, 'cancel.t'); },
+  });
+
+  let createdSrcs = 0;
+  let disconnectedNodes = 0;
+  let maxConcurrentSrcs = 0;
+  let activeSrcs = 0;
+  let lastCreatedSrc = null;
+
+  class StrictAudioContext {
+    constructor() {
+      this.state = 'running';
+      // 故意注入非有限 currentTime 与 sampleRate 考验参数夹逼
+      this.currentTime = NaN;
+      this.sampleRate = Infinity;
+      this.destination = {};
+    }
+    createGain() {
+      const node = {
+        gain: makeStrictParam(NaN),
+        connect() { liveNodes.add(node); },
+        disconnect() { if (liveNodes.delete(node)) disconnectedNodes += 1; },
+      };
+      return node;
+    }
+    createBiquadFilter() {
+      const node = {
+        type: 'lowpass',
+        frequency: makeStrictParam(1000),
+        Q: makeStrictParam(1),
+        connect() { liveNodes.add(node); },
+        disconnect() { if (liveNodes.delete(node)) disconnectedNodes += 1; },
+      };
+      return node;
+    }
+    createBuffer(_ch, len, rate) {
+      assertFinite(len, 'buffer.len');
+      assertFinite(rate, 'buffer.rate');
+      assert.ok(len > 0 && len < 1e6);
+      const data = new Float32Array(len);
+      return { sampleRate: rate, getChannelData: () => data };
+    }
+    createOscillator() {
+      createdSrcs += 1;
+      const node = {
+        type: 'sine',
+        frequency: makeStrictParam(440),
+        detune: makeStrictParam(0),
+        onended: null,
+        connect() { liveNodes.add(node); activeSrcs += 1; if (activeSrcs > maxConcurrentSrcs) maxConcurrentSrcs = activeSrcs; },
+        disconnect() { if (liveNodes.delete(node)) { disconnectedNodes += 1; activeSrcs -= 1; } },
+        start(t) { assertFinite(t, 'osc.start'); },
+        stop(t) { if (t !== undefined) assertFinite(t, 'osc.stop'); },
+      };
+      lastCreatedSrc = node;
+      return node;
+    }
+    createBufferSource() {
+      createdSrcs += 1;
+      const node = {
+        buffer: null,
+        onended: null,
+        connect() { liveNodes.add(node); activeSrcs += 1; if (activeSrcs > maxConcurrentSrcs) maxConcurrentSrcs = activeSrcs; },
+        disconnect() { if (liveNodes.delete(node)) { disconnectedNodes += 1; activeSrcs -= 1; } },
+        start(t, off, dur) { assertFinite(t, 'buf.start'); assertFinite(off, 'buf.off'); assertFinite(dur, 'buf.dur'); },
+        stop(t) { if (t !== undefined) assertFinite(t, 'buf.stop'); },
+      };
+      lastCreatedSrc = node;
+      return node;
+    }
+  }
+
+  const mem = new Map();
+  const storage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  const eng = createSoundEngine({ storage, AudioContext: StrictAudioContext, matchMedia: () => ({ matches: false }), document: null });
+
+  // 1. 静音切换（含 persist: false）与严格非有限参数防护
+  assert.equal(eng.setMuted(false, { persist: false }), false);
+  assert.equal(storage.getItem(AUDIO_STORAGE_KEY), null, 'persist: false 不应写入 storage');
+  assert.equal(eng.packTear(), true);
+  assert.equal(eng.cardFlip(), true);
+  assert.equal(eng.reveal(NaN), true);
+  assert.equal(eng.reveal({}), true);
+  assert.equal(eng.chime('toString'), true, '原型方法名应安全回退为默认音效');
+  assert.equal(eng.chime('constructor'), true);
+
+  // 2. onended 触发时自动断开并回收源/滤波/包络节点
+  const beforeDisconn = disconnectedNodes;
+  assert.equal(typeof lastCreatedSrc.onended, 'function');
+  lastCreatedSrc.onended();
+  assert.ok(disconnectedNodes > beforeDisconn, 'onended 应自动 disconnect 节点防泄漏');
+
+  // 3. 高频连续触发（120 次 UR/拆包）不抛错且并发活跃源严格受上限约束
+  for (let i = 0; i < 60; i++) {
+    assert.equal(eng.reveal('UR'), true);
+    assert.equal(eng.packTear(), true);
+  }
+  assert.ok(createdSrcs > 400);
+  assert.ok(maxConcurrentSrcs <= 49, `并发活跃节点失控: ${maxConcurrentSrcs}`);
+  assert.ok(disconnectedNodes > 300, '高频触发应及时回收被抢占的旧节点');
+});
+

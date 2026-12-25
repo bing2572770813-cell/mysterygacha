@@ -21,18 +21,40 @@ const CHIMES = {
   coin: [[880, 0, .09, 0, .024]],
 };
 
-export function createSoundEngine(env = {}) {
-  const root = () => (env.root !== undefined ? env.root : (typeof window !== 'undefined' ? window : globalThis));
-  const doc = () => (env.document !== undefined ? env.document : (typeof document !== 'undefined' ? document : null));
-  const key = env.storageKey || AUDIO_STORAGE_KEY;
-  const defMuted = env.defaultMuted !== undefined ? Boolean(env.defaultMuted) : true;
+const HAS_OWN = Object.prototype.hasOwnProperty;
+const MAX_VOICES = 48;
 
-  let ac = null, master = null, noiseBuf = null, unlocked = false;
+function finite(v, fb) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fb;
+}
+
+function clamp(v, lo, hi, fb) {
+  const n = finite(v, fb);
+  return n < lo ? lo : n > hi ? hi : n;
+}
+
+function disconnectSafe(node) {
+  if (node && typeof node.disconnect === 'function') {
+    try { node.disconnect(); } catch {}
+  }
+}
+
+export function createSoundEngine(env = {}) {
+  const cfg = env && typeof env === 'object' ? env : {};
+  const root = () => (cfg.root !== undefined ? cfg.root : (typeof window !== 'undefined' ? window : globalThis));
+  const doc = () => (cfg.document !== undefined ? cfg.document : (typeof document !== 'undefined' ? document : null));
+  const key = typeof cfg.storageKey === 'string' && cfg.storageKey ? cfg.storageKey : AUDIO_STORAGE_KEY;
+  const defMuted = cfg.defaultMuted !== undefined ? Boolean(cfg.defaultMuted) : true;
+
+  let ac = null, master = null, noiseBuf = null, unlocked = false, resumePending = false;
+  const activeVoices = [];
   let explicitMuted = readPref();
 
   function getStore() {
-    const r = root();
-    return env.storage || (r && r.localStorage) || null;
+    try {
+      const r = root();
+      return cfg.storage || (r && r.localStorage) || null;
+    } catch { return null; }
   }
 
   function readPref() {
@@ -51,54 +73,152 @@ export function createSoundEngine(env = {}) {
   }
 
   function isReducedMotion() {
-    const r = root();
-    const motion = (r && r.MysticaMotion) || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
-    return Boolean(motion && motion.prefersReducedMotion({ root: r, document: doc(), matchMedia: env.matchMedia }));
+    try {
+      const r = root();
+      const motion = (r && r.MysticaMotion) || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
+      return Boolean(motion && typeof motion.prefersReducedMotion === 'function' &&
+        motion.prefersReducedMotion({ root: r, document: doc(), matchMedia: cfg.matchMedia }));
+    } catch { return false; }
   }
 
   const isMuted = () => (explicitMuted !== null ? explicitMuted : (isReducedMotion() ? true : defMuted));
 
+  function safeNow(ctx) {
+    return Math.max(0, finite(ctx && ctx.currentTime, 0));
+  }
+
+  function clearVoices() {
+    while (activeVoices.length) {
+      const v = activeVoices.pop();
+      if (v) v.cleanup(true);
+    }
+  }
+
+  function pruneVoices(now) {
+    let write = 0;
+    for (let i = 0; i < activeVoices.length; i++) {
+      const v = activeVoices[i];
+      if (v.done) continue;
+      if (v.endTime <= now) {
+        v.cleanup(false);
+        continue;
+      }
+      activeVoices[write++] = v;
+    }
+    activeVoices.length = write;
+    while (activeVoices.length >= MAX_VOICES) {
+      const oldest = activeVoices.shift();
+      if (oldest) oldest.cleanup(true);
+    }
+  }
+
+  function trackVoice(src, filter, envNode, endTime) {
+    const voice = {
+      endTime,
+      done: false,
+      cleanup(stopSrc) {
+        if (voice.done) return;
+        voice.done = true;
+        if (stopSrc && src && typeof src.stop === 'function') {
+          try { src.stop(); } catch {}
+        }
+        if (src) src.onended = null;
+        disconnectSafe(src);
+        disconnectSafe(filter);
+        disconnectSafe(envNode);
+      },
+    };
+    if (src) {
+      src.onended = () => {
+        voice.cleanup(false);
+        const idx = activeVoices.indexOf(voice);
+        if (idx >= 0) activeVoices.splice(idx, 1);
+      };
+    }
+    activeVoices.push(voice);
+    return voice;
+  }
+
+  function resetCtx() {
+    clearVoices();
+    disconnectSafe(master);
+    ac = master = noiseBuf = null;
+    unlocked = false;
+    resumePending = false;
+  }
+
   function syncGain() {
-    if (!ac || !master || !master.gain) return;
+    if (!ac || ac.state === 'closed' || !master || !master.gain) return;
     const g = master.gain;
     const t = isMuted() ? 0.0001 : (isReducedMotion() ? 0.45 : 0.82);
     try {
-      const now = ac.currentTime || 0;
+      const now = safeNow(ac);
       if (typeof g.cancelScheduledValues === 'function') g.cancelScheduledValues(now);
-      if (typeof g.linearRampToValueAtTime === 'function') {
-        g.setValueAtTime(Math.max(0.0001, g.value || t), now);
+      if (typeof g.setValueAtTime === 'function' && typeof g.linearRampToValueAtTime === 'function') {
+        const cur = clamp(g.value, 0.0001, 1, t);
+        g.setValueAtTime(cur, now);
         g.linearRampToValueAtTime(t, now + 0.012);
       } else g.value = t;
     } catch { try { g.value = t; } catch {} }
   }
 
   function ensureCtx() {
-    if (ac) return ac;
+    if (ac) {
+      if (ac.state !== 'closed') return ac;
+      resetCtx();
+    }
     const r = root();
-    const Ctor = env.AudioContext !== undefined
-      ? env.AudioContext
-      : (env.root !== undefined
-        ? (r && r.AudioContext)
-        : (typeof AudioContext !== 'undefined' ? AudioContext : (r && r.AudioContext)));
+    const Ctor = cfg.AudioContext !== undefined
+      ? cfg.AudioContext
+      : (cfg.root !== undefined
+        ? (r && (r.AudioContext || r.webkitAudioContext))
+        : (typeof AudioContext !== 'undefined' ? AudioContext : (r && (r.AudioContext || r.webkitAudioContext))));
     if (typeof Ctor !== 'function') return null;
     try {
-      ac = new Ctor();
-      master = ac.createGain();
-      master.gain.value = isMuted() ? 0.0001 : (isReducedMotion() ? 0.45 : 0.82);
-      master.connect(ac.destination);
-    } catch { ac = master = null; }
+      const next = new Ctor();
+      if (!next || next.state === 'closed' || typeof next.createGain !== 'function' || !next.destination) return null;
+      const gainNode = next.createGain();
+      if (!gainNode || !gainNode.gain || typeof gainNode.connect !== 'function') return null;
+      gainNode.gain.value = isMuted() ? 0.0001 : (isReducedMotion() ? 0.45 : 0.82);
+      gainNode.connect(next.destination);
+      ac = next;
+      master = gainNode;
+    } catch { resetCtx(); }
     return ac;
   }
 
   function resumeCtx(ctx) {
+    if (!ctx || ctx.state === 'closed') return false;
     try {
       if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-        const p = ctx.resume();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+        if (!resumePending) {
+          resumePending = true;
+          const p = ctx.resume();
+          if (p && typeof p.then === 'function') {
+            p.then(
+              () => {
+                resumePending = false;
+                if (ac === ctx && ctx.state !== 'closed') unlocked = true;
+              },
+              () => {
+                resumePending = false;
+                if (ac === ctx) unlocked = false;
+              },
+            );
+          } else {
+            resumePending = false;
+          }
+        }
+        if (ctx.state === 'running') unlocked = true;
+        return true;
       }
       unlocked = true;
       return true;
-    } catch { return false; }
+    } catch {
+      resumePending = false;
+      unlocked = false;
+      return false;
+    }
   }
 
   function unlock() {
@@ -110,18 +230,20 @@ export function createSoundEngine(env = {}) {
   function ready() {
     if (isMuted()) return null;
     const ctx = ensureCtx();
-    if (!ctx || !master) return null;
+    if (!ctx || !master || ctx.state === 'closed') return null;
     syncGain();
-    resumeCtx(ctx);
+    if (!resumeCtx(ctx)) return null;
     return ctx;
   }
 
   function noiseBuffer(ctx) {
-    const rate = ctx.sampleRate || 44100;
+    const rate = Math.round(clamp(ctx.sampleRate, 8000, 192000, 44100));
     if (noiseBuf && noiseBuf.sampleRate === rate) return noiseBuf;
     const len = Math.max(1, Math.floor(rate * 0.45));
     const buf = ctx.createBuffer(1, len, rate);
+    if (!buf || typeof buf.getChannelData !== 'function') return null;
     const ch = buf.getChannelData(0);
+    if (!ch || !ch.length) return null;
     let b0 = 0, b1 = 0, b2 = 0;
     for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
@@ -133,44 +255,99 @@ export function createSoundEngine(env = {}) {
 
   function envGain(ctx, now, atk, peak, dur) {
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), now + Math.min(atk, dur * 0.35));
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    const d = clamp(dur, 0.01, 5, 0.16);
+    const p = clamp(peak, 0.0002, 1, 0.03);
+    const a = clamp(atk, 0.001, d * 0.35, 0.008);
+    if (g && g.gain) {
+      if (typeof g.gain.setValueAtTime === 'function') g.gain.setValueAtTime(0.0001, now);
+      if (typeof g.gain.linearRampToValueAtTime === 'function') g.gain.linearRampToValueAtTime(p, now + a);
+      if (typeof g.gain.exponentialRampToValueAtTime === 'function') g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    }
     g.connect(master);
     return g;
   }
 
-  function connectFiltered(ctx, src, env, type, freq, freqTo, q, now, dur) {
-    if (freq && typeof ctx.createBiquadFilter === 'function') {
+  function connectFiltered(ctx, src, envNode, type, freq, freqTo, q, now, dur) {
+    const f0 = finite(freq, 0);
+    if (f0 > 0 && typeof ctx.createBiquadFilter === 'function') {
       const f = ctx.createBiquadFilter();
       f.type = type;
-      f.frequency.setValueAtTime(freq, now);
-      if (freqTo) f.frequency.exponentialRampToValueAtTime(Math.max(80, freqTo), now + dur);
-      if (q && f.Q) f.Q.setValueAtTime(q, now);
-      src.connect(f); f.connect(env);
-    } else src.connect(env);
+      const startFreq = clamp(f0, 20, 20000, 1000);
+      if (f.frequency && typeof f.frequency.setValueAtTime === 'function') {
+        f.frequency.setValueAtTime(startFreq, now);
+      }
+      const f1 = finite(freqTo, 0);
+      if (f1 > 0 && f.frequency && typeof f.frequency.exponentialRampToValueAtTime === 'function') {
+        f.frequency.exponentialRampToValueAtTime(clamp(f1, 80, 20000, startFreq), now + dur);
+      }
+      const qv = finite(q, 0);
+      if (qv > 0 && f.Q && typeof f.Q.setValueAtTime === 'function') {
+        f.Q.setValueAtTime(clamp(qv, 0.0001, 30, 1), now);
+      }
+      src.connect(f); f.connect(envNode);
+      return f;
+    }
+    src.connect(envNode);
+    return null;
   }
 
   function tone(ctx, freq, delay, dur, waveIdx, gain, fltFreq, detune, slideTo, atk = 0.008) {
-    const now = (ctx.currentTime || 0) + (delay || 0);
-    const d = Math.max(0.03, dur || 0.16);
+    if (typeof ctx.createOscillator !== 'function') return;
+    const f0 = finite(freq, 0);
+    if (f0 <= 0) return;
+    const baseNow = safeNow(ctx);
+    const now = baseNow + clamp(delay, 0, 5, 0);
+    const d = clamp(dur, 0.03, 5, 0.16);
+    pruneVoices(baseNow);
     const osc = ctx.createOscillator();
     osc.type = WAVE[waveIdx] || 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    if (detune && osc.detune) osc.detune.setValueAtTime(detune, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + d);
-    connectFiltered(ctx, osc, envGain(ctx, now, atk, gain || 0.03, d), 'lowpass', fltFreq, 0, 0, now, d);
-    osc.start(now); osc.stop(now + d + 0.02);
+    const safeFreq = clamp(f0, 20, 20000, 440);
+    if (osc.frequency && typeof osc.frequency.setValueAtTime === 'function') {
+      osc.frequency.setValueAtTime(safeFreq, now);
+    }
+    const dt = finite(detune, 0);
+    if (dt && osc.detune && typeof osc.detune.setValueAtTime === 'function') {
+      osc.detune.setValueAtTime(clamp(dt, -4800, 4800, 0), now);
+    }
+    const sl = finite(slideTo, 0);
+    if (sl > 0 && osc.frequency && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
+      osc.frequency.exponentialRampToValueAtTime(clamp(sl, 20, 20000, safeFreq), now + d);
+    }
+    const envNode = envGain(ctx, now, atk, gain, d);
+    const flt = connectFiltered(ctx, osc, envNode, 'lowpass', fltFreq, 0, 0, now, d);
+    const endTime = now + d + 0.02;
+    const voice = trackVoice(osc, flt, envNode, endTime);
+    try {
+      osc.start(now);
+      osc.stop(endTime);
+    } catch {
+      voice.cleanup(false);
+      const idx = activeVoices.indexOf(voice);
+      if (idx >= 0) activeVoices.splice(idx, 1);
+    }
   }
 
   function noise(ctx, freq, freqTo, q, delay, dur, gain, fltType = 'bandpass', atk = 0.008) {
     if (typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return;
-    const now = (ctx.currentTime || 0) + (delay || 0);
-    const d = Math.max(0.03, dur || 0.14);
+    const buf = noiseBuffer(ctx);
+    if (!buf) return;
+    const baseNow = safeNow(ctx);
+    const now = baseNow + clamp(delay, 0, 5, 0);
+    const d = clamp(dur, 0.03, 5, 0.14);
+    pruneVoices(baseNow);
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(ctx);
-    connectFiltered(ctx, src, envGain(ctx, now, atk, gain || 0.04, d), fltType, freq, freqTo, q, now, d);
-    src.start(now, Math.random() * 0.12, d + 0.02);
+    src.buffer = buf;
+    const envNode = envGain(ctx, now, atk, finite(gain, 0.04), d);
+    const flt = connectFiltered(ctx, src, envNode, fltType, freq, freqTo, q, now, d);
+    const endTime = now + d + 0.02;
+    const voice = trackVoice(src, flt, envNode, endTime);
+    try {
+      src.start(now, Math.random() * 0.12, d + 0.02);
+    } catch {
+      voice.cleanup(false);
+      const idx = activeVoices.indexOf(voice);
+      if (idx >= 0) activeVoices.splice(idx, 1);
+    }
   }
 
   function packTear() {
@@ -198,7 +375,8 @@ export function createSoundEngine(env = {}) {
     const ctx = ready();
     if (!ctx) return false;
     try {
-      const idx = Math.max(0, TIERS.indexOf(String(tier || 'N').toUpperCase()));
+      const label = typeof tier === 'string' ? tier.toUpperCase() : 'N';
+      const idx = Math.max(0, TIERS.indexOf(label));
       for (const n of VOICINGS[idx] || VOICINGS[0]) tone(ctx, n[0], n[1], n[2], n[3], n[4], n[5], n[6], 0, 0.009);
       return true;
     } catch { return false; }
@@ -208,12 +386,14 @@ export function createSoundEngine(env = {}) {
     const ctx = ready();
     if (!ctx) return false;
     try {
-      for (const n of CHIMES[kind] || CHIMES.coin) tone(ctx, n[0], n[1], n[2], n[3], n[4], 0, 0, n[5] || 0, 0.006);
+      const notes = typeof kind === 'string' && HAS_OWN.call(CHIMES, kind) ? CHIMES[kind] : CHIMES.coin;
+      for (const n of notes) tone(ctx, n[0], n[1], n[2], n[3], n[4], 0, 0, n[5] || 0, 0.006);
       return true;
     } catch { return false; }
   }
 
-  function setMuted(muted, { persist = true } = {}) {
+  function setMuted(muted, opts) {
+    const persist = !opts || typeof opts !== 'object' || opts.persist !== false;
     explicitMuted = Boolean(muted);
     if (persist) writePref(explicitMuted);
     if (!explicitMuted) unlock();
