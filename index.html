@@ -28,8 +28,8 @@
 <a class="skip-link" href="#main">跳到主内容</a>
 <noscript><p style="margin:0;padding:14px 18px;background:#fff3c4;color:#241d2a;font-size:14px">本站需要 JavaScript 才能抽卡与保存进度，请在浏览器设置里开启后刷新。</p></noscript>
 <div class="load-fail" id="loadFail" hidden role="alert">
-  <p><b>卡池没加载出来</b></p>
-  <p class="muted">可能是网络中断，或浏览器拦了请求。进度还在本地，重试不会丢。</p>
+  <p><b>卡池数据加载失败</b></p>
+  <p class="muted">可能是网络连接中断或浏览器拦截了请求。本地存档不受影响，请检查网络后点击重试。</p>
   <button class="btn primary" id="loadRetry" type="button">重试</button>
 </div>
 <div class="paper-grid" aria-hidden="true"></div>
@@ -171,14 +171,14 @@
   <!-- 奖杯 -->
   <section id="view-trophy" class="view">
     <h1 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h1>
-    <p class="view-lede">达到条件自动发放，不用手动领取。</p>
+    <p class="view-lede">达成条件后自动发放星辰奖励，无需手动领取。</p>
     <div class="trophies" id="trophyList"></div>
   </section>
 
   <!-- 市场 -->
   <section id="view-market" class="view">
     <h1 class="view-title">市场</h1>
-    <p class="view-lede">用星辰换卡包与指定的卡；今日货架每天换。</p>
+    <p class="view-lede">使用星辰购买卡包或兑换指定符号卡；今日货架每日 0 点刷新。</p>
     <p class="muted market-note" id="shelfNote"></p>
     <h2 class="sec-title">今日货架</h2>
     <div class="shelf" id="shelf"></div>

@@ -120,7 +120,7 @@ function salvageDuplicates() {
   const { copies, dust } = duplicateStats();
   if (copies <= 0 || dust <= 0) {
     resetSalvageArm();
-    toast('当前没有多余重复卡可回收');
+    toast('暂无可回收的多余重复卡（每种符号保留首张）');
     return;
   }
   for (const [id, rawCount] of Object.entries(save.cards || {})) {
@@ -471,7 +471,7 @@ export function renderMarket() {
       const setOwned = setTotal - setMiss;
       const setHint = !owned && set
         ? (setMiss === 1
-          ? `收下即集齐「${set.name}」`
+          ? `收录即集齐「${set.name}」`
           : `推进「${set.name}」${setOwned}/${setTotal}`)
         : (owned ? '图鉴已收录' : c.system);
       const valueTag = i === 0
@@ -504,8 +504,8 @@ export function renderMarket() {
         const id = b.dataset.shelf;
         const i = ids.indexOf(id);
         const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
-        if (i === 0 && save.shelf.free) { toast('今天的免费已经领过'); return; }
-        if (save.cards[id]) { toast('已收录这张卡'); return; }
+        if (i === 0 && save.shelf.free) { toast('今日免费符号已领取，明日 0 点刷新'); return; }
+        if (save.cards[id]) { toast('该符号已收录，无需重复兑换'); return; }
         if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
         save.stardust -= price;
         if (i === 0) save.shelf.free = true;
