@@ -5,10 +5,9 @@ import { sfx } from './sfx.js';
 import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
 import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
-import { openCard } from './card.js';
 import { go } from './router.js';
 import { renderHome } from './views/home.js';
-import { isSingleKeyShortcutsEnabled } from './entries.js';
+import { isSingleKeyShortcutsEnabled } from './prefs.js';
 
 let settingsLoader = null;
 const loadSettings = () => {
@@ -19,6 +18,28 @@ const loadSettings = () => {
     });
   }
   return settingsLoader;
+};
+
+let historyLoader = null;
+const loadHistory = () => {
+  if (!historyLoader) {
+    historyLoader = import('./views/history.js').catch(err => {
+      historyLoader = null;
+      throw err;
+    });
+  }
+  return historyLoader;
+};
+
+let packDetailsLoader = null;
+const loadPackDetails = () => {
+  if (!packDetailsLoader) {
+    packDetailsLoader = import('./pack-details.js').catch(err => {
+      packDetailsLoader = null;
+      throw err;
+    });
+  }
+  return packDetailsLoader;
 };
 
 const Econ = window.MysticaEconomy;
@@ -66,16 +87,22 @@ function bindCoreControls() {
   onEl('openAbout', 'onclick', () => loadSettings().then(m => m.openSettings()).catch(() => {}));
   onEl('openHelp', 'onclick', () => loadSettings().then(m => m.openHelp()).catch(() => {}));
   onEl('openShortcuts', 'onclick', () => loadSettings().then(m => m.openShortcuts()).catch(() => {}));
+  onEl('openHistory', 'onclick', () => loadHistory().then(m => m.openHistory()).catch(() => {}));
+  onEl('openPoolDetails', 'onclick', () => loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {}));
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
     if (stage) {
+      let stageRect = null;
+      stage.addEventListener('pointerenter', () => { stageRect = stage.getBoundingClientRect(); }, { passive: true });
       stage.addEventListener('pointermove', e => {
         if (isReducedMotion()) { pack3d.setTilt(0, 0); return; }
-        const r = stage.getBoundingClientRect();
+        const r = stageRect || (stageRect = stage.getBoundingClientRect());
+        if (!r || !r.width || !r.height) return;
         pack3d.setTilt(((e.clientY - r.top) / r.height - 0.5) * -2, ((e.clientX - r.left) / r.width - 0.5) * 2);
-      });
-      stage.addEventListener('pointerleave', () => pack3d.setTilt(0, 0));
+      }, { passive: true });
+      stage.addEventListener('pointerleave', () => { stageRect = null; pack3d.setTilt(0, 0); }, { passive: true });
+      window.addEventListener('resize', () => { stageRect = null; }, { passive: true });
     }
   }
 
@@ -268,6 +295,7 @@ function bindKeyboardShortcuts() {
 
     const dlg = $('dialog');
     const filterPanel = $('binderFilterPanel');
+    const astroTooltip = $('astroTooltip');
     const target = e.target;
     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     if (e.key !== 'Escape' && (isTypingTarget(target) || isTypingTarget(activeEl))) return;
@@ -279,17 +307,18 @@ function bindKeyboardShortcuts() {
       shortcutsOpen: Boolean(dlg && dlg.open && dlg.dataset && dlg.dataset.shortcutsDialog === '1'),
       revealing: Boolean(pstate.revealing && pstate.ceremony),
       filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
+      tooltipOpen: Boolean(astroTooltip && !astroTooltip.hidden),
       interactive,
+      charShortcuts: isSingleKeyShortcutsEnabled(),
     });
     if (!action) return;
 
-    const isSingleKeyAction = action === 'open-shortcuts'
-      || action === 'close-shortcuts'
-      || action === 'draw-one'
-      || action === 'draw-ten'
-      || action === 'draw-space';
-    if (isSingleKeyAction && !isSingleKeyShortcutsEnabled()) return;
-
+    if (action === 'close-tooltip') {
+      e.preventDefault();
+      if (typeof ctx.dismissAstrolabeTooltip === 'function') ctx.dismissAstrolabeTooltip();
+      else if (astroTooltip) astroTooltip.hidden = true;
+      return;
+    }
     if (action === 'skip-ceremony') {
       e.preventDefault();
       pstate.ceremony.skip();
@@ -332,6 +361,16 @@ function bindKeyboardShortcuts() {
       if (tenPull(Econ.TEN_PULL_COST)) renderAll();
       return;
     }
+    if (action === 'open-history') {
+      e.preventDefault();
+      loadHistory().then(m => m.openHistory()).catch(() => {});
+      return;
+    }
+    if (action === 'open-details') {
+      e.preventDefault();
+      loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {});
+      return;
+    }
     if (action === 'modal-prev' || action === 'modal-next') {
       const delta = action === 'modal-prev' ? -1 : 1;
       const kind = getActiveModalKind();
@@ -363,7 +402,7 @@ export function startStars() {
     const resize = () => {
       const r = cv.getBoundingClientRect();
       if (!r || r.width <= 0 || r.height <= 0) return;
-      const dpr = devicePixelRatio || 1;
+      const dpr = Math.min(2, devicePixelRatio || 1);
       w = cv.width = Math.round(r.width * dpr);
       h = cv.height = Math.round(r.height * dpr);
       dots = Array.from({ length: 40 }, () => ({
@@ -374,8 +413,10 @@ export function startStars() {
     };
     const parts = [];
     setBurst(() => {
-      if (isReduced() || isPaused() || w <= 0 || h <= 0) return;
-      const dpr = devicePixelRatio || 1;
+      if (isReduced() || isPaused()) return;
+      if (w <= 0 || h <= 0) resize();
+      if (w <= 0 || h <= 0) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
       const cx = w / 2, cy = h * 0.44;
       for (let i = 0; i < 30; i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
@@ -387,7 +428,8 @@ export function startStars() {
       if (w <= 0 || h <= 0) return;
       g.clearRect(0, 0, w, h);
       g.fillStyle = '#d9b45a';
-      for (const d of dots) {
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
         if (animate) d.a += d.s;
         const o = 0.25 + Math.sin(d.a) * 0.22;
         if (o <= 0) continue;
@@ -397,7 +439,7 @@ export function startStars() {
         g.fill();
       }
       if (animate && parts.length) {
-        const dpr = devicePixelRatio || 1;
+        const dpr = Math.min(2, devicePixelRatio || 1);
         g.fillStyle = '#d6b260';
         for (let i = parts.length - 1; i >= 0; i--) {
           const p = parts[i];
@@ -433,7 +475,7 @@ export function startStars() {
       }
     };
     resize();
-    addEventListener('resize', () => { resize(); if (!isPaused() && isReduced()) drawFrame(false); });
+    addEventListener('resize', () => { resize(); if (!isPaused() && isReduced()) drawFrame(false); }, { passive: true });
     document.addEventListener('visibilitychange', syncMotion);
     if (mq && mq.addEventListener) mq.addEventListener('change', syncMotion);
     if (typeof MutationObserver !== 'undefined' && document.body) {
@@ -478,7 +520,10 @@ function runSmokeMode(sp) {
 }
 
 async function runPerfProbe() {
-  const { bstate, fillFilters, renderBinder } = await import('./views/binder.js');
+  const [{ bstate, fillFilters, renderBinder }, { openCard }] = await Promise.all([
+    import('./views/binder.js'),
+    import('./card.js'),
+  ]);
   fillFilters();
   const out = {};
   const nav = performance.getEntriesByType('navigation')[0] || {};
@@ -527,7 +572,7 @@ const DEV_ACTIONS = {
     const want = sp.get('set') || 'set-egypt';
     const wantId = sp.get('id');
     const c = wantId ? data.cards.find(x => x.id === wantId) : data.cards.find(x => x.set === want);
-    if (c) openCard(c.id);
+    if (c) import('./card.js').then(({ openCard }) => openCard(c.id)).catch(() => {});
     document.title = 'CARD ' + (c ? c.name_cn : 'none');
   },
   tear: () => tearAndDraw(),
@@ -580,6 +625,8 @@ const DEV_ACTIONS = {
     }, 400);
   },
   help: () => loadSettings().then(m => m.openHelp()).catch(() => {}),
+  history: () => loadHistory().then(m => m.openHistory()).catch(() => {}),
+  details: sp => loadPackDetails().then(m => m.openPackDetails(sp.get('kind') || 'base', { tab: sp.get('tab') || 'odds' })).catch(() => {}),
   binder: sp => import('./views/binder.js').then(({ bstate }) => { if (sp.get('sort')) bstate.sort = sp.get('sort'); go('binder'); }),
   'binder-sys': () => import('./views/binder.js').then(({ bstate, renderBinder }) => { go('binder'); bstate.tab = 'sys'; renderBinder(); }),
   archive: () => go('archive'),

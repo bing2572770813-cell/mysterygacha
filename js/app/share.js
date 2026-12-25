@@ -1,8 +1,311 @@
-/* 存图：卡面分享图与十连分享图，画在 canvas 上导出 PNG。 */
+/* 存图：卡面分享图与十连分享图，画在 canvas 上导出 PNG；并供分享文案与剪贴板兜底共用。 */
 import { ctx } from './ctx.js';
 import { toast } from './dom.js';
 import { cardCode } from './catalog.js';
-import { ensureLore } from './entries.js';
+
+function safeToast(msg) {
+  if (!msg || typeof document === 'undefined') return;
+  try { toast(msg); } catch {}
+}
+
+async function ensureLoreSafe() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const mod = await import('./entries.js');
+    if (mod && typeof mod.ensureLore === 'function') return await mod.ensureLore();
+  } catch {}
+  return false;
+}
+
+function cleanText(v) {
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}
+
+function trimSnippet(v, maxLen = 60) {
+  const s = cleanText(v).replace(/\s+/g, ' ');
+  if (!s || s === '—') return '';
+  if (s.length <= maxLen) return s;
+  return s.slice(0, Math.max(1, maxLen - 1)).trimEnd() + '…';
+}
+
+function sanitizeUrlBase(raw) {
+  const s = cleanText(raw);
+  if (!s) return '';
+  if (/^(?:javascript|vbscript|data):/i.test(s)) return '';
+  return s.split('#')[0];
+}
+
+function isAbortError(err) {
+  return Boolean(err && (err.name === 'AbortError' || err.code === 20));
+}
+
+export function formatCardShareUrl(cardOrId, { baseUrl } = {}) {
+  const id = typeof cardOrId === 'string'
+    ? cardOrId.trim()
+    : (cardOrId && typeof cardOrId === 'object' ? cleanText(cardOrId.id) : '');
+  const hash = id ? `#card/${encodeURIComponent(id)}` : '';
+
+  const explicitBase = sanitizeUrlBase(baseUrl);
+  if (explicitBase) return hash ? `${explicitBase}${hash}` : explicitBase;
+
+  if (id && typeof ctx.cardUrl === 'function') {
+    try {
+      const fromCtx = cleanText(ctx.cardUrl(id));
+      if (fromCtx && !/^(?:javascript|vbscript|data):/i.test(fromCtx)) return fromCtx;
+    } catch {}
+  }
+
+  if (typeof location !== 'undefined' && location && location.origin && location.origin !== 'null') {
+    const path = typeof location.pathname === 'string' ? location.pathname : '/';
+    const base = `${location.origin}${path}`;
+    return hash ? `${base}${hash}` : base;
+  }
+
+  return hash;
+}
+
+function resolveCardInput(cardOrId, pool) {
+  if (cardOrId && typeof cardOrId === 'object') return cardOrId;
+  const id = cleanText(cardOrId);
+  const p = pool || ctx.pool;
+  if (id && p && typeof p.card === 'function') return p.card(id) || null;
+  return null;
+}
+
+function safeFilenameToken(id) {
+  const cleaned = cleanText(id).replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return cleaned || 'card';
+}
+
+export function buildCardSharePayload(cardOrId, { pool = ctx.pool, save = ctx.save, baseUrl } = {}) {
+  const c = resolveCardInput(cardOrId, pool);
+  const rawId = c ? cleanText(c.id) : (typeof cardOrId === 'string' ? cardOrId.trim() : '');
+  const url = formatCardShareUrl(c || rawId, { baseUrl });
+  const filename = `symbol-${safeFilenameToken(rawId)}.png`;
+
+  if (!c) {
+    const title = '符号抽卡 · MYSTICA 典藏图录';
+    const text = '符号抽卡 · MYSTICA 典藏卡面';
+    return {
+      title,
+      text,
+      url,
+      summary: url ? `${text}\n${url}` : text,
+      filename,
+      code: 'MY-001',
+    };
+  }
+
+  const code = cardCode(c, pool);
+  const rarity = cleanText(c.rarity) || 'N';
+  const nameCn = cleanText(c.name_cn) || rawId || '未名符号';
+  const nameOrig = cleanText(c.name_orig);
+  const tradition = cleanText(c.tradition);
+  const system = cleanText(c.system);
+  const era = cleanText(c.era);
+  const flavor = trimSnippet(c.flavor, 56);
+  const meaning = trimSnippet(c.meaning, 64);
+
+  const title = tradition ? `${tradition} · ${nameCn}` : `符号抽卡 · ${nameCn}`;
+  const head = `【${code} · ${rarity}】${nameCn}${nameOrig && nameOrig !== '—' ? `（${nameOrig}）` : ''}`;
+  const originParts = [tradition, system, era && era !== '—' ? era : ''].filter(Boolean);
+  const lines = [head];
+  if (originParts.length) lines.push(originParts.join(' · '));
+  if (flavor) lines.push(`「${flavor}」`);
+  else if (meaning) lines.push(meaning);
+
+  const badge = collectorBadgeText(c, { save, pool });
+  lines.push(badge ? `符号抽卡 · MYSTICA｜${badge}` : '符号抽卡 · MYSTICA 典藏');
+
+  const text = lines.join('\n');
+  const summary = url ? `${text}\n${url}` : text;
+  return { title, text, url, summary, filename, code };
+}
+
+export function buildTenSharePayload(list, { pool = ctx.pool, save = ctx.save, baseUrl } = {}) {
+  const items = Array.isArray(list) ? list.filter(r => r && typeof r === 'object').slice(0, 10) : [];
+  const cards = items
+    .map(r => (pool && typeof pool.card === 'function' ? pool.card(r.id) : null))
+    .filter(Boolean);
+  const newCount = items.filter(r => Boolean(r.isNew)).length;
+  const urCards = cards.filter(c => c.rarity === 'UR');
+  const ssrCards = cards.filter(c => c.rarity === 'SSR');
+
+  const stats = [`新收录 ${newCount} 张`];
+  if (urCards.length) stats.push(`UR ×${urCards.length}`);
+  if (ssrCards.length) stats.push(`SSR ×${ssrCards.length}`);
+
+  const highlights = [...urCards, ...ssrCards]
+    .slice(0, 3)
+    .map(c => `${cleanText(c.name_cn)}（${cleanText(c.rarity)}）`)
+    .filter(Boolean);
+
+  const lines = [`十连开册 · ${stats.join(' · ')}`];
+  if (highlights.length) lines.push(`典藏亮点：${highlights.join('、')}`);
+
+  const unique = save && save.cards && typeof save.cards === 'object' ? Object.keys(save.cards).length : 0;
+  const total = pool && Number.isFinite(pool.size) ? pool.size : 0;
+  if (unique > 0 && total > 0) lines.push(`符号抽卡 · MYSTICA｜图鉴进度 ${unique}/${total}`);
+  else lines.push('符号抽卡 · MYSTICA 典藏');
+
+  const url = formatCardShareUrl('', { baseUrl });
+  const text = lines.join('\n');
+  return {
+    title: '符号抽卡 · 十连结果',
+    text,
+    url,
+    summary: url ? `${text}\n${url}` : text,
+    filename: 'symbols-ten.png',
+  };
+}
+
+export function buildCollectionSharePayload(save = ctx.save, { pool = ctx.pool, baseUrl } = {}) {
+  const cardMap = save && save.cards && typeof save.cards === 'object' ? save.cards : {};
+  const ownedIds = Object.keys(cardMap).filter(id => Number(cardMap[id]) > 0);
+  const unique = ownedIds.length;
+  const total = pool && Number.isFinite(pool.size) && pool.size > 0 ? pool.size : 0;
+  const pct = total > 0 ? ((unique / total) * 100).toFixed(1) : null;
+  const favCount = Array.isArray(save?.fav) ? save.fav.length : 0;
+
+  let urCount = 0;
+  let ssrCount = 0;
+  if (pool && typeof pool.card === 'function') {
+    for (const id of ownedIds) {
+      const c = pool.card(id);
+      if (!c) continue;
+      if (c.rarity === 'UR') urCount++;
+      else if (c.rarity === 'SSR') ssrCount++;
+    }
+  }
+
+  const progress = total > 0 ? `已收录 ${unique} / ${total}（${pct}%）` : `已收录 ${unique} 枚符号`;
+  const badges = [];
+  if (favCount > 0) badges.push(`星标典藏 ${favCount}`);
+  if (urCount > 0) badges.push(`UR ×${urCount}`);
+  if (ssrCount > 0) badges.push(`SSR ×${ssrCount}`);
+
+  const lines = ['符号抽卡 · MYSTICA 典藏名录', progress];
+  if (badges.length) lines.push(badges.join(' · '));
+  const url = formatCardShareUrl('', { baseUrl });
+  const text = lines.join('\n');
+
+  return {
+    title: '符号抽卡 · MYSTICA 典藏名录',
+    text,
+    url,
+    summary: url ? `${text}\n${url}` : text,
+    stats: { unique, total, pct: pct !== null ? Number(pct) : null, favCount, urCount, ssrCount },
+  };
+}
+
+export async function copyShareText(text, opts = {}) {
+  const str = cleanText(text);
+  if (!str) return { ok: false, method: 'empty' };
+
+  const nav = opts && 'navigator' in opts
+    ? opts.navigator
+    : (typeof navigator !== 'undefined' ? navigator : null);
+  const doc = opts && 'document' in opts
+    ? opts.document
+    : (typeof document !== 'undefined' ? document : null);
+
+  if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+    try {
+      await nav.clipboard.writeText(str);
+      return { ok: true, method: 'clipboard' };
+    } catch {
+      // Fall through cleanly to execCommand fallback
+    }
+  }
+
+  if (doc && typeof doc.createElement === 'function' && doc.body && typeof doc.execCommand === 'function') {
+    let ta = null;
+    try {
+      ta = doc.createElement('textarea');
+      ta.value = str;
+      ta.setAttribute?.('readonly', '');
+      if (ta.style) {
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+      }
+      doc.body.appendChild(ta);
+      ta.select?.();
+      ta.setSelectionRange?.(0, str.length);
+      const copied = Boolean(doc.execCommand('copy'));
+      return { ok: copied, method: copied ? 'execCommand' : 'error' };
+    } catch {
+      return { ok: false, method: 'error' };
+    } finally {
+      if (ta) {
+        try {
+          if (typeof ta.remove === 'function') ta.remove();
+          else if (doc.body && typeof doc.body.removeChild === 'function') doc.body.removeChild(ta);
+        } catch {}
+      }
+    }
+  }
+
+  return { ok: false, method: 'unsupported' };
+}
+
+export async function sharePayload(payload, opts = {}) {
+  const nav = opts && 'navigator' in opts
+    ? opts.navigator
+    : (typeof navigator !== 'undefined' ? navigator : null);
+  const doc = opts && 'document' in opts
+    ? opts.document
+    : (typeof document !== 'undefined' ? document : null);
+  const notify = opts?.notify !== false;
+
+  const p = typeof payload === 'string'
+    ? { text: payload }
+    : (payload && typeof payload === 'object' ? payload : {});
+  const title = cleanText(p.title);
+  const text = cleanText(p.text);
+  const url = sanitizeUrlBase(p.url) ? cleanText(p.url) : '';
+
+  const shareData = {};
+  if (title) shareData.title = title;
+  if (text) shareData.text = text;
+  if (url) shareData.url = url;
+
+  if (!Object.keys(shareData).length) {
+    return { ok: false, method: 'empty' };
+  }
+
+  if (nav && typeof nav.share === 'function') {
+    let allowed = true;
+    if (typeof nav.canShare === 'function') {
+      try {
+        allowed = Boolean(nav.canShare(shareData));
+      } catch {
+        allowed = false;
+      }
+    }
+    if (allowed) {
+      try {
+        await nav.share(shareData);
+        if (notify) safeToast('已调起分享');
+        return { ok: true, method: 'share' };
+      } catch (err) {
+        if (isAbortError(err)) {
+          return { ok: false, method: 'abort', aborted: true };
+        }
+        // Fall through cleanly to clipboard fallback on unsupported/permission errors
+      }
+    }
+  }
+
+  const copyBody = text
+    ? (url && !text.includes(url) ? `${text}\n${url}` : text)
+    : (url || title);
+  const res = await copyShareText(copyBody, { navigator: nav, document: doc });
+  if (res.ok && notify) safeToast('分享文案已复制');
+  return res;
+}
 
 const SCALE = 2;
 const FONT_SANS = '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,BlinkMacSystemFont,sans-serif';
@@ -382,10 +685,8 @@ function formatDateStamp(date = new Date()) {
   return `${y}.${m}.${d}`;
 }
 
-function collectorBadgeText(card) {
-  const save = ctx.save;
-  const pool = ctx.pool;
-  if (!save || !save.cards) return '';
+function collectorBadgeText(card, { save = ctx.save, pool = ctx.pool } = {}) {
+  if (!card || !save || !save.cards) return '';
   const count = save.cards[card.id] || 0;
   const unique = Object.keys(save.cards).length;
   const total = (pool && pool.size) || 0;
@@ -399,16 +700,28 @@ function collectorBadgeText(card) {
 }
 
 function dataUrlToBlob(dataUrl) {
-  const [header, b64] = String(dataUrl).split(',');
-  const mime = (header.match(/data:([^;]+)/) || [, 'image/png'])[1];
-  const bin = atob(b64 || '');
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
+  if (typeof Blob === 'undefined') return null;
+  try {
+    const [header, b64] = String(dataUrl || '').split(',');
+    if (!header || !b64) return null;
+    const mime = (header.match(/data:([^;]+)/) || [, 'image/png'])[1];
+    if (typeof atob === 'function') {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+    if (typeof Buffer !== 'undefined') {
+      return new Blob([Buffer.from(b64, 'base64')], { type: mime });
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function canvasToBlob(cv, dataUrl) {
-  if (typeof cv.toBlob === 'function') {
+  if (cv && typeof cv.toBlob === 'function') {
     return new Promise(resolve => {
       try {
         cv.toBlob(blob => resolve(blob || dataUrlToBlob(dataUrl)), 'image/png');
@@ -442,32 +755,41 @@ async function exportCanvasPng(cv, { filename, title, text, fallbackToast, share
   if (canWebShare) {
     try {
       const blob = await canvasToBlob(targetCv, url);
-      const file = new File([blob], filename, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title, text });
-        toast(shareToast);
-        return { method: 'share', url };
+      if (blob) {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title, text });
+          safeToast(shareToast);
+          return { method: 'share', url };
+        }
       }
     } catch (err) {
-      if (err && err.name === 'AbortError') {
+      if (isAbortError(err)) {
         return { method: 'abort', url };
       }
       // Fall through cleanly to direct PNG download on unsupported/policy errors
     }
   }
 
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+    return { method: 'unsupported', url };
+  }
+
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
-  toast(fallbackToast);
+  safeToast(fallbackToast);
   return { method: 'download', url };
 }
 
 async function buildCardCanvas(id, { skipArt = false } = {}) {
   const pool = ctx.pool;
-  const c = pool && pool.card(id);
+  const c = pool && typeof pool.card === 'function' ? pool.card(id) : null;
   if (!c) throw new Error(`未知卡片：${id}`);
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+    throw new Error('当前环境不支持画布导出');
+  }
   const tier = tierOf(c.rarity);
   const code = cardCode(c, pool);
   const W = 520, H = 820;
@@ -475,12 +797,13 @@ async function buildCardCanvas(id, { skipArt = false } = {}) {
   cv.width = W * SCALE;
   cv.height = H * SCALE;
   const x = cv.getContext('2d');
+  if (!x) throw new Error('无法获取 2D 画布上下文');
   x.scale(SCALE, SCALE);
 
   const [visual] = await Promise.all([
     resolveCardVisual(c, { preferThumb: false, svgSize: 560, skipArt }),
     ensureFonts([c]),
-    ensureLore(),
+    ensureLoreSafe(),
   ]);
 
   // 底：方格纸 + 柔和光晕
@@ -740,12 +1063,12 @@ export async function renderCardImage(id) {
 }
 
 export async function saveCardImage(id) {
-  const c = ctx.pool && ctx.pool.card(id);
   const cv = await buildCardCanvas(id);
+  const payload = buildCardSharePayload(id, { pool: ctx.pool, save: ctx.save });
   return exportCanvasPng(cv, {
-    filename: `symbol-${id}.png`,
-    title: c ? `${c.tradition} · ${c.name_cn}` : '符号抽卡',
-    text: c ? `${c.name_cn}（${c.rarity} · ${c.system}）` : '符号抽卡典藏卡面',
+    filename: payload.filename,
+    title: payload.title,
+    text: payload.text,
     fallbackToast: '卡面已保存',
     rebuildFallback: () => buildCardCanvas(id, { skipArt: true }),
   });
@@ -753,13 +1076,21 @@ export async function saveCardImage(id) {
 
 async function buildTenCanvas(list, { skipArt = false } = {}) {
   const pool = ctx.pool;
-  const items = list.slice(0, 10);
-  const cards = items.map(r => pool.card(r.id));
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+    throw new Error('当前环境不支持画布导出');
+  }
+  const rawItems = Array.isArray(list) ? list.filter(r => r && typeof r === 'object').slice(0, 10) : [];
+  const pairs = rawItems
+    .map(r => ({ r, c: pool && typeof pool.card === 'function' ? pool.card(r.id) : null }))
+    .filter(p => Boolean(p.c));
+  const items = pairs.map(p => p.r);
+  const cards = pairs.map(p => p.c);
   const W = 1080, H = 760;
   const cv = document.createElement('canvas');
   cv.width = W * SCALE;
   cv.height = H * SCALE;
   const x = cv.getContext('2d');
+  if (!x) throw new Error('无法获取 2D 画布上下文');
   x.scale(SCALE, SCALE);
 
   const [visuals] = await Promise.all([
@@ -896,10 +1227,11 @@ export async function renderTenImage(list) {
 
 export async function saveTenImage(list) {
   const cv = await buildTenCanvas(list);
+  const payload = buildTenSharePayload(list, { pool: ctx.pool, save: ctx.save });
   return exportCanvasPng(cv, {
-    filename: 'symbols-ten.png',
-    title: '符号抽卡 · 十连结果',
-    text: `十连抽卡 · 新收录 ${list.filter(r => r.isNew).length} 张`,
+    filename: payload.filename,
+    title: payload.title,
+    text: payload.text,
     fallbackToast: '十连图已保存',
     rebuildFallback: () => buildTenCanvas(list, { skipArt: true }),
   });

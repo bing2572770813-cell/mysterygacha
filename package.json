@@ -5,14 +5,16 @@
   "description": "符号抽卡：神秘学符号抽卡收集，纯静态零后端",
   "scripts": {
     "build": "node tools/build-pool.mjs && node tools/build-site.mjs",
-    "test": "node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs test/foley-a11y.test.mjs test/perf-hardening.test.mjs",
+    "test": "node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs test/foley-a11y.test.mjs test/perf-hardening.test.mjs test/deploy.test.mjs test/dead-css.test.mjs test/lore-links.test.mjs test/pack3d.test.mjs test/cardback.test.mjs test/catalog-share.test.mjs test/glyphs.test.mjs test/motion-synth.test.mjs test/pool-prng.test.mjs test/quests-trophy.test.mjs test/timeline.test.mjs",
     "audit": "node tools/audit.mjs",
     "report": "node tools/report.mjs",
     "lint": "node tools/lint-imports.mjs",
+    "contrast": "node tools/check-contrast.mjs",
     "size": "node tools/size-audit.mjs",
     "smoke": "node tools/smoke.mjs",
     "check": "node tools/regression.mjs",
     "verify": "node tools/verify.mjs",
+    "verify:browser": "node tools/verify.mjs --browser-only",
     "ui": "node tools/check-ui.mjs",
     "offline": "node tools/check-offline.mjs",
     "edges": "node tools/check-edges.mjs",
@@ -20,7 +22,7 @@
     "sim": "node tools/sim-progress.mjs",
     "status": "node tools/card-status.mjs",
     "dev": "node tools/build-pool.mjs && node tools/build-site.mjs && node tools/serve.mjs --port 8899",
-    "deploy": "npm run check && gh workflow run deploy --ref main"
+    "deploy": "node tools/deploy.mjs"
   },
   "license": "MIT"
 }

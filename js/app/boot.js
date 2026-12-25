@@ -2,7 +2,7 @@
 import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
-import { readMotionPref, applyMotionPref, renderSound, renderHint, bindSoundToggles } from './entries.js';
+import { readMotionPref, applyMotionPref, renderSound, renderHint, bindSoundToggles } from './prefs.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
@@ -63,11 +63,14 @@ export function slimRuntimeManifests() {
 let attributionPromise = null;
 export function loadAttribution() {
   if (!attributionPromise) {
+    const fetchPlatesAttribution = () => fetch('img/plates/plates-full.json')
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
+      .catch(() => fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
     const fetchCardsAttribution = () => fetch('img/cards/manifest-full.json')
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
       .catch(() => fetch('img/cards/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
     attributionPromise = Promise.all([
-      fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetchPlatesAttribution(),
       fetchCardsAttribution(),
     ]).then(([plates, cards]) => ({ plates: plates || {}, cards: cards || {} }));
   }
@@ -96,12 +99,26 @@ export function boot() {
   window.__mystica = { pool: ctx.pool, save: () => ctx.save, loadAttribution };
 
   /* 二次访问与离线：线上（https）自动接管；本地默认不注册，免得改代码看到旧缓存，
-     需要验证时手动加 ?sw=1。 */
+     需要验证时手动加 ?sw=1。推迟到 window.load 后空闲期再注册，避免与首屏字体/图片抢带宽。 */
   if ('serviceWorker' in navigator) {
     const q = new URLSearchParams(location.search);
     const wanted = location.protocol === 'https:' || q.has('sw');
     if (wanted && !q.has('nosw')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      const registerSw = () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      };
+      const scheduleRegister = () => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(registerSw, { timeout: 2000 });
+        } else {
+          setTimeout(registerSw, 200);
+        }
+      };
+      if (document.readyState === 'complete') {
+        scheduleRegister();
+      } else {
+        window.addEventListener('load', scheduleRegister, { once: true });
+      }
     }
   }
 }

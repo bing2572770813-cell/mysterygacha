@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -32,8 +34,16 @@ jobs:
         run: npm run check
       - name: 部署形态冒烟
         run: npm run smoke
+      - name: 上传 dist 产物
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist-site
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
 
   browser:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -45,12 +55,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: 下载 dist 产物
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist-site
+          path: dist
       - name: 缓存 chromium
         id: playwright-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - name: 缓存 playwright-core
+        id: playwright-core-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: node_modules/playwright-core
+          key: pw-core-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
       - name: 装 chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         # --with-deps 要 apt 装系统库；runner 镜像偶尔会把某个源弄坏
@@ -61,11 +82,27 @@ jobs:
         run: |
           timeout 240 npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium \
             || npx --yes "playwright@${PLAYWRIGHT_VERSION}" install chromium
+      - name: 校验缓存 chromium 系统依赖
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 6
+        run: |
+          CHROME_BIN="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          if [ -z "$CHROME_BIN" ] || [ ! -x "$CHROME_BIN" ]; then
+            echo "::error::Cached Chromium binary not found under ~/.cache/ms-playwright"
+            exit 1
+          fi
+          if ldd "$CHROME_BIN" | grep -q "not found"; then
+            echo "Missing shared libraries detected for $CHROME_BIN; installing system deps..."
+            timeout 240 npx --yes "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium || true
+          else
+            echo "All shared libraries satisfied for $CHROME_BIN"
+          fi
       - name: 安装 playwright-core
+        if: steps.playwright-core-cache.outputs.cache-hit != 'true'
         run: npm install --no-save "playwright-core@${PLAYWRIGHT_VERSION}"
-      # 一把梭跑六组；MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，
-      # 免得装浏览器那步悄悄失效时整个作业变成绿勾零覆盖
-      - name: 全量验证（含浏览器层，CI 放宽 1.6 倍）
+      # 仅跑浏览器层四组（回归与冒烟已在 check 作业完成并复用 dist-site）；
+      # MYSTICA_REQUIRE_BROWSER=1 让「跳过」也算失败，免得装浏览器那步悄悄失效时变绿勾零覆盖
+      - name: 浏览器验证（CI 放宽 1.6 倍）
         env:
           MYSTICA_REQUIRE_BROWSER: '1'
           MYSTICA_PERF_SLACK: '1.6'
@@ -76,4 +113,4 @@ jobs:
             exit 1
           fi
           export MYSTICA_CHROME
-          npm run verify
+          npm run verify:browser

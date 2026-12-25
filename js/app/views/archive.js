@@ -2,10 +2,12 @@
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { sfx } from './../sfx.js';
-import { persist, ensureQuests, claimQuest, checkTrophies, todayKey, stats } from './../store.js';
-import { MILESTONES, OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { persist, levelState, ensureQuests, claimQuest, checkTrophies, todayKey, stats, freshAnalytics, HIGH_PITY_LIMIT } from './../store.js';
+import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
+import { COLLECTION_MILESTONES, PACK_SET_MIN_CARDS } from './../progression.js';
 import { openCard } from './../card.js';
 
+const Econ = window.MysticaEconomy;
 const Quests = window.MysticaQuests;
 const Trophy = window.MysticaTrophy;
 const Face = window.MysticaFace;
@@ -15,13 +17,111 @@ const renderAll = () => ctx.renderAll();
 
 const OFF_Q = new Set(OFF_QUESTS);
 const OFF_T = new Set(OFF_TROPHIES);
+const TIER_ORDER = [4, 3, 2, 1, 0];
 let lastOverviewSig = '';
 
+const TONE_CLASS = { early: 'is-early', mid: 'is-mid', late: 'is-late' };
+
+export function pityPillTone(tier, pity) {
+  const cap = tier === 'UR' ? Econ.PITY.ur : Econ.PITY.ssr;
+  const ratio = cap > 0 ? pity / cap : 1;
+  if (ratio <= 0.45) return 'early';
+  if (ratio <= 0.80) return 'mid';
+  return 'late';
+}
+
+export function formatAvgPity(sum, hits) {
+  if (!Number.isFinite(hits) || hits <= 0 || !Number.isFinite(sum) || sum <= 0) return '—';
+  return `${(sum / hits).toFixed(1)} 抽`;
+}
+
+function renderPullAnalytics(el, curSave, ls) {
+  if (!el) return;
+  const an = curSave.analytics || freshAnalytics();
+  const pity = curSave.pity || Econ.newPity();
+  const totalPulls = curSave.pulls || 0;
+  const tracked = an.trackedPulls || 0;
+  const odds = Econ.levelOdds(ls.level);
+
+  const legacyNote = tracked < totalPulls
+    ? `<p class="analytics-note">${tracked === 0
+      ? `历史存档共 ${esc(fmt(totalPulls))} 抽；实测概率与保底统计自本次更新后开始记录。`
+      : `历史存档共 ${esc(fmt(totalPulls))} 抽；以下概率与保底统计基于更新后记录的 ${esc(fmt(tracked))} 抽。`}</p>`
+    : '';
+
+  const rowsHtml = TIER_ORDER.map(idx => {
+    const name = Econ.TIER_NAMES[idx];
+    const count = (an.tierCounts && an.tierCounts[idx]) || 0;
+    const obs = tracked > 0 ? `${((count / tracked) * 100).toFixed(1)}%` : '—';
+    const exp = `${odds[idx].toFixed(1)}%`;
+    const avg = idx === 4
+      ? formatAvgPity(an.pitySums?.ur, an.pityHits?.ur)
+      : (idx === 3
+        ? formatAvgPity(an.pitySums?.ssr, an.pityHits?.ssr)
+        : (idx === 2 ? formatAvgPity(an.pitySums?.sr, an.pityHits?.sr) : '—'));
+    return `<tr>
+      <td class="analytics-tier tier-${esc(name)}">${esc(name)}</td>
+      <td class="is-num is-strong">${esc(fmt(count))}</td>
+      <td class="is-num">${esc(obs)}</td>
+      <td class="is-num is-muted">${esc(exp)}</td>
+      <td class="is-num${avg === '—' ? ' is-muted' : ''}">${esc(avg)}</td>
+    </tr>`;
+  }).join('');
+
+  const recentHits = Array.isArray(an.recentHighPity) ? an.recentHighPity : [];
+  const pillsHtml = recentHits.length
+    ? `<div class="pity-history-pills">${recentHits.slice().reverse().map(item => {
+      const card = pool.card(item.id);
+      const name = card ? card.name_cn : item.id;
+      const toneCls = TONE_CLASS[pityPillTone(item.tier, item.pity)] || 'is-late';
+      return `<button class="pity-hit-pill ${toneCls}" type="button" data-card="${esc(item.id)}" title="${esc(`查看「${name}」详情`)}"><span class="pity-hit-tier">${esc(item.tier)}</span><span class="pity-hit-name">${esc(name)}</span><span class="pity-hit-num">· ${item.pity} 抽</span></button>`;
+    }).join('')}</div>`
+    : '<p class="pity-history-empty">暂无 SSR / UR 抽卡记录，去主页撕开卡包吧。</p>';
+
+  el.innerHTML = `<div class="analytics-summary">
+      <div class="analytics-metric">
+        <span class="analytics-label">总抽数</span>
+        <b class="analytics-val">${esc(fmt(totalPulls))} 抽</b>
+      </div>
+      <div class="analytics-metric">
+        <span class="analytics-label">累计消耗</span>
+        <b class="analytics-val is-gold">${esc(fmt(an.stardustSpent || 0))} 星辰</b>
+      </div>
+      <div class="analytics-metric">
+        <span class="analytics-label">当前保底</span>
+        <b class="analytics-val is-pity">SR ${pity.sr}/${Econ.PITY.sr} · SSR ${pity.ssr}/${Econ.PITY.ssr} · UR ${pity.ur}/${Econ.urLimit(pity)}</b>
+      </div>
+    </div>
+    ${legacyNote}
+    <div class="analytics-table-wrap">
+      <table class="analytics-table">
+        <thead>
+          <tr>
+            <th scope="col">稀有度</th>
+            <th scope="col" class="is-num">次数</th>
+            <th scope="col" class="is-num">实测概率</th>
+            <th scope="col" class="is-num">当前期望</th>
+            <th scope="col" class="is-num">平均保底</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="pity-history">
+      <h3 class="pity-history-title">高稀有保底记录（最近 ${HIGH_PITY_LIMIT} 次 SSR / UR）</h3>
+      ${pillsHtml}
+    </div>`;
+}
+
 const justClaimed = new Set();
+let claimFlashRev = 0;
+let lastArchiveSig = '';
 function markClaimed(key) {
   justClaimed.add(key);
+  claimFlashRev++;
   setTimeout(() => {
     justClaimed.delete(key);
+    claimFlashRev++;
   }, 1100);
 }
 
@@ -37,7 +137,7 @@ function countClaimable(owned, total, today) {
   let count = 0;
   let totalDust = 0;
 
-  for (const m of MILESTONES) {
+  for (const m of COLLECTION_MILESTONES) {
     const need = Math.ceil(total * m.at);
     if (owned >= need && !msList.includes(m.at)) { count += 1; totalDust += m.reward; }
   }
@@ -76,7 +176,7 @@ function claimAllReady() {
   let claimedCount = 0;
   let gainedDust = 0;
 
-  for (const m of MILESTONES) {
+  for (const m of COLLECTION_MILESTONES) {
     const need = Math.ceil(total * m.at);
     if (owned >= need && !save.milestones.includes(m.at)) {
       save.milestones.push(m.at);
@@ -226,7 +326,7 @@ function renderMilestones() {
   const today = todayKey();
   const pending = countClaimable(owned, total, today);
   const pendingCount = pending.count;
-  const nextMs = MILESTONES.find(m => !save.milestones.includes(m.at));
+  const nextMs = COLLECTION_MILESTONES.find(m => !save.milestones.includes(m.at));
   const nextNeed = nextMs ? Math.ceil(total * nextMs.at) : total;
   const nextHint = nextMs
     ? (owned >= nextNeed
@@ -247,7 +347,7 @@ function renderMilestones() {
     <div class="ms-overview-hint">${esc(nextHint)}</div>
   </div>`;
 
-  const cardsHtml = MILESTONES.map(m => {
+  const cardsHtml = COLLECTION_MILESTONES.map(m => {
     const need = Math.ceil(total * m.at);
     const done = owned >= need;
     const claimed = save.milestones.includes(m.at);
@@ -275,7 +375,7 @@ function renderMilestones() {
   el2.querySelectorAll('[data-ms]').forEach(b => {
     b.onclick = () => {
       const at = Number(b.dataset.ms);
-      const m = MILESTONES.find(x => x.at === at);
+      const m = COLLECTION_MILESTONES.find(x => x.at === at);
       if (!m || save.milestones.includes(at)) return;
       if (Object.keys(save.cards || {}).length < Math.ceil(pool.size * at)) return;
       save.milestones.push(at);
@@ -292,6 +392,7 @@ function renderMilestones() {
 function renderArchiveOverview() {
   const curSave = ctx.save;
   const owned = Object.keys(curSave.cards || {});
+  const an = curSave.analytics;
   const recentRow = $('recentRow');
   if (recentRow && !recentRow.dataset.delegated) {
     recentRow.dataset.delegated = '1';
@@ -300,13 +401,50 @@ function renderArchiveOverview() {
       if (btn && btn.dataset.card) openCard(btn.dataset.card);
     });
   }
+  const chestBtn = $('chestBtn');
+  if (chestBtn && !chestBtn.dataset.bound) {
+    chestBtn.dataset.bound = '1';
+    chestBtn.onclick = () => {
+      const s = ctx.save;
+      const n = s.chestReady, v = s.chestValue;
+      if (n <= 0) return;
+      s.chestReady = 0; s.chestValue = 0;
+      s.stardust += v;
+      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
+    };
+  }
+  const analyticsEl = $('pullAnalytics');
+  if (analyticsEl && !analyticsEl.dataset.delegated) {
+    analyticsEl.dataset.delegated = '1';
+    analyticsEl.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+      if (btn && btn.dataset.card) openCard(btn.dataset.card);
+    });
+  }
   const homeStatsEl = $('homeStats');
   const sig = [
-    ctx.rev, owned.length, curSave.fav.length, curSave.achieved.length,
+    ctx.rev, curSave.exp, curSave.chestReady, curSave.chestValue, curSave.pulls,
+    owned.length, curSave.fav.length, curSave.achieved.length,
     owned.slice(-8).join(','),
+    curSave.pity?.sr, curSave.pity?.ssr, curSave.pity?.ur, curSave.pity?.urSeen ? 1 : 0,
+    an?.trackedPulls, an?.stardustSpent, an?.recentHighPity?.length,
   ].join('|');
-  if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount) return;
+  if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount && (!analyticsEl || analyticsEl.childElementCount)) return;
   lastOverviewSig = sig;
+
+  const ls = levelState();
+  const levelNum = $('levelNum');
+  if (levelNum) levelNum.textContent = ls.level;
+  const levelFill = $('levelFill');
+  if (levelFill) levelFill.style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
+  const levelText = $('levelText');
+  if (levelText) levelText.textContent = `经验 ${ls.exp} / ${ls.need}`;
+  if (chestBtn) {
+    chestBtn.hidden = curSave.chestReady <= 0;
+    if (curSave.chestReady > 0) {
+      chestBtn.textContent = `领取宝箱 ×${curSave.chestReady}（+${fmt(curSave.chestValue)} 星辰）`;
+    }
+  }
 
   if (homeStatsEl) {
     const st = stats();
@@ -328,6 +466,8 @@ function renderArchiveOverview() {
     }));
   }
 
+  renderPullAnalytics(analyticsEl, curSave, levelState());
+
   const favSet = new Set(curSave.fav);
   const recent = owned.slice(-8).reverse().map(id => pool.card(id)).filter(Boolean);
   const recentWrap = $('recentWrap');
@@ -335,16 +475,23 @@ function renderArchiveOverview() {
   if (recentRow) {
     recentRow.innerHTML = recent
       .map(c => Face.miniCard(c, { owned: true, fav: favSet.has(c.id) }))
-      .join('')
-      .replaceAll('loading="lazy"', 'loading="eager"');
+      .join('');
   }
 }
 
 export function renderArchive() {
   renderArchiveOverview();
+  ensureQuests();
+  const setList = $('setList');
+  const today = todayKey();
+  const qItems = Array.isArray(save.quests && save.quests.items) ? save.quests.items : [];
+  const qSig = qItems.map(i => `${i.id}:${i.progress}:${i.claimed ? 1 : 0}`).join(',');
+  const archSig = `${ctx.rev}|${today}|${claimFlashRev}|${save.stardust}|${Object.keys(save.cards || {}).length}|${(save.milestones || []).length}|${(save.setsClaimed || []).length}|${save.dailyBonusDate || ''}|${qSig}`;
+  if (archSig === lastArchiveSig && setList && setList.childElementCount) return;
+  lastArchiveSig = archSig;
+
   renderMilestones();
   renderQuests();
-  const setList = $('setList');
   if (!setList) return;
   if (!Array.isArray(save.setsClaimed)) save.setsClaimed = [];
 
@@ -389,7 +536,7 @@ export function renderArchive() {
     const dust = Number(s.reward && s.reward.stardust) || 0;
     const flashKey = 'set:' + s.id;
     const stateCls = cardStateClass(flashKey, ready, claimed);
-    const pityTag = !done && miss <= 2 && total >= 4
+    const pityTag = !done && miss <= 2 && total >= PACK_SET_MIN_CARDS
       ? '<span class="pity-pill">市场保底缺卡</span>'
       : '';
     const statusText = done

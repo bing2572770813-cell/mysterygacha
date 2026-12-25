@@ -4,6 +4,8 @@ import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { PACK_SET_MIN_CARDS } from './../progression.js';
+import { openPackDetails } from './../pack-details.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -15,6 +17,9 @@ const renderAll = () => ctx.renderAll();
 let packFilter = 'all';
 let salvageArmed = false;
 let salvageTimer = 0;
+let lastMarketSig = '';
+const ALL_R_PLUS = pool.byTier.slice(1).flat();
+const PACK_SETS = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
 
 const SHELF_REROLL_COST = 80;
 const VAULT_OFFERS = Object.freeze([
@@ -147,12 +152,20 @@ function ensureMarketBar() {
   return bar;
 }
 
-function renderMarketBar(packSets) {
+function renderMarketBar(packSets, missingBySet) {
   const bar = ensureMarketBar();
   if (!bar) return;
+  const getMiss = s => (missingBySet ? missingBySet.get(s.id) : setMissing(s));
   const allSets = Array.isArray(pool.sets) ? pool.sets : packSets;
-  const doneSets = allSets.filter(s => setMissing(s) === 0).length;
-  const pitySets = packSets.filter(s => { const m = setMissing(s); return m > 0 && m <= 2; }).length;
+  let doneSets = 0;
+  for (let i = 0; i < allSets.length; i++) {
+    if (getMiss(allSets[i]) === 0) doneSets++;
+  }
+  let pitySets = 0;
+  for (let i = 0; i < packSets.length; i++) {
+    const m = getMiss(packSets[i]);
+    if (m > 0 && m <= 2) pitySets++;
+  }
   const dust = save.stardust;
   const freeBadge = save.shelf.free ? '今日免费已领' : '今日免费可领';
   const dupes = duplicateStats();
@@ -228,7 +241,7 @@ function shelfCards(reroll = 0) {
   let seed = 0;
   for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
   const rnd = Pool.rngFrom(seed || 1);
-  const allRPlus = pool.byTier.slice(1).flat();
+  const allRPlus = ALL_R_PLUS;
   const primary = reroll > 0 ? allRPlus.filter(id => !save.cards[id]) : allRPlus;
   const picked = [];
   const takeFrom = list => {
@@ -395,10 +408,21 @@ export function renderMarket() {
     save.shelfReroll = 0;
     persist();
   }
-  const packSets = pool.sets.filter(s => s.ids.length >= 4);
-  renderMarketBar(packSets);
-
   const reroll = currentShelfReroll();
+  const pity = save.pity || {};
+  const mSig = `${ctx.rev}|${today}|${packFilter}|${salvageArmed ? 1 : 0}|${save.stardust}|${save.shelf.free ? 1 : 0}|${reroll}|${Object.keys(save.cards || {}).length}|${pity.sr}|${pity.ssr}|${pity.ur}`;
+  const shopCheck = $('shop');
+  if (mSig === lastMarketSig && shopCheck && shopCheck.childElementCount) return;
+  lastMarketSig = mSig;
+
+  const packSets = PACK_SETS;
+  const missingBySet = new Map();
+  for (let i = 0; i < pool.sets.length; i++) {
+    const s = pool.sets[i];
+    missingBySet.set(s.id, setMissing(s));
+  }
+  renderMarketBar(packSets, missingBySet);
+
   const ids = shelfCards(reroll);
   const unownedRPlus = unownedInRange(1, 4).length;
   const note = $('shelfNote');
@@ -442,7 +466,7 @@ export function renderMarket() {
       const lack = Math.max(0, price - save.stardust);
       const disabled = owned || freeUsed || lack > 0;
       const set = pool.set(c.set);
-      const setMiss = set ? setMissing(set) : 0;
+      const setMiss = set ? (missingBySet.get(set.id) ?? setMissing(set)) : 0;
       const setTotal = set ? set.ids.length : 0;
       const setOwned = setTotal - setMiss;
       const setHint = !owned && set
@@ -500,7 +524,7 @@ export function renderMarket() {
   const sortedPackSets = packSets
     .map((s, idx) => {
       const total = s.ids.length;
-      const miss = setMissing(s);
+      const miss = missingBySet.get(s.id) ?? setMissing(s);
       const owned = total - miss;
       const pity = miss > 0 && miss <= 2;
       const done = miss === 0;
@@ -604,6 +628,7 @@ export function renderMarket() {
           ${barHtml}
           <p class="tile-meta">${t.metaHtml}</p>
           <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+          <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
         </div>`;
       }).join('');
 
@@ -618,6 +643,10 @@ export function renderMarket() {
           }
           if (ok) renderAll();
         };
+      });
+
+      shopEl.querySelectorAll('[data-pack-details]').forEach(b => {
+        b.onclick = () => openPackDetails(b.dataset.packDetails);
       });
     }
   }

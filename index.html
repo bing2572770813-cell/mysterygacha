@@ -20,6 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fffefb%27 stroke=%27%23d4a23e%27/%3E%3Cpath d=%27M16 6 L25 16 L16 26 L7 16 Z%27 fill=%27none%27 stroke=%27%238f6212%27 stroke-width=%271.4%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.4%27 fill=%27%23a83324%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/style.css">
 <!--{{modulePreload}}-->
 </head>
@@ -84,7 +85,11 @@
       <button class="btn primary tear-btn" id="drawOne" type="button">撕开卡包<small>免费 · 不限次</small></button>
       <button class="btn ten-btn" id="drawTen" type="button">十连抽<small id="drawTenCost">100 星辰</small></button>
     </div>
-    <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
+    <div class="home-pity-row">
+      <p class="pity-line home-pity-line" id="homePityLine" aria-live="polite">保底：<b>10</b> 抽内必出 SR 以上 · <b>50</b> 抽内必出 SSR 以上 · <b>50</b> 抽内必出 UR</p>
+      <button class="btn tiny home-history-btn" id="openHistory" type="button" title="查看抽卡记录 (h)">抽卡记录</button>
+      <button class="pool-details-btn" id="openPoolDetails" type="button" aria-label="查看基础卡池概率与卡池列表（快捷键 D）">概率与卡池 (D)</button>
+    </div>
   </section>
 
   <!-- 图鉴 -->
@@ -149,6 +154,9 @@
         <div class="recent" id="recentRow"></div>
       </div>
     </div>
+
+    <h2 class="sec-title">抽卡统计</h2>
+    <div class="pull-analytics" id="pullAnalytics"></div>
 
     <h2 class="sec-title">收集里程碑</h2>
     <div class="milestones" id="milestoneList"></div>
@@ -242,6 +250,7 @@
 <script src="js/core/trophy.js"></script>
 <script src="js/core/quests.js"></script>
 <script src="js/core/draw.js"></script>
+<script src="js/core/odds-report.js"></script>
 <script src="js/ui/motion.js"></script>
 <script src="js/ui/glyphs.js"></script>
 <script src="js/ui/face.js"></script>

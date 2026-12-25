@@ -71,6 +71,29 @@ async function runViewportSuite(vpName, viewport) {
     check(`${tag} 首页语义地标/层级/零溢出`, homeA11y.ok,
       homeA11y.ok ? `overflow=${homeA11y.metrics.overflow}px` : homeA11y.issues.join('；'));
 
+    // 首页首屏（scrollY 0）：页脚全部 7 个工具链接与说明文案均在底部导航栏上方，不被 .dock 遮挡
+    const footClearance = await page.evaluate(() => {
+      const dock = document.querySelector('.dock');
+      const links = [...document.querySelectorAll('.foot .link')];
+      const note = document.querySelector('.foot-note');
+      if (!dock || links.length === 0) return { ok: false, detail: 'missing dock or foot links' };
+      const dockTop = dock.getBoundingClientRect().top;
+      const overlapped = links
+        .map(el => ({ text: (el.textContent || '').trim(), bottom: el.getBoundingClientRect().bottom }))
+        .filter(item => item.bottom >= dockTop);
+      const maxLinkBottom = Math.max(...links.map(el => el.getBoundingClientRect().bottom));
+      const noteBottom = note ? note.getBoundingClientRect().bottom : maxLinkBottom;
+      const ok = window.scrollY === 0 && overlapped.length === 0 && noteBottom < dockTop;
+      const gap = Math.round(dockTop - Math.max(maxLinkBottom, noteBottom));
+      return {
+        ok,
+        detail: ok
+          ? `${links.length} links + note clear dock by ${gap}px (dockTop=${Math.round(dockTop)})`
+          : `scrollY=${window.scrollY} dockTop=${Math.round(dockTop)} noteBottom=${Math.round(noteBottom)} overlapped=${overlapped.map(i => `${i.text}@${Math.round(i.bottom)}`).join(',')}`,
+      };
+    });
+    check(`${tag} 首页页脚工具链与注脚不被底部导航遮挡`, footClearance.ok, footClearance.detail);
+
     /* 键盘导航：Tab 到跳链（可见焦点）→ Enter 进 #main → 键盘切换底部导航 → 键盘开/关弹窗 */
     await page.keyboard.press('Tab');
     const skipFocus = await checkFocusVisible(page);

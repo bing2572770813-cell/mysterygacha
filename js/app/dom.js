@@ -12,7 +12,7 @@ function describeTrigger(el) {
   if (!el || typeof el.getAttribute !== 'function') return '';
   const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : s => s.replace(/["\\]/g, '\\$&');
   if (el.id) return `#${escCss(el.id)}`;
-  for (const attr of ['data-card', 'data-buy', 'data-shelf', 'data-view']) {
+  for (const attr of ['data-card', 'data-rel', 'data-buy', 'data-pack-details', 'data-shelf', 'data-view']) {
     const val = el.getAttribute(attr);
     if (val) return `[${attr}="${escCss(val)}"]`;
   }
@@ -41,17 +41,48 @@ export function toast(text) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
 }
 
-function restoreFocus(target, sel) {
-  if ((!target || !target.isConnected) && sel && typeof document !== 'undefined') {
-    try { target = document.querySelector(sel); } catch {}
+function isFocusable(el) {
+  return Boolean(el && el.isConnected !== false && !el.disabled && !el.hidden && typeof el.focus === 'function');
+}
+
+function queryDialogTarget(sel, root) {
+  if (!sel) return null;
+  if (root && typeof root.querySelector === 'function') {
+    try {
+      const hit = root.querySelector(sel);
+      if (hit) return hit;
+    } catch {}
   }
-  if (target && target.isConnected && typeof target.focus === 'function') {
-    try { target.focus({ preventScroll: true }); return; } catch {}
+  if (sel.startsWith('#') && !/[\s.[,:>~+]/.test(sel.slice(1))) {
+    const byId = $(sel.slice(1).replace(/\\/g, ''));
+    if (byId) return byId;
   }
-  const main = $('main');
-  if (main && typeof main.focus === 'function') {
-    try { main.focus({ preventScroll: true }); } catch {}
+  if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+    try { return document.querySelector(sel); } catch {}
   }
+  return null;
+}
+
+function restoreFocus(target, sel, fallbackSelectors = null, root = null) {
+  if (isFocusable(target)) {
+    try { target.focus({ preventScroll: true }); return true; } catch {}
+  }
+  const ordered = [];
+  if (sel) ordered.push(sel);
+  if (Array.isArray(fallbackSelectors)) ordered.push(...fallbackSelectors);
+  for (const candidateSel of ordered) {
+    const el = queryDialogTarget(candidateSel, root);
+    if (isFocusable(el)) {
+      try { el.focus({ preventScroll: true }); return true; } catch {}
+    }
+  }
+  if (!root) {
+    const main = $('main');
+    if (main && typeof main.focus === 'function') {
+      try { main.focus({ preventScroll: true }); return true; } catch {}
+    }
+  }
+  return false;
 }
 
 export function openDialog(title, html) {
@@ -66,15 +97,19 @@ export function openDialog(title, html) {
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg && dlg.open) dlg.close();
+    });
     dlg.addEventListener('close', () => {
       const target = dialogTrigger;
       const sel = dialogTriggerSel;
       dialogTrigger = null;
       dialogTriggerSel = '';
-      if (target || sel) restoreFocus(target, sel);
+      restoreFocus(target, sel);
     });
   }
   dlg.setAttribute('aria-labelledby', 'dialogTitle');
+  if (dlg.classList) dlg.classList.remove('is-history');
   $('dialogTitle').textContent = title;
   const body = $('dialogBody');
   body.innerHTML = html;
@@ -87,5 +122,56 @@ export function openDialog(title, html) {
   if (closeBtn && typeof closeBtn.focus === 'function') {
     try { closeBtn.focus({ preventScroll: true }); } catch {}
   }
+}
+
+export function updateDialog(title, html, opts = {}) {
+  const dlg = $('dialog');
+  if (!dlg) return false;
+  if (!dlg.open) {
+    openDialog(title, html);
+    return true;
+  }
+  const body = $('dialogBody');
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? String(active.id) : '';
+  const isCloseBtn = activeId === 'dialogClose';
+  const wasInBody = Boolean(
+    active && active !== document.body && active !== dlg && !isCloseBtn && (
+      (body && typeof body.contains === 'function' && body.contains(active))
+      || (!body || typeof body.contains !== 'function') && (activeId || (typeof active.getAttribute === 'function' && active.getAttribute('data-rel')))
+    ),
+  );
+  const prevSel = wasInBody ? describeTrigger(active) : '';
+
+  $('dialogTitle').textContent = title;
+  if (body) body.innerHTML = html;
+  const saveBox = $('saveBox');
+  if (saveBox && typeof saveBox.setAttribute === 'function') {
+    saveBox.setAttribute('aria-label', '存档 JSON 数据');
+  }
+  if (typeof opts.afterRender === 'function') opts.afterRender();
+
+  const curActive = typeof document !== 'undefined' ? document.activeElement : null;
+  const lostFocus = wasInBody
+    || !curActive
+    || curActive === document.body
+    || (typeof dlg.contains === 'function' && !dlg.contains(curActive));
+
+  if (lostFocus) {
+    const rawFallbacks = opts.fallbackSelectors;
+    let fallbacks = [];
+    if (typeof rawFallbacks === 'function') {
+      fallbacks = rawFallbacks(prevSel, active) || [];
+    } else if (Array.isArray(rawFallbacks)) {
+      fallbacks = rawFallbacks.slice();
+    } else if (rawFallbacks && typeof rawFallbacks === 'object' && prevSel && Array.isArray(rawFallbacks[prevSel])) {
+      fallbacks = rawFallbacks[prevSel].slice();
+    }
+    if (!fallbacks.includes('#dialogClose')) fallbacks.push('#dialogClose');
+    if (!restoreFocus(null, prevSel, fallbacks, dlg) && typeof dlg.focus === 'function') {
+      try { dlg.focus({ preventScroll: true }); } catch {}
+    }
+  }
+  return true;
 }
 

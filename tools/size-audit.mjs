@@ -51,18 +51,45 @@ const addDir = (dir, group, skipRel = null) => {
    astrolabe.js、share.js 与非首页视图按需懒加载，不属于首屏阻塞资源。 */
 const LAZY_SCRIPTS = new Set([
   'js/ui/astrolabe.js',
+  'js/app/card.js',
+  'js/app/catalog.js',
+  'js/app/entries.js',
+  'js/app/pack-details.js',
   'js/app/share.js',
   'js/app/views/archive.js',
   'js/app/views/astrolabe.js',
   'js/app/views/binder.js',
+  'js/app/views/history.js',
   'js/app/views/market.js',
   'js/app/views/settings.js',
   'js/app/views/trophy.js',
 ]);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
-const entryFiles = ['index.html', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
+const entryFiles = ['index.html', 'css/tokens.css', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
 if (!indexInlined) entryFiles.push('data/index.json');
+const entryFileSet = new Set(entryFiles);
+
+/* 校验懒加载清单与首屏入口清单一致，防止遗漏预载或漏算首屏 manifest */
+const accountingErrors = [];
+for (const m of indexHtml.matchAll(/<link\b[^>]*rel=["']modulepreload["'][^>]*href=["']([^"']+)["']/gi)) {
+  const href = m[1].replace(/^\.\//, '');
+  if (LAZY_SCRIPTS.has(href)) {
+    accountingErrors.push(`LAZY_SCRIPTS 中的模块仍被 index.html modulepreload：${href}`);
+  }
+}
+const gameJsPath = join(DIST, 'js/game.js');
+if (existsSync(gameJsPath)) {
+  const gameSrc = readFileSync(gameJsPath, 'utf8');
+  const FALLBACK_ONLY_JSON = new Set(['data/cards.json', ...(indexInlined ? ['data/index.json'] : [])]);
+  for (const m of gameSrc.matchAll(/\bfetch\(\s*['"]([^'"]+\.json)['"]\s*\)/g)) {
+    const url = m[1].replace(/^\.\//, '');
+    if (FALLBACK_ONLY_JSON.has(url)) continue;
+    if (!entryFileSet.has(url)) {
+      accountingErrors.push(`js/game.js 首屏拉取的 JSON 清单未计入 entryFiles：${url}`);
+    }
+  }
+}
 for (const f of entryFiles) {
   const group = f.startsWith('data/') ? '卡池数据' : (f === 'img/cards/manifest.json' ? '清单' : '页面与入口');
   add(join(DIST, f), group);
@@ -89,7 +116,7 @@ const totalGzKb = totalGz / 1024;
 const totalHeadroom = BUDGET_KB - totalGzKb;
 console.log(`${rows.length} 个文件　原始 ${(total / 1024).toFixed(1)} KB　gzip ${totalGzKb.toFixed(1)} KB　brotli ${(totalBr / 1024).toFixed(1)} KB（总预算 ${BUDGET_KB} KB gzip，余量 ${totalHeadroom >= 0 ? '+' : ''}${totalHeadroom.toFixed(1)} KB）`);
 
-const breaches = [];
+const breaches = [...accountingErrors];
 for (const [g, v] of [...groups].sort((a, b) => b[1].raw - a[1].raw)) {
   const gzKb = v.gz / 1024;
   const gBudget = GROUP_BUDGETS_KB[g];

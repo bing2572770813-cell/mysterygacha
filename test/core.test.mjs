@@ -9,6 +9,7 @@ const Econ = require('../js/core/economy.js');
 const Synth = require('../js/core/synth.js');
 const Trophy = require('../js/core/trophy.js');
 const Quests = require('../js/core/quests.js');
+const OddsReport = require('../js/core/odds-report.js');
 const Timeline = require('../js/ui/timeline.js');
 
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
@@ -617,7 +618,7 @@ test('卡池索引完整性、未知 ID 容错与空卡包抛错', () => {
 });
 
 test('核心纯度：js/core/*.js 零 DOM/Storage 全局依赖且零循环引用', () => {
-  const coreFiles = ['prng.js', 'pool.js', 'draw.js', 'economy.js', 'synth.js', 'quests.js', 'trophy.js'];
+  const coreFiles = ['prng.js', 'pool.js', 'draw.js', 'economy.js', 'odds-report.js', 'synth.js', 'quests.js', 'trophy.js'];
   const forbiddenGlobals = /\b(window|document|localStorage|sessionStorage|indexedDB|navigator|location|HTMLElement)\b/;
   const deps = new Map();
 
@@ -693,4 +694,172 @@ test('性能基准：100,000 次完整抽卡模拟（含保底、未收录偏置
   assert.ok(Number.isFinite(stardust) && stardust > 0, '星辰结算不得出现 NaN 或非正值');
   // 本地实测 < 50ms，CI 给 500ms 宽松余量防偶发抖动
   assert.ok(ms < 500, `100,000 抽耗时过长: ${ms.toFixed(2)}ms`);
+});
+
+test('Draw.run 返回每抽结算前的保底快照（常规与批量路径一致）', () => {
+  // 距离 UR 首次保底差 1 抽：本抽 advance 后 ur=50，命中 UR 后结算为 0，但快照保留 50
+  const nearUr = { sr: 9, ssr: 49, ur: 49, urSeen: false };
+  const single = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: nearUr, rng: seqRng(0.1), owned: {} });
+  assert.equal(single.pulls[0].tierIndex, 4);
+  assert.deepEqual(single.pulls[0].pity, { sr: 10, ssr: 50, ur: 50 });
+  assert.equal(single.pity.sr, 0);
+  assert.equal(single.pity.ssr, 0);
+  assert.equal(single.pity.ur, 0);
+
+  // 批量路径（count > 32 且传入 owned）同样附带每抽结算前保底快照
+  const batchRes = Draw.run(pool, Econ, { kind: 'base', count: 40, level: 1, pity: freshPity(), rng: Prng.rngFrom(999), owned: {} });
+  assert.equal(batchRes.pulls.length, 40);
+  assert.deepEqual(batchRes.pulls[0].pity, { sr: 1, ssr: 1, ur: 1 });
+  for (const p of batchRes.pulls) {
+    assert.ok(p.pity && p.pity.sr >= 1 && p.pity.ssr >= 1 && p.pity.ur >= 1);
+  }
+});
+
+test('Draw.run：在保底清零前精确记录 pityAtHit（单抽、保底命中与批量路径）', () => {
+  // 1. 单抽命中 SR 保底：入参 sr=9，推进后 sr=10，结算后 sr 清零但 pityAtHit.sr 应为 10
+  const pSr = { sr: Econ.PITY.sr - 1, ssr: 14, ur: 14, urSeen: false };
+  const rSr = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: pSr, rng: seqRng(0.1), owned: {} });
+  assert.ok(rSr.pulls[0].tierIndex >= 2);
+  assert.deepEqual(rSr.pulls[0].pityAtHit, { sr: 10, ssr: 15, ur: 15 });
+  assert.equal(rSr.pity.sr, 0, 'SR 命中后保底计数清零');
+
+  // 2. 单抽命中 UR 保底：首张 UR 50 抽保底
+  const pUr = { sr: 5, ssr: 49, ur: Econ.PITY.urFirst - 1, urSeen: false };
+  const rUr = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: pUr, rng: seqRng(0.1), owned: {} });
+  assert.equal(rUr.pulls[0].tierIndex, 4);
+  assert.deepEqual(rUr.pulls[0].pityAtHit, { sr: 6, ssr: 50, ur: 50 });
+  assert.deepEqual(rUr.pity, { sr: 0, ssr: 0, ur: 0, urSeen: true });
+
+  // 3. 批量路径（count > 32 且传入 owned）：每抽均输出有效 pityAtHit 且与保底推进一致
+  const bulk = Draw.run(pool, Econ, { kind: 'base', count: 60, level: 10, pity: freshPity(), seed: 2026, owned: {} });
+  assert.equal(bulk.pulls.length, 60);
+  let expSr = 0, expSsr = 0, expUr = 0;
+  for (const item of bulk.pulls) {
+    expSr += 1; expSsr += 1; expUr += 1;
+    assert.deepEqual(item.pityAtHit, { sr: expSr, ssr: expSsr, ur: expUr });
+    if (item.tierIndex >= 2) expSr = 0;
+    if (item.tierIndex >= 3) expSsr = 0;
+    if (item.tierIndex >= 4) expUr = 0;
+  }
+});
+
+test('odds-report: 基础卡池实时概率、满级上限与保底进度精确对齐', () => {
+  for (const lv of [1, 12, 50, 99]) {
+    const r = OddsReport.buildPackReport(pool, Econ, Draw, {
+      kind: 'base',
+      level: lv,
+      pity: { sr: 3, ssr: 16, ur: 16, urSeen: false },
+      owned: {},
+    });
+    assert.equal(r.level, lv);
+    assert.equal(r.totalCards, pool.size);
+    assert.equal(r.tiers.length, 5);
+    assert.deepEqual(r.tiers.map(t => t.rarity), ['UR', 'SSR', 'SR', 'R', 'N']);
+    const expected = Econ.levelOdds(lv);
+    for (const t of r.tiers) {
+      assert.equal(OddsReport.formatPct(t.pct), OddsReport.formatPct(expected[t.tierIndex]));
+      assert.equal(OddsReport.formatPct(t.limitPct), OddsReport.formatPct(Econ.ODDS_LIMIT[t.tierIndex]));
+    }
+    const sum = r.tiers.reduce((a, t) => a + t.pct, 0);
+    assert.ok(Math.abs(sum - 100) < 1e-9);
+    assert.deepEqual(r.pityLeft, { sr: 7, ssr: 34, ur: 34 });
+    assert.equal(r.pityCaps.ur, Econ.PITY.urFirst);
+  }
+
+  const seenUr = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'ten',
+    level: 12,
+    pity: { sr: 2, ssr: 10, ur: 20, urSeen: true },
+    owned: {},
+  });
+  assert.equal(seenUr.isTen, true);
+  assert.equal(seenUr.poolKind, 'base');
+  assert.equal(seenUr.pityCaps.ur, Econ.PITY.ur);
+  assert.equal(seenUr.pityLeft.ur, 60);
+});
+
+test('odds-report: 市场成套包剔除缺席档位、归一 100%、标记已收未收与成套保底', () => {
+  const metals = pool.set('set-metals');
+  assert.ok(metals && metals.ids.length >= 4);
+
+  // 初始空收集
+  const r0 = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'set:set-metals',
+    level: 12,
+    pity: Econ.newPity(),
+    owned: {},
+  });
+  assert.equal(r0.isSet, true);
+  assert.equal(r0.packName, metals.name);
+  assert.ok(r0.tiers.every(t => t.rarity !== 'N' && t.total > 0), '七金属不含 N 档');
+  const sum0 = r0.tiers.reduce((a, t) => a + t.pct, 0);
+  assert.ok(Math.abs(sum0 - 100) < 1e-9, '剔除缺席档位后实时概率归一到 100%');
+  assert.equal(r0.setPity.eligible, true);
+  assert.equal(r0.setPity.active, false);
+  assert.equal(r0.setPity.missing, metals.ids.length);
+
+  // 仅差 2 张 -> 触发成套保底
+  const owned2 = {};
+  for (let i = 0; i < metals.ids.length - 2; i++) owned2[metals.ids[i]] = 1;
+  const r2 = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'set:set-metals',
+    level: 12,
+    pity: Econ.newPity(),
+    owned: owned2,
+  });
+  assert.equal(r2.setPity.active, true);
+  assert.equal(r2.setPity.missing, 2);
+  assert.equal(r2.ownedCards, metals.ids.length - 2);
+
+  // 全部集齐 -> completed = true, active = false
+  const ownedAll = {};
+  for (const id of metals.ids) ownedAll[id] = 1;
+  const rDone = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'set:set-metals',
+    level: 12,
+    pity: Econ.newPity(),
+    owned: ownedAll,
+  });
+  assert.equal(rDone.setPity.completed, true);
+  assert.equal(rDone.setPity.active, false);
+  assert.equal(rDone.missingCards, 0);
+});
+
+test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确计算', () => {
+  const ssrIds = pool.byTier[3];
+  const owned = {};
+  // 拥有 50% 的 SSR（高于 start=0.22）
+  const half = Math.floor(ssrIds.length / 2);
+  for (let i = 0; i < half; i++) owned[ssrIds[i]] = 1;
+
+  const r = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'base',
+    level: 12,
+    pity: Econ.newPity(),
+    owned,
+  });
+  const ssrTier = r.tiers.find(t => t.rarity === 'SSR');
+  assert.ok(ssrTier);
+  const expectedChance = Draw.tierUnownedChance(3, half / ssrIds.length, 0);
+  assert.ok(expectedChance > 0);
+  assert.ok(Math.abs(ssrTier.biasChance - expectedChance) < 1e-9);
+  assert.equal(ssrTier.biasActive, true);
+
+  // N 档未收录时 biasChance 为 0
+  const nTier = r.tiers.find(t => t.rarity === 'N');
+  assert.equal(nTier.biasChance, 0);
+  assert.equal(nTier.biasActive, false);
+
+  // SSR 全部集齐时 biasChance 归零（已无未收录卡可重抽）
+  for (const id of ssrIds) owned[id] = 1;
+  const rFull = OddsReport.buildPackReport(pool, Econ, Draw, {
+    kind: 'base',
+    level: 12,
+    pity: Econ.newPity(),
+    owned,
+  });
+  const ssrFull = rFull.tiers.find(t => t.rarity === 'SSR');
+  assert.equal(ssrFull.missingCount, 0);
+  assert.equal(ssrFull.biasChance, 0);
+  assert.equal(ssrFull.biasActive, false);
 });

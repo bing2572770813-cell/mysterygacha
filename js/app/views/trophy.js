@@ -7,14 +7,24 @@ import { OFF_TROPHIES } from './../features.js';
 const Trophy = window.MysticaTrophy;
 const OFF = new Set(OFF_TROPHIES);
 const SHOWN = Trophy.TROPHIES.filter(t => !OFF.has(t.id));
+const SHOWN_IDS = new Set(SHOWN.map(t => t.id));
 const save = ctx.save;
 
+let lastTrophySig = '';
+
 export function renderTrophy() {
+  const listEl = $('trophyList');
+  const sig = `${ctx.rev}|${save.achieved.length}|${save.pulls}|${save.fav.length}|${save.exp}|${Object.keys(save.cards || {}).length}`;
+  if (sig === lastTrophySig && listEl && listEl.childElementCount) return;
+  lastTrophySig = sig;
+
   const st = stats();
-  const done = save.achieved.length;
-  $('trophyCount').textContent = `${save.achieved.filter(id => SHOWN.some(t => t.id === id)).length} / ${SHOWN.length}`;
-  $('trophyList').innerHTML = SHOWN.map(t => {
-    const has = save.achieved.includes(t.id);
+  const achievedSet = new Set(save.achieved);
+  let shownDone = 0;
+  for (const id of achievedSet) if (SHOWN_IDS.has(id)) shownDone++;
+  $('trophyCount').textContent = `${shownDone} / ${SHOWN.length}`;
+  listEl.innerHTML = SHOWN.map(t => {
+    const has = achievedSet.has(t.id);
     const p = Trophy.progress(t, st);
     const cur = Number.isFinite(Number(p.cur)) ? Math.max(0, Number(p.cur)) : 0;
     const need = Number.isFinite(Number(p.need)) && Number(p.need) > 0 ? Number(p.need) : 1;

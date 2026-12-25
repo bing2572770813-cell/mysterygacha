@@ -31,11 +31,17 @@ async function loadPoolData() {
     const cards = parts.flatMap(part => {
       if (!Array.isArray(part)) {
         const { keys, col } = part;
-        const n = col[keys[0]].length;
+        const kLen = keys.length;
+        const cols = new Array(kLen);
+        for (let j = 0; j < kLen; j++) cols[j] = col[keys[j]];
+        const n = cols[0] ? cols[0].length : 0;
         const out = new Array(n);
         for (let i = 0; i < n; i++) {
           const o = {};
-          for (const k of keys) if (col[k][i] !== null) o[k] = col[k][i];
+          for (let j = 0; j < kLen; j++) {
+            const v = cols[j][i];
+            if (v !== null) o[keys[j]] = v;
+          }
           out[i] = o;
         }
         return out;

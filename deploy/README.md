@@ -60,5 +60,5 @@ msedge --headless=new --window-size=430,940 --virtual-time-budget=9000 \
 
 实测本账号（`bing2572770813-cell`）向该仓库 push 后**不会**产生 `push` 事件的 workflow run——Actions 处于启用、工作流文件正确、权限正常，但 `?event=push` 的 run 数为 0。因此部署走两条路：
 
-1. 手动：`gh workflow run deploy --ref main`（或 `npm run deploy`，它会把 dist 组好、提交、推送并发起部署）。
+1. 手动：先在 `main` 分支显式提交所有改动并保持工作区干净，再运行 `npm run deploy`（它会先执行发版前回归检查 `tools/regression.mjs`，校验当前为干净的 `main` 分支且不会自动暂存文件，然后推送 `origin main` 并触发 `gh workflow run deploy --ref main`；可用 `npm run deploy -- --dry-run` 仅跑回归与 Git 状态校验），或在已推送后直接运行 `gh workflow run deploy --ref main`。
 2. 兜底：工作流带 `schedule: 0 */6 * * *`，每六小时若无手动部署也会重建一次。

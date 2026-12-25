@@ -1,6 +1,6 @@
 /* 星图视图懒加载入口：仅在进入「星图」视图时按需载入 js/ui/astrolabe.js，首屏零开销。 */
 import { ctx } from '../ctx.js';
-import { $ } from '../dom.js';
+import { $, announce } from '../dom.js';
 import { sfx } from '../sfx.js';
 import { openCard } from '../card.js';
 import { ensureLore } from '../entries.js';
@@ -8,13 +8,15 @@ import { ensureLore } from '../entries.js';
 let loader = null;
 let ctrl = null;
 let pendingFocusId = null;
+let onGoHome = null;
 
 function loadEngine() {
   if (!loader) loader = import('../../ui/astrolabe.js');
   return loader;
 }
 
-export function renderAstrolabe() {
+export function renderAstrolabe(opts) {
+  if (opts && typeof opts.goHome === 'function') onGoHome = opts.goHome;
   const root = $('astrolabeRoot');
   if (!root || typeof document === 'undefined') return;
   if (ctrl) {
@@ -29,7 +31,13 @@ export function renderAstrolabe() {
   Promise.all([loadEngine(), ensureLore()]).then(([mod]) => {
     const mount = $('astrolabeRoot');
     if (!mount || typeof mod.mountAstrolabe !== 'function') return;
-    ctrl = mod.mountAstrolabe(mount, { ctx, openCard, isMuted: () => sfx.isMuted() });
+    ctrl = mod.mountAstrolabe(mount, {
+      ctx,
+      openCard,
+      announce,
+      isMuted: () => sfx.isMuted(),
+      goHome: () => { if (typeof onGoHome === 'function') onGoHome(); },
+    });
     if (ctx.view !== 'astrolabe') {
       ctrl.pause();
       return;
@@ -58,3 +66,14 @@ export function focusAstrolabeCard(id) {
 export function pauseAstrolabe() {
   if (ctrl && typeof ctrl.pause === 'function') ctrl.pause();
 }
+
+export function dismissAstrolabeTooltip() {
+  if (ctrl && typeof ctrl.dismissTooltip === 'function') {
+    ctrl.dismissTooltip();
+    return;
+  }
+  const tip = $('astroTooltip');
+  if (tip) tip.hidden = true;
+}
+
+ctx.dismissAstrolabeTooltip = dismissAstrolabeTooltip;

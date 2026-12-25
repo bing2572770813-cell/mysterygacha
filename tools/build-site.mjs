@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
 import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
+import { FEATURES } from '../js/app/features.js';
 
 const DIST = fromRoot('dist');
 
@@ -12,7 +13,7 @@ mkdirSync(DIST, { recursive: true });
 
 const items = [
   'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
-  'css/style.css', 'css/page.css',
+  'css/tokens.css', 'css/style.css', 'css/page.css',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
   'data/index.json', 'data/lore.json', 'data/sets',
@@ -74,6 +75,30 @@ const stripHtml = s => (typeof s === 'string'
     }
     writeJSON(join(DIST, 'img/cards/manifest-full.json'), cleanedFull);
     writeJSON(distManifestPath, { _c: 1, ids: sortedIds, noThumb, ver });
+  }
+}
+
+/* 体系图版清单分层：
+   - dist/img/plates/plates-full.json：完整署名元数据（已剥离 HTML），供 loadAttribution() 按需懒加载；
+   - dist/img/plates/plates.json：运行时精简映射（仅 setId -> { file }，原始体积 < 1 KB），供卡详情按需拉取。 */
+{
+  const distPlatesPath = join(DIST, 'img/plates/plates.json');
+  if (existsSync(distPlatesPath)) {
+    const raw = readJSON(distPlatesPath);
+    const sortedSetIds = Object.keys(raw).sort();
+    const cleanedFull = {};
+    const slimPlates = {};
+    for (const setId of sortedSetIds) {
+      const entry = raw[setId];
+      if (!entry || typeof entry !== 'object') continue;
+      const cleanEntry = { ...entry };
+      if (cleanEntry.artist !== undefined) cleanEntry.artist = stripHtml(cleanEntry.artist);
+      if (cleanEntry.title !== undefined) cleanEntry.title = stripHtml(cleanEntry.title);
+      cleanedFull[setId] = cleanEntry;
+      if (cleanEntry.file) slimPlates[setId] = { file: cleanEntry.file };
+    }
+    writeJSON(join(DIST, 'img/plates/plates-full.json'), cleanedFull);
+    writeFileSync(distPlatesPath, JSON.stringify(slimPlates));
   }
 }
 
@@ -195,7 +220,7 @@ if (existsSync(indexPath)) {
   const slim = readJSON(indexPath);
   delete slim.notes;
   delete slim.arts;
-  delete slim.recipes;
+  if (!FEATURES.synth) delete slim.recipes;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
@@ -205,10 +230,15 @@ if (existsSync(indexPath)) {
    这里把首屏必需清单摊平，一次并发取完；优先预载入口 game.js、pool.json、manifest.json、sound.js，
    排除按需懒加载的 share.js 与非主页视图模块。 */
 const LAZY_PRELOAD_SKIP = new Set([
+  'js/app/card.js',
+  'js/app/catalog.js',
+  'js/app/entries.js',
+  'js/app/pack-details.js',
   'js/app/share.js',
   'js/app/views/archive.js',
   'js/app/views/astrolabe.js',
   'js/app/views/binder.js',
+  'js/app/views/history.js',
   'js/app/views/market.js',
   'js/app/views/settings.js',
   'js/app/views/trophy.js',
@@ -224,43 +254,20 @@ const modulePreload = [
     .map(f => `<link rel="modulepreload" href="${f}">`),
 ].join('\n');
 
-/* 零依赖确定性 CSS 压缩：保留字符串与 calc() 空格，去掉注释与多余空白。 */
-function minifyCss(src) {
-  let out = '';
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const ch = src[i];
-    if (ch === '"' || ch === "'") {
-      const q = ch;
-      out += ch;
-      i++;
-      while (i < n) {
-        const c = src[i++];
-        out += c;
-        if (c === '\\' && i < n) out += src[i++];
-        else if (c === q) break;
-      }
-      continue;
-    }
-    if (ch === '/' && src[i + 1] === '*') {
-      i += 2;
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
-      i += 2;
-      continue;
-    }
-    if (/\s/.test(ch)) {
-      while (i < n && /\s/.test(src[i])) i++;
-      out += ' ';
-      continue;
-    }
-    out += ch;
-    i++;
-  }
-  return out
-    .replace(/\s*([{}:;,])\s*/g, '$1')
-    .replace(/;}/g, '}')
+/* 安全 CSS 精简（零依赖、确定性）：保留引号字符串与 url(...)，剥离注释与冗余空白，不改写 calc() 与选择器空格语义。 */
+function minifyCss(css) {
+  const tokens = [];
+  const masked = css.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\((?:[^()'"\\]|\\.)*\)|\/\*[\s\S]*?\*\//g, m => {
+    if (m.startsWith('/*')) return '';
+    const idx = tokens.push(m) - 1;
+    return `__CSS_TOK_${idx}__`;
+  });
+  const compact = masked
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, (m, ch) => (ch === ':' ? m : ch))
+    .replace(/;\}/g, '}')
     .trim();
+  return compact.replace(/__CSS_TOK_(\d+)__/g, (_, i) => tokens[Number(i)]);
 }
 
 /* 零依赖确定性 JS 瘦身：词法级保留字符串、模板字面量与正则字面量，

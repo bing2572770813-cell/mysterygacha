@@ -129,6 +129,7 @@ window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
 window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
+window.MysticaOddsReport = require('../js/core/odds-report.js');
 window.MysticaMotion = require('../js/ui/motion.js');
 window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
@@ -151,7 +152,8 @@ test('新档：初始星辰、空图鉴、保底就位', () => {
   assert.equal(ctx.save.stardust, 220);
   assert.deepEqual(ctx.save.cards, {});
   assert.ok(ctx.save.pity && typeof ctx.save.pity === 'object');
-  assert.equal(ctx.save.v, 1);
+  assert.equal(ctx.save.v, 2);
+  assert.deepEqual(ctx.save.history, []);
 });
 
 test('收录新卡：标记新卡、+10 星辰、入库一张', () => {
@@ -289,7 +291,8 @@ test('migrate：v1 存档保留全部进度且不修改原入参', () => {
   const snapshot = JSON.stringify(input);
   const out = S.migrate(input);
   assert.equal(JSON.stringify(input), snapshot, '原入参不被改写');
-  assert.equal(out.v, 1);
+  assert.equal(out.v, 2);
+  assert.deepEqual(out.history, []);
   assert.equal(out.stardust, 680);
   assert.equal(out.exp, 150);
   assert.equal(out.pulls, 12);
@@ -358,7 +361,8 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
     sound: 'loud',
   };
   const out = S.migrate(legacy);
-  assert.equal(out.v, 1);
+  assert.equal(out.v, 2);
+  assert.deepEqual(out.history, []);
   assert.equal(out.stardust, 0);
   assert.equal(out.exp, 0);
   assert.equal(out.pulls, 0);
@@ -379,7 +383,7 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
 test('migrate：非严格模式下非对象与损坏版本号安全回落到新档而不抛错', () => {
   for (const bad of [null, undefined, 42, 'corrupt', true, [], { v: -1 }, { v: 'v1' }, { v: 1.5 }]) {
     const out = S.migrate(bad);
-    assert.equal(out.v, 1);
+    assert.equal(out.v, 2);
     assert.equal(out.stardust, 220);
     assert.deepEqual(out.cards, {});
   }
@@ -389,14 +393,14 @@ test('载入：旧版无版本号存档自动迁移保留进度；非对象与�
   const id = data.cards[0].id;
   localStorage.setItem('mystica-save-1', JSON.stringify({ stardust: 555, cards: { [id]: 2 } }));
   const migrated = S.initSave();
-  assert.equal(migrated.v, 1);
+  assert.equal(migrated.v, 2);
   assert.equal(migrated.stardust, 555);
   assert.deepEqual(migrated.cards, { [id]: 2 });
 
   for (const payload of ['null', '[]', '123', '"hello"', JSON.stringify({ v: 99, stardust: 9999 })]) {
     localStorage.setItem('mystica-save-1', payload);
     const fallback = S.initSave();
-    assert.equal(fallback.v, 1);
+    assert.equal(fallback.v, 2);
     assert.equal(fallback.stardust, 220);
     assert.deepEqual(fallback.cards, {});
   }
@@ -439,7 +443,8 @@ test('importSave：导入旧版与残缺存档会走迁移链并清理无效字�
   const id = data.cards[0].id;
   const legacyJson = JSON.stringify({ stardust: 777, cards: { [id]: 4, 'ghost-card': 2 } });
   S.importSave(legacyJson);
-  assert.equal(ctx.save.v, 1);
+  assert.equal(ctx.save.v, 2);
+  assert.deepEqual(ctx.save.history, []);
   assert.equal(ctx.save.stardust, 777);
   assert.deepEqual(ctx.save.cards, { [id]: 4 });
   assert.ok(ctx.save.pity && typeof ctx.save.pity.sr === 'number');
@@ -741,11 +746,10 @@ test('设置：存档数据支持从 JSON 文件导入并提示结果', async ()
 
 test('主页：renderHome 同步十连按钮费用、可负担状态与保底条', async () => {
   reset();
-  const { renderHome } = await import('../js/app/views/home.js');
   const { pityLine, tenPull } = await import('../js/app/pull.js');
 
   // 新档默认 220 星辰 >= 100，十连按钮可负担
-  renderHome();
+  await R.go('home', { force: true });
   assert.equal(els.get('stardust').textContent, '220');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
@@ -756,7 +760,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   // 星辰不足 100 时按钮呈弱化状态但仍可点击触发提示且不扣星辰
   ctx.save.stardust = 40;
   ctx.save.pity = { sr: 3, ssr: 12, ur: 12, urSeen: false };
-  renderHome();
+  R.renderAll();
   assert.equal(els.get('stardust').textContent, '40');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), true);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), 'true');
@@ -769,12 +773,17 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(ctx.save.stardust, 40, '星辰不足时不扣除星辰');
   assert.equal(els.get('toast').textContent, '星辰不够');
 
-  // 领取宝箱补足星辰后 renderAll 立即恢复十连可负担状态，并与市场保底条同步
+  // 切到进度页领取宝箱：立即同步顶部星辰，切回主页后恢复十连可负担状态并与市场保底条同步
   ctx.save.chestReady = 1;
   ctx.save.chestValue = 80;
-  renderHome();
+  await R.go('archive');
+  assert.equal(els.get('chestBtn').hidden, false, '进入进度页应显示待领宝箱按钮');
   els.get('chestBtn').onclick();
   assert.equal(ctx.save.stardust, 120);
+  assert.equal(els.get('stardust').textContent, '120', '在进度页领箱后立即更新全局星辰余额');
+  assert.equal(els.get('chestBtn').hidden, true, '领箱后隐藏宝箱按钮');
+
+  await R.go('home');
   assert.equal(els.get('drawTen').classList.contains('is-unaffordable'), false);
   assert.equal(els.get('drawTen').getAttribute('data-unaffordable'), null);
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
@@ -819,10 +828,10 @@ test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进�
   // 1. 损坏 JSON：自动恢复默认新档并回写合法 JSON
   localStorage.setItem('mystica-save-1', '{corrupted json');
   const healed = S.initSave();
-  assert.equal(healed.v, 1);
+  assert.equal(healed.v, 2);
   assert.equal(healed.stardust, 220);
   const rewritten = JSON.parse(localStorage.getItem('mystica-save-1'));
-  assert.equal(rewritten.v, 1);
+  assert.equal(rewritten.v, 2);
   assert.equal(rewritten.stardust, 220);
 
   // 2. 部分损坏的合法 JSON：保留有效卡与设置，修复 NaN/负数/重复委托/非法类型
@@ -862,7 +871,7 @@ test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进�
   const futureRaw = JSON.stringify({ v: 99, stardust: 88888 });
   localStorage.setItem('mystica-save-1', futureRaw);
   const futureFallback = S.initSave();
-  assert.equal(futureFallback.v, 1);
+  assert.equal(futureFallback.v, 2);
   assert.equal(futureFallback.stardust, 220);
   assert.equal(localStorage.getItem('mystica-save-1'), futureRaw, '不得覆盖未来版本存档');
 
@@ -1155,7 +1164,10 @@ test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版�
   assert.ok(!shellItems.some(x => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
 
   const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\n\}\);/)?.[0] || '';
-  assert.doesNotMatch(installBlock, /cache:\s*'no-cache'/, 'install 预缓存不应强制 no-cache 绕过首屏 HTTP 缓存');
+  assert.match(installBlock, /caches\.keys\(\)/, 'install 应通过 caches.keys() 检测是否从旧 mystica- 缓存升级');
+  assert.match(installBlock, /isUpgrade/, 'install 应区分首访与升级缓存策略');
+  assert.match(installBlock, /await fetch\(url\)/, '首访 install 应沿用浏览器 HTTP 缓存避免重复拉取');
+  assert.match(installBlock, /cache:\s*'no-cache'/, '升级 install 应使用 no-cache 绕过 300s HTTP 缓存');
   assert.match(swSrc, /MAX_MEDIA_ENTRIES\s*=/, 'sw.js 应对运行时媒体缓存设上限');
   assert.match(swSrc, /trimMediaCache/, 'sw.js 应对图卡/缩略图执行有界淘汰');
 
@@ -1200,6 +1212,542 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
   assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 4 });
   assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
   delete window.__cardArt;
+});
+
+test('store.stats 缓存随 collect / gainExp / resetSave 精确失效且返回独立副本', () => {
+  S.resetSave(S.freshSave());
+  const s0 = S.stats();
+  assert.equal(s0.unique, 0);
+  s0.unique = 999; // 外部修改返回副本不得污染缓存
+  assert.equal(S.stats().unique, 0);
+
+  const firstId = ctx.data.cards[0].id;
+  S.collect(firstId);
+  assert.equal(S.stats().unique, 1);
+  S.gainExp(500);
+  assert.ok(S.stats().level >= 2, 'gainExp 后 stats().level 应立即更新');
+  S.resetSave(S.freshSave());
+  assert.equal(S.stats().unique, 0);
+});
+
+test('Face.miniCard 直接输出无障碍标记，且 pull.showResult 切换前取消旧时间轴', async () => {
+  require('../js/ui/face.js');
+  const html = window.MysticaFace.miniCard(ctx.data.cards[0], { owned: true });
+  assert.ok(html.includes('<span class="mini-face" aria-hidden="true">'), 'mini-face 应直接带 aria-hidden');
+  assert.ok(!/button[^>]*aria-label=/.test(html), 'miniCard 按钮不应重复加 aria-label');
+
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  let canceled = 0;
+  pstate.ceremony = { cancel() { canceled++; }, skip() {} };
+  showResult({ id: ctx.data.cards[0].id, isNew: true, dust: 0, tier: 0 });
+  assert.equal(canceled, 1, '再次调用 showResult 前应取消旧 ceremony 时间轴');
+  if (pstate.ceremony && pstate.ceremony.cancel) pstate.ceremony.cancel();
+});
+
+test('build-site：预载核心 JSON 数据并排除懒加载 share.js', () => {
+  const buildSrc = readFileSync(new URL('../tools/build-site.mjs', import.meta.url), 'utf8');
+  assert.ok(buildSrc.includes('href="data/pool.json" as="fetch"'), '应预载 data/pool.json');
+  assert.ok(buildSrc.includes("js/app/share.js"), '应排除按需懒加载模块 js/app/share.js');
+});
+
+test('设置：自动跳过动画默认关闭，#setAutoSkip 切换、持久化与无存储降级安全', async () => {
+  localStorage.removeItem('mystica-autoskip');
+  ctx.autoSkip = false;
+  const Settings = await import('../js/app/views/settings.js');
+  assert.equal(Settings.isAutoSkipEnabled(), false, '默认应为关闭');
+
+  Settings.openSettings();
+  assert.match(
+    els.get('dialogBody').innerHTML,
+    /<span class="setting-row-title">自动跳过动画<\/span>[\s\S]*?id="setAutoSkip"[^>]*aria-pressed="false"[^>]*>关<\/button>/,
+  );
+
+  els.get('setAutoSkip').onclick();
+  assert.equal(Settings.isAutoSkipEnabled(), true);
+  assert.equal(localStorage.getItem('mystica-autoskip'), '1');
+  assert.equal(els.get('setAutoSkip').textContent, '开');
+  assert.equal(els.get('setAutoSkip').getAttribute('aria-pressed'), 'true');
+  assert.equal(els.get('toast').textContent, '已开启自动跳过动画');
+  assert.equal(els.get('srStatus').textContent, '已开启自动跳过动画');
+
+  // 重新打开设置面板时保留“开”状态
+  Settings.openSettings();
+  assert.match(els.get('dialogBody').innerHTML, /id="setAutoSkip"[^>]*aria-pressed="true"[^>]*>开</);
+
+  // 关闭后回写 '0'
+  els.get('setAutoSkip').onclick();
+  assert.equal(Settings.isAutoSkipEnabled(), false);
+  assert.equal(localStorage.getItem('mystica-autoskip'), '0');
+  assert.equal(els.get('setAutoSkip').textContent, '关');
+  assert.equal(els.get('setAutoSkip').getAttribute('aria-pressed'), 'false');
+  assert.equal(els.get('toast').textContent, '已关闭自动跳过动画');
+  assert.equal(els.get('srStatus').textContent, '已关闭自动跳过动画');
+
+  // localStorage 异常（隐私模式 / 配额满）时读写均不抛错
+  const origLS = globalThis.localStorage;
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+    });
+    assert.doesNotThrow(() => {
+      assert.equal(Settings.isAutoSkipEnabled(), false);
+      els.get('setAutoSkip').onclick();
+      assert.equal(Settings.isAutoSkipEnabled(), true);
+      els.get('setAutoSkip').onclick();
+      assert.equal(Settings.isAutoSkipEnabled(), false);
+    });
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      writable: true,
+      value: origLS,
+    });
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+  }
+});
+
+test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌，#resultAgain 立即连抽', async () => {
+  reset();
+  const Pull = await import('../js/app/pull.js');
+  const stage = fakeEl('stage');
+  const origQS = document.querySelector;
+  const origSetTimeout = globalThis.setTimeout;
+  const origTimeline = window.MysticaTimeline;
+  const scheduled = [];
+  let timelineCreated = 0;
+
+  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  globalThis.setTimeout = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return scheduled.length;
+  };
+  window.MysticaTimeline = {
+    create() {
+      timelineCreated++;
+      return {
+        at() { return this; },
+        onEnd() { return this; },
+        run() {},
+        cancel() {},
+      };
+    },
+  };
+
+  try {
+    ctx.view = 'home';
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+    els.get('cutin').hidden = true;
+    els.get('skipCeremony').hidden = false;
+    els.get('flipWrap').classList.remove('is-front');
+    els.get('flipWrap').classList.remove('is-revealed');
+    localStorage.setItem('mystica-autoskip', '1');
+
+    // 1. 存在未结束的 ceremony 时，showResult 会先 cancel 再立即展示
+    let cancelled = false;
+    Pull.pstate.ceremony = { cancel() { cancelled = true; } };
+    const urCard = data.cards.find(c => c.rarity === 'UR');
+    Pull.showResult({ id: urCard.id, isNew: true, dust: 10, tier: 4 });
+    assert.equal(cancelled, true, '应先取消活跃的 ceremony');
+    assert.equal(Pull.pstate.ceremony, null);
+    assert.equal(Pull.pstate.revealing, false);
+    assert.equal(timelineCreated, 0, '自动跳过不应创建 MysticaTimeline');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(els.get('cutin').hidden, true, 'UR 自动跳过不播放全屏演出');
+    assert.equal(els.get('skipCeremony').hidden, true);
+    assert.equal(els.get('flipWrap').classList.contains('is-front'), true);
+    assert.equal(els.get('flipWrap').classList.contains('is-revealed'), true);
+    assert.ok(els.get('srStatus').textContent.length > 0, '仍应播报抽卡结果');
+
+    // 2. tearAndDraw 同步完成，不走 520ms 定时器，也不给 stage 加 is-tearing
+    els.get('resultOverlay').hidden = true;
+    els.get('flipWrap').classList.remove('is-front');
+    els.get('flipWrap').classList.remove('is-revealed');
+    const pullsBefore = ctx.save.pulls;
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore + 1, 'tearAndDraw 应同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, '不应调度 520ms 撕包延时');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(els.get('flipWrap').classList.contains('is-front'), true);
+    assert.equal(els.get('flipWrap').classList.contains('is-revealed'), true);
+
+    // 3. 点击 #resultAgain 立即进行下一抽
+    els.get('resultAgain').onclick();
+    assert.equal(ctx.save.pulls, pullsBefore + 2, '#resultAgain 应立即触发下一抽');
+    assert.equal(els.get('resultOverlay').hidden, false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0);
+  } finally {
+    document.querySelector = origQS;
+    globalThis.setTimeout = origSetTimeout;
+    window.MysticaTimeline = origTimeline;
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+    els.get('resultOverlay').hidden = true;
+    reset();
+  }
+});
+
+test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出；弱化动效跳过 CSS 撕包延时', async () => {
+  reset();
+  const Pull = await import('../js/app/pull.js');
+  const stage = fakeEl('stage');
+  const origQS = document.querySelector;
+  const origSetTimeout = globalThis.setTimeout;
+  const origTimeline = window.MysticaTimeline;
+  const scheduled = [];
+  let timelineRuns = 0;
+
+  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  globalThis.setTimeout = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return scheduled.length;
+  };
+  window.MysticaTimeline = {
+    create() {
+      const steps = [];
+      let endFn = null;
+      return {
+        at(ms, fn) { steps.push({ ms, fn }); return this; },
+        onEnd(fn) { endFn = fn; return this; },
+        run() { timelineRuns++; },
+        cancel() { endFn = null; },
+        steps,
+        get endFn() { return endFn; },
+      };
+    },
+  };
+
+  try {
+    ctx.view = 'home';
+    localStorage.removeItem('mystica-autoskip');
+    ctx.autoSkip = false;
+    document.body.classList.remove('reduce-motion');
+    els.get('resultOverlay').hidden = true;
+    els.get('tenOverlay').hidden = true;
+    els.get('dialog').open = false;
+
+    // 1. 默认状态（未开自动跳过、未开弱化动效）：调度 520ms CSS 撕包定时器和翻牌时间轴
+    const pullsBefore = ctx.save.pulls;
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore, '默认模式不应在 520ms 前同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), true);
+    const tearJob = scheduled.find(t => t.ms === 520);
+    assert.ok(tearJob, '默认模式应调度 520ms 撕包定时器');
+    tearJob.fn();
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(ctx.save.pulls, pullsBefore + 1);
+    assert.equal(timelineRuns, 1, '默认模式应运行 MysticaTimeline');
+
+    // 2. 开启 body.reduce-motion（未开自动跳过）：CSS 兜底路径直接跳过 520ms 延时
+    els.get('resultOverlay').hidden = true;
+    Pull.pstate.revealing = false;
+    Pull.pstate.ceremony = null;
+    scheduled.length = 0;
+    document.body.classList.add('reduce-motion');
+    Pull.tearAndDraw();
+    assert.equal(ctx.save.pulls, pullsBefore + 2, 'reduce-motion 下 CSS 撕包应同步落账');
+    assert.equal(stage.classList.contains('is-tearing'), false);
+    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, 'reduce-motion 下不应调度 520ms 定时器');
+  } finally {
+    document.body.classList.remove('reduce-motion');
+    document.querySelector = origQS;
+    globalThis.setTimeout = origSetTimeout;
+    window.MysticaTimeline = origTimeline;
+    els.get('resultOverlay').hidden = true;
+    Pull.pstate.revealing = false;
+    Pull.pstate.ceremony = null;
+    reset();
+  }
+});
+
+test('history: 存档校验过滤无效条目并截断至最近 1,000 条，导出导入完整保留', () => {
+  reset();
+  const id0 = data.cards[0].id;
+  const id1 = data.cards[1].id;
+  const bigHistory = [];
+  for (let i = 0; i < 1025; i++) {
+    bigHistory.push({
+      ts: 1700000000000 + i * 1000,
+      id: i % 2 === 0 ? id0 : id1,
+      kind: i % 5 === 0 ? 'set:set-runes' : 'base',
+      tier: pool.tierIndex(i % 2 === 0 ? id0 : id1),
+      isNew: i === 0,
+      dust: i === 0 ? 10 : 1,
+      pityHit: i === 5,
+      pity: { sr: (i % 10) + 1, ssr: (i % 50) + 1, ur: (i % 50) + 1 },
+    });
+  }
+  bigHistory.push(null, { id: 'ghost-card', ts: 123 }, { id: id0, ts: -5, kind: '', tier: 99, dust: -3, pity: { sr: -1, ssr: 4.8, ur: 'x' } });
+
+  const out = S.migrate({ v: 2, stardust: 300, cards: { [id0]: 2 }, history: bigHistory });
+  assert.equal(out.v, 2);
+  assert.equal(out.history.length, S.MAX_HISTORY, '最多保留 1,000 条');
+  // 最后一条是被修补过的 id0，倒数第二条是原始第 1024 条（索引 1024）
+  const last = out.history[out.history.length - 1];
+  assert.equal(last.id, id0);
+  assert.equal(last.ts, 0);
+  assert.equal(last.kind, 'base');
+  assert.equal(last.tier, pool.tierIndex(id0));
+  assert.equal(last.dust, 0);
+  assert.deepEqual(last.pity, { sr: 0, ssr: 4, ur: 0 });
+  assert.equal(out.history[0].ts, 1700000000000 + 26 * 1000, '最旧的条目自动丢弃');
+
+  // 导出导入往返保留 history
+  S.importSave(JSON.stringify(out));
+  assert.equal(ctx.save.history.length, S.MAX_HISTORY);
+  assert.equal(ctx.save.history[0].ts, out.history[0].ts);
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('抽卡统计：sanitizeSave 安全修复残缺与越界 analytics 数据，并将高稀有记录截断为最新 24 条', () => {
+  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  assert.ok(ssrCard && urCard);
+
+  // 1. 缺失 analytics 的旧存档：保留原 pulls，analytics 回落默认值
+  const legacy = S.migrate({ v: 1, pulls: 120, stardust: 300 });
+  assert.equal(legacy.pulls, 120);
+  assert.deepEqual(legacy.analytics, {
+    trackedPulls: 0,
+    stardustSpent: 0,
+    tierCounts: [0, 0, 0, 0, 0],
+    pitySums: { sr: 0, ssr: 0, ur: 0 },
+    pityHits: { sr: 0, ssr: 0, ur: 0 },
+    recentHighPity: [],
+  });
+
+  // 2. 畸形字段 + 超过 24 条高稀有记录：过滤非法条目并保留最新 24 条
+  const manyHits = [];
+  for (let i = 1; i <= 30; i++) {
+    manyHits.push({ id: i % 2 === 0 ? urCard.id : ssrCard.id, tier: i % 2 === 0 ? 'UR' : 'SSR', pity: i });
+  }
+  const malformed = {
+    v: 1,
+    pulls: 50,
+    analytics: {
+      trackedPulls: -10,
+      stardustSpent: 'bad',
+      tierCounts: [10, -2, 'x', 3.9, 1, 999],
+      pitySums: { sr: -5, ssr: 42.7, ur: NaN },
+      pityHits: { sr: 'bad', ssr: 2, ur: -1 },
+      recentHighPity: [
+        null,
+        { id: 'ghost-card', tier: 'UR', pity: 10 },
+        { id: ssrCard.id, tier: 'SR', pity: 8 },
+        { id: ssrCard.id, tier: 'SSR', pity: 0 },
+        ...manyHits,
+      ],
+    },
+  };
+  const cleaned = S.migrate(malformed);
+  assert.deepEqual(cleaned.analytics.tierCounts, [10, 0, 0, 3, 1]);
+  assert.equal(cleaned.analytics.trackedPulls, 14, 'trackedPulls 至少不小于各档计数之和');
+  assert.equal(cleaned.analytics.stardustSpent, 0);
+  assert.deepEqual(cleaned.analytics.pitySums, { sr: 0, ssr: 42, ur: 0 });
+  assert.deepEqual(cleaned.analytics.pityHits, { sr: 0, ssr: 2, ur: 0 });
+  assert.equal(cleaned.analytics.recentHighPity.length, S.HIGH_PITY_LIMIT);
+  assert.equal(cleaned.analytics.recentHighPity[0].pity, 7, '超出 24 条时淘汰最旧记录');
+  assert.equal(cleaned.analytics.recentHighPity.at(-1).pity, 30, '保留最新记录');
+  assert.ok(JSON.stringify(cleaned.analytics).length < 2048, 'analytics 序列化体积必须小于 2 KB');
+});
+
+test('抽卡统计：免费单抽不计消耗、付费十连与成套包计入消耗，并原子持久化与 24 条上限封顶', async () => {
+  reset();
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { drawAndShow, tenPull, applyDraw } = await import('../js/app/pull.js');
+
+  ctx.save.stardust = 1000;
+  S.persist();
+
+  // 免费单抽：stardustSpent +0，trackedPulls +1
+  assert.equal(drawAndShow('base', 0), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 1);
+  assert.equal(ctx.save.analytics.stardustSpent, 0);
+
+  // 付费十连：stardustSpent +100，trackedPulls +10
+  assert.equal(tenPull(Econ.TEN_PULL_COST), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 11);
+  assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST);
+
+  // 付费成套单抽：stardustSpent +60，trackedPulls +1
+  const set = pool.sets.find(s => s.ids.length >= 4);
+  assert.equal(drawAndShow('set:' + set.id, 60), true);
+  assert.equal(ctx.save.analytics.trackedPulls, 12);
+  assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST + 60);
+
+  // 重载存档后 analytics 完整持久化
+  const reloaded = S.initSave();
+  assert.equal(reloaded.analytics.trackedPulls, 12);
+  assert.equal(reloaded.analytics.stardustSpent, Econ.TEN_PULL_COST + 60);
+  const sumTiers = reloaded.analytics.tierCounts.reduce((a, b) => a + b, 0);
+  assert.equal(sumTiers, 12);
+
+  // 连续批量抽卡直到高稀有记录超过 24 条，验证环形缓冲封顶与体积约束
+  S.batch(() => {
+    for (let i = 0; i < 40; i++) applyDraw('base', 20, 0);
+    S.persist();
+  });
+  assert.equal(ctx.save.analytics.recentHighPity.length, 24);
+  assert.ok(ctx.save.analytics.pityHits.ssr > 0 && ctx.save.analytics.pityHits.ur > 0);
+  assert.ok(JSON.stringify(ctx.save.analytics).length < 2048, '大量抽卡后 analytics 体积仍小于 2 KB');
+
+  localStorage.removeItem('mystica-save-1');
+  reset();
+});
+
+test('history: applyDraw 记录单抽、十连与成套包，并支持筛选、分页与 CSV/JSON 导出', async () => {
+  reset();
+  const P = await import('../js/app/pull.js');
+  const H = await import('../js/app/views/history.js');
+
+  P.applyDraw('base', 1);
+  P.applyDraw('base', 10);
+  P.applyDraw('set:set-runes', 1);
+
+  assert.equal(ctx.save.history.length, 12);
+  assert.equal(ctx.save.history[0].kind, 'base');
+  assert.equal(ctx.save.history[11].kind, 'set:set-runes');
+  for (const h of ctx.save.history) {
+    assert.ok(h.ts > 0);
+    assert.ok(pool.cards.has(h.id));
+    assert.ok(h.pity && h.pity.sr >= 1 && h.pity.ssr >= 1 && h.pity.ur >= 1);
+  }
+
+  // 筛选：倒序（最新在前）+ 来源筛选
+  const allDesc = H.filterHistory(ctx.save.history, { source: 'all', rarity: 'all' }, pool);
+  assert.equal(allDesc.length, 12);
+  assert.equal(allDesc[0].kind, 'set:set-runes');
+
+  const runesOnly = H.filterHistory(ctx.save.history, { source: 'set:set-runes', rarity: 'all' }, pool);
+  assert.equal(runesOnly.length, 1);
+
+  // 分页：每页 10 条
+  const page0 = H.paginateHistory(allDesc, 0, 10);
+  assert.equal(page0.items.length, 10);
+  assert.equal(page0.totalPages, 2);
+  const page1 = H.paginateHistory(allDesc, 1, 10);
+  assert.equal(page1.items.length, 2);
+
+  // CSV 导出含 UTF-8 BOM、表头和完整行
+  const csv = H.formatHistoryCsv(runesOnly, pool);
+  assert.ok(csv.startsWith('\uFEFF时间,符号卡,稀有度,来源,状态,星辰,SR保底,SSR保底,UR保底'));
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].includes(pool.set('set-runes').name));
+
+  // JSON 导出合法且字段完整
+  const parsed = JSON.parse(H.formatHistoryJson(runesOnly, pool));
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].kind, 'set:set-runes');
+  assert.equal(parsed[0].source, pool.set('set-runes').name);
+  assert.ok(typeof parsed[0].pity.sr === 'number');
+  reset();
+});
+
+test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档提示与可点击保底胶囊', async () => {
+  reset();
+  const { renderArchive, pityPillTone, formatAvgPity } = await import('../js/app/views/archive.js');
+
+  // 辅助函数：平均保底与色阶分档
+  assert.equal(formatAvgPity(0, 0), '—');
+  assert.equal(formatAvgPity(194, 10), '19.4 抽');
+  assert.equal(pityPillTone('UR', 24), 'early');
+  assert.equal(pityPillTone('UR', 62), 'mid');
+  assert.equal(pityPillTone('UR', 76), 'late');
+  assert.equal(pityPillTone('SSR', 18), 'early');
+  assert.equal(pityPillTone('SSR', 31), 'mid');
+  assert.equal(pityPillTone('SSR', 44), 'late');
+
+  // 1. 旧档场景：pulls=100 但 trackedPulls=20，显示提示且实测概率按 trackedPulls=20 计算
+  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
+  const urCard = data.cards.find(c => c.rarity === 'UR');
+  ctx.save.pulls = 100;
+  ctx.save.pity = { sr: 4, ssr: 22, ur: 41, urSeen: true };
+  ctx.save.analytics = {
+    trackedPulls: 20,
+    stardustSpent: 200,
+    tierCounts: [10, 6, 2, 1, 1],
+    pitySums: { sr: 12, ssr: 18, ur: 76 },
+    pityHits: { sr: 2, ssr: 1, ur: 1 },
+    recentHighPity: [
+      { id: ssrCard.id, tier: 'SSR', pity: 18 },
+      { id: urCard.id, tier: 'UR', pity: 76 },
+    ],
+  };
+  ctx.rev++;
+  renderArchive();
+
+  const html = els.get('pullAnalytics').innerHTML;
+  assert.match(html, /100 抽/, '显示历史总抽数');
+  assert.match(html, /200 星辰/, '显示累计消耗');
+  assert.match(html, /SR 4\/10 · SSR 22\/50 · UR 41\/80/, '显示当前保底进度');
+  assert.match(html, /历史存档共 100 抽/, '旧档显示统计起点提示');
+  assert.match(html, /50\.0%/, 'N 档实测概率按 trackedPulls=20 计算为 50.0%，不被 pulls=100 稀释');
+  assert.match(html, /76\.0 抽/, '显示 UR 平均保底');
+  assert.match(html, /18\.0 抽/, '显示 SSR 平均保底');
+  assert.match(html, /6\.0 抽/, '显示 SR 平均保底');
+  assert.match(html, /pity-hit-pill is-early/, '低保底 SSR 胶囊使用绿色');
+  assert.match(html, /pity-hit-pill is-late/, '近保底 UR 胶囊使用红色');
+
+  // 2. 点击保底胶囊打开对应卡牌详情弹窗
+  const dlg = els.get('dialog');
+  dlg.open = false;
+  els.get('pullAnalytics').dispatchEvent({
+    type: 'click',
+    target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: urCard.id } } : null) },
+  });
+  assert.equal(dlg.open, true, '点击保底胶囊应打开卡牌详情弹窗');
+  assert.equal(location.hash, '#card/' + urCard.id);
+  dlg.close();
+  reset();
+});
+
+test('openPackDetails 与 openHelp：实时概率、三标签结构与套包过滤', async () => {
+  reset();
+  // 升到高等级以验证非 Lv1 动态概率
+  S.gainExp(5000);
+  const lv = S.levelState().level;
+  assert.ok(lv > 1, '经验提升后等级应大于 1');
+  const liveOdds = Econ.levelOdds(lv);
+
+  const { openPackDetails, renderPackDetailsMarkup } = await import('../js/app/pack-details.js');
+  const { openHelp } = await import('../js/app/views/settings.js');
+
+  const rep = openPackDetails('base');
+  assert.equal(rep.level, lv);
+  const dlg = document.getElementById('dialog');
+  assert.equal(dlg.open, true);
+  assert.match(document.getElementById('dialogTitle').textContent, /基础卡池/);
+  const bodyHtml = document.getElementById('dialogBody').innerHTML;
+  assert.ok(bodyHtml.includes('role="tablist"'));
+  assert.ok(bodyHtml.includes('当前概率'));
+  assert.ok(bodyHtml.includes('卡池列表'));
+  assert.ok(bodyHtml.includes('规则与保底'));
+  assert.ok(bodyHtml.includes(`Lv.${lv} 实时概率`));
+  assert.ok(bodyHtml.includes(`${liveOdds[4].toFixed(2)}%`), 'UR 实时概率与 levelOdds 对齐');
+  assert.ok(bodyHtml.includes(`${liveOdds[3].toFixed(2)}%`), 'SSR 实时概率与 levelOdds 对齐');
+
+  // 市场成套包：不含缺席档位，完整渲染卡池列表含全部卡牌
+  const setRep = openPackDetails('set:set-metals');
+  const fullHtml = renderPackDetailsMarkup(setRep, 'pool', false);
+  const metals = pool.set('set-metals');
+  for (const id of metals.ids) {
+    assert.ok(fullHtml.includes(`data-pool-card="${id}"`), `卡池列表包含 ${id}`);
+  }
+  assert.ok(!fullHtml.includes('tier-N'), '七金属成套包省略缺席的 N 档');
+
+  // 页脚说明弹窗显示当前等级实时概率而非写死 Lv1
+  openHelp();
+  const helpHtml = document.getElementById('dialogBody').innerHTML;
+  assert.ok(helpHtml.includes(`Lv.${lv}：`), '说明弹窗显示当前等级');
+  assert.ok(helpHtml.includes(`UR ${liveOdds[4].toFixed(2)}%`), '说明弹窗显示实时 UR 概率');
+  assert.ok(helpHtml.includes('id="helpOpenDetails"'), '说明弹窗提供跳转概率与卡池详情按钮');
+  dlg.close();
 });
 
 test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.reduce-motion 开关', () => {
@@ -1284,6 +1832,36 @@ test('pull.showResult：开启 body.reduce-motion 时跳过 SSR/UR 大演出', a
   }
 });
 
+test('pull.showResult：将操作栏与概率文案移至 .result-footer（.card 外），并保留 cardMarkup extra 给图鉴弹窗', async () => {
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { showResult, pstate } = await import('../js/app/pull.js');
+  const { cardMarkup } = await import('../js/app/card.js');
+  const rCard = data.cards.find(c => c.rarity === 'R');
+  assert.ok(rCard, '卡池应包含 R 卡');
+
+  showResult({ id: rCard.id, isNew: true, dust: 0, synth: false });
+  if (pstate.ceremony) pstate.ceremony.cancel();
+
+  const html = document.getElementById('resultBody').innerHTML;
+  assert.match(html, /class="result-stage"/, '应渲染独立的 .result-stage 滚动卡台');
+  assert.match(html, /class="result-footer"/, '应渲染独立的 .result-footer 底部操作栏');
+
+  const stageEnd = html.indexOf('</article>');
+  const footerStart = html.indexOf('class="result-footer"');
+  const actionsStart = html.indexOf('class="result-actions"');
+  const reportStart = html.indexOf('class="result-report"');
+  assert.ok(stageEnd > 0 && footerStart > stageEnd, '.result-footer 应位于 </article>（.card）之外');
+  assert.ok(actionsStart > footerStart, '.result-actions 应位于 .result-footer 内');
+  assert.ok(reportStart > actionsStart, '.result-report 应位于 .result-actions 之后');
+  assert.match(html, /data-fav=/, '应保留收藏按钮');
+  assert.match(html, /data-share=/, '应保留存图按钮');
+  assert.match(html, /id="resultAgain"/, '应保留下一包按钮');
+
+  // cardMarkup 仍保留 extra 注入能力，供 #dialog 典藏检视器使用
+  const dialogCardHtml = cardMarkup(rCard.id, '<div class="result-actions insp-actions"></div>');
+  assert.ok(dialogCardHtml.indexOf('insp-actions') < dialogCardHtml.indexOf('</article>'), 'cardMarkup 应继续在 .card 内注入 extra');
+});
+
 test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测试', async () => {
   const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import('../js/app/catalog.js');
 
@@ -1338,10 +1916,12 @@ test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测�
   assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
 });
 
-test('设置与快捷键：单键快捷键开关持久化，且在停用或输入态/弹窗态拦截 1/0/?/Space', async () => {
+test('设置与快捷键：单键快捷键开关持久化、存储异常内存回退，停用时拦截 1/0/? 而保留 Space/Esc', async () => {
   reset();
   const Settings = await import('../js/app/views/settings.js');
   const { bindEvents } = await import('../js/app/wire.js');
+
+  assert.equal(Settings.SHORTCUTS_KEY, 'mystica-shortcuts-enabled');
 
   // 默认开启
   localStorage.removeItem(Settings.SHORTCUTS_KEY);
@@ -1349,8 +1929,9 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
 
   Settings.openSettings();
   const bodyHtml = els.get('dialogBody').innerHTML;
-  assert.match(bodyHtml, /class="set-row"/);
-  assert.match(bodyHtml, /class="set-row-text"/);
+  assert.match(bodyHtml, /class="setting-row"/);
+  assert.match(bodyHtml, /class="setting-row-text"/);
+  assert.doesNotMatch(bodyHtml, /class="set-row"/);
   assert.match(bodyHtml, /id="setShortcuts"[^>]*aria-pressed="true"[^>]*>开</);
 
   // 点击关闭并持久化到 localStorage
@@ -1360,15 +1941,44 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
   assert.equal(els.get('setShortcuts').textContent, '关');
   assert.equal(els.get('setShortcuts').getAttribute('aria-pressed'), 'false');
 
-  // 快捷键说明弹窗应提示单键快捷键已停用
+  // 快捷键说明弹窗包含同步开关与停用提示，且可直接切换
   Settings.openShortcuts();
-  assert.match(els.get('dialogBody').innerHTML, /单键快捷键.*已在「设置」中停用/);
+  const scHtml = els.get('dialogBody').innerHTML;
+  assert.match(scHtml, /id="shortcutsToggle"[^>]*aria-pressed="false"[^>]*>关</);
+  assert.match(scHtml, /单键快捷键（1 \/ 0 \/ \?）已停用/);
+  els.get('shortcutsToggle').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '1');
+  assert.equal(els.get('shortcutsToggle').getAttribute('aria-pressed'), 'true');
+  // 再次从快捷键弹窗关闭
+  els.get('shortcutsToggle').onclick();
+  assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  assert.equal(localStorage.getItem(Settings.SHORTCUTS_KEY), '0');
   els.get('dialog').close();
 
-  // 挂载键盘监听，验证停用时 1/0/?/Space 均被拦截，Esc 仍有效
+  // 存储抛错时（无痕模式 / ?nostore）安全回退到模块内存
+  const origStorage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = {
+      getItem() { throw new Error('SecurityError'); },
+      setItem() { throw new Error('QuotaExceededError'); },
+      removeItem() { throw new Error('SecurityError'); },
+    };
+    assert.equal(Settings.setSingleKeyShortcutsEnabled(true), true);
+    assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
+    assert.equal(Settings.setSingleKeyShortcutsEnabled(false), false);
+    assert.equal(Settings.isSingleKeyShortcutsEnabled(), false);
+  } finally {
+    globalThis.localStorage = origStorage;
+    Settings.setSingleKeyShortcutsEnabled(false);
+  }
+
+  // 挂载键盘监听，验证停用时 1/0/? 被拦截，Space/Esc 仍有效
   const docListeners = new Map();
   const origDocAdd = document.addEventListener;
   const origActive = document.activeElement;
+  const origQuerySel = document.querySelector;
+  document.querySelector = () => null;
   document.addEventListener = (ev, fn) => {
     if (!docListeners.has(ev)) docListeners.set(ev, []);
     docListeners.get(ev).push(fn);
@@ -1387,12 +1997,13 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
     els.get('dialog').open = false;
     document.activeElement = document.body;
 
-    // 停用状态下按 ? / 1 / 0 / Space 均不触发
+    // 停用状态下按 ? / 1 / 0 均不触发，非字符键 Space 在非交互元素上仍有效
     assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), false);
     assert.equal(els.get('dialog').open, false, '停用单键快捷键时按 ? 不打开快捷键弹窗');
     assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
     assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
-    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), false, '停用单键快捷键时按 Space 不抽卡');
+    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), true, '停用单键快捷键时非字符键 Space 仍保持有效');
+    els.get('resultOverlay').hidden = true;
 
     // 重新开启单键快捷键
     Settings.setSingleKeyShortcutsEnabled(true);
@@ -1428,7 +2039,9 @@ test('设置与快捷键：单键快捷键开关持久化，且在停用或输�
   } finally {
     document.addEventListener = origDocAdd;
     document.activeElement = origActive;
+    document.querySelector = origQuerySel;
     localStorage.removeItem(Settings.SHORTCUTS_KEY);
+    Settings.setSingleKeyShortcutsEnabled(true);
     reset();
   }
 });
@@ -1472,17 +2085,30 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
     assert.equal(nextBtn.disabled, true);
     assert.equal(document.activeElement, prevBtn, '末张 #cardNext 禁用时应回退到 #cardPrev');
 
-    // 4. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
+    // 4. 聚焦 #cardPrev 切回首张：#cardPrev 被禁用，焦点平稳回退到 #cardNext
+    prevBtn.focus();
+    assert.equal(openCard(list[0], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(prevBtn.disabled, true);
+    assert.equal(document.activeElement, nextBtn, '首张 #cardPrev 禁用时应回退到 #cardNext');
+
+    // 5. 聚焦 #cardFav 并触发收藏原地重绘：焦点保留在 #cardFav
     favBtn.focus();
-    assert.equal(openCard(list[2], { inPlace: true, history: 'none', list }), true);
+    assert.equal(openCard(list[0], { inPlace: true, history: 'none', list }), true);
     assert.equal(document.activeElement, favBtn, '收藏原地重绘后焦点应保留在 #cardFav');
 
-    // 5. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
+    // 6. 聚焦 [data-rel] 关联卡按钮并原地切换：回退到 #dialogClose
+    const relBtn = makeFocusable(fakeEl(''));
+    relBtn.setAttribute('data-rel', list[1]);
+    relBtn.focus();
+    assert.equal(openCard(list[1], { list }), true);
+    assert.equal(document.activeElement, closeBtn, '关联卡按钮消失后应回退到 #dialogClose');
+
+    // 7. 聚焦 #dialogClose 时原地切换：不抢走关闭按钮焦点
     closeBtn.focus();
-    assert.equal(openCard(list[1], { inPlace: true, history: 'replace', list }), true);
+    assert.equal(openCard(list[2], { inPlace: true, history: 'replace', list }), true);
     assert.equal(document.activeElement, closeBtn);
 
-    // 6. 关闭弹窗：焦点还回原触发元素
+    // 8. 关闭弹窗：焦点还回原触发元素
     dlg.close();
     assert.equal(document.activeElement, triggerBtn, '关闭弹窗后焦点应还回触发元素');
   } finally {
@@ -1495,32 +2121,56 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
 test('计数一致性：说明、进度与市场共享规范的 6 档里程碑与 21 套体系计数', async () => {
   reset();
   const { MILESTONES } = await import('../js/app/features.js');
+  const { COLLECTION_MILESTONES, PACK_SET_MIN_CARDS } = await import('../js/app/progression.js');
   const Settings = await import('../js/app/views/settings.js');
   const Archive = await import('../js/app/views/archive.js');
   const Market = await import('../js/app/views/market.js');
 
-  assert.equal(MILESTONES.length, 6);
+  assert.equal(COLLECTION_MILESTONES, MILESTONES);
+  assert.equal(COLLECTION_MILESTONES.length, 6);
+  assert.equal(PACK_SET_MIN_CARDS, 4);
   assert.equal(pool.sets.length, 21);
+
+  // 设置弹窗使用专用 .setting-row 而非档案室 .set-row（音效 / 弱化动效 / 自动跳过动画 / 单键快捷键共 4 项）
+  Settings.openSettings();
+  const settingsHtml = els.get('dialogBody').innerHTML;
+  assert.equal((settingsHtml.match(/class="setting-row"/g) || []).length, 4);
+  assert.doesNotMatch(settingsHtml, /class="set-row"/);
+  els.get('dialog').close();
 
   // 说明弹窗动态派生里程碑与套装数
   Settings.openHelp();
   const helpHtml = els.get('dialogBody').innerHTML;
-  assert.match(helpHtml, new RegExp(`${MILESTONES.length} 档收集里程碑`));
+  assert.match(helpHtml, new RegExp(`${COLLECTION_MILESTONES.length} 档收集里程碑`));
   assert.match(helpHtml, new RegExp(`${pool.sets.length} 套各自奖励`));
   assert.doesNotMatch(helpHtml, /四档收集里程碑/);
   els.get('dialog').close();
 
+  // ctx.pool 未就绪时 openHelp 安全回落为 0 套而不抛错
+  const origPool = ctx.pool;
+  try {
+    ctx.pool = null;
+    Settings.openHelp();
+    assert.match(els.get('dialogBody').innerHTML, /0 套各自奖励/);
+    els.get('dialog').close();
+  } finally {
+    ctx.pool = origPool;
+  }
+
   // 进度视图渲染 6 档里程碑与 21 套体系汇总
   Archive.renderArchive();
   const msCount = (els.get('milestoneList').innerHTML.match(/class="milestone/g) || []).length;
-  assert.equal(msCount, MILESTONES.length, '进度页应渲染全部 6 档里程碑');
+  assert.equal(msCount, COLLECTION_MILESTONES.length, '进度页应渲染全部 6 档里程碑');
   assert.match(els.get('setList').innerHTML, new RegExp(`0 / ${pool.sets.length}`));
 
-  // 市场顶部钱包栏成套计数与进度页一致（0/21）
+  // 市场顶部钱包栏成套计数与进度页一致（0/21），同时卡包列表仅展示 20 套 >= 4 张卡的成套包
   const shelfNote = els.get('shelfNote');
   shelfNote.parentNode = { insertBefore() {} };
   Market.renderMarket();
   assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
+  const setPackCount = (els.get('shop').innerHTML.match(/data-buy="set:/g) || []).length;
+  assert.equal(setPackCount, pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS).length);
+  assert.equal(setPackCount, 20);
   reset();
 });
 
@@ -1580,30 +2230,133 @@ test('冷启动优化：ensureLore 按需拉取并缓存一次，且刷新搜索
   }
 });
 
-test('冷启动优化：renderHome 不渲染隐藏进度页缩略图，renderArchive 才渲染', async () => {
+test('冷启动与视图隔离：主页冷启动与抽卡不改动进度页节点，进入进度页保留 loading="lazy"', async () => {
   reset();
-  const { renderHome } = await import('../js/app/views/home.js');
-  const { renderArchive } = await import('../js/app/views/archive.js');
+  const { applyDraw, tenPull } = await import('../js/app/pull.js');
 
-  const id0 = data.cards[0].id;
-  ctx.save.cards = { [id0]: 1 };
-  ctx.save.recent = [id0];
-  const recentRow = document.getElementById('recentRow');
-  const recentWrap = document.getElementById('recentWrap');
-  const homeStats = document.getElementById('homeStats');
-  recentRow.innerHTML = '';
-  recentWrap.hidden = true;
-  homeStats.replaceChildren();
+  const origMiniCard = window.MysticaFace.miniCard;
+  window.MysticaFace.miniCard = c =>
+    `<button class="mini" data-card="${c.id}" type="button"><img src="img/thumbs/${c.id}.webp" alt="${c.name_cn}" loading="lazy" decoding="async"></button>`;
 
-  renderHome();
-  assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
-  assert.equal(homeStats.children.length, 0, '主页渲染不应填充隐藏的 #homeStats');
+  try {
+    // 构造 8 张已收录卡的回流玩家存档
+    const ownedIds = data.cards.slice(0, 8).map(c => c.id);
+    ctx.save.cards = Object.fromEntries(ownedIds.map(id => [id, 1]));
+    ctx.save.exp = 120;
+    ctx.save.chestReady = 2;
+    ctx.save.chestValue = 160;
+    ctx.save.stardust = 320;
 
-  renderArchive();
-  assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
-  assert.ok(recentRow.innerHTML.includes(id0), '进入进度页后渲染最近获得缩略图');
-  assert.equal(homeStats.children.length, 3, '进入进度页后渲染收藏概览统计');
+    const recentRow = document.getElementById('recentRow');
+    const recentWrap = document.getElementById('recentWrap');
+    const homeStats = document.getElementById('homeStats');
+    const levelNum = document.getElementById('levelNum');
+    const levelFill = document.getElementById('levelFill');
+    const levelText = document.getElementById('levelText');
+    const chestBtn = document.getElementById('chestBtn');
+
+    recentRow.innerHTML = '';
+    recentWrap.hidden = true;
+    homeStats.replaceChildren();
+    levelNum.textContent = '1';
+    levelFill.style.width = '';
+    levelText.textContent = '经验 0 / 81';
+    chestBtn.hidden = true;
+    chestBtn.textContent = '领取宝箱';
+
+    // 1. 冷启动停留在 #view-home：同步钱包与主页元素，但不改动任何 #view-archive 节点
+    await R.go('home', { force: true });
+    assert.equal(els.get('stardust').textContent, '320');
+    assert.equal(els.get('uniqueCount').textContent, 8);
+    assert.equal(els.get('poolCount').textContent, pool.size);
+    assert.equal(recentRow.innerHTML, '', '主页渲染不应向隐藏的 #recentRow 写入缩略图');
+    assert.equal(recentWrap.hidden, true, '主页渲染不应显示隐藏的 #recentWrap');
+    assert.equal(homeStats.childElementCount, 0, '主页渲染不应填充隐藏的 #homeStats');
+    assert.equal(levelNum.textContent, '1', '主页渲染不应改动隐藏的 #levelNum');
+    assert.equal(levelFill.style.width, '', '主页渲染不应改动隐藏的 #levelFill');
+    assert.equal(levelText.textContent, '经验 0 / 81', '主页渲染不应改动隐藏的 #levelText');
+    assert.equal(chestBtn.hidden, true, '主页渲染不应显示隐藏的 #chestBtn');
+
+    // 2. 在主页执行单抽与十连：更新主页与全局星辰，但仍不改动 #view-archive 节点
+    applyDraw('base', 1);
+    R.renderAll();
+    const okTen = tenPull(Econ.TEN_PULL_COST);
+    assert.equal(okTen, true);
+    R.renderAll();
+    assert.equal(els.get('stardust').textContent, String(ctx.save.stardust).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+    assert.equal(els.get('uniqueCount').textContent, Object.keys(ctx.save.cards).length);
+    assert.equal(recentRow.innerHTML, '', '主页抽卡不应向隐藏的 #recentRow 写入缩略图');
+    assert.equal(homeStats.childElementCount, 0, '主页抽卡不应填充隐藏的 #homeStats');
+    assert.equal(levelNum.textContent, '1', '主页抽卡不应改动隐藏的 #levelNum');
+    assert.equal(chestBtn.hidden, true, '主页抽卡不应改动隐藏的 #chestBtn');
+
+    // 3. 切到 #view-archive：渲染最新等级、宝箱、统计和最多 8 张 recent 缩略图，且全部保留 loading="lazy"
+    await R.go('archive');
+    const ls = S.levelState();
+    assert.equal(levelNum.textContent, ls.level, '进入进度页后更新 #levelNum');
+    assert.equal(levelText.textContent, `经验 ${ls.exp} / ${ls.need}`, '进入进度页后更新 #levelText');
+    assert.ok(levelFill.style.width.endsWith('%'), '进入进度页后更新 #levelFill');
+    assert.equal(chestBtn.hidden, false, '进入进度页后显示待领宝箱');
+    assert.equal(homeStats.childElementCount, 3, '进入进度页后渲染收藏概览统计');
+    assert.equal(recentWrap.hidden, false, '进入进度页后显示最近获得区域');
+    const lazyCount = (recentRow.innerHTML.match(/loading="lazy"/g) || []).length;
+    assert.equal(lazyCount, 8, '#recentRow 应保留 8 张缩略图的 loading="lazy"');
+    assert.equal(recentRow.innerHTML.includes('loading="eager"'), false, '#recentRow 不得出现 loading="eager"');
+
+    // 4. 点击 #recentRow 缩略图事件委托打开卡片详情
+    const lastOwnedId = Object.keys(ctx.save.cards).slice(-1)[0];
+    recentRow.dispatchEvent({
+      type: 'click',
+      target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: lastOwnedId } } : null) },
+    });
+    assert.equal(els.get('dialog').open, true, '点击最近收录缩略图应打开卡片详情');
+    els.get('dialog').close();
+
+    // 5. 在非主页视图变更星辰时 renderAll 仍同步 #stardust，但不重绘隐藏的 #view-home
+    els.get('uniqueCount').textContent = 'sentinel';
+    ctx.save.stardust = 999;
+    R.renderAll();
+    assert.equal(els.get('stardust').textContent, '999', '非主页视图下 renderAll 仍应同步全局 #stardust');
+    assert.equal(els.get('uniqueCount').textContent, 'sentinel', '非主页视图下 renderAll 不应重绘隐藏的 #view-home');
+  } finally {
+    window.MysticaFace.miniCard = origMiniCard;
+    await R.go('home');
+    reset();
+  }
+});
+test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAttribution 优先读取 plates-full.json', async () => {
+  reset();
+  // 快速连续切换多个视图，最终停在 home，确保不会抛未处理异常且最终视图一致
+  const p1 = R.go('binder');
+  const p2 = R.go('archive');
+  const p3 = R.go('trophy');
+  const p4 = R.go('home');
+  await Promise.all([p1, p2, p3, p4]);
+  assert.equal(ctx.view, 'home');
+  assert.equal(document.body.dataset.view, 'home');
+
+  // loadAttribution 优先拉取 img/plates/plates-full.json 与 img/cards/manifest-full.json
+  const { loadAttribution } = await import('../js/app/boot.js?attrtest=1');
+  const prevFetch = globalThis.fetch;
+  const fetched = [];
+  globalThis.fetch = async (url) => {
+    fetched.push(url);
+    if (url === 'img/plates/plates-full.json') {
+      return { ok: true, async json() { return { 'set-runes': { file: 'img/plates/set-runes.webp', title: 'Runes' } }; } };
+    }
+    if (url === 'img/cards/manifest-full.json') {
+      return { ok: true, async json() { return { 'rune-fehu': { file: 'img/cards/rune-fehu.webp', artist: 'Test' } }; } };
+    }
+    return { ok: false };
+  };
+  try {
+    const res = await loadAttribution();
+    assert.ok(fetched.includes('img/plates/plates-full.json'), 'loadAttribution 应优先请求 plates-full.json');
+    assert.ok(fetched.includes('img/cards/manifest-full.json'), 'loadAttribution 应优先请求 manifest-full.json');
+    assert.equal(res.plates['set-runes'].title, 'Runes');
+    assert.equal(res.cards['rune-fehu'].artist, 'Test');
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
   reset();
 });
-
-
