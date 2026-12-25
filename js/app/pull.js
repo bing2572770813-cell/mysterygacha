@@ -3,7 +3,7 @@ import { ctx } from './ctx.js';
 import { $, esc, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
-import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState } from './store.js';
+import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState, MAX_HISTORY } from './store.js';
 import { isAutoSkipEnabled } from './prefs.js';
 
 const Econ = window.MysticaEconomy;
@@ -164,6 +164,9 @@ export function applyDraw(kind, count) {
     kind, count, level: levelState().level, pity: save.pity, rng, owned: save.cards,
   });
   save.pity = res.pity;
+  if (!Array.isArray(save.history)) save.history = [];
+  const sourceKind = typeof kind === 'string' && kind.length > 0 ? kind : 'base';
+  const ts = Date.now();
   const out = [];
   for (const p of res.pulls) {
     const r = collect(p.id);
@@ -173,9 +176,22 @@ export function applyDraw(kind, count) {
     if (p.tierIndex === 4) questTrack('ur');
     save.pulls += 1;
     save.opened += 1;
+    save.history.push({
+      ts,
+      id: p.id,
+      kind: sourceKind,
+      tier: p.tierIndex,
+      isNew: Boolean(r.isNew),
+      dust: r.dust || 0,
+      pityHit: Boolean(p.pityHit),
+      pity: p.pity ? { sr: p.pity.sr, ssr: p.pity.ssr, ur: p.pity.ur } : { sr: 0, ssr: 0, ur: 0 },
+    });
     gainExp(Econ.expFor(p.tierIndex));
     if (p.pityHit) toast('成套保底：这张是你缺的');
     out.push({ id: p.id, ...r });
+  }
+  if (save.history.length > MAX_HISTORY) {
+    save.history.splice(0, save.history.length - MAX_HISTORY);
   }
   return out;
 }

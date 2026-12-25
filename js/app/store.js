@@ -9,12 +9,15 @@ const Econ = window.MysticaEconomy;
 const Trophy = window.MysticaTrophy;
 const pool = ctx.pool;
 
+export const MAX_HISTORY = 1000;
+
 export function freshSave() {
   return {
     v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
     cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
     shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
     quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    history: [],
   };
 }
 // 隐私模式或禁用存储时：让读写都抛错，验证应用仍能靠内存跑完一轮
@@ -35,6 +38,7 @@ const nonNegInt = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) 
    升 SAVE_VERSION 时在此追加对应步骤即可，load() 与导入会自动按序执行。 */
 export const MIGRATIONS = {
   0: s => ({ ...s, v: 1 }),
+  1: s => ({ ...s, v: 2, history: Array.isArray(s.history) ? s.history : [] }),
 };
 
 /* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
@@ -116,6 +120,34 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   out.free = isPlainObject(src.free)
     ? { date: typeof src.free.date === 'string' ? src.free.date : '', used: nonNegInt(src.free.used, 0) }
     : { date: '', used: 0 };
+
+  if (Array.isArray(src.history)) {
+    const history = [];
+    for (const item of src.history) {
+      if (!isPlainObject(item) || typeof item.id !== 'string' || !pool.cards.has(item.id)) continue;
+      const rawTier = typeof item.tier === 'number' && Number.isInteger(item.tier) && item.tier >= 0 && item.tier <= 4
+        ? item.tier
+        : pool.tierIndex(item.id);
+      const rawP = isPlainObject(item.pity) ? item.pity : {};
+      history.push({
+        ts: nonNegInt(item.ts, 0),
+        id: item.id,
+        kind: typeof item.kind === 'string' && item.kind.length > 0 ? item.kind : 'base',
+        tier: rawTier,
+        isNew: Boolean(item.isNew),
+        dust: nonNegInt(item.dust, 0),
+        pityHit: Boolean(item.pityHit),
+        pity: {
+          sr: nonNegInt(rawP.sr, 0),
+          ssr: nonNegInt(rawP.ssr, 0),
+          ur: nonNegInt(rawP.ur, 0),
+        },
+      });
+    }
+    out.history = history.length > MAX_HISTORY ? history.slice(-MAX_HISTORY) : history;
+  } else {
+    out.history = [];
+  }
 
   return out;
 }

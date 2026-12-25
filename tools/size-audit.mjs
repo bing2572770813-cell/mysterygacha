@@ -58,6 +58,7 @@ const LAZY_SCRIPTS = new Set([
   'js/app/views/archive.js',
   'js/app/views/astrolabe.js',
   'js/app/views/binder.js',
+  'js/app/views/history.js',
   'js/app/views/market.js',
   'js/app/views/settings.js',
   'js/app/views/trophy.js',
