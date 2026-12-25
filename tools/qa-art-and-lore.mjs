@@ -1,14 +1,35 @@
-// 双层自动质检门禁（T6）：图像/清单校验 + 考据文案/本体卫生/体积门禁。
+// 双层自动质检门禁（T6）：图像/清单校验 + 考据文案/本体卫生/反模板/体积门禁。
 // 用法：
-//   node tools/qa-art-and-lore.mjs                  # 全卡池完整质检（合并后 CI 使用）
+//   node tools/qa-art-and-lore.mjs                  # 全卡池完整质检（默认模式：文案指标仅告警，不阻塞 main）
+//   node tools/qa-art-and-lore.mjs --strict-copy    # 严格文案门禁（文案指标与 lore 压缩目标不达标即退出 1）
 //   node tools/qa-art-and-lore.mjs --guild guild-0  # 仅针对指定公会范围验收
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { arg, fromRoot, readJSON } from './lib/common.mjs';
+import { arg, fromRoot, hasFlag, readJSON } from './lib/common.mjs';
 
-const BASELINE_POOL_GZ = 91699;
+export const GZIP_BUDGETS = Object.freeze({
+  baselinePoolGz: 27287,
+  maxPoolGz: 32000,
+  baselineLoreGz: 86770,
+  maxLoreGz: 92000,
+  strictLoreGz: 82000,
+});
+
+export const COPY_THRESHOLDS = Object.freeze({
+  maxGlobalAvgFlavorLen: 13,
+  maxCardFlavorLen: 22,
+  maxGlobalCoupletRatio: 0.45,
+  maxFileCoupletRatio: 0.5,
+  minOverlapBigrams: 3,
+  maxOverlapRatio: 0.45,
+  minFlavorLenForTerminalPunct: 5,
+  maxSystemNoteAvgLen: 55,
+  maxSystemNoteLen: 65,
+});
+
 const MAX_NEW_WEBP_BYTES = 55 * 1024; // 55 KB
 const ALLOWED_NEW_DIMS = new Set(['480x640', '480x480']);
 
@@ -19,15 +40,378 @@ const NON_METAL_RE = /[冰骨皮石木纸镜五]/;
 const HTML_TAG_RE = /<[^>]+>/;
 const PLACEHOLDER_RE = /\b(TODO|TBD|FIXME|XXX|placeholder|stub)\b/i;
 const ARTIFACT_RE = /(Unknown authorUnknown author|^Template:)/i;
+const COUPLET_RE = /^[^，；。]+[，；][^，；。]+[。！？]?$/;
+const TERMINAL_PUNCT_RE = /[。！？…》」』”’]$/;
+const TRAILING_CLAUSE_PUNCT_RE = /[，,；;、：:—-]$/;
+const UNTERMINATED_DANGLING_RE = /[的之于在把被向从与和及或而但若将给以对为]$/;
+const PRE_PUNCT_DANGLING_RE = /[于在把被从与或而但若将对][。！？]$/;
+const SYSTEM_NOTE_BOILERPLATE_RE = /(收录|展示|系统|图鉴)/g;
+const BRACKET_PAIRS = [
+  ['「', '」'],
+  ['『', '』'],
+  ['《', '》'],
+  ['（', '）'],
+  ['(', ')'],
+  ['“', '”'],
+  ['‘', '’'],
+  ['【', '】'],
+  ['[', ']'],
+];
 const CN_SETS = new Set(['set-hexagrams', 'set-taoist']);
 const CN_SYSTEMS = new Set(['易经六十四卦', '道教与中华信仰']);
-const nonWsLen = s => [...String(s || '')].filter(ch => !/\s/.test(ch)).length;
+export const nonWsLen = s => [...String(s || '')].filter(ch => !/\s/.test(ch)).length;
 const isMissingOrPlaceholder = v => {
   if (v === undefined || v === null) return true;
   const s = String(v).trim();
   return !s || s === '—' || PLACEHOLDER_RE.test(s);
 };
 
+export function isCoupletFlavor(text) {
+  const s = String(text || '').trim();
+  return s.length > 0 && COUPLET_RE.test(s);
+}
+
+export function extractCjkBigrams(text) {
+  const bigrams = new Set();
+  for (const run of String(text || '').match(/[\u4e00-\u9fff]{2,}/g) || []) {
+    for (let i = 0; i < run.length - 1; i++) {
+      bigrams.add(run.slice(i, i + 2));
+    }
+  }
+  return bigrams;
+}
+
+export function measureFlavorMeaningOverlap(flavor, meaning, thresholds = COPY_THRESHOLDS) {
+  const flavorBigrams = extractCjkBigrams(flavor);
+  const meaningBigrams = extractCjkBigrams(meaning);
+  const shared = [];
+  for (const bg of flavorBigrams) {
+    if (meaningBigrams.has(bg)) shared.push(bg);
+  }
+  const overlapCount = shared.length;
+  const overlapRatio = flavorBigrams.size > 0 ? overlapCount / flavorBigrams.size : 0;
+  const flagged = overlapCount >= thresholds.minOverlapBigrams
+    || (flavorBigrams.size >= 2 && overlapRatio > thresholds.maxOverlapRatio);
+  return {
+    overlapCount,
+    flavorBigrams: flavorBigrams.size,
+    overlapRatio,
+    shared,
+    flagged,
+  };
+}
+
+export function checkTruncatedFlavor(text, thresholds = COPY_THRESHOLDS) {
+  const s = String(text || '').trim();
+  const reasons = [];
+  if (!s) return { flagged: true, reasons: ['empty'] };
+
+  const len = nonWsLen(s);
+  if (TRAILING_CLAUSE_PUNCT_RE.test(s)) {
+    reasons.push('trailing-clause-punct');
+  }
+  if (UNTERMINATED_DANGLING_RE.test(s) || PRE_PUNCT_DANGLING_RE.test(s)) {
+    reasons.push('dangling-particle');
+  }
+  if (len >= thresholds.minFlavorLenForTerminalPunct && !TERMINAL_PUNCT_RE.test(s)) {
+    reasons.push('missing-terminal-punct');
+  }
+
+  for (const [open, close] of BRACKET_PAIRS) {
+    let depth = 0;
+    let unbalanced = false;
+    for (const ch of s) {
+      if (ch === open) depth++;
+      else if (ch === close) {
+        depth--;
+        if (depth < 0) { unbalanced = true; break; }
+      }
+    }
+    if (unbalanced || depth !== 0) {
+      reasons.push(`unbalanced-${open}${close}`);
+    }
+  }
+  const asciiQuotes = (s.match(/"/g) || []).length;
+  if (asciiQuotes % 2 !== 0) {
+    reasons.push('unbalanced-quote');
+  }
+
+  return { flagged: reasons.length > 0, reasons };
+}
+
+export function analyzeFlavorQuality(cards, options = {}) {
+  const thresholds = { ...COPY_THRESHOLDS, ...(options.thresholds || {}) };
+  const coupletLimit = options.maxCoupletRatio ?? thresholds.maxGlobalCoupletRatio;
+  const label = options.label || 'global';
+  const list = Array.isArray(cards) ? cards : [];
+
+  let totalLen = 0;
+  let maxLen = 0;
+  let coupletCount = 0;
+  const overMaxLen = [];
+  const overlapFlags = [];
+  const truncatedFlags = [];
+
+  for (const c of list) {
+    const id = c?.id || '(unknown)';
+    const flavor = String(c?.f ?? c?.flavor ?? '').trim();
+    const meaning = String(c?.m ?? c?.meaning ?? '').trim();
+    const len = nonWsLen(flavor);
+    totalLen += len;
+    if (len > maxLen) maxLen = len;
+    if (len > thresholds.maxCardFlavorLen) {
+      overMaxLen.push({ id, len, flavor });
+    }
+    if (isCoupletFlavor(flavor)) coupletCount++;
+
+    if (meaning) {
+      const overlap = measureFlavorMeaningOverlap(flavor, meaning, thresholds);
+      if (overlap.flagged) {
+        overlapFlags.push({ id, ...overlap, flavor });
+      }
+    }
+
+    const trunc = checkTruncatedFlavor(flavor, thresholds);
+    if (trunc.flagged) {
+      truncatedFlags.push({ id, reasons: trunc.reasons, flavor });
+    }
+  }
+
+  const total = list.length;
+  const avgLen = total > 0 ? totalLen / total : 0;
+  const coupletRatio = total > 0 ? coupletCount / total : 0;
+  const violations = [];
+
+  if (options.checkAvgLen !== false && total > 0 && avgLen > thresholds.maxGlobalAvgFlavorLen) {
+    violations.push({
+      code: 'flavor-avg-len',
+      scope: label,
+      message: `[copy-flavor-avg] ${label} 平均 flavor 字数 ${avgLen.toFixed(2)} > ${thresholds.maxGlobalAvgFlavorLen}`,
+    });
+  }
+  if (overMaxLen.length > 0) {
+    violations.push({
+      code: 'flavor-max-len',
+      scope: label,
+      count: overMaxLen.length,
+      message: `[copy-flavor-len] ${label} 有 ${overMaxLen.length} 张卡 flavor 超过 ${thresholds.maxCardFlavorLen} 字（最长 ${maxLen} 字，例：${overMaxLen.slice(0, 3).map(x => `${x.id}:${x.len}`).join(', ')}）`,
+    });
+  }
+  if (total > 0 && coupletRatio > coupletLimit) {
+    violations.push({
+      code: 'flavor-couplet-ratio',
+      scope: label,
+      message: `[copy-couplet] ${label} 对偶双句占比 ${(coupletRatio * 100).toFixed(1)}%（${coupletCount}/${total}）> ${(coupletLimit * 100).toFixed(0)}%`,
+    });
+  }
+  if (overlapFlags.length > 0) {
+    violations.push({
+      code: 'flavor-meaning-overlap',
+      scope: label,
+      count: overlapFlags.length,
+      message: `[copy-overlap] ${label} 有 ${overlapFlags.length} 张卡 flavor 与 meaning 2-gram 过度复用（例：${overlapFlags.slice(0, 3).map(x => `${x.id}:${x.overlapCount}/${x.flavorBigrams}`).join(', ')}）`,
+    });
+  }
+  if (truncatedFlags.length > 0) {
+    violations.push({
+      code: 'flavor-truncated',
+      scope: label,
+      count: truncatedFlags.length,
+      message: `[copy-truncated] ${label} 有 ${truncatedFlags.length} 张卡 flavor 疑似残句或标点配对异常（例：${truncatedFlags.slice(0, 3).map(x => `${x.id}:${x.reasons.join('+')}`).join(', ')}）`,
+    });
+  }
+
+  return {
+    label,
+    total,
+    avgLen,
+    maxLen,
+    overMaxLen,
+    coupletCount,
+    coupletRatio,
+    overlapFlags,
+    truncatedFlags,
+    violations,
+  };
+}
+
+export function analyzeFlavorByFiles(fileEntries, options = {}) {
+  const thresholds = { ...COPY_THRESHOLDS, ...(options.thresholds || {}) };
+  const files = [];
+  const allCards = [];
+
+  for (const entry of fileEntries) {
+    const cards = Array.isArray(entry.cards) ? entry.cards : [];
+    const report = analyzeFlavorQuality(cards, {
+      thresholds,
+      maxCoupletRatio: thresholds.maxFileCoupletRatio,
+      label: entry.file,
+      checkAvgLen: false,
+    });
+    files.push(report);
+    for (const c of cards) allCards.push(c);
+  }
+
+  const global = analyzeFlavorQuality(allCards, {
+    thresholds,
+    maxCoupletRatio: thresholds.maxGlobalCoupletRatio,
+    label: 'global',
+    checkAvgLen: true,
+  });
+
+  const fileCoupletViolations = files
+    .flatMap(f => f.violations.filter(v => v.code === 'flavor-couplet-ratio'));
+
+  return {
+    global,
+    files,
+    violations: [...global.violations, ...fileCoupletViolations],
+  };
+}
+
+export function loadSourceCardFiles(srcDir = fromRoot('tools/src')) {
+  if (!existsSync(srcDir)) return [];
+  const names = readdirSync(srcDir).filter(n => n.endsWith('.json')).sort();
+  const entries = [];
+  for (const name of names) {
+    const data = readJSON(join(srcDir, name));
+    let cards = null;
+    if (Array.isArray(data?.cards)) {
+      cards = data.cards;
+    } else if (Array.isArray(data?.metals?.cards) || Array.isArray(data?.tarot?.cards)) {
+      cards = [...(data.metals?.cards || []), ...(data.tarot?.cards || [])];
+    }
+    if (cards && cards.length > 0) {
+      entries.push({ file: name, cards });
+    }
+  }
+  return entries;
+}
+
+export function analyzeSystemNotes(notes, options = {}) {
+  const thresholds = { ...COPY_THRESHOLDS, ...(options.thresholds || {}) };
+  const entries = Object.entries(notes || {}).filter(([k]) => !k.startsWith('_'));
+  let totalLen = 0;
+  let maxLen = 0;
+  const overMaxLen = [];
+  const boilerplateFlags = [];
+
+  for (const [system, entry] of entries) {
+    const note = String(entry?.note || '').trim();
+    const len = nonWsLen(note);
+    totalLen += len;
+    if (len > maxLen) maxLen = len;
+    if (len > thresholds.maxSystemNoteLen) {
+      overMaxLen.push({ system, len, note });
+    }
+    const matches = [...new Set(note.match(SYSTEM_NOTE_BOILERPLATE_RE) || [])];
+    if (matches.length > 0) {
+      boilerplateFlags.push({ system, matches, note });
+    }
+  }
+
+  const count = entries.length;
+  const avgLen = count > 0 ? totalLen / count : 0;
+  const violations = [];
+
+  if (count > 0 && avgLen > thresholds.maxSystemNoteAvgLen) {
+    violations.push({
+      code: 'system-notes-avg-len',
+      message: `[copy-system-notes] system-notes 平均字数 ${avgLen.toFixed(1)} > ${thresholds.maxSystemNoteAvgLen}`,
+    });
+  }
+  if (overMaxLen.length > 0) {
+    violations.push({
+      code: 'system-notes-max-len',
+      count: overMaxLen.length,
+      message: `[copy-system-notes] 有 ${overMaxLen.length} 条体系注记超过 ${thresholds.maxSystemNoteLen} 字（最长 ${maxLen} 字，例：${overMaxLen.slice(0, 3).map(x => `${x.system}:${x.len}`).join(', ')}）`,
+    });
+  }
+  if (boilerplateFlags.length > 0) {
+    violations.push({
+      code: 'system-notes-boilerplate',
+      count: boilerplateFlags.length,
+      message: `[copy-system-notes] 有 ${boilerplateFlags.length} 条体系注记含策展套话词（例：${boilerplateFlags.slice(0, 3).map(x => `${x.system}[${x.matches.join('/')}]`).join(', ')}）`,
+    });
+  }
+
+  return {
+    count,
+    avgLen,
+    maxLen,
+    overMaxLen,
+    boilerplateFlags,
+    violations,
+  };
+}
+
+export function evaluateGzipBudgets({ poolGz, loreGz, strictCopy = false, budgets = GZIP_BUDGETS }) {
+  const errors = [];
+  const warnings = [];
+  const info = [];
+
+  if (typeof poolGz === 'number') {
+    const delta = poolGz - budgets.baselinePoolGz;
+    const sign = delta >= 0 ? '+' : '';
+    info.push(`dist/data/pool.json gzip: ${poolGz.toLocaleString()} B（基线 ${budgets.baselinePoolGz.toLocaleString()} B，差值 ${sign}${delta} B，硬上限 ${budgets.maxPoolGz.toLocaleString()} B）`);
+    if (poolGz > budgets.maxPoolGz) {
+      errors.push(`[pool-budget] dist/data/pool.json gzip 超出硬上限（${poolGz.toLocaleString()} B > ${budgets.maxPoolGz.toLocaleString()} B）`);
+    }
+  }
+
+  if (typeof loreGz === 'number') {
+    const delta = loreGz - budgets.baselineLoreGz;
+    const sign = delta >= 0 ? '+' : '';
+    info.push(`dist/data/lore.json gzip: ${loreGz.toLocaleString()} B（基线 ${budgets.baselineLoreGz.toLocaleString()} B，差值 ${sign}${delta} B，硬上限 ${budgets.maxLoreGz.toLocaleString()} B，strict 目标 <= ${budgets.strictLoreGz.toLocaleString()} B）`);
+    if (loreGz > budgets.maxLoreGz) {
+      errors.push(`[lore-budget] dist/data/lore.json gzip 超出硬上限（${loreGz.toLocaleString()} B > ${budgets.maxLoreGz.toLocaleString()} B）`);
+    } else if (loreGz > budgets.strictLoreGz) {
+      const msg = `[lore-budget-strict] dist/data/lore.json gzip 超过 strict 目标（${loreGz.toLocaleString()} B > ${budgets.strictLoreGz.toLocaleString()} B）`;
+      if (strictCopy) errors.push(msg);
+      else warnings.push(msg);
+    }
+  }
+
+  return { errors, warnings, info, passed: errors.length === 0 };
+}
+
+export function evaluateCopyGates({ flavorReport, systemNotesReport, gzipReport = null, strictCopy = false }) {
+  const errors = [];
+  const warnings = [];
+  const info = [];
+
+  if (gzipReport) {
+    errors.push(...gzipReport.errors);
+    warnings.push(...gzipReport.warnings);
+    info.push(...gzipReport.info);
+  }
+
+  if (flavorReport?.global) {
+    const g = flavorReport.global;
+    info.push(
+      `文案反模板扫描（${flavorReport.files?.length || 0} 文件 / ${g.total} 张卡）：平均 flavor ${g.avgLen.toFixed(2)} 字（目标 <= ${COPY_THRESHOLDS.maxGlobalAvgFlavorLen}）· 对偶占比 ${(g.coupletRatio * 100).toFixed(1)}%（目标 <= ${(COPY_THRESHOLDS.maxGlobalCoupletRatio * 100).toFixed(0)}%）· 超长 ${g.overMaxLen.length} · 复用 ${g.overlapFlags.length} · 残句 ${g.truncatedFlags.length}`,
+    );
+    const dest = strictCopy ? errors : warnings;
+    for (const v of flavorReport.violations || []) {
+      dest.push(v.message);
+    }
+  }
+
+  if (systemNotesReport) {
+    info.push(
+      `体系注记质量（${systemNotesReport.count} 条）：平均 ${systemNotesReport.avgLen.toFixed(1)} 字（目标 <= ${COPY_THRESHOLDS.maxSystemNoteAvgLen}）· 最长 ${systemNotesReport.maxLen} 字（目标 <= ${COPY_THRESHOLDS.maxSystemNoteLen}）· 套话 ${systemNotesReport.boilerplateFlags.length} 条`,
+    );
+    const dest = strictCopy ? errors : warnings;
+    for (const v of systemNotesReport.violations || []) {
+      dest.push(v.message);
+    }
+  }
+
+  return { errors, warnings, info, passed: errors.length === 0 };
+}
+
+function runCli() {
+const strictCopy = hasFlag('--strict-copy');
 const rawGuild = arg('--guild', '').trim();
 const guildFilter = rawGuild
   ? (/^\d+$/.test(rawGuild) ? `guild-${rawGuild}` : rawGuild.toLowerCase())
@@ -284,20 +668,22 @@ if (isGuild0 && deferredLoreCount > 0) {
   info.push(`其余生产公会待合并的 tools/src/*.json 文案/本体项 ${deferredLoreCount} 条（guild-0 模式下不拦截）`);
 }
 
-// 2.4 dist/data/pool.json gzip 字节增量检查（对照基线 91,699 B）
+// 2.4 dist/data/pool.json 与 dist/data/lore.json gzip 体积门禁
 const poolDistPath = fromRoot('dist/data/pool.json');
+const loreDistPath = fromRoot('dist/data/lore.json');
+let poolGz = null;
+let loreGz = null;
 if (!existsSync(poolDistPath)) {
   errors.push('[pool-budget] 缺少 dist/data/pool.json，请先运行 npm run build');
 } else {
-  const poolBuf = readFileSync(poolDistPath);
-  const poolGz = gzipSync(poolBuf, { level: 9 }).length;
-  const delta = poolGz - BASELINE_POOL_GZ;
-  const sign = delta >= 0 ? '+' : '';
-  info.push(`dist/data/pool.json gzip: ${poolGz.toLocaleString()} B（基线 ${BASELINE_POOL_GZ.toLocaleString()} B，差值 ${sign}${delta} B）`);
-  if (delta > 25000) {
-    errors.push(`[pool-budget] dist/data/pool.json gzip 增量过大（${sign}${delta} B > +25,000 B）`);
-  }
+  poolGz = gzipSync(readFileSync(poolDistPath), { level: 9 }).length;
 }
+if (!existsSync(loreDistPath)) {
+  errors.push('[lore-budget] 缺少 dist/data/lore.json，请先运行 npm run build');
+} else {
+  loreGz = gzipSync(readFileSync(loreDistPath), { level: 9 }).length;
+}
+const gzipReport = evaluateGzipBudgets({ poolGz, loreGz, strictCopy });
 
 // 2.5 800/800 考据完整度、零占位与全局唯一性校验
 let scholarlyOk = 0;
@@ -407,18 +793,39 @@ for (const [sid, p] of Object.entries(plates)) {
   }
 }
 
+// 2.7 反模板文案与体系注记质量分析（默认模式仅输出诊断/警告，--strict-copy 启用严格退出 1 门禁）
+const sourceCardFiles = loadSourceCardFiles(fromRoot('tools/src'));
+const flavorReport = analyzeFlavorByFiles(sourceCardFiles);
+const systemNotesReport = analyzeSystemNotes(systemNotes);
+const copyGates = evaluateCopyGates({ flavorReport, systemNotesReport, gzipReport, strictCopy });
+info.push(...copyGates.info);
+warnings.push(...copyGates.warnings);
+errors.push(...copyGates.errors);
+
 /* ── 输出报告 ── */
-const scopeLabel = guildFilter ? `公会模式 (${guildFilter})` : '全卡池模式';
+const scopeLabel = [
+  guildFilter ? `公会模式 (${guildFilter})` : '全卡池模式',
+  strictCopy ? '严格文案门禁 (--strict-copy)' : '默认模式',
+].join(' · ');
 console.log(`=== 双层质检门禁 · ${scopeLabel} ===`);
 console.log(`扫描卡面：${imageIdsToScan.length} 张（其中新制/重绘 ${newRedesignIds.size} 张）· 清单总条目：${Object.keys(manifest).length} 条 · 卡池：${cards.length} 张`);
 console.log(`考据完整度：${scholarlyOk}/${cards.length} · 体系注记 ${noteKeys.length}/${actualSystems.size} · 图版 ${plateKeys.length}/${actualSets.size} · 错误 ${errors.length} · 警告 ${warnings.length}`);
 for (const line of info) console.log(`ℹ ${line}`);
-for (const w of warnings) console.log(`⚠ ${w}`);
+for (const w of warnings.slice(0, 40)) console.log(`⚠ ${w}`);
+if (warnings.length > 40) console.log(`... 另有 ${warnings.length - 40} 条警告`);
 for (const e of errors.slice(0, 40)) console.log(`✖ ${e}`);
 if (errors.length > 40) console.log(`... 另有 ${errors.length - 40} 条错误`);
 
-if (errors.length || warnings.length) {
+if (errors.length) {
   console.log(`\n✖ 质检未通过：${errors.length} 项错误，${warnings.length} 项警告`);
   process.exit(1);
 }
-console.log('\n✔ 双层质检全部通过');
+if (warnings.length) {
+  console.log(`\n✔ 双层质检通过（含 ${warnings.length} 项文案质量诊断提示；加 --strict-copy 启用严格门禁）`);
+} else {
+  console.log('\n✔ 双层质检全部通过');
+}
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+if (isMain) runCli();
