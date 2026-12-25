@@ -2,7 +2,7 @@
 import { ctx } from './ctx.js';
 import { ensureQuests } from './store.js';
 import { initRouter } from './router.js';
-import { readMotionPref, applyMotionPref, renderSound, renderHint, bindSoundToggles } from './entries.js';
+import { readMotionPref, applyMotionPref, renderSound, renderHint, bindSoundToggles } from './prefs.js';
 import { bindEvents, startStars, bootDevHooks } from './wire.js';
 
 const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
@@ -63,11 +63,14 @@ export function slimRuntimeManifests() {
 let attributionPromise = null;
 export function loadAttribution() {
   if (!attributionPromise) {
+    const fetchPlatesAttribution = () => fetch('img/plates/plates-full.json')
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
+      .catch(() => fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
     const fetchCardsAttribution = () => fetch('img/cards/manifest-full.json')
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
       .catch(() => fetch('img/cards/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
     attributionPromise = Promise.all([
-      fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetchPlatesAttribution(),
       fetchCardsAttribution(),
     ]).then(([plates, cards]) => ({ plates: plates || {}, cards: cards || {} }));
   }

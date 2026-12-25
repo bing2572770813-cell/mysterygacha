@@ -263,3 +263,64 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
   assert.deepEqual(upgrade.putUrls, shellItems, 'upgrade install should cache all SHELL entries');
 });
 
+test('cold-boot payload regression: no non-home modulepreloads, no eager plates.json fetch, slim plates.json, no #poolIndex.recipes, monotonic router token', () => {
+  // 1. Source guards: game.js must not eagerly fetch plates.json; router.js must lazy-load card.js with navToken
+  const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(gameSrc, /fetch\(['"]img\/plates\/plates\.json['"]\)/, 'js/game.js must not eagerly fetch img/plates/plates.json');
+
+  const routerSrc = readFileSync(new URL('../js/app/router.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(routerSrc, /^import\s+\{[^}]*openCard[^}]*\}\s+from\s+['"]\.\/card\.js['"]/m, 'router.js must not statically import card.js');
+  assert.match(routerSrc, /import\(['"]\.\/card\.js['"]\)/, 'router.js must dynamically import card.js');
+  assert.match(routerSrc, /\bnavToken\b/, 'router.js must guard async view/card transitions with a monotonic navToken');
+
+  const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(pullSrc, /^import\s+.*from\s+['"]\.\/(?:card|entries)\.js['"]/m, 'pull.js must not statically import card.js or entries.js');
+
+  const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(wireSrc, /^import\s+.*from\s+['"]\.\/(?:card|entries|views\/settings)\.js['"]/m, 'wire.js must not statically import card.js, entries.js, or settings.js');
+
+  // 2. Built dist/ guards (when dist/ is present)
+  const distIndexUrl = new URL('../dist/index.html', import.meta.url);
+  if (!existsSync(distIndexUrl)) return;
+
+  const distHtml = readFileSync(distIndexUrl, 'utf8');
+  const lazyModules = [
+    'js/app/card.js',
+    'js/app/catalog.js',
+    'js/app/entries.js',
+    'js/app/share.js',
+    'js/app/views/archive.js',
+    'js/app/views/astrolabe.js',
+    'js/app/views/binder.js',
+    'js/app/views/market.js',
+    'js/app/views/settings.js',
+    'js/app/views/trophy.js',
+  ];
+  for (const mod of lazyModules) {
+    assert.ok(
+      !distHtml.includes(`href="${mod}"`),
+      `dist/index.html must not emit modulepreload for lazy module ${mod}`,
+    );
+  }
+
+  // #poolIndex must not embed disabled recipes
+  const poolIndexMatch = distHtml.match(/<script id="poolIndex" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(poolIndexMatch, 'dist/index.html must inline #poolIndex');
+  const poolIndex = JSON.parse(poolIndexMatch[1]);
+  assert.equal('recipes' in poolIndex, false, '#poolIndex must omit disabled recipes');
+
+  // dist/img/plates/plates.json must be slim ({ file } only, ~1.1 KB raw vs 8 KB full) and plates-full.json must exist
+  const slimPlatesRaw = readFileSync(new URL('../dist/img/plates/plates.json', import.meta.url), 'utf8');
+  assert.ok(Buffer.byteLength(slimPlatesRaw, 'utf8') < 1200, `dist/img/plates/plates.json should be < 1200 B raw, got ${Buffer.byteLength(slimPlatesRaw, 'utf8')} B`);
+  const slimPlates = JSON.parse(slimPlatesRaw);
+  const setIds = Object.keys(slimPlates);
+  assert.ok(setIds.length > 0, 'dist/img/plates/plates.json must contain set entries');
+  for (const [setId, entry] of Object.entries(slimPlates)) {
+    assert.deepEqual(Object.keys(entry), ['file'], `dist/img/plates/plates.json[${setId}] must contain only { file }`);
+  }
+  const fullPlatesUrl = new URL('../dist/img/plates/plates-full.json', import.meta.url);
+  assert.equal(existsSync(fullPlatesUrl), true, 'dist/img/plates/plates-full.json must exist for loadAttribution()');
+  const fullPlates = JSON.parse(readFileSync(fullPlatesUrl, 'utf8'));
+  assert.equal(Object.keys(fullPlates).length, setIds.length, 'plates-full.json must match slim plates.json set count');
+});
+

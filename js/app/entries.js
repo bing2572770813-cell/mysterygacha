@@ -1,9 +1,6 @@
-/* 著录派生数据：体系卡数、著录分、搜索串、单抽概率、体系图版、按需文案与偏好同步。 */
+/* 著录派生数据：体系卡数、著录分、搜索串、单抽概率、体系图版、按需文案。 */
 import { ctx } from './ctx.js';
-import { $, toast, announce } from './dom.js';
-import { sfx } from './sfx.js';
-import { formatAudioAnnouncement } from './shortcuts.js';
-import { persist, levelState } from './store.js';
+import { levelState } from './store.js';
 
 const Econ = window.MysticaEconomy;
 const pool = ctx.pool;
@@ -184,81 +181,6 @@ export function ensurePlates() {
       return ctx.plates || plates;
     });
   return platesPromise;
-}
-
-/* ── 首页轻量化偏好同步（从 settings.js 拆出，避免首屏冷启动导入设置对话框视图）── */
-const MOTION_KEY = 'mystica-reduce-motion';
-export const SHORTCUTS_KEY = 'mystica-single-key-shortcuts';
-
-export function readMotionPref() {
-  try { return localStorage.getItem(MOTION_KEY) === '1'; } catch { return false; }
-}
-
-export function writeMotionPref(on) {
-  try { localStorage.setItem(MOTION_KEY, on ? '1' : '0'); } catch {}
-}
-
-export function isSingleKeyShortcutsEnabled() {
-  try { return localStorage.getItem(SHORTCUTS_KEY) !== '0'; } catch { return true; }
-}
-
-export function setSingleKeyShortcutsEnabled(on) {
-  const enabled = Boolean(on);
-  try { localStorage.setItem(SHORTCUTS_KEY, enabled ? '1' : '0'); } catch {}
-  return enabled;
-}
-
-export function applyMotionPref(on) {
-  if (typeof document !== 'undefined' && document.body && document.body.classList) {
-    document.body.classList.toggle('reduce-motion', !!on);
-  }
-}
-
-export function renderHint() {
-  const el = $('firstHint');
-  if (!el) return;
-  const save = ctx.save;
-  el.hidden = !!(save && save.seenHint);
-  const close = $('hintClose');
-  if (close) close.onclick = () => { if (save) save.seenHint = true; persist(); el.hidden = true; };
-}
-
-export function renderSound() {
-  const on = !sfx.isMuted();
-  const b = $('soundToggle');
-  if (b) {
-    b.textContent = on ? '音效 开' : '音效 关';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  const topBtn = $('topSoundToggle');
-  if (topBtn) {
-    topBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    topBtn.setAttribute('aria-label', on ? '音效（点击关闭音效）' : '静音（点击开启音效）');
-  }
-  const topLabel = $('topSoundLabel');
-  if (topLabel) topLabel.textContent = on ? '音效' : '静音';
-  const setBtn = $('setSound');
-  if (setBtn) {
-    setBtn.textContent = on ? '开' : '关';
-    setBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-}
-
-export function toggleSound() {
-  const muted = sfx.toggleMuted();
-  persist();
-  renderSound();
-  if (!muted) sfx.unmute();
-  const msg = formatAudioAnnouncement(muted);
-  toast(msg);
-  announce(msg);
-}
-
-export function bindSoundToggles() {
-  const footSound = $('soundToggle');
-  if (footSound) footSound.onclick = toggleSound;
-  const topSound = $('topSoundToggle');
-  if (topSound) topSound.onclick = toggleSound;
 }
 
 /* 一次撕开遇到这张卡的概率：本档概率 ÷ 本档张数（基础包）。随等级浮动。 */

@@ -1645,4 +1645,41 @@ test('冷启动优化：renderHome 不渲染隐藏进度页缩略图，renderArc
   reset();
 });
 
+test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAttribution 优先读取 plates-full.json', async () => {
+  reset();
+  // 快速连续切换多个视图，最终停在 home，确保不会抛未处理异常且最终视图一致
+  const p1 = R.go('binder');
+  const p2 = R.go('archive');
+  const p3 = R.go('trophy');
+  const p4 = R.go('home');
+  await Promise.all([p1, p2, p3, p4]);
+  assert.equal(ctx.view, 'home');
+  assert.equal(document.body.dataset.view, 'home');
+
+  // loadAttribution 优先拉取 img/plates/plates-full.json 与 img/cards/manifest-full.json
+  const { loadAttribution } = await import('../js/app/boot.js?attrtest=1');
+  const prevFetch = globalThis.fetch;
+  const fetched = [];
+  globalThis.fetch = async (url) => {
+    fetched.push(url);
+    if (url === 'img/plates/plates-full.json') {
+      return { ok: true, async json() { return { 'set-runes': { file: 'img/plates/set-runes.webp', title: 'Runes' } }; } };
+    }
+    if (url === 'img/cards/manifest-full.json') {
+      return { ok: true, async json() { return { 'rune-fehu': { file: 'img/cards/rune-fehu.webp', artist: 'Test' } }; } };
+    }
+    return { ok: false };
+  };
+  try {
+    const res = await loadAttribution();
+    assert.ok(fetched.includes('img/plates/plates-full.json'), 'loadAttribution 应优先请求 plates-full.json');
+    assert.ok(fetched.includes('img/cards/manifest-full.json'), 'loadAttribution 应优先请求 manifest-full.json');
+    assert.equal(res.plates['set-runes'].title, 'Runes');
+    assert.equal(res.cards['rune-fehu'].artist, 'Test');
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+  reset();
+});
+
 
