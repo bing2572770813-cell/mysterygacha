@@ -1,13 +1,11 @@
-/* 首页：资源条、十连状态、保底提示、等级宝箱轻量同步。
-   隐藏态的进度概览与最近收录缩略图延后到进入进度视图（archive.js）再渲染，避免首屏冷启动预拉缩略图。 */
+/* 首页：卡池计数、十连状态、保底提示。
+   全局星辰余额由 router.js:renderWallet 同步，进度概览与宝箱延后到 archive.js 渲染。 */
 import { ctx } from './../ctx.js';
-import { $, fmt, toast } from './../dom.js';
-import { persist, levelState } from './../store.js';
+import { $, fmt } from './../dom.js';
 import { pityLine } from './../pull.js';
 
 const Econ = window.MysticaEconomy;
 const pool = ctx.pool;
-const renderAll = () => ctx.renderAll();
 
 let lastHomeSig = '';
 
@@ -15,20 +13,16 @@ export function renderHome() {
   const save = ctx.save;
   const ownedCount = Object.keys(save.cards).length;
   const sig = [
-    ctx.rev, save.stardust, save.exp, save.chestReady, save.chestValue,
-    ownedCount, save.pity?.sr, save.pity?.ssr, save.pity?.ur, save.pity?.urSeen ? 1 : 0,
+    ctx.rev, save.stardust, ownedCount,
+    save.pity?.sr, save.pity?.ssr, save.pity?.ur, save.pity?.urSeen ? 1 : 0,
   ].join('|');
   const poolCountEl = $('poolCount');
   if (sig === lastHomeSig && poolCountEl && poolCountEl.textContent) return;
   lastHomeSig = sig;
 
-  const ls = levelState();
-  $('stardust').textContent = fmt(save.stardust);
-  $('levelNum').textContent = ls.level;
-  $('uniqueCount').textContent = ownedCount;
-  $('poolCount').textContent = pool.size;
-  $('levelFill').style.width = Math.min(100, (ls.exp / ls.need) * 100) + '%';
-  $('levelText').textContent = `经验 ${ls.exp} / ${ls.need}`;
+  const uniqueEl = $('uniqueCount');
+  if (uniqueEl) uniqueEl.textContent = ownedCount;
+  if (poolCountEl) poolCountEl.textContent = pool.size;
 
   const drawTen = $('drawTen');
   if (drawTen) {
@@ -51,21 +45,5 @@ export function renderHome() {
 
   const homePity = $('homePityLine');
   if (homePity) homePity.innerHTML = pityLine();
-
-  const chestBtn = $('chestBtn');
-  chestBtn.hidden = save.chestReady <= 0;
-  if (save.chestReady > 0) {
-    chestBtn.textContent = `领取宝箱 ×${save.chestReady}（+${fmt(save.chestValue)} 星辰）`;
-  }
-  if (!chestBtn.dataset.bound) {
-    chestBtn.dataset.bound = '1';
-    chestBtn.onclick = () => {
-      const s = ctx.save;
-      const n = s.chestReady, v = s.chestValue;
-      s.chestReady = 0; s.chestValue = 0;
-      s.stardust += v;
-      persist(); renderAll(); toast(`开启 ${n} 个宝箱 +${v} 星辰`);
-    };
-  }
 }
 
