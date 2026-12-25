@@ -299,7 +299,7 @@ test('share：Node/SSR 环境下 formatCardShareUrl、payload 构造与画布导
   const fallbackPayload = buildCardSharePayload('nonexistent-id', { pool: null, save: null });
   assert.equal(fallbackPayload.code, 'MY-001');
   assert.equal(fallbackPayload.filename, 'symbol-nonexistent-id.png');
-  assert.match(fallbackPayload.title, /MYSTICA/);
+  assert.equal(fallbackPayload.title, '符号抽卡 · 图鉴');
 
   // 十连分享文案（含 UR/SSR 亮点与畸形项容错）
   const tenPool = {
@@ -315,8 +315,8 @@ test('share：Node/SSR 环境下 formatCardShareUrl、payload 构造与画布导
     { pool: tenPool, save: mockSave, baseUrl: 'https://mystica.example/' }
   );
   assert.equal(tenPayload.filename, 'symbols-ten.png');
-  assert.match(tenPayload.text, /十连开册 · 新收录 2 张 · UR ×1 · SSR ×1/);
-  assert.match(tenPayload.text, /典藏亮点：太阳（UR）、安卡（SSR）/);
+  assert.match(tenPayload.text, /十连结果 · 新收录 2 张 · UR ×1 · SSR ×1/);
+  assert.match(tenPayload.text, /高稀有收获：太阳（UR）、安卡（SSR）/);
   assert.match(tenPayload.text, /图鉴进度 2\/800/);
 
   // 典藏总览分享文案
@@ -329,7 +329,7 @@ test('share：Node/SSR 环境下 formatCardShareUrl、payload 构造与画布导
   assert.equal(colPayload.stats.ssrCount, 1);
   assert.equal(colPayload.stats.favCount, 2);
   assert.match(colPayload.text, /已收录 3 \/ 800（0\.4%）/);
-  assert.match(colPayload.text, /星标典藏 2 · UR ×1 · SSR ×1/);
+  assert.match(colPayload.text, /已收藏 2 · UR ×1 · SSR ×1/);
 
   // 空存档容错
   const emptyCol = buildCollectionSharePayload(null, { pool: null });

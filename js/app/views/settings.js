@@ -113,7 +113,7 @@ export function openSettings() {
     <div class="setting-row">
       <div class="setting-row-text">
         <span class="setting-row-title">单键快捷键</span>
-        <span class="setting-row-desc">关闭后停用 1 / 0 / ? 单键触发，避免语音输入误触</span>
+        <span class="setting-row-desc">关闭后停用 1 / 0 / D / H / ? 单键触发，避免语音输入误触</span>
       </div>
       <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
     </div>

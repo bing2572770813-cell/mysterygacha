@@ -477,7 +477,7 @@ export function renderBinder() {
   }
   $('binderEmpty').hidden = list.length > 0;
   $('binderEmpty').textContent = bstate.tab === 'fav'
-    ? '还没有收藏 · 点开一张卡按「收藏」'
+    ? '暂无收藏 · 打开任意卡片点击「收藏」'
     : bstate.owned === 'owned' ? '暂无已收录卡片'
     : bstate.owned === 'unowned' ? '当前筛选下已全部收录'
     : '暂无卡片';

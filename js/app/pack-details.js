@@ -38,7 +38,7 @@ function renderOddsTab(report) {
     if (report.setPity.active) {
       setBanner = `<div class="pd-set-banner is-active"><b>成套保底已触发</b> · 仅差 ${report.setPity.missing} 张，购买本卡包必出未收录卡。</div>`;
     } else if (report.setPity.completed) {
-      setBanner = `<div class="pd-set-banner is-done"><b>套系已全收录</b> · 本包全部 ${report.totalCards} 张符号均已入册。</div>`;
+      setBanner = `<div class="pd-set-banner is-done"><b>套系已集齐</b> · 本包全部 ${report.totalCards} 张符号均已入册。</div>`;
     } else {
       setBanner = `<div class="pd-set-banner"><b>成套保底</b> · 当前还差 ${report.setPity.missing} 张（仅差 1–2 张时购买必出未收录卡）。</div>`;
     }
@@ -112,7 +112,7 @@ function renderRulesTab(report) {
   const setRuleExtra = report.setPity.eligible
     ? (report.setPity.active
       ? `（本套当前差 ${report.setPity.missing} 张，已触发）`
-      : (report.setPity.completed ? '（本套已集齐）' : `（本套当前差 ${report.setPity.missing} 张）`))
+      : (report.setPity.completed ? '（本套系已集齐）' : `（本套当前差 ${report.setPity.missing} 张）`))
     : '';
 
   return `<div class="pd-rules-list">
