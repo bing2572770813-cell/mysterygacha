@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf5">
-<meta name="description" content="收录古今中外神秘学与文化符号的收藏图鉴。拆包抽卡，查阅来源，收进图鉴。">
+<meta name="description" content="收录古今中外神秘学与文化符号的收藏图鉴。拆包抽卡，查阅介绍与来源，收入图鉴。">
 <title>符号抽卡</title>
 <meta property="og:title" content="符号抽卡">
 <meta property="og:description" content="神秘学符号抽卡。抽一张，收进图鉴。">
@@ -55,7 +55,7 @@
 <header class="hero">
   <h1><em>符号</em>抽卡</h1>
   <p class="tag">古今中外神秘学符号收集图鉴</p>
-  <p class="lede">点击卡包即可免费抽卡，收录不同文化传统的神秘学符号，在图鉴中查阅释义与来源。</p>
+  <p class="lede">点击卡包免费抽卡，收录世界各地的神秘学符号，并在图鉴中查阅介绍与来源。</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -77,7 +77,7 @@
     <p class="stage-note">已收 <b id="uniqueCount">0</b> / <b id="poolCount">800</b> 张</p>
 
     <div class="first-hint" id="firstHint" hidden>
-      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查阅卡片<b>释义与来源</b> → 集齐<b>图鉴</b>与成套奖励。</p>
+      <p>新手引导：点击<b>撕开卡包</b>抽卡 → 查看卡片<b>介绍与来源</b> → 集齐<b>图鉴</b>获取成套奖励。</p>
       <button class="btn tiny" id="hintClose" type="button">知道了</button>
     </div>
 
@@ -95,7 +95,7 @@
   <!-- 图鉴 -->
   <section id="view-binder" class="view">
     <h1 class="view-title">图鉴</h1>
-    <p class="view-lede">按地区与文化分类浏览全部符号卡，点击任意卡片查阅释义、来源与关联符号；未收录卡片显示为 ？？。</p>
+    <p class="view-lede">按地区与文化体系浏览全部符号卡，点击卡片可查看介绍、来源与相关符号；未收录卡片显示为 ？？。</p>
     <div class="tabs">
       <button class="tab is-on" id="tabAll" type="button" aria-pressed="true">全部</button>
       <button class="tab" id="tabFav" type="button" aria-pressed="false">已收藏</button>
@@ -191,7 +191,7 @@
   <!-- 星图 · 符号关联 -->
   <section id="view-astrolabe" class="view">
     <h1 class="view-title">星图 <span class="count">符号关联</span></h1>
-    <p class="view-lede">浏览不同文化符号之间的共同属性：启用行星、元素或数字筛选可显示跨体系连线，点击任意节点查看关联符号与卡片详情。</p>
+    <p class="view-lede">查看不同文化符号之间的共同属性：选择行星、元素或数字筛选可显示关联连线，点击节点查看详情。</p>
     <div id="astrolabeRoot"></div>
   </section>
 </main>
