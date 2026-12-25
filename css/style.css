@@ -114,7 +114,14 @@ body:not([data-view="home"]) .hero { display: none; }
 body:not([data-view="home"]) .view-title { margin-top: 8px; }
 
 main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 0 18px 36px; }
-body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+body[data-view="home"] main { padding-bottom: 12px; }
+body[data-view="home"] .hero { padding: 4px 20px 2px; }
+body[data-view="home"] .hero .tag { margin-top: 4px; }
+body[data-view="home"] .lede { margin-top: 3px; line-height: 1.55; }
+body[data-view="home"] .stage-note { margin-top: 2px; }
+body[data-view="home"] .first-hint { margin-top: 6px; padding: 7px 12px; }
+body[data-view="home"] .home-action { margin-top: 8px; }
+body[data-view="home"] .home-pity-line { margin-top: 6px; line-height: 1.45; }
 .view { display: none; }
 .view.is-active { display: block; animation: view-in .3s var(--ease); }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -134,15 +141,15 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
 .lede { margin: 5px auto 0; max-width: 30em; text-align: center; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
 
 /* ── 典藏羊皮书函舞台 ── */
-.stage { position: relative; height: 312px; display: grid; place-items: center; margin-top: 2px; }
+.stage { position: relative; height: 256px; display: grid; place-items: center; margin-top: 0; }
 #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .44; }
 .halo {
-  position: absolute; width: min(336px, 88vw); height: min(336px, 88vw); border-radius: 50%;
+  position: absolute; width: min(300px, 84vw); height: min(300px, 84vw); border-radius: 50%;
   background: radial-gradient(circle, rgba(255,248,216,.92) 0%, rgba(242,202,102,.24) 44%, transparent 70%);
   filter: blur(14px);
 }
 .pouch {
-  position: relative; width: 214px; height: 288px; border: 0; border-radius: 12px;
+  position: relative; width: 186px; height: 246px; border: 0; border-radius: 12px;
   transform: rotate(-3deg);
   background:
     repeating-linear-gradient(0deg, rgba(184,140,56,.025) 0 1px, transparent 1px 3px),
@@ -165,7 +172,7 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
 }
 /* 朱砂火漆封印 */
 .pouch::after {
-  content: ""; position: absolute; left: 50%; bottom: 84px; width: 32px; height: 32px;
+  content: ""; position: absolute; left: 50%; bottom: 70px; width: 28px; height: 28px;
   transform: translateX(-50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 36% 32%, #e06a56 0%, #b43828 58%, #7d2218 100%);
   box-shadow: 0 4px 10px -2px rgba(120,52,32,.30), inset 0 0 0 3px #b43828, inset 0 0 0 4.5px rgba(255,236,216,.48);
@@ -193,20 +200,20 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
   transform: rotate(-3deg); pointer-events: none;
 }
 .pouch-mark {
-  font-size: 46px; color: var(--gold-2); text-shadow: 0 1px 0 rgba(255,255,255,.95);
-  font-family: var(--serif); transform: translateY(-30px);
+  font-size: 40px; color: var(--gold-2); text-shadow: 0 1px 0 rgba(255,255,255,.95);
+  font-family: var(--serif); transform: translateY(-24px);
 }
 .pouch-label {
-  position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
-  padding: 4px 16px; border-radius: 5px;
-  font-family: var(--serif); font-size: 13.5px; font-weight: 700; letter-spacing: .24em; text-indent: .24em;
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+  padding: 4px 15px; border-radius: 5px;
+  font-family: var(--serif); font-size: 13px; font-weight: 700; letter-spacing: .24em; text-indent: .24em;
   color: var(--ink);
   background: linear-gradient(180deg, #ffffff, #f8f1df);
   border: 1px solid var(--line-strong);
   box-shadow: 0 6px 14px -6px rgba(120,88,32,.20), inset 0 1px 0 rgba(255,255,255,.96);
 }
 .pack-shadow {
-  position: absolute; bottom: 8px; width: 214px; height: 26px; border-radius: 50%;
+  position: absolute; bottom: 4px; width: 186px; height: 24px; border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(138,104,42,.20) 0%, transparent 72%);
   filter: blur(8px);
 }
@@ -622,7 +629,7 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
   box-shadow: inset 0 0 0 1px var(--gold-accent), inset 0 1px 0 rgba(255,253,240,.88), 0 4px 10px -6px rgba(184,130,28,.45);
 }
 
-.foot { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 8px 18px 32px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 10.5px; color: var(--faint); }
+.foot { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 6px 16px 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; font-size: 10.5px; color: var(--faint); }
 .link {
   display: inline-flex; align-items: center; min-height: 44px;
   padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-control); background: var(--paper-2);
@@ -630,7 +637,7 @@ body[data-view="home"] main { padding-bottom: calc(112px + env(safe-area-inset-b
   box-shadow: var(--bevel); transition: border-color .16s var(--ease), color .16s var(--ease);
 }
 .link:hover { border-color: var(--gold-accent); color: var(--gold-2); }
-.foot-note { flex: 1 1 100%; line-height: 1.7; }
+.foot-note { flex: 1 1 100%; line-height: 1.5; text-align: center; }
 
 /* ── 对话框 / 提示 ── */
 dialog {
@@ -664,12 +671,13 @@ dialog::backdrop { background: rgba(248, 243, 232, 0.64); backdrop-filter: blur(
 .toast[hidden] { display: none; }
 
 @media (max-width: 520px) {
-  .hero { padding-top: 36px; }
-  .stage { height: 304px; }
-  .pack-shadow { bottom: 16px; }
-  .pouch { width: 188px; height: 254px; }
-  .pouch::after { bottom: 72px; width: 28px; height: 28px; }
-  .pouch-label { bottom: 26px; font-size: 12.5px; padding: 4px 13px; }
+  .hero, body[data-view="home"] .hero { padding-top: 6px; }
+  .stage { height: 210px; }
+  .pack-shadow { bottom: 6px; width: 148px; }
+  .pouch { width: 148px; height: 198px; }
+  .pouch::after { bottom: 54px; width: 24px; height: 24px; }
+  .pouch-mark { font-size: 34px; transform: translateY(-18px); }
+  .pouch-label { bottom: 20px; font-size: 12px; padding: 3px 12px; }
   .dock-btn { padding: 10px 9px; font-size: 11.5px; }
   .ten-grid { grid-template-columns: repeat(4, 1fr); }
 }
