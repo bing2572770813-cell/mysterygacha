@@ -95,6 +95,7 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
     'js/ui/astrolabe.js must not contain Oracle Loom, Forbidden Manuscript, or Arcane Glyph Transcriber code/CSS',
   );
 
+  assert.equal(existsSync(new URL('../js/ui/audio.js', import.meta.url)), false, 'js/ui/audio.js must be removed');
   assert.equal(existsSync(new URL('../js/ui/instrument.js', import.meta.url)), false, 'js/ui/instrument.js must be removed');
   assert.equal(existsSync(new URL('../test/instrument.test.mjs', import.meta.url)), false, 'test/instrument.test.mjs must be removed');
   const htmlSrc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
