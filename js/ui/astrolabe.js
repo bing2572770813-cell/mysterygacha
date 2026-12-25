@@ -2124,9 +2124,12 @@ export function mountAstrolabe(container, deps) {
       if (isSkyActive()) requestDraw();
     },
     pause() {
-      stopLoop();
       hideTooltipNow();
+      stopLoop();
       suspendAstroAudio();
+    },
+    requestDraw() {
+      requestDraw();
     },
     dismissTooltip() {
       hideTooltipNow();

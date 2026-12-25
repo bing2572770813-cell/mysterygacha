@@ -54,6 +54,7 @@ const LAZY_SCRIPTS = new Set([
   'js/app/card.js',
   'js/app/catalog.js',
   'js/app/entries.js',
+  'js/app/pack-details.js',
   'js/app/share.js',
   'js/app/views/archive.js',
   'js/app/views/astrolabe.js',

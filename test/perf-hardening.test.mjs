@@ -677,7 +677,7 @@ test('astrolabe steady-state 120 frames: zero layout reads, zero gradients, zero
 
     // 120 consecutive steady-state frames (static camera, scope, lens, selection, rev)
     for (let i = 0; i < 120; i++) {
-      env.canvas.dispatch('keydown', { key: 'Escape', preventDefault() {} });
+      ctrl.requestDraw();
       env.flushRafs();
     }
 

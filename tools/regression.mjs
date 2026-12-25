@@ -70,7 +70,7 @@ run('模块接线自检', 'node tools/lint-imports.mjs', out => out.includes('�
 run('未使用 CSS 门禁', 'node tools/dead-css.mjs', out => /疑似没人用 0 个/.test(out));
 run('令牌对比度门禁', 'node tools/check-contrast.mjs', out => out.includes('对比度全部通过'));
 /* 除了「没有失败」，还要求真的跑到了测试：命令写错时 --test 可能零测试通过 */
-run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs test/foley-a11y.test.mjs test/perf-hardening.test.mjs test/deploy.test.mjs test/dead-css.test.mjs test/lore-links.test.mjs test/pack3d.test.mjs', out => {
+run('单元测试', 'node --test test/core.test.mjs test/app.test.mjs test/headers.test.mjs test/foley-a11y.test.mjs test/perf-hardening.test.mjs test/deploy.test.mjs test/dead-css.test.mjs test/lore-links.test.mjs test/pack3d.test.mjs test/cardback.test.mjs test/catalog-share.test.mjs test/glyphs.test.mjs test/motion-synth.test.mjs test/pool-prng.test.mjs test/quests-trophy.test.mjs test/timeline.test.mjs', out => {
   const pass = Number((out.match(/pass (\d+)/) || [0, 0])[1]);
   return /fail 0/.test(out) && pass >= 30;
 });

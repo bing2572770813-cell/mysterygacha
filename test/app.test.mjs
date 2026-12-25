@@ -2131,10 +2131,10 @@ test('计数一致性：说明、进度与市场共享规范的 6 档里程碑�
   assert.equal(PACK_SET_MIN_CARDS, 4);
   assert.equal(pool.sets.length, 21);
 
-  // 设置弹窗使用专用 .setting-row 而非档案室 .set-row
+  // 设置弹窗使用专用 .setting-row 而非档案室 .set-row（音效 / 弱化动效 / 自动跳过动画 / 单键快捷键共 4 项）
   Settings.openSettings();
   const settingsHtml = els.get('dialogBody').innerHTML;
-  assert.equal((settingsHtml.match(/class="setting-row"/g) || []).length, 3);
+  assert.equal((settingsHtml.match(/class="setting-row"/g) || []).length, 4);
   assert.doesNotMatch(settingsHtml, /class="set-row"/);
   els.get('dialog').close();
 

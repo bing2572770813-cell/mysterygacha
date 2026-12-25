@@ -7,7 +7,7 @@ import { dirname, join, normalize, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { arg, ROOT } from './lib/common.mjs';
 
-export const DEFAULT_CSS_FILES = ['css/style.css', 'css/page.css'];
+export const DEFAULT_CSS_FILES = ['css/tokens.css', 'css/style.css', 'css/page.css'];
 
 /* 动态拼接的前缀：仅保留真实由模板字符串拼接的稀有度/演出前缀 */
 export const DYNAMIC = ['r-', 'tier-'];
@@ -150,7 +150,8 @@ export function auditDeadCss({ root = ROOT, cssRelPaths = DEFAULT_CSS_FILES } = 
   for (const entry of cssEntries) {
     const props = extractRootCustomProps(entry.cleanCss);
     customPropCount += props.length;
-    const varCorpus = `${entry.cleanCss}\n${sources}`;
+    const isSharedTokens = entry.relPath === 'css/tokens.css';
+    const varCorpus = `${isSharedTokens ? combinedCss : entry.cleanCss}\n${sources}`;
     for (const prop of props) {
       const refRe = new RegExp(`var\\(\\s*${escapeRegex(prop)}(?=\\s*[,)])`);
       if (!refRe.test(varCorpus)) {

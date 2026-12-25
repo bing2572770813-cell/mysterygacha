@@ -398,8 +398,6 @@ export function openCard(id, opts = {}) {
 
   const prevBtn = $('cardPrev');
   const nextBtn = $('cardNext');
-  const canPrev = navIdx > 0;
-  const canNext = navIdx >= 0 && navIdx < navList.length - 1;
   if (prevBtn) {
     prevBtn.disabled = !canPrev;
     if (canPrev) prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });

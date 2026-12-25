@@ -114,7 +114,7 @@ body:not([data-view="home"]) .hero { display: none; }
 body:not([data-view="home"]) .view-title { margin-top: 8px; }
 
 main { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 0 18px 36px; }
-body[data-view="home"] main { padding-bottom: 12px; }
+body[data-view="home"] main { padding-bottom: 6px; }
 body[data-view="home"] .hero { padding: 4px 20px 2px; }
 body[data-view="home"] .hero .tag { margin-top: 4px; }
 body[data-view="home"] .lede { margin-top: 3px; line-height: 1.55; }
@@ -672,9 +672,9 @@ dialog::backdrop { background: rgba(248, 243, 232, 0.64); backdrop-filter: blur(
 
 @media (max-width: 520px) {
   .hero, body[data-view="home"] .hero { padding-top: 6px; }
-  .stage { height: 210px; }
-  .pack-shadow { bottom: 6px; width: 148px; }
-  .pouch { width: 148px; height: 198px; }
+  .stage { height: 202px; }
+  .pack-shadow { bottom: 6px; width: 144px; }
+  .pouch { width: 144px; height: 192px; }
   .pouch::after { bottom: 54px; width: 24px; height: 24px; }
   .pouch-mark { font-size: 34px; transform: translateY(-18px); }
   .pouch-label { bottom: 20px; font-size: 12px; padding: 3px 12px; }
@@ -1510,7 +1510,7 @@ body.reduce-motion .overlay:not([hidden]) .ten-grid .mini { animation: none !imp
 /* ── 主页抽卡记录入口 & 抽卡记录弹窗 ── */
 .home-pity-row {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 8px 12px; margin-top: 10px;
+  gap: 5px 10px; margin-top: 6px;
 }
 .home-pity-row .home-pity-line { margin: 0; }
 .home-history-btn {
