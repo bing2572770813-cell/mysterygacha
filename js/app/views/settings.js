@@ -7,6 +7,11 @@ import { persist, resetSave, freshSave, importSave, levelState } from './../stor
 import { openPackDetails } from './../pack-details.js';
 import { FEATURES } from './../features.js';
 import { COLLECTION_MILESTONES } from './../progression.js';
+import { loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await loadStylesheet('css/lazy/settings.css');
+}
 import {
   SHORTCUTS_KEY,
   AUTO_SKIP_KEY,

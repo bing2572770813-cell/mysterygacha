@@ -1,6 +1,6 @@
 // 组装可部署目录 dist/：只带运行时需要的文件，确定性、幂等生成并做静态页完整性自检。
 import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, posix } from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
 import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
@@ -13,7 +13,7 @@ mkdirSync(DIST, { recursive: true });
 
 const items = [
   'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
-  'css/tokens.css', 'css/style.css', 'css/page.css',
+  'css/tokens.css', 'css/style.css', 'css/page.css', 'css/lazy',
   'js/game.js', 'js/core', 'js/ui', 'js/app',
   'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
   'data/index.json', 'data/lore.json', 'data/sets',
@@ -103,8 +103,8 @@ const stripHtml = s => (typeof s === 'string'
 }
 
 // 运行时用不到、且界面不再展示的字段从分片里去掉（构建用完整数据，发布用精简数据）；
-// meaning / flavor / source 深度文案已拆至按需懒加载的 data/lore.json，不随首屏 pool.json 下发。
-const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint', 'meaning', 'flavor', 'source'];
+// meaning / flavor / source / related 已拆至按需懒加载的 data/lore.json，不随首屏 pool.json 下发。
+const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint', 'meaning', 'flavor', 'source', 'related'];
 const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
   for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json')).sort()) {
@@ -125,11 +125,29 @@ if (existsSync(setsDir)) {
     if (existsSync(p)) cards.push(...readJSON(p));
   }
   /* 列式存放：800 张卡字段名重复八百遍太贵，键只写一次，值按字段排成数组。
-     体积减半，JSON.parse 的输入也小一半；运行时由 game.js 还原成对象数组。 */
+     体积减半，JSON.parse 的输入也小一半；运行时由 game.js 还原成对象数组。
+     同时按卡序内嵌紧凑卡面版本表 art（-1 无图 / 0 默认版本 / N 指定版本），省去首屏 manifest.json 往返。 */
   const keys = [...new Set(cards.flatMap(c => Object.keys(c)))];
   const col = {};
   for (const k of keys) col[k] = cards.map(c => (c[k] === undefined ? null : c[k]));
-  writeJSON(join(DIST, 'data/pool.json'), { v: 1, keys, col });
+  const rawArtManifest = readJSON(fromRoot('img/cards/manifest.json'), {});
+  const artV = [];
+  const artNoThumb = [];
+  for (let i = 0; i < cards.length; i++) {
+    const entry = rawArtManifest[cards[i].id];
+    if (!entry || typeof entry !== 'object') {
+      artV.push(-1);
+    } else {
+      if (!entry.thumb) artNoThumb.push(i);
+      if (entry.v != null && entry.v !== '') {
+        artV.push(/^\d+$/.test(String(entry.v)) ? Number(entry.v) : String(entry.v));
+      } else {
+        artV.push(0);
+      }
+    }
+  }
+  const artMeta = artNoThumb.length ? { v: artV, nt: artNoThumb } : { v: artV };
+  writeJSON(join(DIST, 'data/pool.json'), { v: 1, keys, col, art: artMeta });
   index.shards = {};
   index.poolFile = 'data/pool.json';
   if (!index.loreFile) index.loreFile = 'data/lore.json';
@@ -226,12 +244,12 @@ if (existsSync(indexPath)) {
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
 }
 
-/* 模块预载：模块图有六七层深，靠浏览器逐层发现要串好几轮往返，
-   这里把首屏必需清单摊平，一次并发取完；优先预载入口 game.js、pool.json、manifest.json、sound.js，
-   排除按需懒加载的 share.js 与非主页视图模块。 */
+/* 模块预载：发布态已将全部首屏 ES 模块打包进单一 dist/js/game.js，
+   因此仅需预载 data/pool.json 与 js/game.js（不再单独拉取 manifest.json 或 16 个零散模块）。 */
 const LAZY_PRELOAD_SKIP = new Set([
   'js/app/card.js',
   'js/app/catalog.js',
+  'js/app/dev-hooks.js',
   'js/app/entries.js',
   'js/app/pack-details.js',
   'js/app/share.js',
@@ -243,16 +261,22 @@ const LAZY_PRELOAD_SKIP = new Set([
   'js/app/views/settings.js',
   'js/app/views/trophy.js',
 ]);
-const modulePreload = [
-  '<link rel="preload" href="data/pool.json" as="fetch" crossorigin="anonymous">',
-  '<link rel="preload" href="img/cards/manifest.json" as="fetch" crossorigin="anonymous">',
-  '<link rel="modulepreload" href="js/game.js">',
-  '<link rel="modulepreload" href="js/ui/sound.js">',
-  ...walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
-    .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
-    .filter(f => !LAZY_PRELOAD_SKIP.has(f))
-    .map(f => `<link rel="modulepreload" href="${f}">`),
-].join('\n');
+const BUNDLE_COLD_ESM = process.env.MYSTICA_NO_BUNDLE !== '1';
+const modulePreload = (BUNDLE_COLD_ESM
+  ? [
+      '<link rel="preload" href="data/pool.json" as="fetch" crossorigin="anonymous">',
+      '<link rel="modulepreload" href="js/game.js">',
+    ]
+  : [
+      '<link rel="preload" href="data/pool.json" as="fetch" crossorigin="anonymous">',
+      '<link rel="modulepreload" href="js/game.js">',
+      '<link rel="modulepreload" href="js/ui/sound.js">',
+      ...walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
+        .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
+        .filter(f => !LAZY_PRELOAD_SKIP.has(f))
+        .map(f => `<link rel="modulepreload" href="${f}">`),
+    ]
+).join('\n');
 
 /* 安全 CSS 精简（零依赖、确定性）：保留引号字符串与 url(...)，剥离注释与冗余空白，不改写 calc() 与选择器空格语义。 */
 function minifyCss(css) {
@@ -528,6 +552,152 @@ for (const f of htmlFiles) {
     console.error('静态页构建校验失败：\n  - ' + issues.join('\n  - '));
     process.exit(1);
   }
+}
+
+/* 零依赖确定性首屏 ES 模块打包器：
+   将 js/game.js 及其首屏依赖图（含启动期动态导入的 store.js / boot.js 及全部静态依赖）
+   打包为单一 dist/js/game.js，保留原始按需求值顺序（先建 ctx.pool 再求值 store/boot），
+   同时通过 globalThis.__mysticaReq 向懒加载视图暴露同一份单例模块，避免重复请求与状态分裂。 */
+function resolveDistRel(fromRel, spec) {
+  return posix.normalize(posix.join(posix.dirname(fromRel), spec));
+}
+
+function parseNamedClause(clause) {
+  return clause
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(part => {
+      const m = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(part);
+      return m ? { imported: m[1], local: m[2] } : { imported: part, local: part };
+    });
+}
+
+function formatDestructure(items) {
+  return items.map(({ imported, local }) => (imported === local ? local : `${imported}: ${local}`)).join(', ');
+}
+
+function bundleColdBootModules() {
+  const ENTRY = 'js/game.js';
+  const BOOT_DYNAMIC = new Set(['js/app/store.js', 'js/app/boot.js']);
+  const bundled = new Set();
+  const order = [];
+  const queue = [ENTRY];
+
+  while (queue.length > 0) {
+    const rel = queue.shift();
+    if (bundled.has(rel)) continue;
+    const full = join(DIST, rel);
+    if (!existsSync(full)) continue;
+    bundled.add(rel);
+    if (rel !== ENTRY) order.push(rel);
+    const src = minifyJs(readFileSync(full, 'utf8'));
+    for (const m of src.matchAll(/^import\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?/gm)) {
+      const target = resolveDistRel(rel, m[2]);
+      if (!LAZY_PRELOAD_SKIP.has(target)) queue.push(target);
+    }
+    for (const m of src.matchAll(/^export\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?/gm)) {
+      const target = resolveDistRel(rel, m[2]);
+      if (!LAZY_PRELOAD_SKIP.has(target)) queue.push(target);
+    }
+    if (rel === ENTRY) {
+      for (const dyn of BOOT_DYNAMIC) queue.push(dyn);
+    }
+  }
+  order.sort();
+
+  const transformModule = (rel, isEntry) => {
+    let code = minifyJs(readFileSync(join(DIST, rel), 'utf8'));
+    const exported = [];
+
+    // 1. 静态 import { ... } from '...'
+    code = code.replace(/^import\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?\s*$/gm, (_, clause, spec) => {
+      const target = resolveDistRel(rel, spec);
+      const items = parseNamedClause(clause);
+      if (!items.length) return '';
+      return `const { ${formatDestructure(items)} } = __req(${JSON.stringify(target)});`;
+    });
+
+    // 2. 静态 re-export: export { a as b } from '...'
+    code = code.replace(/^export\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?\s*$/gm, (_, clause, spec) => {
+      const target = resolveDistRel(rel, spec);
+      const items = parseNamedClause(clause);
+      const pairs = items.map(({ imported, local }) => `${local}: __re_${local}.${imported}`).join(', ');
+      return `const __re_mod = __req(${JSON.stringify(target)});\nObject.assign(__exp, { ${items.map(({ imported, local }) => `${local}: __re_mod.${imported}`).join(', ')} });`;
+    });
+
+    // 3. 导出声明：export const / export function / export async function（注意 $ 不属于 \w，不能用 \b）
+    code = code.replace(/^export\s+(const|let|var)\s+([A-Za-z_$][\w$]*)(?![A-Za-z0-9_$])/gm, (_, kw, name) => {
+      exported.push([name, name]);
+      return `${kw} ${name}`;
+    });
+    code = code.replace(/^export\s+(async\s+)?function\s+([A-Za-z_$][\w$]*)(?![A-Za-z0-9_$])/gm, (_, asyncKw, name) => {
+      exported.push([name, name]);
+      return `${asyncKw || ''}function ${name}`;
+    });
+    code = code.replace(/^export\s+\{([^}]*)\};?\s*$/gm, (_, clause) => {
+      for (const { imported, local } of parseNamedClause(clause)) exported.push([local, imported]);
+      return '';
+    });
+
+    // 4. 动态 import('...')：已打包模块改为同步 __req，未打包懒加载模块重写为相对 js/game.js 的路径
+    code = code.replace(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g, (_, spec) => {
+      const target = resolveDistRel(rel, spec);
+      if (bundled.has(target)) {
+        return `Promise.resolve(__req(${JSON.stringify(target)}))`;
+      }
+      let nextSpec = posix.relative(posix.dirname(ENTRY), target);
+      if (!nextSpec.startsWith('.')) nextSpec = './' + nextSpec;
+      return `import(${JSON.stringify(nextSpec)})`;
+    });
+
+    if (!isEntry && exported.length) {
+      const assign = exported.map(([expName, localName]) => (expName === localName ? expName : `${expName}: ${localName}`)).join(', ');
+      code += `\nObject.assign(__exp, { ${assign} });`;
+    }
+    return code;
+  };
+
+  const parts = [
+    'const __reg = Object.create(null);',
+    'const __cache = Object.create(null);',
+    'function __req(id) {',
+    '  if (__cache[id]) return __cache[id];',
+    '  const exp = Object.create(null);',
+    '  __cache[id] = exp;',
+    '  __reg[id](exp, __req);',
+    '  return exp;',
+    '}',
+    'globalThis.__mysticaReq = __req;',
+  ];
+  for (const rel of order) {
+    parts.push(`__reg[${JSON.stringify(rel)}] = (__exp, __req) => {\n${transformModule(rel, false)}\n};`);
+  }
+  parts.push(transformModule(ENTRY, true));
+  writeFileSync(join(DIST, ENTRY), parts.join('\n'));
+
+  // 重写懒加载模块中指向已打包首屏模块的静态 import，使其共享同一份 __mysticaReq 单例
+  for (const full of walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })) {
+    const rel = full.slice(DIST.length + 1).replace(/\\/g, '/');
+    if (bundled.has(rel)) continue;
+    let src = minifyJs(readFileSync(full, 'utf8'));
+    let changed = false;
+    src = src.replace(/^import\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?\s*$/gm, (m, clause, spec) => {
+      const target = resolveDistRel(rel, spec);
+      if (!bundled.has(target)) return m;
+      changed = true;
+      const items = parseNamedClause(clause);
+      return `const { ${formatDestructure(items)} } = globalThis.__mysticaReq(${JSON.stringify(target)});`;
+    });
+    if (changed) writeFileSync(full, src);
+  }
+
+  // 删除已并入 dist/js/game.js 的首屏模块源文件
+  for (const rel of order) rmSync(join(DIST, rel), { force: true });
+}
+
+if (BUNDLE_COLD_ESM) {
+  bundleColdBootModules();
 }
 
 /* 发布态瘦身：压缩 dist/css/*.css 与 dist/js/**\/*.js（保留 sw.js 供版本号校验），

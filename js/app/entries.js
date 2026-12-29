@@ -66,6 +66,7 @@ function applyLorePayload(raw) {
     const meanings = Array.isArray(raw.col.meaning) ? raw.col.meaning : [];
     const flavors = Array.isArray(raw.col.flavor) ? raw.col.flavor : [];
     const sources = Array.isArray(raw.col.source) ? raw.col.source : [];
+    const relateds = Array.isArray(raw.col.related) ? raw.col.related : null;
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
       if (!id) continue;
@@ -74,12 +75,14 @@ function applyLorePayload(raw) {
         flavor: flavors[i] ?? '',
         source: sources[i] ?? '',
       };
+      if (relateds && Array.isArray(relateds[i])) entry.related = relateds[i];
       loreCache.set(id, entry);
       const card = ctx.pool && typeof ctx.pool.card === 'function' ? ctx.pool.card(id) : null;
       if (card) {
         if (entry.meaning) card.meaning = entry.meaning;
         if (entry.flavor) card.flavor = entry.flavor;
         if (entry.source) card.source = entry.source;
+        if (Array.isArray(entry.related)) card.related = entry.related;
       }
     }
     return true;
@@ -93,6 +96,7 @@ function applyLorePayload(raw) {
       if (entry.meaning) card.meaning = entry.meaning;
       if (entry.flavor) card.flavor = entry.flavor;
       if (entry.source) card.source = entry.source;
+      if (Array.isArray(entry.related)) card.related = entry.related;
     }
     applied = true;
   }

@@ -3,6 +3,16 @@ import { ctx } from './ctx.js';
 import { $, esc, openDialog } from './dom.js';
 import { levelState } from './store.js';
 import { openCard } from './card.js';
+import { ensureOddsReport, loadStylesheet } from './lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await Promise.all([
+    window.MysticaOddsReport ? Promise.resolve() : ensureOddsReport(),
+    loadStylesheet('css/lazy/pack-details.css'),
+  ]);
+} else if (typeof window !== 'undefined' && !window.MysticaOddsReport) {
+  await ensureOddsReport();
+}
 
 const Econ = window.MysticaEconomy;
 const Draw = window.MysticaDraw;

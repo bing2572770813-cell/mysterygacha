@@ -6,6 +6,16 @@ import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
 import { PACK_SET_MIN_CARDS } from './../progression.js';
 import { openPackDetails } from './../pack-details.js';
+import { ensureFace, loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await Promise.all([
+    window.MysticaFace ? Promise.resolve() : ensureFace(),
+    loadStylesheet('css/lazy/market.css'),
+  ]);
+} else if (typeof window !== 'undefined' && !window.MysticaFace) {
+  await ensureFace();
+}
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;

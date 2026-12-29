@@ -2,6 +2,7 @@
 import { ctx } from './ctx.js';
 import { toast } from './dom.js';
 import { cardCode } from './catalog.js';
+import { ensureFace } from './lazy-lib.js';
 
 function safeToast(msg) {
   if (!msg || typeof document === 'undefined') return;
@@ -1053,6 +1054,7 @@ async function buildCardCanvas(id, { skipArt = false } = {}) {
 }
 
 export async function renderCardImage(id) {
+  if (typeof window !== 'undefined' && !window.MysticaFace) await ensureFace();
   const cv = await buildCardCanvas(id);
   try {
     return cv.toDataURL('image/png');
@@ -1063,6 +1065,7 @@ export async function renderCardImage(id) {
 }
 
 export async function saveCardImage(id) {
+  if (typeof window !== 'undefined' && !window.MysticaFace) await ensureFace();
   const cv = await buildCardCanvas(id);
   const payload = buildCardSharePayload(id, { pool: ctx.pool, save: ctx.save });
   return exportCanvasPng(cv, {
@@ -1216,6 +1219,7 @@ async function buildTenCanvas(list, { skipArt = false } = {}) {
 }
 
 export async function renderTenImage(list) {
+  if (typeof window !== 'undefined' && !window.MysticaFace) await ensureFace();
   const cv = await buildTenCanvas(list);
   try {
     return cv.toDataURL('image/png');
@@ -1226,6 +1230,7 @@ export async function renderTenImage(list) {
 }
 
 export async function saveTenImage(list) {
+  if (typeof window !== 'undefined' && !window.MysticaFace) await ensureFace();
   const cv = await buildTenCanvas(list);
   const payload = buildTenSharePayload(list, { pool: ctx.pool, save: ctx.save });
   return exportCanvasPng(cv, {

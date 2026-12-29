@@ -6,6 +6,16 @@ import { persist, levelState, ensureQuests, claimQuest, checkTrophies, todayKey,
 import { OFF_QUESTS, OFF_TROPHIES } from './../features.js';
 import { COLLECTION_MILESTONES, PACK_SET_MIN_CARDS } from './../progression.js';
 import { openCard } from './../card.js';
+import { ensureFace, loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await Promise.all([
+    window.MysticaFace ? Promise.resolve() : ensureFace(),
+    loadStylesheet('css/lazy/archive.css'),
+  ]);
+} else if (typeof window !== 'undefined' && !window.MysticaFace) {
+  await ensureFace();
+}
 
 const Econ = window.MysticaEconomy;
 const Quests = window.MysticaQuests;

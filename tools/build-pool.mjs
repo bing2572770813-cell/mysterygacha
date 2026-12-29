@@ -834,15 +834,16 @@ for (const s of sets) {
   writeJSON(fromRoot(file), cardsOfSet);
   shards[s.id] = file;
 }
-/* 卡片深度文案（meaning / flavor / source）拆到独立 data/lore.json，按需懒加载，
-   避免首屏冷启动白白下载 ~60 KB gzip 的长文本。 */
+/* 卡片深度文案（meaning / flavor / source）与关联图谱（related）拆到独立 data/lore.json，按需懒加载，
+   避免首屏冷启动白白下载 ~68 KB gzip 的长文本与关联图。 */
 const loreCols = {
   id: runtimeCards.map(c => c.id),
   meaning: runtimeCards.map(c => c.meaning ?? ''),
   flavor: runtimeCards.map(c => c.flavor ?? ''),
   source: runtimeCards.map(c => c.source ?? ''),
+  related: runtimeCards.map(c => (Array.isArray(c.related) ? c.related : [])),
 };
-writeJSON(fromRoot('data/lore.json'), { v: 1, keys: ['id', 'meaning', 'flavor', 'source'], col: loreCols });
+writeJSON(fromRoot('data/lore.json'), { v: 1, keys: ['id', 'meaning', 'flavor', 'source', 'related'], col: loreCols });
 const index = {
   pool: out.pool,
   tiers: out.tiers,

@@ -1,0 +1,119 @@
+/* ── 图鉴：标签页 + 稀有度药丸 ── */
+.tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
+.tab {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-control); background: var(--paper-2); border-radius: 999px;
+  padding: 8px 16px; font-size: 12.5px; color: var(--muted);
+  box-shadow: var(--bevel); transition: border-color .16s var(--ease), color .16s var(--ease);
+}
+.tab:hover { border-color: var(--gold-accent); color: var(--ink); }
+.tab.is-on { background: linear-gradient(155deg, #fdf0c4, #f4d889); border-color: var(--gold-accent); color: #241a0a; font-weight: 700; }
+.rarity-filter { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.rarity-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 8px 13px; border-radius: 999px; font-size: 11.5px; letter-spacing: .06em;
+  border: 1px solid var(--line-control); background: var(--paper-2); color: var(--muted);
+  box-shadow: var(--bevel);
+}
+.rarity-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .9; }
+.rarity-pill.r-N { color: var(--n); }
+.rarity-pill.r-R { color: var(--r); }
+.rarity-pill.r-SR { color: var(--sr); }
+.rarity-pill.r-SSR { color: var(--ssr); }
+.rarity-pill.r-UR { color: var(--ur); }
+.rarity-pill.is-on { background: linear-gradient(155deg, #fdf0c4, #f4d889); border-color: var(--gold-accent); color: #241a0a; font-weight: 700; }
+.rarity-pill.is-on i { background: #734c0b; }
+
+.search-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.search-bar { display: flex; gap: 8px; align-items: stretch; }
+.search-bar input[type=search] {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 9px 13px; border-radius: var(--radius-md);
+  background: var(--paper-2); border: 1px solid var(--line-control); color: var(--ink); font-size: 13px;
+  box-shadow: inset 0 1px 4px rgba(84,62,32,.10);
+}
+.search-bar input[type=search]::placeholder { color: var(--faint); }
+.filter-toggle {
+  flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: var(--radius-md);
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--paper-2); border: 1px solid var(--line-control); color: var(--gold-2);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  box-shadow: var(--bevel); transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease);
+}
+.filter-toggle:hover { border-color: var(--gold-accent); color: var(--ink); }
+.filter-toggle.is-open { background: linear-gradient(155deg, #fdf0c4, #f4d889); border-color: var(--gold-accent); color: #241a0a; }
+.filter-toggle.has-active:not(.is-open) { border-color: var(--gold-accent); background: #fdf6e2; }
+.filter-badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
+  display: inline-grid; place-items: center;
+  background: var(--seal-bg); color: #fffaf4; font-size: 10.5px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.filter-badge[hidden] { display: none; }
+.filter-panel {
+  padding: 10px; border-radius: 14px;
+  background: var(--paper-2); border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm), var(--bevel);
+}
+.filter-panel[hidden] { display: none; }
+.filter-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 600px) {
+  .filter-panel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.filter-panel select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border-radius: 10px;
+  background: var(--paper); border: 1px solid var(--line-control); color: var(--ink); font-size: 12.5px;
+}
+.filter-panel-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+.filter-panel-foot[hidden] { display: none; }
+.filter-reset { font-size: 11.5px; }
+.binder-count { margin: 0 0 10px; font-size: 11.5px; color: var(--faint); }
+.empty {
+  margin: 8px 0 0; padding: 34px 10px; text-align: center; font-size: 12.5px; color: var(--faint);
+  border: 1px dashed var(--line-strong); border-radius: 14px; background: rgba(251,247,238,.66);
+}
+
+
+/* ── 分页 ── */
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 20px 0 4px; }
+.pager[hidden] { display: none; }
+.pager-btn {
+  min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-control);
+  background: var(--paper-2); font-size: 12px; color: var(--ink-soft);
+  box-shadow: var(--shadow-sm), var(--bevel);
+}
+.pager-btn:hover:not(:disabled) { border-color: var(--gold-accent); color: var(--gold-2); }
+.pager-btn:disabled { opacity: .48; cursor: not-allowed; }
+.pager-info { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+
+/* 图鉴：按体系分组 */
+.group-title {
+  grid-column: 1/-1; display: flex; align-items: baseline; justify-content: space-between;
+  margin: 18px 2px 8px; font-family: var(--serif); font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--ink);
+  padding-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+.group-title:first-child { margin-top: 4px; }
+.group-title span { font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+.group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 9px; grid-column: 1/-1; margin-bottom: 6px; }
+
+
+/* ── 图鉴分册 ── */
+.volumes { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.volumes::-webkit-scrollbar { display: none; }
+.volume {
+  flex: 0 0 auto; display: grid; align-content: center; gap: 1px; min-height: 44px; padding: 7px 12px; border-radius: 12px;
+  border: 1px solid var(--line-control); background: var(--paper-2); text-align: left;
+  box-shadow: var(--shadow-sm), var(--bevel);
+}
+.volume:hover { border-color: var(--gold-accent); }
+.volume.is-on { background: linear-gradient(155deg, #fdf0c4, #f4d889); border-color: var(--gold-accent); }
+.volume.is-on .volume-name { color: #241a0a; font-weight: 700; }
+.volume.is-on .volume-count { color: #4a3512; }
+.volume-name { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.volume-count { font-size: 9.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+
+/* 图鉴分组辅助 */
+.sys-more-pager { grid-column: 1 / -1; margin: 8px 0 12px; }
+.sys-toggle-btn { font: inherit; font-weight: 700; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; }

@@ -3,6 +3,11 @@ import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast, openDialog } from './../dom.js';
 import { openCard } from './../card.js';
 import { MAX_HISTORY } from './../store.js';
+import { loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await loadStylesheet('css/lazy/history.css');
+}
 
 const Econ = window.MysticaEconomy;
 const pool = ctx.pool;

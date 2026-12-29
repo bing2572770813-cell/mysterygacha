@@ -6,6 +6,16 @@ import { entryScore, hayOf, isLoreLoaded, ensureLore } from './../entries.js';
 import { VOLUMES, filterAndSortCards } from './../catalog.js';
 import { openCard } from './../card.js';
 import { FEATURES } from './../features.js';
+import { ensureFace, loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await Promise.all([
+    window.MysticaFace ? Promise.resolve() : ensureFace(),
+    loadStylesheet('css/lazy/binder.css'),
+  ]);
+} else if (typeof window !== 'undefined' && !window.MysticaFace) {
+  await ensureFace();
+}
 
 const Face = window.MysticaFace;
 const pool = ctx.pool;

@@ -27,10 +27,12 @@ async function loadPoolData() {
       if (!r.ok) throw new Error('分片加载失败 ' + u);
       return r.json();
     })));
-    /* 发布态是列式（键只写一次），这里还原成逐张的对象数组 */
+    /* 发布态是列式（键只写一次），这里还原成逐张的对象数组；
+       若 pool.json 已内嵌紧凑卡面版本表（art），一并还原，免去首屏 manifest.json 请求。 */
+    let embeddedArt = null;
     const cards = parts.flatMap(part => {
       if (!Array.isArray(part)) {
-        const { keys, col } = part;
+        const { keys, col, art } = part;
         const kLen = keys.length;
         const cols = new Array(kLen);
         for (let j = 0; j < kLen; j++) cols[j] = col[keys[j]];
@@ -44,11 +46,29 @@ async function loadPoolData() {
           }
           out[i] = o;
         }
+        if (art && Array.isArray(art.v) && Array.isArray(col.id)) {
+          const ids = col.id;
+          const vArr = art.v;
+          const noThumb = new Set(Array.isArray(art.nt) ? art.nt : []);
+          const map = Object.create(null);
+          for (let i = 0; i < ids.length; i++) {
+            const v = vArr[i];
+            if (v === -1 || v === null || v === undefined) continue;
+            const id = ids[i];
+            if (!id) continue;
+            map[id] = {
+              file: 'img/cards/' + id + '.webp',
+              thumb: noThumb.has(i) ? '' : 'img/thumbs/' + id + '.webp',
+              v: v ? v : undefined,
+            };
+          }
+          embeddedArt = map;
+        }
         return out;
       }
       return part;
     });
-    return { ...index, cards };
+    return { ...index, cards, _embeddedArt: embeddedArt };
   } catch (e) {
     const r = await fetch('data/cards.json');
     if (!r.ok) throw new Error('卡池加载失败 ' + r.status);
@@ -58,7 +78,7 @@ async function loadPoolData() {
   }
 }
 
-/* 卡面真图：有的卡用原版图，没有的回落字形。 */
+/* 卡面真图：有的卡用原版图，没有的回落字形（仅开发态分片无内嵌 art 时作为兜底）。 */
 async function loadArt() {
   try {
     const ar = await fetch('img/cards/manifest.json');
@@ -70,7 +90,6 @@ async function loadArt() {
 (async () => {
   /* 体系图版只在点开卡详情时按需加载（entries.ensurePlates），首屏冷启动不发起请求。 */
   ctx.plates = {};
-  const artPromise = loadArt();
 
   let data;
   try {
@@ -84,11 +103,14 @@ async function loadArt() {
     return;
   }
 
+  const embeddedArt = data._embeddedArt || null;
+  if ('_embeddedArt' in data) delete data._embeddedArt;
+
   mark('data');
   ctx.pool = window.MysticaPool.createPool(data);
   ctx.data = data;
   mark('pool');
-  window.__cardArt = await artPromise;
+  window.__cardArt = embeddedArt || await loadArt();
   mark('assets');
 
   /* 存档要在卡池之后读（旧存档里可能有不存在的卡），

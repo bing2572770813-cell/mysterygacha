@@ -340,6 +340,51 @@ test('cold-boot payload regression: no non-home modulepreloads, no eager plates.
   assert.equal(existsSync(fullPlatesUrl), true, 'dist/img/plates/plates-full.json must exist for loadAttribution()');
   const fullPlates = JSON.parse(readFileSync(fullPlatesUrl, 'utf8'));
   assert.equal(Object.keys(fullPlates).length, setIds.length, 'plates-full.json must match slim plates.json set count');
+
+  // 3. Cold-boot payload & bundle optimizations (Insights 1-5)
+  // Insight 1: pool.json omits related; lore.json includes related
+  const distPool = JSON.parse(readFileSync(new URL('../dist/data/pool.json', import.meta.url), 'utf8'));
+  assert.equal(distPool.keys.includes('related'), false, 'dist/data/pool.json must omit related column');
+  const distLore = JSON.parse(readFileSync(new URL('../dist/data/lore.json', import.meta.url), 'utf8'));
+  assert.equal(distLore.keys.includes('related'), true, 'dist/data/lore.json must include related column');
+  assert.equal(distLore.col.related.length, 800, 'dist/data/lore.json related column must cover all 800 cards');
+
+  // Insight 2: pool.json embeds compact art metadata; index.html does not preload manifest.json
+  assert.ok(distPool.art && Array.isArray(distPool.art.v), 'dist/data/pool.json must embed compact art.v array');
+  assert.equal(distPool.art.v.length, 800, 'dist/data/pool.json art.v must cover all 800 cards');
+  assert.equal(distHtml.includes('href="img/cards/manifest.json"'), false, 'dist/index.html must not preload manifest.json');
+
+  // Insight 3: 5 lazy classic scripts split out of dist/js/lib.js
+  const distLib = readFileSync(new URL('../dist/js/lib.js', import.meta.url), 'utf8');
+  for (const [relPath, globalName] of [
+    ['../dist/js/core/odds-report.js', 'MysticaOddsReport'],
+    ['../dist/js/ui/glyphs.js', 'MysticaGlyphs'],
+    ['../dist/js/ui/face.js', 'MysticaFace'],
+    ['../dist/js/ui/timeline.js', 'MysticaTimeline'],
+    ['../dist/js/ui/cardback.js', 'MysticaCardBack'],
+  ]) {
+    assert.equal(existsSync(new URL(relPath, import.meta.url)), true, `${relPath} must exist as lazy script`);
+    assert.equal(distLib.includes(globalName), false, `dist/js/lib.js must not eagerly bundle ${globalName}`);
+  }
+
+  // Insight 4: lazy view/modal CSS extracted into dist/css/lazy/*.css
+  for (const lazyCss of [
+    'binder.css', 'archive.css', 'trophy.css', 'market.css',
+    'history.css', 'pack-details.css', 'card-inspector.css', 'settings.css',
+  ]) {
+    assert.equal(existsSync(new URL(`../dist/css/lazy/${lazyCss}`, import.meta.url)), true, `dist/css/lazy/${lazyCss} must exist`);
+  }
+  const distStyleCss = readFileSync(new URL('../dist/css/style.css', import.meta.url), 'utf8');
+  assert.equal(distStyleCss.includes('dialog.is-history'), false, 'dist/css/style.css must not bundle lazy history modal CSS');
+  assert.equal(distStyleCss.includes('dialog.is-pack-details'), false, 'dist/css/style.css must not bundle lazy pack-details modal CSS');
+
+  // Insight 5: cold-boot ES modules bundled into dist/js/game.js and dev hooks extracted
+  const modulePreloads = distHtml.match(/<link rel="modulepreload"/g) || [];
+  assert.equal(modulePreloads.length, 1, 'dist/index.html should emit a single modulepreload for bundled js/game.js');
+  assert.equal(existsSync(new URL('../dist/js/app/wire.js', import.meta.url)), false, 'cold-boot wire.js should be bundled into dist/js/game.js');
+  assert.equal(existsSync(new URL('../dist/js/app/dev-hooks.js', import.meta.url)), true, 'dev-hooks.js must remain lazy on disk');
+  const distGameJs = readFileSync(new URL('../dist/js/game.js', import.meta.url), 'utf8');
+  assert.equal(distGameJs.includes('DEV_ACTIONS'), false, 'dist/js/game.js must not bundle localhost DEV_ACTIONS');
 });
 
 function createMockCtx() {
