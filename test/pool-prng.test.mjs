@@ -1,9 +1,9 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import vm from 'node:vm';
 import { performance } from 'node:perf_hooks';
+import { test } from 'node:test';
+import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
@@ -36,7 +36,7 @@ function refHashKey(text, salt) {
 
 function linearQuery(cards, criteria) {
   return cards
-    .filter(c => {
+    .filter((c) => {
       if (criteria.tier !== undefined && Pool.TIERS.indexOf(c.rarity) !== criteria.tier) return false;
       if (criteria.rarity !== undefined && c.rarity !== criteria.rarity) return false;
       if (criteria.set !== undefined && c.set !== criteria.set) return false;
@@ -45,7 +45,7 @@ function linearQuery(cards, criteria) {
       if (criteria.system !== undefined && c.system !== criteria.system) return false;
       return true;
     })
-    .map(c => c.id);
+    .map((c) => c.id);
 }
 
 test('UMD & CJS exports: MysticaPool and MysticaPrng mount cleanly in browser-like globals and CommonJS', () => {
@@ -130,8 +130,22 @@ test('PRNG determinism, cross-module parity, ASCII/Unicode hash parity, and dist
   }
 
   // Seeded Draw.run and daily Quests reproducibility
-  const d1 = Draw.run(pool, Econ, { kind: 'base', count: 10, level: 12, seed: 20261224, pity: Econ.newPity(), owned: {} });
-  const d2 = Draw.run(pool, Econ, { kind: 'base', count: 10, level: 12, seed: 20261224, pity: Econ.newPity(), owned: {} });
+  const d1 = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: 10,
+    level: 12,
+    seed: 20261224,
+    pity: Econ.newPity(),
+    owned: {},
+  });
+  const d2 = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: 10,
+    level: 12,
+    seed: 20261224,
+    pity: Econ.newPity(),
+    owned: {},
+  });
   assert.deepEqual(d1, d2);
   assert.deepEqual(Quests.pickDaily('2026-12-24'), Quests.pickDaily('2026-12-24'));
 
@@ -145,7 +159,7 @@ test('PRNG determinism, cross-module parity, ASCII/Unicode hash parity, and dist
     intBuckets[v - 1] += 1;
   }
   const exp = N / 6;
-  const chi2 = intBuckets.reduce((acc, c) => acc + ((c - exp) ** 2) / exp, 0);
+  const chi2 = intBuckets.reduce((acc, c) => acc + (c - exp) ** 2 / exp, 0);
   assert.ok(chi2 < 20.52, `randInt chi2=${chi2.toFixed(2)} exceeded threshold`);
 
   // Weighted pick distribution sanity: [70, 20, 10]
@@ -180,15 +194,21 @@ test('Pool pre-built indexes & WeakMap cache match linear scan 100% across all 8
   assert.equal(m2.counts.total, 11);
 
   // Summary counts parity
-  const expectedTierCounts = Pool.TIERS.map(r => allCards.filter(c => c.rarity === r).length);
+  const expectedTierCounts = Pool.TIERS.map((r) => allCards.filter((c) => c.rarity === r).length);
   assert.equal(pool.counts.total, allCards.length);
-  assert.equal(pool.counts.rare, allCards.filter(c => c.rarity !== 'N').length);
+  assert.equal(pool.counts.rare, allCards.filter((c) => c.rarity !== 'N').length);
   assert.deepEqual([...pool.counts.byTier], expectedTierCounts);
   for (let t = 0; t < Pool.TIERS.length; t++) {
     const r = Pool.TIERS[t];
     assert.equal(pool.counts.byRarity[r], expectedTierCounts[t]);
-    assert.deepEqual(pool.byRarity.get(r), allCards.filter(c => c.rarity === r).map(c => c.id));
-    assert.deepEqual(pool.cardsOf(`rarity:${r}`), allCards.filter(c => c.rarity === r).map(c => c.id));
+    assert.deepEqual(
+      pool.byRarity.get(r),
+      allCards.filter((c) => c.rarity === r).map((c) => c.id)
+    );
+    assert.deepEqual(
+      pool.cardsOf(`rarity:${r}`),
+      allCards.filter((c) => c.rarity === r).map((c) => c.id)
+    );
     assert.equal(pool.countOf(`rarity:${r}`), expectedTierCounts[t]);
   }
   assert.equal(pool.counts.sets, pool.sets.length);
@@ -205,25 +225,25 @@ test('Pool pre-built indexes & WeakMap cache match linear scan 100% across all 8
 
   // Set, element, tradition, system bucket parity
   for (const s of pool.sets) {
-    const expIds = allCards.filter(c => c.set === s.id).map(c => c.id);
+    const expIds = allCards.filter((c) => c.set === s.id).map((c) => c.id);
     assert.deepEqual(pool.bySet.get(s.id) || [], expIds);
     assert.deepEqual(pool.cardsOf(`set:${s.id}`), expIds);
     assert.equal(pool.countOf(`set:${s.id}`), expIds.length);
   }
   for (const [el, ids] of pool.byElement.entries()) {
-    const expIds = allCards.filter(c => c.element === el).map(c => c.id);
+    const expIds = allCards.filter((c) => c.element === el).map((c) => c.id);
     assert.deepEqual(ids, expIds);
     assert.deepEqual(pool.cardsOf(`element:${el}`), expIds);
     assert.equal(pool.countOf(`element:${el}`), expIds.length);
   }
   for (const [tr, ids] of pool.byTradition.entries()) {
-    const expIds = allCards.filter(c => c.tradition === tr).map(c => c.id);
+    const expIds = allCards.filter((c) => c.tradition === tr).map((c) => c.id);
     assert.deepEqual(ids, expIds);
     assert.deepEqual(pool.cardsOf(`tradition:${tr}`), expIds);
     assert.equal(pool.countOf(`tradition:${tr}`), expIds.length);
   }
   for (const [sys, ids] of pool.bySystem.entries()) {
-    const expIds = allCards.filter(c => c.system === sys).map(c => c.id);
+    const expIds = allCards.filter((c) => c.system === sys).map((c) => c.id);
     assert.deepEqual(ids, expIds);
     assert.deepEqual(pool.cardsOf(`system:${sys}`), expIds);
     assert.equal(pool.countOf(`system:${sys}`), expIds.length);
@@ -252,7 +272,7 @@ test('Pool pre-built indexes & WeakMap cache match linear scan 100% across all 8
     { tradition: 'non-existent-tradition' },
     { rarity: 'MYTHIC' },
     { tier: 99 },
-    { tier: NaN },
+    { tier: Number.NaN },
   ];
   for (const q of queries) {
     assert.deepEqual(pool.query(q), linearQuery(allCards, q), `query parity mismatch for ${JSON.stringify(q)}`);
@@ -312,7 +332,7 @@ test('Malformed input resilience: pool.js never throws on corrupt data, unknown 
   assert.deepEqual(dirtyPool.cardsOf('set:s-empty'), []);
 
   // Unknown keys / malformed inputs to lookup methods
-  for (const badKey of [null, undefined, 0, NaN, {}, [], '', 'set:', 'element:', 'tradition:', 'rarity:NOPE']) {
+  for (const badKey of [null, undefined, 0, Number.NaN, {}, [], '', 'set:', 'element:', 'tradition:', 'rarity:NOPE']) {
     assert.equal(pool.has(badKey), false);
     assert.equal(pool.card(badKey), undefined);
     assert.equal(pool.tier(badKey), undefined);
@@ -322,24 +342,44 @@ test('Malformed input resilience: pool.js never throws on corrupt data, unknown 
     assert.equal(pool.countOf(badKey), 0);
     assert.deepEqual(pool.packPresent(badKey), [false, false, false, false, false]);
   }
-  for (const badQuery of [null, undefined, 0, NaN, [], '', 'base', { set: '' }, { tier: -1 }, { rarity: null }]) {
+  for (const badQuery of [
+    null,
+    undefined,
+    0,
+    Number.NaN,
+    [],
+    '',
+    'base',
+    { set: '' },
+    { tier: -1 },
+    { rarity: null },
+  ]) {
     assert.deepEqual(pool.query(badQuery), []);
   }
 
   // Adversarial RNG, odds, and floor in pool.draw (must always return valid card in pack, never NaN/undefined)
-  const badRngs = [() => NaN, () => Infinity, () => -Infinity, () => -5, () => 0, () => 1, () => 1.5, () => 1e20];
+  const badRngs = [
+    () => Number.NaN,
+    () => Number.POSITIVE_INFINITY,
+    () => Number.NEGATIVE_INFINITY,
+    () => -5,
+    () => 0,
+    () => 1,
+    () => 1.5,
+    () => 1e20,
+  ];
   const badOddsList = [
     null,
     undefined,
     [],
-    [NaN, NaN, NaN, NaN, NaN],
+    [Number.NaN, Number.NaN, Number.NaN, Number.NaN, Number.NaN],
     [-1, -2, -3, -4, -5],
-    [Infinity, 10, 0, 0, 0],
+    [Number.POSITIVE_INFINITY, 10, 0, 0, 0],
     [50, 50, 0, 0, 0],
     [0, 0, 0, 0, 0],
     Econ.levelOdds(1),
   ];
-  const badFloors = [undefined, null, -5, 0, 2, 4, 99, NaN, Infinity, -Infinity];
+  const badFloors = [undefined, null, -5, 0, 2, 4, 99, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
   for (const br of badRngs) {
     for (const bo of badOddsList) {
       for (const bf of badFloors) {
@@ -356,8 +396,28 @@ test('Malformed input resilience: pool.js never throws on corrupt data, unknown 
 
 test('Malformed input resilience: prng.js never throws or returns NaN / out-of-range indices', () => {
   const noProto = Object.create(null);
-  const throwingObj = { toString() { throw new Error('boom'); } };
-  const badSeeds = [null, undefined, '', NaN, Infinity, -Infinity, true, false, Symbol('s'), {}, [], noProto, throwingObj, 0, -0];
+  const throwingObj = {
+    toString() {
+      throw new Error('boom');
+    },
+  };
+  const badSeeds = [
+    null,
+    undefined,
+    '',
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    true,
+    false,
+    Symbol('s'),
+    {},
+    [],
+    noProto,
+    throwingObj,
+    0,
+    -0,
+  ];
 
   for (const s of badSeeds) {
     const n = Prng.normalizeSeed(s);
@@ -367,17 +427,37 @@ test('Malformed input resilience: prng.js never throws or returns NaN / out-of-r
     assert.ok(Number.isFinite(v) && v >= 0 && v < 1);
     const h = Prng.hash(s);
     assert.ok(Number.isInteger(h) && h >= 0 && h <= 0xffffffff);
-    const hk = Prng.hashKey(s, NaN);
+    const hk = Prng.hashKey(s, Number.NaN);
     assert.ok(Number.isInteger(hk) && hk >= 1 && hk <= 0xffffffff);
   }
 
   // pick on empty / malformed lists and adversarial RNGs
-  for (const badList of [null, undefined, [], '', 123, true, { length: -5 }, { length: NaN }, { length: Infinity }]) {
+  for (const badList of [
+    null,
+    undefined,
+    [],
+    '',
+    123,
+    true,
+    { length: -5 },
+    { length: Number.NaN },
+    { length: Number.POSITIVE_INFINITY },
+  ]) {
     assert.equal(Prng.pick(badList, Prng.rngFrom(1)), null);
     assert.equal(Prng.pickWeighted(badList, [1, 2], Prng.rngFrom(1)), null);
   }
   const sample = ['x', 'y', 'z'];
-  for (const br of [() => NaN, () => -Infinity, () => Infinity, () => -10, () => 0, () => 1, () => 999, null, 'not-fn']) {
+  for (const br of [
+    () => Number.NaN,
+    () => Number.NEGATIVE_INFINITY,
+    () => Number.POSITIVE_INFINITY,
+    () => -10,
+    () => 0,
+    () => 1,
+    () => 999,
+    null,
+    'not-fn',
+  ]) {
     const picked = Prng.pick(sample, br);
     assert.ok(sample.includes(picked), `pick returned unexpected ${String(picked)}`);
     const wp = Prng.pickWeighted(sample, [1, 2, 3], br);
@@ -387,19 +467,31 @@ test('Malformed input resilience: prng.js never throws or returns NaN / out-of-r
   // pickWeightedIndex & pickWeighted with NaN/Infinity/negative/zero weights
   assert.equal(Prng.pickWeightedIndex([], Prng.rngFrom(1)), -1);
   assert.equal(Prng.pickWeightedIndex(null, Prng.rngFrom(1)), -1);
-  assert.equal(Prng.pickWeightedIndex([0, -1, NaN, Infinity, -Infinity], Prng.rngFrom(1)), -1);
-  assert.equal(Prng.pickWeighted(sample, [0, -1, NaN], Prng.rngFrom(1)), null);
-  assert.equal(Prng.pickWeightedIndex([NaN, -5, 3, Infinity], () => 0.5), 2);
-  assert.equal(Prng.pickWeighted(sample, [NaN, 0, 5], () => 0.9999), 'z');
-  assert.ok(sample.includes(Prng.pickWeighted(sample, null, Prng.rngFrom(7))), 'null weights falls back to uniform pick');
+  assert.equal(
+    Prng.pickWeightedIndex([0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY], Prng.rngFrom(1)),
+    -1
+  );
+  assert.equal(Prng.pickWeighted(sample, [0, -1, Number.NaN], Prng.rngFrom(1)), null);
+  assert.equal(
+    Prng.pickWeightedIndex([Number.NaN, -5, 3, Number.POSITIVE_INFINITY], () => 0.5),
+    2
+  );
+  assert.equal(
+    Prng.pickWeighted(sample, [Number.NaN, 0, 5], () => 0.9999),
+    'z'
+  );
+  assert.ok(
+    sample.includes(Prng.pickWeighted(sample, null, Prng.rngFrom(7))),
+    'null weights falls back to uniform pick'
+  );
 
   // randInt with NaN/Infinity/inverted/fractional bounds and adversarial RNGs
-  assert.equal(Prng.randInt(NaN, NaN), 0);
-  assert.equal(Prng.randInt(Infinity, -Infinity), 0);
-  assert.equal(Prng.randInt(NaN, 5.9), 5);
-  assert.equal(Prng.randInt(-3.7, Infinity), -3);
+  assert.equal(Prng.randInt(Number.NaN, Number.NaN), 0);
+  assert.equal(Prng.randInt(Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY), 0);
+  assert.equal(Prng.randInt(Number.NaN, 5.9), 5);
+  assert.equal(Prng.randInt(-3.7, Number.POSITIVE_INFINITY), -3);
   assert.equal(Prng.randInt(0.2, 0.8), 0);
-  for (const br of [() => NaN, () => -1, () => 0, () => 0.5, () => 1, () => Infinity]) {
+  for (const br of [() => Number.NaN, () => -1, () => 0, () => 0.5, () => 1, () => Number.POSITIVE_INFINITY]) {
     const v1 = Prng.randInt(10, 2, br); // inverted bounds
     assert.ok(Number.isInteger(v1) && v1 >= 2 && v1 <= 10, `inverted randInt out of range: ${v1}`);
     const v2 = Prng.randInt(-5, -5, br);

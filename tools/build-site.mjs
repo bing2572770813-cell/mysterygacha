@@ -1,10 +1,19 @@
-// 组装可部署目录 dist/：只带运行时需要的文件，确定性、幂等生成并做静态页完整性自检。
-import { copyFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
-import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
+// 组装可部署目录 dist/：只带运行时需要的文件，确定性、幂等生成并做静态页完整性自检。
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
 import { FEATURES } from '../js/app/features.js';
+import { ROOT, dirStats, fromRoot, readJSON, walkFiles, writeJSON } from './lib/common.mjs';
+import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
 
 const DIST = fromRoot('dist');
 
@@ -12,13 +21,33 @@ if (existsSync(DIST)) rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
 const items = [
-  'index.html', 'about.html', 'sources.html', 'privacy.html', '404.html', 'robots.txt', 'manifest.webmanifest', 'sw.js',
-  'css/tokens.css', 'css/style.css', 'css/page.css',
-  'js/game.js', 'js/core', 'js/ui', 'js/app',
-  'fonts/sub', 'fonts/OFL.txt',   // 字体是 SIL OFL：分发时必须随附许可证文本
-  'data/index.json', 'data/lore.json', 'data/sets',
-  'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/og-image.png',
-  'img/plates', 'img/cards', 'img/thumbs',
+  'index.html',
+  'about.html',
+  'sources.html',
+  'privacy.html',
+  '404.html',
+  'robots.txt',
+  'manifest.webmanifest',
+  'sw.js',
+  'css/tokens.css',
+  'css/style.css',
+  'css/page.css',
+  'js/game.js',
+  'js/core',
+  'js/ui',
+  'js/app',
+  'fonts/sub',
+  'fonts/OFL.txt', // 字体是 SIL OFL：分发时必须随附许可证文本
+  'data/index.json',
+  'data/lore.json',
+  'data/sets',
+  'img/apple-touch-icon.png',
+  'img/icon-192.png',
+  'img/icon-512.png',
+  'img/og-image.png',
+  'img/plates',
+  'img/cards',
+  'img/thumbs',
 ];
 
 /* 自己递归复制：某些平台上 node 的 fs.cpSync 复制目录不稳定，
@@ -36,17 +65,22 @@ function copyTree(src, dest) {
 
 for (const item of items) {
   const src = join(ROOT, item);
-  if (!existsSync(src)) { console.warn('缺文件：', item); continue; }
+  if (!existsSync(src)) {
+    console.warn('缺文件：', item);
+    continue;
+  }
   copyTree(src, join(DIST, item));
 }
 
 /* 清洗 Wikimedia 署名字段里的残余 HTML 标签（先删 display:none 重复块，再剥标签） */
-const stripHtml = s => (typeof s === 'string'
-  ? s.replace(/<span[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/span>/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  : s);
+const stripHtml = (s) =>
+  typeof s === 'string'
+    ? s
+        .replace(/<span[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/span>/gi, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : s;
 
 /* 卡面清单分层：
    - dist/img/cards/manifest-full.json：完整署名元数据（已剥离 HTML），供 loadAttribution() 按需懒加载；
@@ -107,10 +141,16 @@ const stripHtml = s => (typeof s === 'string'
 const RUNTIME_DROP = ['cite', 'citeLevel', 'rarity_basis', 'rarityHint', 'meaning', 'flavor', 'source'];
 const setsDir = join(DIST, 'data/sets');
 if (existsSync(setsDir)) {
-  for (const f of readdirSync(setsDir).filter(n => n.endsWith('.json')).sort()) {
+  for (const f of readdirSync(setsDir)
+    .filter((n) => n.endsWith('.json'))
+    .sort()) {
     const p = join(setsDir, f);
     const arr = readJSON(p);
-    const slim = arr.map(c => { const o = { ...c }; for (const k of RUNTIME_DROP) delete o[k]; return o; });
+    const slim = arr.map((c) => {
+      const o = { ...c };
+      for (const k of RUNTIME_DROP) delete o[k];
+      return o;
+    });
     writeJSON(p, slim);
   }
 
@@ -126,9 +166,9 @@ if (existsSync(setsDir)) {
   }
   /* 列式存放：800 张卡字段名重复八百遍太贵，键只写一次，值按字段排成数组。
      体积减半，JSON.parse 的输入也小一半；运行时由 game.js 还原成对象数组。 */
-  const keys = [...new Set(cards.flatMap(c => Object.keys(c)))];
+  const keys = [...new Set(cards.flatMap((c) => Object.keys(c)))];
   const col = {};
-  for (const k of keys) col[k] = cards.map(c => (c[k] === undefined ? null : c[k]));
+  for (const k of keys) col[k] = cards.map((c) => (c[k] === undefined ? null : c[k]));
   writeJSON(join(DIST, 'data/pool.json'), { v: 1, keys, col });
   index.shards = {};
   index.poolFile = 'data/pool.json';
@@ -149,33 +189,48 @@ if (existsSync(headersSrc)) copyFileSync(headersSrc, join(DIST, '_headers'));
 // 从卡池、清单、子集字体与 package.json 实时派生统计，杜绝静态页手写数字漂移
 const pkg = readJSON(fromRoot('package.json'), { version: '0.9.0' });
 const stats = readJSON(fromRoot('data/cards.json'));
-const uniq = k => new Set(stats.cards.map(c => c[k])).size;
+const uniq = (k) => new Set(stats.cards.map((c) => c[k])).size;
 const bySys = new Map();
 let glyphChars = 0;
 let glyphSvg = 0;
 for (const c of stats.cards) {
   const e = bySys.get(c.system) || { real: 0, rec: 0 };
-  if (String(c.glyph).startsWith('svg:')) { e.rec++; glyphSvg++; }
-  else { e.real++; glyphChars++; }
+  if (String(c.glyph).startsWith('svg:')) {
+    e.rec++;
+    glyphSvg++;
+  } else {
+    e.real++;
+    glyphChars++;
+  }
   bySys.set(c.system, e);
 }
-const lv = stats.cards.reduce((a, c) => (a[c.citeLevel] = (a[c.citeLevel] || 0) + 1, a), {});
+const lv = stats.cards.reduce((a, c) => {
+  a[c.citeLevel] = (a[c.citeLevel] || 0) + 1;
+  return a;
+}, {});
 const total = stats.cards.length;
-const pct = n => `${Math.round((n / Math.max(1, total)) * 100)}%`;
+const pct = (n) => `${Math.round((n / Math.max(1, total)) * 100)}%`;
 const citeStats = `条目级 ${lv.entry || 0} 张（${pct(lv.entry || 0)}）· 卷级 ${lv.volume || 0} 张（${pct(lv.volume || 0)}）· 仅书名 ${lv.book || 0} 张（${pct(lv.book || 0)}）`;
 const NOTES = readJSON(fromRoot('tools/src/system-notes.json'));
 const LVNAME = { entry: '条目级', volume: '卷级', book: '仅书名' };
-const basisTable = Object.entries(NOTES).filter(([k]) => !k.startsWith('_'))
-  .map(([name, n]) => `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`)
+const basisTable = Object.entries(NOTES)
+  .filter(([k]) => !k.startsWith('_'))
+  .map(
+    ([name, n]) =>
+      `<tr><td>${name}</td><td>${n.work}<br><span class="meta">${n.version} · ${n.note}</span></td><td>${LVNAME[n.level] || n.level}</td></tr>`
+  )
   .join('\n');
 const glyphTable = [...bySys.entries()]
-  .sort((a, b) => (b[1].real + b[1].rec) - (a[1].real + a[1].rec) || a[0].localeCompare(b[0]))
+  .sort((a, b) => b[1].real + b[1].rec - (a[1].real + a[1].rec) || a[0].localeCompare(b[0]))
   .map(([name, e]) => `<tr><td>${name}</td><td>${e.real + e.rec}</td><td>${e.real}</td><td>${e.rec}</td></tr>`)
   .join('\n');
 const PLATES = readJSON(fromRoot('img/plates/plates.json'), {});
-const setName = id => (stats.sets.find(s => s.id === id) || {}).name || id;
+const setName = (id) => stats.sets.find((s) => s.id === id)?.name || id;
 const plateTable = Object.entries(PLATES)
-  .map(([setId, p]) => `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener noreferrer">Commons</a></td></tr>`)
+  .map(
+    ([setId, p]) =>
+      `<tr><td>${setName(setId)}</td><td>${p.title}<br><span class="meta">${p.license}${p.artist ? ' · ' + p.artist : ''}</span></td><td><a href="${p.page}" rel="noopener noreferrer">Commons</a></td></tr>`
+  )
   .join('\n');
 const ART = readJSON(fromRoot('img/cards/manifest.json'), {});
 const artCount = new Map();
@@ -187,9 +242,9 @@ for (const c of stats.cards) {
   }
 }
 const artPct = pct(artCovered);
-const artTable = [...new Set(stats.cards.map(c => c.set))]
-  .map(id => {
-    const setTotal = stats.cards.filter(c => c.set === id).length;
+const artTable = [...new Set(stats.cards.map((c) => c.set))]
+  .map((id) => {
+    const setTotal = stats.cards.filter((c) => c.set === id).length;
     const art = artCount.get(id) || 0;
     return `<tr><td>${setName(id)}</td><td>${art} / ${setTotal}</td><td>${art === 0 ? '无逐卡原图' : art === setTotal ? '全部使用原图' : '部分使用原图'}</td></tr>`;
   })
@@ -206,10 +261,12 @@ const FONT_LABELS = {
 };
 const subFontsDir = join(DIST, 'fonts/sub');
 const fontFiles = existsSync(subFontsDir)
-  ? readdirSync(subFontsDir).filter(n => n.endsWith('.woff2')).sort()
+  ? readdirSync(subFontsDir)
+      .filter((n) => n.endsWith('.woff2'))
+      .sort()
   : [];
 const fontBytes = fontFiles.reduce((acc, n) => acc + statSync(join(subFontsDir, n)).size, 0);
-const fontNames = fontFiles.map(n => FONT_LABELS[n] || n.replace(/\.woff2$/, '')).join(' / ');
+const fontNames = fontFiles.map((n) => FONT_LABELS[n] || n.replace(/\.woff2$/, '')).join(' / ');
 const fontSizeKB = (fontBytes / 1024).toFixed(1);
 
 /* 运行时要用的索引比构建用的索引小：notes / arts 只给来源页用，recipes 所属合成功能已下线。
@@ -218,9 +275,9 @@ const indexPath = join(DIST, 'data/index.json');
 let inlineIndex = '';
 if (existsSync(indexPath)) {
   const slim = readJSON(indexPath);
-  delete slim.notes;
-  delete slim.arts;
-  if (!FEATURES.synth) delete slim.recipes;
+  slim.notes = undefined;
+  slim.arts = undefined;
+  if (!FEATURES.synth) slim.recipes = undefined;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
@@ -249,19 +306,22 @@ const modulePreload = [
   '<link rel="modulepreload" href="js/game.js">',
   '<link rel="modulepreload" href="js/ui/sound.js">',
   ...walkFiles(join(DIST, 'js/app'), { ext: '.js', sort: true })
-    .map(p => p.slice(DIST.length + 1).replace(/\\/g, '/'))
-    .filter(f => !LAZY_PRELOAD_SKIP.has(f))
-    .map(f => `<link rel="modulepreload" href="${f}">`),
+    .map((p) => p.slice(DIST.length + 1).replace(/\\/g, '/'))
+    .filter((f) => !LAZY_PRELOAD_SKIP.has(f))
+    .map((f) => `<link rel="modulepreload" href="${f}">`),
 ].join('\n');
 
 /* 安全 CSS 精简（零依赖、确定性）：保留引号字符串与 url(...)，剥离注释与冗余空白，不改写 calc() 与选择器空格语义。 */
 function minifyCss(css) {
   const tokens = [];
-  const masked = css.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\((?:[^()'"\\]|\\.)*\)|\/\*[\s\S]*?\*\//g, m => {
-    if (m.startsWith('/*')) return '';
-    const idx = tokens.push(m) - 1;
-    return `__CSS_TOK_${idx}__`;
-  });
+  const masked = css.replace(
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\((?:[^()'"\\]|\\.)*\)|\/\*[\s\S]*?\*\//g,
+    (m) => {
+      if (m.startsWith('/*')) return '';
+      const idx = tokens.push(m) - 1;
+      return `__CSS_TOK_${idx}__`;
+    }
+  );
   const compact = masked
     .replace(/\s+/g, ' ')
     .replace(/\s*([{}:;,])\s*/g, (m, ch) => (ch === ':' ? m : ch))
@@ -273,8 +333,21 @@ function minifyCss(css) {
 /* 零依赖确定性 JS 瘦身：词法级保留字符串、模板字面量与正则字面量，
    安全剔除注释、空行与行首缩进（保留换行以 100% 兼容 ASI）。 */
 const REGEX_PREV_KW = new Set([
-  'return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete',
-  'new', 'yield', 'await', 'else', 'do', 'export', 'default',
+  'return',
+  'case',
+  'throw',
+  'in',
+  'of',
+  'typeof',
+  'void',
+  'delete',
+  'new',
+  'yield',
+  'await',
+  'else',
+  'do',
+  'export',
+  'default',
 ]);
 function minifyJs(src) {
   let out = '';
@@ -284,7 +357,7 @@ function minifyJs(src) {
   let prevChar = '';
   const tplStack = [];
 
-  const updatePrev = ch => {
+  const updatePrev = (ch) => {
     prevChar = ch;
     prevTok = '';
   };
@@ -387,9 +460,7 @@ function minifyJs(src) {
 
     // 正则字面量判定（避免把正则里的 // 或 /* 当成注释）
     if (ch === '/') {
-      const canBeRegex = !prevChar
-        || '([{:;,=!?&|^~+-*%<>\n'.includes(prevChar)
-        || REGEX_PREV_KW.has(prevTok);
+      const canBeRegex = !prevChar || '([{:;,=!?&|^~+-*%<>\n'.includes(prevChar) || REGEX_PREV_KW.has(prevTok);
       if (canBeRegex) {
         out += ch;
         i++;
@@ -411,7 +482,7 @@ function minifyJs(src) {
 
     // 标识符/关键字跟踪
     if (/[A-Za-z_$]/.test(ch)) {
-      let start = i;
+      const start = i;
       while (i < n && /[A-Za-z0-9_$]/.test(src[i])) i++;
       const word = src.slice(start, i);
       out += word;
@@ -421,7 +492,10 @@ function minifyJs(src) {
     }
 
     // 空白处理：保留换行，去掉行首缩进和连续空行
-    if (ch === '\r') { i++; continue; }
+    if (ch === '\r') {
+      i++;
+      continue;
+    }
     if (ch === '\n') {
       if (out.length && out[out.length - 1] !== '\n') out += '\n';
       i++;
@@ -449,12 +523,12 @@ function minifyJs(src) {
   let html = readFileSync(htmlPath, 'utf8');
   const tags = [...html.matchAll(/<script src="(js\/(?:core|ui)\/[^"]+)"><\/script>\r?\n?/g)];
   if (tags.length > 1 && process.env.MYSTICA_NO_MERGE !== '1') {
-    const mergePaths = tags.map(m => m[1]);
+    const mergePaths = tags.map((m) => m[1]);
     const prngRel = 'js/core/prng.js';
     if (existsSync(join(DIST, prngRel)) && !mergePaths.includes(prngRel)) {
       mergePaths.unshift(prngRel);
     }
-    const parts = mergePaths.map(rel => readFileSync(join(DIST, rel), 'utf8'));
+    const parts = mergePaths.map((rel) => readFileSync(join(DIST, rel), 'utf8'));
     writeFileSync(join(DIST, 'js/lib.js'), parts.join('\n;\n'));
     /* 先把第一个标签换成合并后的，再把剩下的删掉 */
     html = html.replace(tags[0][0], `<script src="js/lib.js"></script>\n`);
@@ -493,16 +567,24 @@ const tokens = {
   '<!--{{modulePreload}}-->': modulePreload,
 };
 
-const htmlFiles = readdirSync(DIST).filter(n => n.endsWith('.html')).sort();
+const htmlFiles = readdirSync(DIST)
+  .filter((n) => n.endsWith('.html'))
+  .sort();
 for (const f of htmlFiles) {
   const p = join(DIST, f);
   let html = readFileSync(p, 'utf8');
   let changed = false;
   for (const [k, v] of Object.entries(tokens)) {
-    if (html.includes(k)) { html = html.split(k).join(String(v)); changed = true; }
+    if (html.includes(k)) {
+      html = html.split(k).join(String(v));
+      changed = true;
+    }
   }
   const withMeta = injectSecurityMeta(html, { csp: metaCsp, referrerPolicy: metaReferrer });
-  if (withMeta !== html) { html = withMeta; changed = true; }
+  if (withMeta !== html) {
+    html = withMeta;
+    changed = true;
+  }
   if (changed) writeFileSync(p, html);
 }
 
@@ -548,15 +630,16 @@ if (process.env.MYSTICA_NO_MINIFY !== '1') {
   const swPath = join(DIST, 'sw.js');
   const texts = walkFiles(DIST, {
     sort: true,
-    filter: p => p !== swPath && TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase()),
+    filter: (p) => p !== swPath && TEXT.has(p.slice(p.lastIndexOf('.')).toLowerCase()),
   });
   const hash = createHash('sha1');
   for (const p of texts) hash.update(p.slice(DIST.length)).update(readFileSync(p));
   if (existsSync(swPath)) hash.update('/sw.js').update(readFileSync(swPath));
   const version = hash.digest('hex').slice(0, 8);
 
-  if (!existsSync(swPath)) { console.warn('缺 sw.js，离线缓存不生效'); }
-  else {
+  if (!existsSync(swPath)) {
+    console.warn('缺 sw.js，离线缓存不生效');
+  } else {
     const sw = readFileSync(swPath, 'utf8');
     if (!sw.includes('__VERSION__')) console.warn('sw.js 里没有 __VERSION__ 占位');
     writeFileSync(swPath, sw.replaceAll('__VERSION__', version));

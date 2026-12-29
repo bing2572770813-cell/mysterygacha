@@ -1,7 +1,7 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
@@ -25,9 +25,9 @@ test('卡池结构：不少于 250 张、五档、套装与配方齐备', () => 
 });
 
 test('卡池完整性：id 唯一、套装存在、名字不重复、字形有效', () => {
-  const ids = data.cards.map(c => c.id);
+  const ids = data.cards.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, '存在重复 id');
-  const setIds = new Set(pool.sets.map(s => s.id));
+  const setIds = new Set(pool.sets.map((s) => s.id));
   for (const c of data.cards) assert.ok(setIds.has(c.set), `${c.id} 的套装 ${c.set} 不存在`);
   const seen = new Map();
   for (const c of data.cards) {
@@ -44,7 +44,27 @@ test('卡池完整性：id 唯一、套装存在、名字不重复、字形有�
 });
 
 test('每张卡的字段都完整', () => {
-  const req = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'element', 'planet', 'metal', 'color', 'number', 'direction', 'meaning', 'flavor', 'source', 'rarity', 'rarity_basis', 'set'];
+  const req = [
+    'id',
+    'glyph',
+    'name_cn',
+    'name_orig',
+    'tradition',
+    'system',
+    'era',
+    'element',
+    'planet',
+    'metal',
+    'color',
+    'number',
+    'direction',
+    'meaning',
+    'flavor',
+    'source',
+    'rarity',
+    'rarity_basis',
+    'set',
+  ];
   for (const c of data.cards) {
     for (const f of req) assert.ok(c[f] !== undefined && c[f] !== '', `${c.id} 缺 ${f}`);
   }
@@ -53,7 +73,10 @@ test('每张卡的字段都完整', () => {
 test('等级概率合计 100 且 SR 档随等级上升', () => {
   const lv1 = Econ.levelOdds(1);
   assert.ok(Math.abs(lv1.reduce((a, b) => a + b, 0) - 100) < 1e-9);
-  assert.deepEqual(lv1.map(x => Math.round(x * 10) / 10), [51, 30, 14, 4, 1]);
+  assert.deepEqual(
+    lv1.map((x) => Math.round(x * 10) / 10),
+    [51, 30, 14, 4, 1]
+  );
   const lv40 = Econ.levelOdds(40);
   assert.ok(lv40[2] > lv1[2] && lv40[4] > lv1[4]);
   assert.ok(lv40.reduce((a, b) => a + b, 0) - 100 < 1e-9);
@@ -89,7 +112,8 @@ test('保底计数器按时触发', () => {
   floor = Econ.advancePity(p);
   assert.equal(floor, 2, '第 10 抽应保 SR');
   p.sr = 0;
-  p.urSeen = true; p.ur = 0;
+  p.urSeen = true;
+  p.ur = 0;
   for (let i = 0; i < 49; i++) Econ.advancePity(p);
   assert.equal(Econ.advancePity(p), 3, '已出 UR 后第 50 抽应保 SSR');
   const q = Econ.newPity();
@@ -120,26 +144,26 @@ test('十连第 10 抽保 SR', () => {
   const f = Econ.tenPullFloors();
   assert.equal(f.length, 10);
   assert.equal(f[9], 2);
-  assert.ok(f.slice(0, 9).every(x => x === 0));
+  assert.ok(f.slice(0, 9).every((x) => x === 0));
 });
 
 test('合成校验与扣除', () => {
-  const recipe = pool.recipes.find(r => r.id === 'recipe-taiji');
+  const recipe = pool.recipes.find((r) => r.id === 'recipe-taiji');
   const inv = { 'gua-01': 1, 'gua-02': 1, 'rune-isa': 2 };
   assert.equal(Synth.check(inv, recipe, 0).ok, true);
   Synth.apply(inv, recipe);
   assert.equal(inv['gua-01'], undefined);
   assert.equal(inv['rune-isa'], 2);
   assert.equal(Synth.check(inv, recipe, 0).ok, false);
-  const costly = pool.recipes.find(r => r.id === 'recipe-world');
-  const inv2 = Object.fromEntries(costly.inputs.map(id => [id, 1]));
+  const costly = pool.recipes.find((r) => r.id === 'recipe-world');
+  const inv2 = Object.fromEntries(costly.inputs.map((id) => [id, 1]));
   assert.equal(Synth.check(inv2, costly, 50).ok, false, '星辰不足应失败');
   assert.equal(Synth.check(inv2, costly, 200).ok, true);
 });
 
 test('奖杯按统计与新达成判定', () => {
   const stats = { pulls: 12, unique: 11, ur: 1, setsDone: 1, synths: 0, level: 2, favorites: 0 };
-  const got = Trophy.evaluate(stats, ['first']).map(t => t.id);
+  const got = Trophy.evaluate(stats, ['first']).map((t) => t.id);
   assert.ok(got.includes('ten'));
   assert.ok(got.includes('collect10'));
   assert.ok(!got.includes('first'), '已获得的不重复');
@@ -153,17 +177,22 @@ test('抽卡不会返回空，且档位分布随 odds 变化', () => {
     const id = pool.draw('base', Econ.levelOdds(1), 0, rng);
     counts[pool.tierIndex(id)] += 1;
   }
-  assert.ok(counts.every(c => c > 0), '五档都应出现');
+  assert.ok(
+    counts.every((c) => c > 0),
+    '五档都应出现'
+  );
   assert.ok(counts[0] > counts[4] * 5, 'N 应远多于 UR');
 });
-
 
 test('每日委托：按日期稳定、且至少包含一张抽卡类', () => {
   const a = Quests.pickDaily('2026-12-08');
   const b = Quests.pickDaily('2026-12-08');
   assert.deepEqual(a, b, '同一天应完全一致');
   assert.equal(a.length, 3);
-  assert.ok(a.some(i => Quests.def(i.id).type === 'draw'), '必须含抽卡类');
+  assert.ok(
+    a.some((i) => Quests.def(i.id).type === 'draw'),
+    '必须含抽卡类'
+  );
   const c = Quests.pickDaily('2026-12-09');
   assert.notDeepEqual(a, c, '不同日期应不同');
 });
@@ -179,26 +208,33 @@ test('委托进度：累加封顶、已领取不动', () => {
   assert.equal(Quests.isDone(items[0]), true);
 });
 
-
 test('时间轴：按序执行、可跳过、跳过只收尾一次', () => {
   const fired = [];
   let ends = 0;
   const tl = Timeline.create();
-  tl.at(10, () => fired.push('a')).at(30, () => fired.push('b')).onEnd(() => ends++).run();
-  return new Promise(res => setTimeout(() => {
-    assert.deepEqual(fired, ['a', 'b']);
-    assert.equal(ends, 1);
-    const f2 = [];
-    let e2 = 0;
-    const tl2 = Timeline.create();
-    tl2.at(10, () => f2.push('x')).onEnd(() => e2++).run();
-    tl2.skip();
+  tl.at(10, () => fired.push('a'))
+    .at(30, () => fired.push('b'))
+    .onEnd(() => ends++)
+    .run();
+  return new Promise((res) =>
     setTimeout(() => {
-      assert.deepEqual(f2, [], '跳过后不应再执行段落');
-      assert.equal(e2, 1, '跳过只收尾一次');
-      res();
-    }, 40);
-  }, 60));
+      assert.deepEqual(fired, ['a', 'b']);
+      assert.equal(ends, 1);
+      const f2 = [];
+      let e2 = 0;
+      const tl2 = Timeline.create();
+      tl2
+        .at(10, () => f2.push('x'))
+        .onEnd(() => e2++)
+        .run();
+      tl2.skip();
+      setTimeout(() => {
+        assert.deepEqual(f2, [], '跳过后不应再执行段落');
+        assert.equal(e2, 1, '跳过只收尾一次');
+        res();
+      }, 40);
+    }, 60)
+  );
 });
 
 /* ── 抽卡引擎（js/core/draw.js） ───────────────────────────────── */
@@ -206,7 +242,7 @@ const Draw = require('../js/core/draw.js');
 
 const seqRng = (...vals) => {
   let i = 0;
-  return () => vals[(i++) % vals.length];
+  return () => vals[i++ % vals.length];
 };
 const freshPity = () => Econ.newPity();
 
@@ -218,12 +254,20 @@ test('单抽推进保底且不修改入参', () => {
   assert.equal(res.pulls.length, 1);
   assert.equal(res.pulls[0].tierIndex, 0);
   assert.equal(JSON.stringify(pity), before, '入参 pity 被改写');
-  assert.deepEqual({ sr: res.pity.sr, ssr: res.pity.ssr, ur: res.pity.ur, urSeen: res.pity.urSeen }, { sr: 1, ssr: 1, ur: 1, urSeen: false });
+  assert.deepEqual(
+    { sr: res.pity.sr, ssr: res.pity.ssr, ur: res.pity.ur, urSeen: res.pity.urSeen },
+    { sr: 1, ssr: 1, ur: 1, urSeen: false }
+  );
 });
 
 test('第 10 抽保底 SR+ 且计数在出卡后清零', () => {
   const res = Draw.run(pool, Econ, {
-    kind: 'base', count: Econ.TEN, level: 1, pity: freshPity(), rng: seqRng(0.9, 0.1, 0.5), owned: {},
+    kind: 'base',
+    count: Econ.TEN,
+    level: 1,
+    pity: freshPity(),
+    rng: seqRng(0.9, 0.1, 0.5),
+    owned: {},
   });
   assert.equal(res.pulls.length, 10);
   assert.ok(res.pulls[9].tierIndex >= 2, `第 10 抽只到 ${pool.TIERS[res.pulls[9].tierIndex]}`);
@@ -231,30 +275,47 @@ test('第 10 抽保底 SR+ 且计数在出卡后清零', () => {
 });
 
 test('SR 保底：计数到 9 时下一抽必出 SR 以上', () => {
-  const pity = freshPity(); pity.sr = Econ.PITY.sr - 1;
+  const pity = freshPity();
+  pity.sr = Econ.PITY.sr - 1;
   const res = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity, rng: seqRng(0.99), owned: {} });
   assert.ok(res.pulls[0].tierIndex >= 2);
 });
 
 test('UR 保底：首张前 50 抽触发，之后放宽到 80', () => {
-  const a = freshPity(); a.ur = Econ.PITY.urFirst - 1;
-  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: a, rng: seqRng(0.1), owned: {} }).pulls[0].tierIndex === 4);
-  const b = freshPity(); b.ur = Econ.PITY.urFirst - 1; b.urSeen = true;
-  assert.ok(Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: b, rng: seqRng(0.1), owned: {} }).pulls[0].tierIndex < 4);
+  const a = freshPity();
+  a.ur = Econ.PITY.urFirst - 1;
+  assert.ok(
+    Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: a, rng: seqRng(0.1), owned: {} }).pulls[0]
+      .tierIndex === 4
+  );
+  const b = freshPity();
+  b.ur = Econ.PITY.urFirst - 1;
+  b.urSeen = true;
+  assert.ok(
+    Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: b, rng: seqRng(0.1), owned: {} }).pulls[0]
+      .tierIndex < 4
+  );
 });
 
 test('成套保底：只差 1 张时该包必出缺的那张', () => {
-  const set = pool.sets.find(s => s.ids.length >= 4);
+  const set = pool.sets.find((s) => s.ids.length >= 4);
   const missing = set.ids[set.ids.length - 1];
   const owned = {};
   for (const id of set.ids) if (id !== missing) owned[id] = 1;
-  const res = Draw.run(pool, Econ, { kind: 'set:' + set.id, count: 1, level: 1, pity: freshPity(), rng: seqRng(0.42), owned });
+  const res = Draw.run(pool, Econ, {
+    kind: 'set:' + set.id,
+    count: 1,
+    level: 1,
+    pity: freshPity(),
+    rng: seqRng(0.42),
+    owned,
+  });
   assert.equal(res.pulls[0].id, missing);
   assert.equal(res.pulls[0].pityHit, true);
 });
 
 test('成套包只出本套的卡，绝不跨包', () => {
-  const set = pool.sets.find(s => s.ids.length >= 4);
+  const set = pool.sets.find((s) => s.ids.length >= 4);
   const allowed = new Set(set.ids);
   const rng = Pool.rngFrom(202612);
   for (let i = 0; i < 40; i++) {
@@ -266,13 +327,15 @@ test('成套包只出本套的卡，绝不跨包', () => {
 test('保底进度公示与计数器一致', () => {
   const pity = freshPity();
   assert.deepEqual(Draw.pityLeft(Econ, pity), { sr: Econ.PITY.sr, ssr: Econ.PITY.ssr, ur: Econ.PITY.urFirst });
-  pity.sr = 4; pity.ssr = 20; pity.ur = 10;
+  pity.sr = 4;
+  pity.ssr = 20;
+  pity.ur = 10;
   assert.deepEqual(Draw.pityLeft(Econ, pity), { sr: 6, ssr: 30, ur: 40 });
 });
 
 test('定价单一来源：套装包按张数递增、稀有包与十连有明确价', () => {
   const sizes = [4, 10, 30, 60, 200];
-  const costs = sizes.map(n => Econ.setPackCost(n));
+  const costs = sizes.map((n) => Econ.setPackCost(n));
   assert.deepEqual(costs, [60, 60, 100, 150, 200]);
   assert.equal(Econ.SHOP.rare, 250);
   assert.equal(Econ.TEN_PULL_COST, Econ.SHOP.random);
@@ -312,16 +375,21 @@ test('SSR 保底命中时若仅缺 1 张 SSR 必给该卡，且不误标成套�
 });
 
 test('长尾偏置不跨包且十连不修改入参 owned', () => {
-  const set = pool.sets.find(s => s.ids.filter(id => pool.tier(id) === 'SSR').length >= 3);
+  const set = pool.sets.find((s) => s.ids.filter((id) => pool.tier(id) === 'SSR').length >= 3);
   assert.ok(set, '需要含至少 3 张 SSR 的套装');
   const allowed = new Set(set.ids);
-  const setSsrs = set.ids.filter(id => pool.tier(id) === 'SSR');
+  const setSsrs = set.ids.filter((id) => pool.tier(id) === 'SSR');
   const owned = {};
   // 留出 3 张以上未收录以免触发 setPity（setPity 只在差 1–2 张时触发）
   for (const id of setSsrs.slice(0, -1)) owned[id] = 1;
   const before = JSON.stringify(owned);
   const res = Draw.run(pool, Econ, {
-    kind: 'set:' + set.id, count: Econ.TEN, level: 30, pity: freshPity(), rng: Pool.rngFrom(2026), owned,
+    kind: 'set:' + set.id,
+    count: Econ.TEN,
+    level: 30,
+    pity: freshPity(),
+    rng: Pool.rngFrom(2026),
+    owned,
   });
   assert.equal(res.pulls.length, Econ.TEN);
   for (const p of res.pulls) assert.ok(allowed.has(p.id), `偏置不应跨包：${p.id}`);
@@ -329,13 +397,28 @@ test('长尾偏置不跨包且十连不修改入参 owned', () => {
 });
 
 test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵守开关排除', () => {
-  const ids = Trophy.TROPHIES.map(t => t.id);
+  const ids = Trophy.TROPHIES.map((t) => t.id);
   assert.equal(new Set(ids).size, ids.length, '奖杯 id 重复');
-  for (const id of ['collect200', 'collect400', 'collect600', 'collect800', 'pulls500', 'pulls1500', 'pulls3000', 'set7', 'set14', 'set21', 'ur10', 'ur28', 'level25', 'level40']) {
+  for (const id of [
+    'collect200',
+    'collect400',
+    'collect600',
+    'collect800',
+    'pulls500',
+    'pulls1500',
+    'pulls3000',
+    'set7',
+    'set14',
+    'set21',
+    'ur10',
+    'ur28',
+    'level25',
+    'level40',
+  ]) {
     assert.ok(ids.includes(id), `缺少长尾奖杯 ${id}`);
   }
   const mid = { pulls: 600, unique: 420, ur: 10, setsDone: 7, synths: 5, level: 25, favorites: 1 };
-  const got = Trophy.evaluate(mid, [], ['synth1', 'synth5']).map(t => t.id);
+  const got = Trophy.evaluate(mid, [], ['synth1', 'synth5']).map((t) => t.id);
   assert.ok(got.includes('collect200') && got.includes('collect400'));
   assert.ok(!got.includes('collect600') && !got.includes('collect800'));
   assert.ok(got.includes('pulls500') && !got.includes('pulls1500'));
@@ -345,13 +428,13 @@ test('长尾奖杯：id 唯一、覆盖 200/400/600/800 与高阶里程碑且遵
   assert.ok(!got.includes('synth1') && !got.includes('synth5'), '关闭的合成奖杯应被排除');
 
   const full = { pulls: 3200, unique: 800, ur: 28, setsDone: 21, synths: 0, level: 40, favorites: 1 };
-  const gotFull = Trophy.evaluate(full, got, ['synth1', 'synth5']).map(t => t.id);
+  const gotFull = Trophy.evaluate(full, got, ['synth1', 'synth5']).map((t) => t.id);
   assert.ok(gotFull.includes('collect600') && gotFull.includes('collect800'));
   assert.ok(gotFull.includes('pulls1500') && gotFull.includes('pulls3000'));
   assert.ok(gotFull.includes('set14') && gotFull.includes('set21'));
   assert.ok(gotFull.includes('ur28') && gotFull.includes('level40'));
 
-  const c800 = Trophy.TROPHIES.find(t => t.id === 'collect800');
+  const c800 = Trophy.TROPHIES.find((t) => t.id === 'collect800');
   assert.deepEqual(Trophy.progress(c800, { unique: 420 }), { cur: 420, need: 800, done: false });
   assert.deepEqual(Trophy.progress(c800, { unique: 800 }), { cur: 800, need: 800, done: true });
 });
@@ -377,11 +460,25 @@ test('PRNG：均匀性（卡方检验）、确定性与边界种子（0/负数/�
   }
   const expected = N / K;
   let chi2 = 0;
-  for (const c of buckets) chi2 += ((c - expected) ** 2) / expected;
+  for (const c of buckets) chi2 += (c - expected) ** 2 / expected;
   assert.ok(chi2 < 27.88, `PRNG 卡方检验异常: chi2=${chi2.toFixed(2)}`);
 
   // 边界种子：0、负数、大整数、字符串、NaN、Infinity 均产出合法 [0, 1) 浮点
-  const edgeSeeds = [0, -0, -1, -999999, 2 ** 31, 2 ** 32, Number.MAX_SAFE_INTEGER, 'alpha', 'beta', '', NaN, Infinity, -Infinity];
+  const edgeSeeds = [
+    0,
+    -0,
+    -1,
+    -999999,
+    2 ** 31,
+    2 ** 32,
+    Number.MAX_SAFE_INTEGER,
+    'alpha',
+    'beta',
+    '',
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ];
   for (const s of edgeSeeds) {
     const g = Prng.rngFrom(s);
     for (let i = 0; i < 10; i++) {
@@ -397,9 +494,18 @@ test('PRNG：均匀性（卡方检验）、确定性与边界种子（0/负数/�
   // pick 边界：空数组返回 null；异常 rng（返回 NaN / -5 / 1.5）仍安全夹逼
   assert.equal(Prng.pick([], rng), null);
   assert.equal(Prng.pick(null, rng), null);
-  assert.equal(Prng.pick(['a', 'b', 'c'], () => -5), 'a');
-  assert.equal(Prng.pick(['a', 'b', 'c'], () => 1.5), 'c');
-  assert.equal(Prng.pick(['a', 'b', 'c'], () => NaN), 'a');
+  assert.equal(
+    Prng.pick(['a', 'b', 'c'], () => -5),
+    'a'
+  );
+  assert.equal(
+    Prng.pick(['a', 'b', 'c'], () => 1.5),
+    'c'
+  );
+  assert.equal(
+    Prng.pick(['a', 'b', 'c'], () => Number.NaN),
+    'a'
+  );
 });
 
 test('保底保障：UR 保底必给未收录 UR、跨抽计数器重置与畸形保底恢复', () => {
@@ -422,9 +528,16 @@ test('保底保障：UR 保底必给未收录 UR、跨抽计数器重置与畸�
   assert.equal(res.pity.urSeen, true);
 
   // 畸形 pity（负数 / NaN / 缺失字段）安全恢复，pityLeft 不出 NaN
-  const badRes = Draw.run(pool, Econ, { kind: 'base', count: 1, level: 1, pity: { sr: -5, ssr: NaN, ur: Infinity }, rng: seqRng(0.1), owned: {} });
+  const badRes = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: 1,
+    level: 1,
+    pity: { sr: -5, ssr: Number.NaN, ur: Number.POSITIVE_INFINITY },
+    rng: seqRng(0.1),
+    owned: {},
+  });
   assert.deepEqual(badRes.pity, { sr: 1, ssr: 1, ur: 1, urSeen: false });
-  const left = Draw.pityLeft(Econ, { sr: NaN, ssr: -10, ur: undefined });
+  const left = Draw.pityLeft(Econ, { sr: Number.NaN, ssr: -10, ur: undefined });
   assert.deepEqual(left, { sr: Econ.PITY.sr, ssr: Econ.PITY.ssr, ur: Econ.PITY.urFirst });
 });
 
@@ -446,12 +559,29 @@ test('十连边界：中段触发保底、差 1 张满图鉴与 800/800 全满�
   const pNear = freshPity();
   pNear.urSeen = true;
   pNear.ur = Econ.PITY.ur - 2;
-  const nearRes = Draw.run(pool, Econ, { kind: 'base', count: Econ.TEN, level: 40, pity: pNear, rng: Prng.rngFrom(77), owned: allOwned });
-  assert.ok(nearRes.pulls.some(p => p.id === lastUr), '799/800 触发 UR 保底时应补齐最后一张 UR');
+  const nearRes = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: Econ.TEN,
+    level: 40,
+    pity: pNear,
+    rng: Prng.rngFrom(77),
+    owned: allOwned,
+  });
+  assert.ok(
+    nearRes.pulls.some((p) => p.id === lastUr),
+    '799/800 触发 UR 保底时应补齐最后一张 UR'
+  );
 
   // 800/800 全满图鉴十连：正常出卡、全部合法、无死循环或空卡
   allOwned[lastUr] = 1;
-  const fullRes = Draw.run(pool, Econ, { kind: 'base', count: Econ.TEN, level: 99, pity: freshPity(), rng: Prng.rngFrom(88), owned: allOwned });
+  const fullRes = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: Econ.TEN,
+    level: 99,
+    pity: freshPity(),
+    rng: Prng.rngFrom(88),
+    owned: allOwned,
+  });
   assert.equal(fullRes.pulls.length, 10);
   for (const p of fullRes.pulls) {
     assert.ok(pool.card(p.id), `全满图鉴十连出了无效卡 ${p.id}`);
@@ -461,7 +591,7 @@ test('十连边界：中段触发保底、差 1 张满图鉴与 800/800 全满�
 });
 
 test('经济与全核心模块：对抗性输入下零 NaN / Infinity / 负余额泄漏', () => {
-  const nasty = [0, -1, -1e9, NaN, Infinity, -Infinity, null, undefined, 'bad'];
+  const nasty = [0, -1, -1e9, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, null, undefined, 'bad'];
   for (const x of nasty) {
     const odds = Econ.levelOdds(x);
     assert.equal(odds.length, 5);
@@ -493,8 +623,14 @@ test('经济与全核心模块：对抗性输入下零 NaN / Infinity / 负余�
   }
 
   // Draw.run 非法 count（0 / 负数 / NaN / Infinity）安全返回空列表
-  for (const badCount of [0, -5, NaN, Infinity]) {
-    const r = Draw.run(pool, Econ, { kind: 'base', count: badCount, level: 1, pity: freshPity(), rng: Prng.rngFrom(1) });
+  for (const badCount of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const r = Draw.run(pool, Econ, {
+      kind: 'base',
+      count: badCount,
+      level: 1,
+      pity: freshPity(),
+      rng: Prng.rngFrom(1),
+    });
     assert.deepEqual(r.pulls, []);
     assert.equal(r.odds.length, 5);
   }
@@ -512,7 +648,7 @@ test('合成边界：重复材料计数、精确边界、缺失材料、负数/N
   assert.equal(Synth.check({ a: 1, b: 1 }, dupRecipe, 100).ok, false, '同名材料需要 2 张，1 张应失败');
   assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, 99).ok, false, '差 1 星辰应失败');
   assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, -100).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, NaN).ok, false);
+  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, Number.NaN).ok, false);
   assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, 100).ok, true, '精确边界应通过');
 
   const inv = { a: 2, b: 1 };
@@ -522,7 +658,7 @@ test('合成边界：重复材料计数、精确边界、缺失材料、负数/N
   assert.equal(inv.b, undefined);
 
   // 对抗性库存（负数/NaN）调用 apply 不产生负值或 NaN
-  const badInv = { a: -3, b: NaN };
+  const badInv = { a: -3, b: Number.NaN };
   Synth.apply(badInv, dupRecipe);
   assert.equal(badInv.a, undefined);
   assert.equal(badInv.b, undefined);
@@ -535,22 +671,22 @@ test('每日委托：跨日轮换、分槽不重类、边界进度夹逼、领�
     const key = `2026-12-${String(d).padStart(2, '0')}`;
     const items = Quests.pickDaily(key, null, off);
     assert.equal(items.length, 3);
-    const types = items.map(it => Quests.def(it.id).type);
+    const types = items.map((it) => Quests.def(it.id).type);
     assert.equal(new Set(types).size, 3, `${key} 出现同类型委托`);
     assert.ok(types.includes('draw'), `${key} 缺少抽卡类委托`);
-    assert.ok(items.every(it => !off.includes(it.id) && !Quests.def(it.id).heavy));
-    seenSets.add(items.map(i => i.id).join(','));
+    assert.ok(items.every((it) => !off.includes(it.id) && !Quests.def(it.id).heavy));
+    seenSets.add(items.map((i) => i.id).join(','));
   }
   assert.ok(seenSets.size >= 5, '14 天跨日轮换应有足够多样性');
 
   // 边界输入（负数/NaN/0/Infinity）不修改进度
   const day = Quests.pickDaily('2026-12-22', null, off);
-  const drawItem = day.find(it => Quests.def(it.id).type === 'draw');
+  const drawItem = day.find((it) => Quests.def(it.id).type === 'draw');
   drawItem.progress = -5;
   assert.equal(Quests.progress(day, 'draw', 0), false);
   assert.equal(Quests.progress(day, 'draw', -3), false);
-  assert.equal(Quests.progress(day, 'draw', NaN), false);
-  assert.equal(Quests.progress(day, 'draw', Infinity), false);
+  assert.equal(Quests.progress(day, 'draw', Number.NaN), false);
+  assert.equal(Quests.progress(day, 'draw', Number.POSITIVE_INFINITY), false);
   assert.equal(Quests.progress(day, 'draw', 2), true);
   assert.equal(drawItem.progress, 2, '负进度应先归零再累加');
 
@@ -575,13 +711,13 @@ test('奖杯：早/中/晚期里程碑幂等、nextInCategory、summary 与对�
   const off = ['synth1', 'synth5'];
   // 对抗性统计不抛错、不误解锁
   assert.deepEqual(Trophy.evaluate(null, null, off), []);
-  assert.deepEqual(Trophy.evaluate({ pulls: -10, unique: NaN, ur: Infinity }, [], off), []);
+  assert.deepEqual(Trophy.evaluate({ pulls: -10, unique: Number.NaN, ur: Number.POSITIVE_INFINITY }, [], off), []);
   assert.deepEqual(Trophy.progress(Trophy.TROPHIES[0], { pulls: -5 }), { cur: 0, need: 1, done: false });
   assert.deepEqual(Trophy.progress(null, {}), { cur: 0, need: 0, done: false });
 
   // 幂等性：解锁后再次 evaluate 返回空
   const allStats = { pulls: 3500, unique: 800, ur: 28, setsDone: 21, level: 45, favorites: 20, synths: 0 };
-  const unlocked = Trophy.evaluate(allStats, [], off).map(t => t.id);
+  const unlocked = Trophy.evaluate(allStats, [], off).map((t) => t.id);
   assert.deepEqual(Trophy.evaluate(allStats, unlocked, off), []);
   const sum = Trophy.summary(unlocked, off);
   assert.equal(sum.earned, sum.total);
@@ -589,7 +725,12 @@ test('奖杯：早/中/晚期里程碑幂等、nextInCategory、summary 与对�
   assert.ok(sum.rewardTotal > 10000);
 
   // nextInCategory 按阈值升序返回下一目标，全满返回 null
-  const nextUnique = Trophy.nextInCategory('unique', 250, ['collect10', 'collect20', 'collect40', 'collect80', 'collect120', 'collect200'], off);
+  const nextUnique = Trophy.nextInCategory(
+    'unique',
+    250,
+    ['collect10', 'collect20', 'collect40', 'collect80', 'collect120', 'collect200'],
+    off
+  );
   assert.equal(nextUnique.id, 'collect400');
   assert.equal(Trophy.nextInCategory('unique', 800, unlocked, off), null);
 });
@@ -614,20 +755,35 @@ test('卡池索引完整性、未知 ID 容错与空卡包抛错', () => {
     for (const id of ids) assert.equal(pool.card(id).set, s.id);
   }
   const rareIds = pool.cardsOf('rare');
-  assert.ok(rareIds.every(id => pool.tierIndex(id) >= 1), '稀有包不得包含 N 卡');
+  assert.ok(
+    rareIds.every((id) => pool.tierIndex(id) >= 1),
+    '稀有包不得包含 N 卡'
+  );
 });
 
 test('核心纯度：js/core/*.js 零 DOM/Storage 全局依赖且零循环引用', () => {
-  const coreFiles = ['prng.js', 'pool.js', 'draw.js', 'economy.js', 'odds-report.js', 'synth.js', 'quests.js', 'trophy.js'];
+  const coreFiles = [
+    'prng.js',
+    'pool.js',
+    'draw.js',
+    'economy.js',
+    'odds-report.js',
+    'synth.js',
+    'quests.js',
+    'trophy.js',
+  ];
   const forbiddenGlobals = /\b(window|document|localStorage|sessionStorage|indexedDB|navigator|location|HTMLElement)\b/;
   const deps = new Map();
 
   for (const name of coreFiles) {
     const raw = readFileSync(new URL(`../js/core/${name}`, import.meta.url), 'utf8');
     // 去掉注释与字符串后再检测全局引用
-    const stripped = raw.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    const stripped = raw.replace(
+      /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+      ''
+    );
     const hit = forbiddenGlobals.exec(stripped);
-    assert.equal(hit, null, `js/core/${name} 出现禁止的浏览器全局: ${hit && hit[0]}`);
+    assert.equal(hit, null, `js/core/${name} 出现禁止的浏览器全局: ${hit?.[0]}`);
 
     const reqs = new Set();
     for (const m of raw.matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) reqs.add(m[1]);
@@ -683,14 +839,22 @@ test('性能基准：100,000 次完整抽卡模拟（含保底、未收录偏置
     const p = runner.pullOne(1, 0);
     const ti = p.tierIndex;
     tierCounts[ti] += 1;
-    if (p.isNew) { unique += 1; stardust += 10; }
-    else stardust += Econ.stardustFor(ti);
+    if (p.isNew) {
+      unique += 1;
+      stardust += 10;
+    } else stardust += Econ.stardustFor(ti);
   }
   const ms = performance.now() - t0;
 
   assert.equal(unique, pool.size, '10 万抽必然收齐全部图鉴');
-  assert.equal(tierCounts.reduce((a, b) => a + b, 0), N);
-  assert.ok(tierCounts.every(c => c > 0), '五档均有产出');
+  assert.equal(
+    tierCounts.reduce((a, b) => a + b, 0),
+    N
+  );
+  assert.ok(
+    tierCounts.every((c) => c > 0),
+    '五档均有产出'
+  );
   assert.ok(Number.isFinite(stardust) && stardust > 0, '星辰结算不得出现 NaN 或非正值');
   // 本地实测 < 50ms，CI 给 500ms 宽松余量防偶发抖动
   assert.ok(ms < 500, `100,000 抽耗时过长: ${ms.toFixed(2)}ms`);
@@ -707,7 +871,14 @@ test('Draw.run 返回每抽结算前的保底快照（常规与批量路径一�
   assert.equal(single.pity.ur, 0);
 
   // 批量路径（count > 32 且传入 owned）同样附带每抽结算前保底快照
-  const batchRes = Draw.run(pool, Econ, { kind: 'base', count: 40, level: 1, pity: freshPity(), rng: Prng.rngFrom(999), owned: {} });
+  const batchRes = Draw.run(pool, Econ, {
+    kind: 'base',
+    count: 40,
+    level: 1,
+    pity: freshPity(),
+    rng: Prng.rngFrom(999),
+    owned: {},
+  });
   assert.equal(batchRes.pulls.length, 40);
   assert.deepEqual(batchRes.pulls[0].pity, { sr: 1, ssr: 1, ur: 1 });
   for (const p of batchRes.pulls) {
@@ -733,9 +904,13 @@ test('Draw.run：在保底清零前精确记录 pityAtHit（单抽、保底命�
   // 3. 批量路径（count > 32 且传入 owned）：每抽均输出有效 pityAtHit 且与保底推进一致
   const bulk = Draw.run(pool, Econ, { kind: 'base', count: 60, level: 10, pity: freshPity(), seed: 2026, owned: {} });
   assert.equal(bulk.pulls.length, 60);
-  let expSr = 0, expSsr = 0, expUr = 0;
+  let expSr = 0;
+  let expSsr = 0;
+  let expUr = 0;
   for (const item of bulk.pulls) {
-    expSr += 1; expSsr += 1; expUr += 1;
+    expSr += 1;
+    expSsr += 1;
+    expUr += 1;
     assert.deepEqual(item.pityAtHit, { sr: expSr, ssr: expSsr, ur: expUr });
     if (item.tierIndex >= 2) expSr = 0;
     if (item.tierIndex >= 3) expSsr = 0;
@@ -754,7 +929,10 @@ test('odds-report: 基础卡池实时概率、满级上限与保底进度精确�
     assert.equal(r.level, lv);
     assert.equal(r.totalCards, pool.size);
     assert.equal(r.tiers.length, 5);
-    assert.deepEqual(r.tiers.map(t => t.rarity), ['UR', 'SSR', 'SR', 'R', 'N']);
+    assert.deepEqual(
+      r.tiers.map((t) => t.rarity),
+      ['UR', 'SSR', 'SR', 'R', 'N']
+    );
     const expected = Econ.levelOdds(lv);
     for (const t of r.tiers) {
       assert.equal(OddsReport.formatPct(t.pct), OddsReport.formatPct(expected[t.tierIndex]));
@@ -791,7 +969,10 @@ test('odds-report: 市场成套包剔除缺席档位、归一 100%、标记已�
   });
   assert.equal(r0.isSet, true);
   assert.equal(r0.packName, metals.name);
-  assert.ok(r0.tiers.every(t => t.rarity !== 'N' && t.total > 0), '七金属不含 N 档');
+  assert.ok(
+    r0.tiers.every((t) => t.rarity !== 'N' && t.total > 0),
+    '七金属不含 N 档'
+  );
   const sum0 = r0.tiers.reduce((a, t) => a + t.pct, 0);
   assert.ok(Math.abs(sum0 - 100) < 1e-9, '剔除缺席档位后实时概率归一到 100%');
   assert.equal(r0.setPity.eligible, true);
@@ -838,7 +1019,7 @@ test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确
     pity: Econ.newPity(),
     owned,
   });
-  const ssrTier = r.tiers.find(t => t.rarity === 'SSR');
+  const ssrTier = r.tiers.find((t) => t.rarity === 'SSR');
   assert.ok(ssrTier);
   const expectedChance = Draw.tierUnownedChance(3, half / ssrIds.length, 0);
   assert.ok(expectedChance > 0);
@@ -846,7 +1027,7 @@ test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确
   assert.equal(ssrTier.biasActive, true);
 
   // N 档未收录时 biasChance 为 0
-  const nTier = r.tiers.find(t => t.rarity === 'N');
+  const nTier = r.tiers.find((t) => t.rarity === 'N');
   assert.equal(nTier.biasChance, 0);
   assert.equal(nTier.biasActive, false);
 
@@ -858,7 +1039,7 @@ test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确
     pity: Econ.newPity(),
     owned,
   });
-  const ssrFull = rFull.tiers.find(t => t.rarity === 'SSR');
+  const ssrFull = rFull.tiers.find((t) => t.rarity === 'SSR');
   assert.equal(ssrFull.missingCount, 0);
   assert.equal(ssrFull.biasChance, 0);
   assert.equal(ssrFull.biasActive, false);

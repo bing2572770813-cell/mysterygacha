@@ -24,7 +24,7 @@ const data = readJSON(fromRoot('data/cards.json'));
 const pool = Pool.createPool(data);
 
 const setIndexById = new Map(pool.sets.map((s, idx) => [s.id, idx]));
-const setSizes = pool.sets.map(s => s.ids.length);
+const setSizes = pool.sets.map((s) => s.ids.length);
 const cardSetIdx = new Map();
 for (const [id, c] of pool.cards) cardSetIdx.set(id, setIndexById.get(c.set) ?? -1);
 
@@ -106,7 +106,7 @@ function playEconomy(mode, seed) {
     const newly = Trophy.evaluate(
       { pulls, unique, ur: urCount, setsDone, level, favorites: 0, synths: 0 },
       achieved,
-      OFF_TROPHIES,
+      OFF_TROPHIES
     );
     for (const t of newly) {
       achieved.push(t.id);
@@ -142,7 +142,9 @@ function pct(sorted, q) {
 }
 
 const t0 = performance.now();
-console.log(`${DAYS} 天经济蒙特卡洛模拟（${RUNS.toLocaleString()} 次运行，种子 ${BASE_SEED}；每日免费 ${FREE_PER_DAY} 抽 vs 无限模式 ${UNLIMITED_PER_DAY} 抽/日）`);
+console.log(
+  `${DAYS} 天经济蒙特卡洛模拟（${RUNS.toLocaleString()} 次运行，种子 ${BASE_SEED}；每日免费 ${FREE_PER_DAY} 抽 vs 无限模式 ${UNLIMITED_PER_DAY} 抽/日）`
+);
 
 const bigPack = Econ.setPackCost(200);
 const tenPull = Econ.TEN_PULL_COST;
@@ -158,21 +160,25 @@ for (const mode of ['unlimited', 'capped']) {
     if (runs[i].negativeLeak) totalLeaks += 1;
   }
 
-  const wallets = sortedCopy(runs.map(r => r.wallet));
-  const earned = sortedCopy(runs.map(r => r.earned));
-  const uniques = sortedCopy(runs.map(r => r.unique));
-  const levels = sortedCopy(runs.map(r => r.level));
-  const p0 = sortedCopy(runs.map(r => r.phaseDust[0]));
-  const p1 = sortedCopy(runs.map(r => r.phaseDust[1]));
-  const p2 = sortedCopy(runs.map(r => r.phaseDust[2]));
+  const wallets = sortedCopy(runs.map((r) => r.wallet));
+  const earned = sortedCopy(runs.map((r) => r.earned));
+  const uniques = sortedCopy(runs.map((r) => r.unique));
+  const levels = sortedCopy(runs.map((r) => r.level));
+  const p0 = sortedCopy(runs.map((r) => r.phaseDust[0]));
+  const p1 = sortedCopy(runs.map((r) => r.phaseDust[1]));
+  const p2 = sortedCopy(runs.map((r) => r.phaseDust[2]));
 
   const medWallet = pct(wallets, 0.5);
   const medEarned = pct(earned, 0.5);
   const dailyAvg = (medEarned / DAYS).toFixed(1);
 
   console.log(`\n[${mode}]`);
-  console.log(`  累计星辰（含初始220）  p10=${pct(wallets, 0.1)}  p50=${medWallet}  p90=${pct(wallets, 0.9)}  p99=${pct(wallets, 0.99)}  （日均净入 ${dailyAvg}）`);
-  console.log(`  收录新卡               p10=${pct(uniques, 0.1)}  p50=${pct(uniques, 0.5)}  p90=${pct(uniques, 0.9)}  p99=${pct(uniques, 0.99)}  （中位 Lv${pct(levels, 0.5)}）`);
+  console.log(
+    `  累计星辰（含初始220）  p10=${pct(wallets, 0.1)}  p50=${medWallet}  p90=${pct(wallets, 0.9)}  p99=${pct(wallets, 0.99)}  （日均净入 ${dailyAvg}）`
+  );
+  console.log(
+    `  收录新卡               p10=${pct(uniques, 0.1)}  p50=${pct(uniques, 0.5)}  p90=${pct(uniques, 0.9)}  p99=${pct(uniques, 0.99)}  （中位 Lv${pct(levels, 0.5)}）`
+  );
   console.log(`  前/中/后期净星辰(p50)  前10天=${pct(p0, 0.5)}  中10天=${pct(p1, 0.5)}  后10天=${pct(p2, 0.5)}`);
   console.log(
     `  商店购买力(p50)        十连 ${Math.floor(medWallet / tenPull)} 次 | 大套包 ${Math.floor(medWallet / bigPack)} 个 | 稀有包 ${Math.floor(medWallet / rarePack)} 个 | 定向SSR ${Math.floor(medWallet / ssrCard)} 张 | 定向UR ${Math.floor(medWallet / urCard)} 张`

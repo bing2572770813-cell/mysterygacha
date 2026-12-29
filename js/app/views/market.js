@@ -1,11 +1,11 @@
 /* 集市：星辰钱包与多余重复卡回收、每日特惠货架（支持未收录刷新）、高阶星匣与保底共振、卡包筛选与成套保底提示。 */
 import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
-import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
-import { sfx } from './../sfx.js';
-import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
-import { PACK_SET_MIN_CARDS } from './../progression.js';
 import { openPackDetails } from './../pack-details.js';
+import { PACK_SET_MIN_CARDS } from './../progression.js';
+import { drawAndShow, pityLine, setMissing, tenPull } from './../pull.js';
+import { sfx } from './../sfx.js';
+import { checkTrophies, grantCard, persist, questTrack, todayKey } from './../store.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -19,7 +19,7 @@ let salvageArmed = false;
 let salvageTimer = 0;
 let lastMarketSig = '';
 const ALL_R_PLUS = pool.byTier.slice(1).flat();
-const PACK_SETS = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
+const PACK_SETS = pool.sets.filter((s) => s.ids.length >= PACK_SET_MIN_CARDS);
 
 const SHELF_REROLL_COST = 80;
 const VAULT_OFFERS = Object.freeze([
@@ -36,7 +36,11 @@ const PITY_BOOSTS = Object.freeze([
 const PACK_THEMES = {
   ten: { bg: 'linear-gradient(165deg,#352d62,#2b2450 56%,#211b40)', shadow: '#2b245088', accent: '#2b2450' },
   'set-runes': { bg: 'linear-gradient(165deg,#3b506b,#2a3b52 56%,#212f42)', shadow: '#2a3b5288', accent: '#3b506b' },
-  'set-hexagrams': { bg: 'linear-gradient(165deg,#2f5652,#21403d 56%,#193230)', shadow: '#21403d88', accent: '#2f5652' },
+  'set-hexagrams': {
+    bg: 'linear-gradient(165deg,#2f5652,#21403d 56%,#193230)',
+    shadow: '#21403d88',
+    accent: '#2f5652',
+  },
   'set-metals': { bg: 'linear-gradient(165deg,#7c5e25,#5e4519 56%,#4a3612)', shadow: '#5e451988', accent: '#7c5e25' },
   'set-tarot': { bg: 'linear-gradient(165deg,#3f3670,#2d2654 56%,#231d42)', shadow: '#2d265488', accent: '#3f3670' },
   'set-alchemy': { bg: 'linear-gradient(165deg,#7d422f,#5e2f20 56%,#4a2418)', shadow: '#5e2f2088', accent: '#7d422f' },
@@ -46,20 +50,32 @@ const PACK_THEMES = {
   'set-taoist': { bg: 'linear-gradient(165deg,#87352c,#66251f 56%,#521c17)', shadow: '#66251f88', accent: '#87352c' },
   'set-norse': { bg: 'linear-gradient(165deg,#2f535c,#213e45 56%,#193036)', shadow: '#213e4588', accent: '#2f535c' },
   'set-ogham': { bg: 'linear-gradient(165deg,#3c593a,#2b422a 56%,#213320)', shadow: '#2b422a88', accent: '#3c593a' },
-  'set-mesopotamia': { bg: 'linear-gradient(165deg,#734d2e,#573920 56%,#452d19)', shadow: '#57392088', accent: '#734d2e' },
-  'set-mesoamerica': { bg: 'linear-gradient(165deg,#245952,#19423d 56%,#12332f)', shadow: '#19423d88', accent: '#245952' },
+  'set-mesopotamia': {
+    bg: 'linear-gradient(165deg,#734d2e,#573920 56%,#452d19)',
+    shadow: '#57392088',
+    accent: '#734d2e',
+  },
+  'set-mesoamerica': {
+    bg: 'linear-gradient(165deg,#245952,#19423d 56%,#12332f)',
+    shadow: '#19423d88',
+    accent: '#245952',
+  },
   'set-eastasia': { bg: 'linear-gradient(165deg,#7d3c39,#5e2b29 56%,#4a211f)', shadow: '#5e2b2988', accent: '#7d3c39' },
   'set-slavic': { bg: 'linear-gradient(165deg,#43573d,#31422c 56%,#263322)', shadow: '#31422c88', accent: '#43573d' },
   'set-africa': { bg: 'linear-gradient(165deg,#785024,#593b18 56%,#472f13)', shadow: '#593b1888', accent: '#785024' },
   'set-celtic': { bg: 'linear-gradient(165deg,#2d5946,#1f4233 56%,#173327)', shadow: '#1f423388', accent: '#2d5946' },
-  'set-polynesia': { bg: 'linear-gradient(165deg,#27536b,#1c3e52 56%,#153040)', shadow: '#1c3e5288', accent: '#27536b' },
+  'set-polynesia': {
+    bg: 'linear-gradient(165deg,#27536b,#1c3e52 56%,#153040)',
+    shadow: '#1c3e5288',
+    accent: '#27536b',
+  },
   'set-inuit': { bg: 'linear-gradient(165deg,#3f5669,#2e4152 56%,#243340)', shadow: '#2e415288', accent: '#3f5669' },
   'set-mantra': { bg: 'linear-gradient(165deg,#6e3c60,#522b47 56%,#402037)', shadow: '#522b4788', accent: '#6e3c60' },
 };
 
 function packTheme(id) {
   if (PACK_THEMES[id]) return PACK_THEMES[id];
-  const h = (Face && Face.hash ? Face.hash(id) : 0) % 360;
+  const h = (Face?.hash ? Face.hash(id) : 0) % 360;
   return {
     bg: `linear-gradient(165deg,hsl(${h} 34% 40%),hsl(${h} 38% 28%) 55%,hsl(${(h + 10) % 360} 34% 44%))`,
     shadow: `hsla(${h},38%,28%,.8)`,
@@ -70,15 +86,15 @@ function packTheme(id) {
 const emblemCache = new Map();
 function setEmblem(set) {
   if (emblemCache.has(set.id)) return emblemCache.get(set.id);
-  const cards = set.ids.map(id => pool.card(id)).filter(Boolean);
+  const cards = set.ids.map((id) => pool.card(id)).filter(Boolean);
   cards.sort((a, b) => pool.tierIndex(b.id) - pool.tierIndex(a.id));
-  const isSafeTextGlyph = g => {
-    if (!g || (Face && Face.isSvgGlyph && Face.isSvgGlyph(g))) return false;
+  const isSafeTextGlyph = (g) => {
+    if (!g || Face?.isSvgGlyph?.(g)) return false;
     const cp = String(g).codePointAt(0) || 0;
     /* 埃及圣书体区段（U+13000..U+1345F）在部分环境易退回缺字方框，改用体系王名圈符印 SVG */
     return !(cp >= 0x13000 && cp <= 0x1345f);
   };
-  const textCard = cards.find(c => isSafeTextGlyph(c.glyph));
+  const textCard = cards.find((c) => isSafeTextGlyph(c.glyph));
   let html = '✧';
   if (textCard) {
     html = `<span class="tile-glyph">${esc(textCard.glyph)}</span>`;
@@ -88,7 +104,10 @@ function setEmblem(set) {
     html = raw
       .replace('<svg ', '<svg class="tile-svg" ')
       .replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${Math.max(3.6, Number(w) * 3).toFixed(1)}"`)
-      .replace(/opacity="(\.?\d*\.?\d+)"/g, (_, o) => `opacity="${Math.min(1, Math.max(0.75, Number(o) + 0.25)).toFixed(2)}"`);
+      .replace(
+        /opacity="(\.?\d*\.?\d+)"/g,
+        (_, o) => `opacity="${Math.min(1, Math.max(0.75, Number(o) + 0.25)).toFixed(2)}"`
+      );
   }
   emblemCache.set(set.id, html);
   return html;
@@ -155,7 +174,7 @@ function ensureMarketBar() {
 function renderMarketBar(packSets, missingBySet) {
   const bar = ensureMarketBar();
   if (!bar) return;
-  const getMiss = s => (missingBySet ? missingBySet.get(s.id) : setMissing(s));
+  const getMiss = (s) => (missingBySet ? missingBySet.get(s.id) : setMissing(s));
   const allSets = Array.isArray(pool.sets) ? pool.sets : packSets;
   let doneSets = 0;
   for (let i = 0; i < allSets.length; i++) {
@@ -171,11 +190,12 @@ function renderMarketBar(packSets, missingBySet) {
   const dupes = duplicateStats();
   if (dupes.copies <= 0 && salvageArmed) resetSalvageArm();
 
-  const salvageBtnText = dupes.copies <= 0
-    ? '暂无多余重复卡'
-    : (salvageArmed
-      ? `再点一次确认回收（+${fmt(dupes.dust)} 星辰）`
-      : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`);
+  const salvageBtnText =
+    dupes.copies <= 0
+      ? '暂无多余重复卡'
+      : salvageArmed
+        ? `再点一次确认回收（+${fmt(dupes.dust)} 星辰）`
+        : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`;
 
   bar.innerHTML = `
     <div class="market-wallet-top">
@@ -242,9 +262,9 @@ function shelfCards(reroll = 0) {
   for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
   const rnd = Pool.rngFrom(seed || 1);
   const allRPlus = ALL_R_PLUS;
-  const primary = reroll > 0 ? allRPlus.filter(id => !save.cards[id]) : allRPlus;
+  const primary = reroll > 0 ? allRPlus.filter((id) => !save.cards[id]) : allRPlus;
   const picked = [];
-  const takeFrom = list => {
+  const takeFrom = (list) => {
     let guard = list.length * 4 + 12;
     while (picked.length < 3 && picked.length < list.length && guard-- > 0) {
       const id = list[Math.floor(rnd() * list.length)];
@@ -278,13 +298,17 @@ function renderLateGameVault() {
   const leftSsr = Math.max(0, ssrMax - (Number(pity.ssr) || 0));
   const leftUr = Math.max(0, urMax - (Number(pity.ur) || 0));
 
-  const vaultCardsHtml = VAULT_OFFERS.map(v => {
+  const vaultCardsHtml = VAULT_OFFERS.map((v) => {
     const missing = unownedInRange(v.minTier, v.maxTier);
     const done = missing.length === 0;
     const lack = Math.max(0, v.cost - dust);
     const disabled = done || lack > 0;
     const sub = done ? '该档已全收录' : `未收录剩余 ${missing.length} 张`;
-    const btnText = done ? '已全收录' : (lack > 0 ? `${fmt(v.cost)} 星辰（缺 ${fmt(lack)}）` : `开启 · ${fmt(v.cost)} 星辰`);
+    const btnText = done
+      ? '已全收录'
+      : lack > 0
+        ? `${fmt(v.cost)} 星辰（缺 ${fmt(lack)}）`
+        : `开启 · ${fmt(v.cost)} 星辰`;
     return `<div class="shop-row vault-card${!disabled ? ' is-ready' : ''}">
       <div class="vault-card-head">
         <b>${esc(v.name)}</b>
@@ -296,7 +320,7 @@ function renderLateGameVault() {
     </div>`;
   }).join('');
 
-  const boostCardsHtml = PITY_BOOSTS.map(b => {
+  const boostCardsHtml = PITY_BOOSTS.map((b) => {
     const isUr = b.stat === 'ur';
     const left = isUr ? leftUr : leftSsr;
     const cap = isUr ? urMax : ssrMax;
@@ -306,7 +330,11 @@ function renderLateGameVault() {
     const disabled = alreadyReady || lack > 0;
     const pct = cap > 0 ? Math.min(100, Math.round((cur / cap) * 100)) : 0;
     const statusText = alreadyReady ? '下一抽必出保底' : `当前 ${cur}/${cap}（差 ${left} 抽）`;
-    const btnText = alreadyReady ? '下抽已保底' : (lack > 0 ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）` : `充能 · ${fmt(b.cost)} 星辰`);
+    const btnText = alreadyReady
+      ? '下抽已保底'
+      : lack > 0
+        ? `${fmt(b.cost)} 星辰（缺 ${fmt(lack)}）`
+        : `充能 · ${fmt(b.cost)} 星辰`;
     return `<div class="shop-row boost-card${!disabled ? ' is-ready-indigo' : ''}">
       <div class="vault-card-head">
         <b>${esc(b.name)}</b>
@@ -324,13 +352,19 @@ function renderLateGameVault() {
     <div class="vault-grid">${vaultCardsHtml}</div>
     <div class="boost-grid">${boostCardsHtml}</div>`;
 
-  box.querySelectorAll('[data-vault]').forEach(btn => {
+  for (const btn of box.querySelectorAll('[data-vault]')) {
     btn.onclick = () => {
-      const offer = VAULT_OFFERS.find(v => v.id === btn.dataset.vault);
+      const offer = VAULT_OFFERS.find((v) => v.id === btn.dataset.vault);
       if (!offer) return;
       const missing = unownedInRange(offer.minTier, offer.maxTier);
-      if (!missing.length) { toast('该档位符号已全部收录'); return; }
-      if (save.stardust < offer.cost) { toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`); return; }
+      if (!missing.length) {
+        toast('该档位符号已全部收录');
+        return;
+      }
+      if (save.stardust < offer.cost) {
+        toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`);
+        return;
+      }
       const pickedId = missing[Math.floor(Math.random() * missing.length)];
       save.stardust -= offer.cost;
       questTrack('exchange');
@@ -339,18 +373,24 @@ function renderLateGameVault() {
       const card = pool.card(pickedId);
       toast(`开启${offer.name} · 收录「${card.name_cn}」(${card.rarity})`);
     };
-  });
+  }
 
-  box.querySelectorAll('[data-boost]').forEach(btn => {
+  for (const btn of box.querySelectorAll('[data-boost]')) {
     btn.onclick = () => {
-      const boost = PITY_BOOSTS.find(b => b.id === btn.dataset.boost);
+      const boost = PITY_BOOSTS.find((b) => b.id === btn.dataset.boost);
       if (!boost) return;
       if (!save.pity) save.pity = Econ.newPity();
       const cap = boost.stat === 'ur' ? Econ.urLimit(save.pity) : Econ.PITY.ssr;
       const cur = Number(save.pity[boost.stat]) || 0;
       const maxTarget = Math.max(0, cap - 1);
-      if (cur >= maxTarget) { toast('下一抽已触发该档保底'); return; }
-      if (save.stardust < boost.cost) { toast(`星辰不足，还差 ${fmt(boost.cost - save.stardust)} 星辰`); return; }
+      if (cur >= maxTarget) {
+        toast('下一抽已触发该档保底');
+        return;
+      }
+      if (save.stardust < boost.cost) {
+        toast(`星辰不足，还差 ${fmt(boost.cost - save.stardust)} 星辰`);
+        return;
+      }
       const next = Math.min(maxTarget, cur + boost.step);
       const delta = next - cur;
       save.stardust -= boost.cost;
@@ -362,7 +402,7 @@ function renderLateGameVault() {
       const leftAfter = Math.max(1, cap - next);
       toast(`${boost.name} · 保底推进 +${delta} 抽（还剩 ${leftAfter} 抽）`);
     };
-  });
+  }
 }
 
 function ensurePackFilters() {
@@ -388,16 +428,18 @@ function renderPackFilters(counts) {
     { key: 'incomplete', label: `未集齐 (${counts.incomplete})` },
     { key: 'affordable', label: `可购买 (${counts.affordable})` },
   ];
-  bar.innerHTML = opts.map(o => {
-    const on = packFilter === o.key;
-    return `<button class="tab shop-filter-tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}">${esc(o.label)}</button>`;
-  }).join('');
-  bar.querySelectorAll('[data-pack-filter]').forEach(b => {
+  bar.innerHTML = opts
+    .map((o) => {
+      const on = packFilter === o.key;
+      return `<button class="tab shop-filter-tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}">${esc(o.label)}</button>`;
+    })
+    .join('');
+  for (const b of bar.querySelectorAll('[data-pack-filter]')) {
     b.onclick = () => {
       packFilter = b.dataset.packFilter || 'all';
       renderMarket();
     };
-  });
+  }
 }
 
 export function renderMarket() {
@@ -428,11 +470,12 @@ export function renderMarket() {
   const note = $('shelfNote');
   if (note) {
     const canReroll = unownedRPlus > 0 && save.stardust >= SHELF_REROLL_COST;
-    const rerollLabel = unownedRPlus <= 0
-      ? 'R+ 已全收录'
-      : (save.stardust < SHELF_REROLL_COST
-        ? `换一批 · ${SHELF_REROLL_COST} 星辰（不足）`
-        : `换一批 · ${SHELF_REROLL_COST} 星辰`);
+    const rerollLabel =
+      unownedRPlus <= 0
+        ? 'R+ 已全收录'
+        : save.stardust < SHELF_REROLL_COST
+          ? `换一批 · ${SHELF_REROLL_COST} 星辰（不足）`
+          : `换一批 · ${SHELF_REROLL_COST} 星辰`;
     note.innerHTML = `<span class="shelf-note-row">
       <span>每日零点更换 · 货架价为图鉴定向兑换的 1/3 · 第一张免费领取（${save.shelf.free ? '今日已领' : '今日未领'}）${reroll > 0 ? ` · 已刷新 ${reroll} 次` : ''}</span>
       <button class="btn shelf-refresh-btn" id="refreshShelf" type="button" ${canReroll ? '' : 'disabled'}>${esc(rerollLabel)}</button>
@@ -440,8 +483,14 @@ export function renderMarket() {
     const refreshBtn = $('refreshShelf');
     if (refreshBtn) {
       refreshBtn.onclick = () => {
-        if (unownedInRange(1, 4).length <= 0) { toast('R 及以上符号已全部收录'); return; }
-        if (save.stardust < SHELF_REROLL_COST) { toast(`星辰不足，还差 ${SHELF_REROLL_COST - save.stardust} 星辰`); return; }
+        if (unownedInRange(1, 4).length <= 0) {
+          toast('R 及以上符号已全部收录');
+          return;
+        }
+        if (save.stardust < SHELF_REROLL_COST) {
+          toast(`星辰不足，还差 ${SHELF_REROLL_COST - save.stardust} 星辰`);
+          return;
+        }
         save.stardust -= SHELF_REROLL_COST;
         save.shelfRerollDate = todayKey();
         save.shelfReroll = currentShelfReroll() + 1;
@@ -456,35 +505,42 @@ export function renderMarket() {
 
   const shelfEl = $('shelf');
   if (shelfEl) {
-    shelfEl.innerHTML = ids.map((id, i) => {
-      const c = pool.card(id);
-      const basePrice = Econ.cardPrice(pool.tierIndex(id));
-      const directPrice = basePrice * 3;
-      const price = i === 0 ? 0 : basePrice;
-      const owned = !!save.cards[id];
-      const freeUsed = i === 0 && save.shelf.free;
-      const lack = Math.max(0, price - save.stardust);
-      const disabled = owned || freeUsed || lack > 0;
-      const set = pool.set(c.set);
-      const setMiss = set ? (missingBySet.get(set.id) ?? setMissing(set)) : 0;
-      const setTotal = set ? set.ids.length : 0;
-      const setOwned = setTotal - setMiss;
-      const setHint = !owned && set
-        ? (setMiss === 1
-          ? `收录即集齐「${set.name}」`
-          : `推进「${set.name}」${setOwned}/${setTotal}`)
-        : (owned ? '图鉴已收录' : c.system);
-      const valueTag = i === 0
-        ? `今日免费 · 省 ${basePrice} 星辰`
-        : `货架特惠 · 定向价 ${directPrice}（省 ${directPrice - price}）`;
-      const label = owned
-        ? '已收录'
-        : (freeUsed
-          ? '今日已领'
-          : (lack > 0 ? `星辰不足（缺 ${lack}）` : (price ? `兑换 · ${price} 星辰` : '免费领取')));
-      const tip = lack > 0 && !owned && !freeUsed ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
+    shelfEl.innerHTML = ids
+      .map((id, i) => {
+        const c = pool.card(id);
+        const basePrice = Econ.cardPrice(pool.tierIndex(id));
+        const directPrice = basePrice * 3;
+        const price = i === 0 ? 0 : basePrice;
+        const owned = !!save.cards[id];
+        const freeUsed = i === 0 && save.shelf.free;
+        const lack = Math.max(0, price - save.stardust);
+        const disabled = owned || freeUsed || lack > 0;
+        const set = pool.set(c.set);
+        const setMiss = set ? (missingBySet.get(set.id) ?? setMissing(set)) : 0;
+        const setTotal = set ? set.ids.length : 0;
+        const setOwned = setTotal - setMiss;
+        const setHint =
+          !owned && set
+            ? setMiss === 1
+              ? `收录即集齐「${set.name}」`
+              : `推进「${set.name}」${setOwned}/${setTotal}`
+            : owned
+              ? '图鉴已收录'
+              : c.system;
+        const valueTag =
+          i === 0 ? `今日免费 · 省 ${basePrice} 星辰` : `货架特惠 · 定向价 ${directPrice}（省 ${directPrice - price}）`;
+        const label = owned
+          ? '已收录'
+          : freeUsed
+            ? '今日已领'
+            : lack > 0
+              ? `星辰不足（缺 ${lack}）`
+              : price
+                ? `兑换 · ${price} 星辰`
+                : '免费领取';
+        const tip = lack > 0 && !owned && !freeUsed ? ` title="${esc(`需要 ${price} 星辰，还差 ${lack} 星辰`)}"` : '';
 
-      return `<div class="shop-row shelf-card${!disabled && i === 0 ? ' is-featured' : ''}">
+        return `<div class="shop-row shelf-card${!disabled && i === 0 ? ' is-featured' : ''}">
         <div class="shelf-card-head">
           <b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b>
           <span class="tier-badge">${esc(c.rarity)}</span>
@@ -497,26 +553,36 @@ export function renderMarket() {
         <p class="shelf-card-hint">${esc(setHint)}</p>
         <button class="btn${!disabled ? ' primary' : ''}" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
       </div>`;
-    }).join('');
+      })
+      .join('');
 
-    shelfEl.querySelectorAll('[data-shelf]').forEach(b => {
+    for (const b of shelfEl.querySelectorAll('[data-shelf]')) {
       b.onclick = () => {
         const id = b.dataset.shelf;
         const i = ids.indexOf(id);
         const price = i === 0 ? 0 : Econ.cardPrice(pool.tierIndex(id));
-        if (i === 0 && save.shelf.free) { toast('今日免费符号已领取，明日 0 点刷新'); return; }
-        if (save.cards[id]) { toast('该符号已收录，无需重复兑换'); return; }
-        if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
+        if (i === 0 && save.shelf.free) {
+          toast('今日免费符号已领取，明日 0 点刷新');
+          return;
+        }
+        if (save.cards[id]) {
+          toast('该符号已收录，无需重复兑换');
+          return;
+        }
+        if (save.stardust < price) {
+          toast(`星辰不足，还差 ${price - save.stardust} 星辰`);
+          return;
+        }
         save.stardust -= price;
         if (i === 0) save.shelf.free = true;
         else questTrack('exchange');
         grantCard(id);
         sfx.buy();
-        toast(i === 0
-          ? `免费领取「${pool.card(id).name_cn}」`
-          : `兑换成功：「${pool.card(id).name_cn}」（-${price} 星辰）`);
+        toast(
+          i === 0 ? `免费领取「${pool.card(id).name_cn}」` : `兑换成功：「${pool.card(id).name_cn}」（-${price} 星辰）`
+        );
       };
-    });
+    }
   }
 
   renderLateGameVault();
@@ -532,8 +598,9 @@ export function renderMarket() {
       return { s, idx, total, miss, owned, pity, done, pct };
     })
     .sort((a, b) => {
-      const rank = e => (e.pity ? 0 : (!e.done ? 1 : 2));
-      const ra = rank(a), rb = rank(b);
+      const rank = (e) => (e.pity ? 0 : !e.done ? 1 : 2);
+      const ra = rank(a);
+      const rb = rank(b);
       if (ra !== rb) return ra - rb;
       if (!a.done && !b.done) {
         if (b.pct !== a.pct) return b.pct - a.pct;
@@ -558,20 +625,20 @@ export function renderMarket() {
       featured: true,
     },
     ...sortedPackSets.map(({ s, total, miss, owned, pity, done, pct }) => {
-      const rewardDust = Number(s.reward && s.reward.stardust) || 0;
+      const rewardDust = Number(s.reward?.stardust) || 0;
       const subHtml = done
         ? `<span class="tnum">${owned}/${total}</span> · <span class="is-gold-bold">已齐</span>`
-        : (pity
+        : pity
           ? `<span class="tnum">${owned}/${total}</span> <span class="pity-pill">保底缺卡</span>`
-          : `<span class="tnum">${owned}/${total}</span> · 差 ${miss} 张`);
+          : `<span class="tnum">${owned}/${total}</span> · 差 ${miss} 张`;
       const metaHtml = done
         ? '<span class="is-faint">套系已收录齐</span>'
         : `<span class="is-gold">成套 +${rewardDust} 星辰</span>`;
       const tip = done
         ? `${s.name} · 已收 ${owned}/${total}（已齐）`
-        : (pity
+        : pity
           ? `${s.name} · 已收 ${owned}/${total}（仅差 ${miss} 张 · 触发成套保底 · 成套奖 +${rewardDust} 星辰）`
-          : `${s.name} · 已收 ${owned}/${total}（差 ${miss} 张 · 成套奖 +${rewardDust} 星辰）`);
+          : `${s.name} · 已收 ${owned}/${total}（差 ${miss} 张 · 成套奖 +${rewardDust} 星辰）`;
       return {
         key: 'set:' + s.id,
         theme: packTheme(s.id),
@@ -591,13 +658,13 @@ export function renderMarket() {
 
   const counts = {
     all: allTiles.length,
-    pity: allTiles.filter(t => t.pity).length,
-    incomplete: allTiles.filter(t => !t.done).length,
-    affordable: allTiles.filter(t => save.stardust >= (Number(t.cost) || 0)).length,
+    pity: allTiles.filter((t) => t.pity).length,
+    incomplete: allTiles.filter((t) => !t.done).length,
+    affordable: allTiles.filter((t) => save.stardust >= (Number(t.cost) || 0)).length,
   };
   renderPackFilters(counts);
 
-  const visibleTiles = allTiles.filter(t => {
+  const visibleTiles = allTiles.filter((t) => {
     if (packFilter === 'pity') return t.pity;
     if (packFilter === 'incomplete') return !t.done;
     if (packFilter === 'affordable') return save.stardust >= (Number(t.cost) || 0);
@@ -609,19 +676,17 @@ export function renderMarket() {
     if (!visibleTiles.length) {
       shopEl.innerHTML = `<div class="empty shop-empty">当前筛选下暂无卡包，可切换回「全部卡包」查看</div>`;
     } else {
-      shopEl.innerHTML = visibleTiles.map(t => {
-        const cost = Number(t.cost) || 0;
-        const lack = Math.max(0, cost - save.stardust);
-        const disabled = lack > 0;
-        const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
-        const btnLabel = disabled
-          ? `${cost} 星辰<small class="tile-lack">缺 ${lack}</small>`
-          : `${cost} 星辰`;
-        const barHtml = t.pct === null
-          ? ''
-          : `<div class="tile-bar" aria-hidden="true"><i style="width:${t.pct}%"></i></div>`;
+      shopEl.innerHTML = visibleTiles
+        .map((t) => {
+          const cost = Number(t.cost) || 0;
+          const lack = Math.max(0, cost - save.stardust);
+          const disabled = lack > 0;
+          const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
+          const btnLabel = disabled ? `${cost} 星辰<small class="tile-lack">缺 ${lack}</small>` : `${cost} 星辰`;
+          const barHtml =
+            t.pct === null ? '' : `<div class="tile-bar" aria-hidden="true"><i style="width:${t.pct}%"></i></div>`;
 
-        return `<div class="pack-tile${t.pity ? ' is-pity' : ''}" title="${esc(t.tip)}" style="--pack-accent:${t.theme.accent}">
+          return `<div class="pack-tile${t.pity ? ' is-pity' : ''}" title="${esc(t.tip)}" style="--pack-accent:${t.theme.accent}">
           <div class="tile-mark" aria-hidden="true" style="--pack-bg:${t.theme.bg};--pack-shadow:${t.theme.shadow}">${t.emblem}</div>
           <p class="tile-name">${esc(t.name)}</p>
           <p class="tile-sub">${t.subHtml}</p>
@@ -630,9 +695,10 @@ export function renderMarket() {
           <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
           <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
         </div>`;
-      }).join('');
+        })
+        .join('');
 
-      shopEl.querySelectorAll('[data-buy]').forEach(b => {
+      for (const b of shopEl.querySelectorAll('[data-buy]')) {
         b.onclick = () => {
           const key = b.dataset.buy;
           let ok = false;
@@ -643,11 +709,11 @@ export function renderMarket() {
           }
           if (ok) renderAll();
         };
-      });
+      }
 
-      shopEl.querySelectorAll('[data-pack-details]').forEach(b => {
+      for (const b of shopEl.querySelectorAll('[data-pack-details]')) {
         b.onclick = () => openPackDetails(b.dataset.packDetails);
-      });
+      }
     }
   }
 

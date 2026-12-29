@@ -1,11 +1,11 @@
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 // 本地静态服务器：把线上那几件事做对——HTTP/2（可选）、gzip、正确的 MIME、入口不缓存。
 // python -m http.server 不压缩，本地量的体积和时间会比线上差一大截。
 // 用法：node tools/serve.mjs [--port 8899] [--dir dist] [--http2]
 //   --http2 需要 _tmp/tls/{cert,key}.pem（自签证书，浏览器上下文要忽略证书错误）。
 import { createServer as createHttp1 } from 'node:http';
 import { createSecureServer } from 'node:http2';
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { join, extname, normalize, sep } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { arg, fromRoot, hasFlag } from './lib/common.mjs';
 import { readGlobalHeaders, toHttpHeaders } from './lib/headers.mjs';
@@ -45,11 +45,18 @@ function handle(req, res, h2) {
   const write = (code, hdrs, body) => {
     const outHeaders = { ...SECURITY_HEADERS, ...hdrs };
     if (h2) res.respond({ ':status': code, ...outHeaders }, body);
-    else { res.writeHead(code, outHeaders); res.end(body); }
+    else {
+      res.writeHead(code, outHeaders);
+      res.end(body);
+    }
   };
 
   let url;
-  try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { return write(400, { 'content-type': 'text/plain' }, 'bad request'); }
+  try {
+    url = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    return write(400, { 'content-type': 'text/plain' }, 'bad request');
+  }
   let file = normalize(join(DIR, url === '/' ? 'index.html' : url));
   if (file !== DIR && !file.startsWith(DIR + sep)) return write(403, { 'content-type': 'text/plain' }, 'forbidden');
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
@@ -74,10 +81,17 @@ function handle(req, res, h2) {
   }
 
   const body = gzipSync(readFileSync(file), { level: 6 });
-  write(200, {
-    'content-type': type, 'cache-control': cache,
-    'content-encoding': 'gzip', 'content-length': body.length, vary: 'Accept-Encoding',
-  }, body);
+  write(
+    200,
+    {
+      'content-type': type,
+      'cache-control': cache,
+      'content-encoding': 'gzip',
+      'content-length': body.length,
+      vary: 'Accept-Encoding',
+    },
+    body
+  );
 }
 
 if (HTTP2) {
@@ -86,7 +100,7 @@ if (HTTP2) {
     process.exit(1);
   }
   createSecureServer({ cert: readFileSync(CERT), key: readFileSync(KEY), allowHTTP1: true }, (req, res) => {
-    handle(req, res, !res.writeHead);   // h2 的 res 没有 writeHead
+    handle(req, res, !res.writeHead); // h2 的 res 没有 writeHead
   }).listen(PORT, '127.0.0.1', () => {
     console.log(`静态服务 https://127.0.0.1:${PORT}（HTTP/2 + gzip，目录 ${DIR}）`);
   });

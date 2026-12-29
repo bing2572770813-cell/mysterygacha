@@ -1,14 +1,18 @@
 /* 卡池纯逻辑：按档位与卡包抽卡、套装查询与预建 O(1) 索引。不碰 DOM，node 与浏览器共用。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (root) root.MysticaPool = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const TIERS = ['N', 'R', 'SR', 'SSR', 'UR'];
   const TIER_COUNT = TIERS.length;
-  const TIER_INDEX = new Map([['N', 0], ['R', 1], ['SR', 2], ['SSR', 3], ['UR', 4]]);
+  const TIER_INDEX = new Map([
+    ['N', 0],
+    ['R', 1],
+    ['SR', 2],
+    ['SSR', 3],
+    ['UR', 4],
+  ]);
   const RARE_FLOOR = 1; // 「稀有包」最低档位索引（R）
   const NAME_PACK_WEIGHTS = [898, 300, 120, 25, 4];
   const EMPTY_IDS = Object.freeze([]);
@@ -42,20 +46,20 @@
     if (typeof seed === 'bigint') {
       const lo = Number(seed & 0xffffffffn) >>> 0;
       const hi = Number((seed >> 32n) & 0xffffffffn) >>> 0;
-      return (lo ^ hi) || 1;
+      return lo ^ hi || 1;
     }
     if (typeof seed !== 'number' || !Number.isFinite(seed)) return 1;
     if (seed < -0x80000000 || seed > 0xffffffff) {
       const lo = seed >>> 0;
       const hi = Math.floor(seed / 4294967296) >>> 0;
-      return (lo ^ hi) || 1;
+      return lo ^ hi || 1;
     }
-    return (seed >>> 0) || 1;
+    return seed >>> 0 || 1;
   }
 
   function rngFrom(seed) {
     let a = normalizeSeed(seed);
-    return function () {
+    return () => {
       a = (a + 0x6d2b79f5) >>> 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -171,18 +175,7 @@
   function createPool(data) {
     const raw = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     const idx = Array.isArray(raw.cards) ? indexCards(raw.cards) : EMPTY_CARD_INDEX;
-    const {
-      cards,
-      tierById,
-      byTier,
-      byRarity,
-      bySet,
-      byElement,
-      byTradition,
-      bySystem,
-      allCardIds,
-      rareCardIds,
-    } = idx;
+    const { cards, tierById, byTier, byRarity, bySet, byElement, byTradition, bySystem, allCardIds, rareCardIds } = idx;
 
     const sets = [];
     const setById = new Map();
@@ -243,7 +236,7 @@
       if (!criteria || typeof criteria !== 'object' || Array.isArray(criteria)) return [];
       let base = null;
       let hasFilter = false;
-      const pickSmallest = bucket => {
+      const pickSmallest = (bucket) => {
         if (!bucket || bucket.length === 0) return false;
         if (base === null || bucket.length < base.length) base = bucket;
         return true;
@@ -252,7 +245,12 @@
       let wantTier = -1;
       if (criteria.tier !== undefined) {
         hasFilter = true;
-        if (typeof criteria.tier !== 'number' || !Number.isInteger(criteria.tier) || criteria.tier < 0 || criteria.tier >= TIER_COUNT) {
+        if (
+          typeof criteria.tier !== 'number' ||
+          !Number.isInteger(criteria.tier) ||
+          criteria.tier < 0 ||
+          criteria.tier >= TIER_COUNT
+        ) {
           return [];
         }
         wantTier = criteria.tier;
@@ -393,7 +391,11 @@
 
       // 常规全档位无保底热路径（base 包 90%+ 抽卡走这里，零循环、零分支污染）
       if (info.allPresent && !floor && odds) {
-        const p0 = odds[0], p1 = odds[1], p2 = odds[2], p3 = odds[3], p4 = odds[4];
+        const p0 = odds[0];
+        const p1 = odds[1];
+        const p2 = odds[2];
+        const p3 = odds[3];
+        const p4 = odds[4];
         if (p0 >= 0 && p1 >= 0 && p2 >= 0 && p3 >= 0 && p4 > 0) {
           const total = p0 + p1 + p2 + p3 + p4;
           if (total > 0 && Number.isFinite(total)) {
@@ -452,7 +454,10 @@
           for (let t = f; t < TIER_COUNT; t++) {
             if (present[t]) {
               v -= NAME_PACK_WEIGHTS[t];
-              if (v < 0) { tier = t; break; }
+              if (v < 0) {
+                tier = t;
+                break;
+              }
             }
           }
         } else {
@@ -463,7 +468,10 @@
               if (p > 0 && Number.isFinite(p)) {
                 lastPresentWithOdds = t;
                 v -= p;
-                if (v < 0) { tier = t; break; }
+                if (v < 0) {
+                  tier = t;
+                  break;
+                }
               }
             }
           }
@@ -491,10 +499,16 @@
       counts,
       sets,
       recipes: Array.isArray(raw.recipes) ? raw.recipes : [],
-      has: id => cards.has(id),
-      card: id => cards.get(id),
-      tierIndex: id => { const t = tierById.get(id); return t === undefined ? -1 : t; },
-      tier: id => { const c = cards.get(id); return c ? c.rarity : undefined; },
+      has: (id) => cards.has(id),
+      card: (id) => cards.get(id),
+      tierIndex: (id) => {
+        const t = tierById.get(id);
+        return t === undefined ? -1 : t;
+      },
+      tier: (id) => {
+        const c = cards.get(id);
+        return c ? c.rarity : undefined;
+      },
       cardsOf,
       countOf,
       query,
@@ -502,7 +516,7 @@
       packPresent,
       weights,
       draw,
-      set: id => setById.get(id),
+      set: (id) => setById.get(id),
       size: cards.size,
     };
   }

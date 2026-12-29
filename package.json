@@ -9,6 +9,8 @@
     "audit": "node tools/audit.mjs",
     "report": "node tools/report.mjs",
     "lint": "node tools/lint-imports.mjs",
+    "lint:biome": "npx --yes @biomejs/biome@1.9.4 check .",
+    "lint:ruff": "ruff check --no-fix tools/",
     "contrast": "node tools/check-contrast.mjs",
     "size": "node tools/size-audit.mjs",
     "smoke": "node tools/smoke.mjs",
@@ -26,8 +28,3 @@
   },
   "license": "MIT"
 }
-
-
-
-
-

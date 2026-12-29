@@ -1,11 +1,11 @@
-// tools/dead-css.mjs 单元测试：覆盖未用选择器、未用 :root 自定义属性、注释剥离、可达 JS 遍历与动态前缀白名单。
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { auditDeadCss, DYNAMIC, stripHtmlComments, stripJsComments } from '../tools/dead-css.mjs';
+// tools/dead-css.mjs 单元测试：覆盖未用选择器、未用 :root 自定义属性、注释剥离、可达 JS 遍历与动态前缀白名单。
+import { test } from 'node:test';
+import { DYNAMIC, auditDeadCss, stripHtmlComments, stripJsComments } from '../tools/dead-css.mjs';
 import { fromRoot } from '../tools/lib/common.mjs';
 
 function withTempFixture(files, fn) {
@@ -60,10 +60,10 @@ test('未用选择器检测：原放行前缀（recipe-/card-/mat-/is-）不再�
       'index.html': '<div class="used-box"></div><script type="module" src="js/main.js"></script>',
       'js/main.js': 'export const ok = true;\n',
     },
-    dir => {
+    (dir) => {
       const res = auditDeadCss({ root: dir });
       assert.deepEqual(
-        res.deadSelectors.map(d => `${d.kind}:${d.name}`),
+        res.deadSelectors.map((d) => `${d.kind}:${d.name}`),
         ['class:recipe-test', 'class:card-unused', 'class:mat', 'class:is-orphan', 'id:dead-id']
       );
 
@@ -106,7 +106,7 @@ test(':root 自定义属性检测：抓出未引用令牌并支持 CSS / HTML / 
         export { css };
       `,
     },
-    dir => {
+    (dir) => {
       const res = auditDeadCss({ root: dir });
       assert.deepEqual(res.deadSelectors, []);
       assert.deepEqual(res.deadCustomProps, [
@@ -156,10 +156,10 @@ test('注释剥离：JS 与 HTML 注释不能掩盖死选择器/死变量/不可
       `,
       'js/commented.js': `export const cls = 'from-commented-script';\n`,
     },
-    dir => {
+    (dir) => {
       const res = auditDeadCss({ root: dir });
       assert.deepEqual(
-        res.deadSelectors.map(d => d.name),
+        res.deadSelectors.map((d) => d.name),
         ['in-js-line-comment', 'in-js-block-comment', 'in-html-comment', 'from-commented-script']
       );
       assert.deepEqual(res.deadCustomProps, [{ file: 'css/style.css', name: '--in-comment' }]);
@@ -195,9 +195,12 @@ test('可达 JS 图遍历：追踪静态 import、export ... from 与动态 impo
       'js/dynamic-dep.js': `export const dynamicCls = 'from-dynamic var(--from-dynamic)';\n`,
       'js/unreachable.js': `export const dead = 'from-unreachable var(--from-unreachable)';\n`,
     },
-    dir => {
+    (dir) => {
       const res = auditDeadCss({ root: dir });
-      assert.deepEqual(res.deadSelectors.map(d => d.name), ['from-unreachable']);
+      assert.deepEqual(
+        res.deadSelectors.map((d) => d.name),
+        ['from-unreachable']
+      );
       assert.deepEqual(res.deadCustomProps, [{ file: 'css/style.css', name: '--from-unreachable' }]);
       assert.deepEqual(res.reachableJs.sort(), [
         'js/dynamic-dep.js',
@@ -222,9 +225,12 @@ test('动态前缀白名单：仅放行 r- 与 tier-，不产生误报', () => {
       'index.html': '<script type="module" src="js/main.js"></script>',
       'js/main.js': 'export const ok = true;\n',
     },
-    dir => {
+    (dir) => {
       const res = auditDeadCss({ root: dir });
-      assert.deepEqual(res.deadSelectors.map(d => d.name), ['not-exempt']);
+      assert.deepEqual(
+        res.deadSelectors.map((d) => d.name),
+        ['not-exempt']
+      );
       assert.deepEqual(res.deadCustomProps, []);
     }
   );

@@ -4,11 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 /* W3C CSP3 规定在 <meta http-equiv="Content-Security-Policy"> 中无效的指令，
    注入 HTML 时必须剔除，避免浏览器控制台报 ignored directive 告警。 */
-const META_UNSUPPORTED_CSP_DIRECTIVES = new Set([
-  'frame-ancestors',
-  'report-uri',
-  'sandbox',
-]);
+const META_UNSUPPORTED_CSP_DIRECTIVES = new Set(['frame-ancestors', 'report-uri', 'sandbox']);
 
 /* 解析 Cloudflare Pages / Netlify _headers 文本，返回 Map<route, Map<headerName, value>> */
 export function parseHeadersFile(text) {
@@ -65,9 +61,7 @@ export function parseCsp(csp) {
 
 /* 将 _headers 中的路由模式（支持 * 通配符）转为正则 */
 function routePatternToRegExp(pattern) {
-  const escaped = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*/g, '.*');
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   return new RegExp(`^${escaped}$`);
 }
 
@@ -84,7 +78,7 @@ export function resolveHeadersForPath(sections, reqPath) {
   const out = {};
   for (const [pattern, hdrMap] of sections.entries()) {
     const re = routePatternToRegExp(pattern);
-    if (candidates.some(c => re.test(c))) {
+    if (candidates.some((c) => re.test(c))) {
       for (const [k, v] of hdrMap.entries()) out[k] = v;
     }
   }
@@ -96,9 +90,9 @@ export function deriveMetaCsp(csp) {
   if (!csp || typeof csp !== 'string') return '';
   return csp
     .split(';')
-    .map(part => part.trim())
+    .map((part) => part.trim())
     .filter(Boolean)
-    .filter(directive => {
+    .filter((directive) => {
       const name = directive.split(/\s+/)[0].toLowerCase();
       return !META_UNSUPPORTED_CSP_DIRECTIVES.has(name);
     })
@@ -106,11 +100,7 @@ export function deriveMetaCsp(csp) {
 }
 
 function escapeAttr(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 const HAS_META_CSP = /<meta\b[^>]*http-equiv\s*=\s*['"]?content-security-policy['"]?[^>]*>/i;

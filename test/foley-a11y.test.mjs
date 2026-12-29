@@ -1,25 +1,29 @@
-// 程序化拟音引擎、快捷键守卫与 WCAG 2.2 AA 实时播报单元测试
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+// 程序化拟音引擎、快捷键守卫与 WCAG 2.2 AA 实时播报单元测试
+import { test } from 'node:test';
 import { AUDIO_STORAGE_KEY, createSoundEngine } from '../js/ui/sound.js';
 
 globalThis.MysticaMotion = createRequire(import.meta.url)('../js/ui/motion.js');
 import {
+  formatAudioAnnouncement,
+  formatBinderAnnouncement,
+  formatDrawAnnouncement,
   isTypingTarget,
   resolveShortcut,
-  formatDrawAnnouncement,
-  formatBinderAnnouncement,
-  formatAudioAnnouncement,
   shortcutsDialogHtml,
 } from '../js/app/shortcuts.js';
 
 function makeMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
-    getItem: k => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => { map.set(k, String(v)); },
-    removeItem: k => { map.delete(k); },
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => {
+      map.set(k, String(v));
+    },
+    removeItem: (k) => {
+      map.delete(k);
+    },
     dump: () => Object.fromEntries(map),
   };
 }
@@ -28,9 +32,15 @@ function makeFakeAudioContext() {
   const stats = { created: 0, resumed: 0, oscs: 0, noises: 0, filters: 0 };
   const makeParam = (val = 0) => ({
     value: val,
-    setValueAtTime(v) { this.value = v; },
-    linearRampToValueAtTime(v) { this.value = v; },
-    exponentialRampToValueAtTime(v) { this.value = v; },
+    setValueAtTime(v) {
+      this.value = v;
+    },
+    linearRampToValueAtTime(v) {
+      this.value = v;
+    },
+    exponentialRampToValueAtTime(v) {
+      this.value = v;
+    },
     cancelScheduledValues() {},
   });
   class FakeAudioContext {
@@ -79,7 +89,12 @@ function makeFakeAudioContext() {
 test('sound: 默认静音、不创建 AudioContext，取消静音后懒解锁并持久化', () => {
   const storage = makeMemoryStorage();
   const { FakeAudioContext, stats } = makeFakeAudioContext();
-  const eng = createSoundEngine({ storage, AudioContext: FakeAudioContext, matchMedia: () => ({ matches: false }), document: null });
+  const eng = createSoundEngine({
+    storage,
+    AudioContext: FakeAudioContext,
+    matchMedia: () => ({ matches: false }),
+    document: null,
+  });
 
   assert.equal(eng.isMuted(), true);
   assert.equal(eng.packTear(), false);
@@ -93,7 +108,12 @@ test('sound: 默认静音、不创建 AudioContext，取消静音后懒解锁并
   assert.equal(eng.getState().externalAssets, 0);
 
   // 新建实例从 localStorage 恢复未静音偏好
-  const eng2 = createSoundEngine({ storage, AudioContext: FakeAudioContext, matchMedia: () => ({ matches: false }), document: null });
+  const eng2 = createSoundEngine({
+    storage,
+    AudioContext: FakeAudioContext,
+    matchMedia: () => ({ matches: false }),
+    document: null,
+  });
   assert.equal(eng2.isMuted(), false);
 
   eng2.toggleMuted();
@@ -108,7 +128,7 @@ test('sound: prefers-reduced-motion: reduce 下默认保持静音，显式开启
     storage,
     defaultMuted: false,
     AudioContext: FakeAudioContext,
-    matchMedia: q => ({ matches: q.includes('prefers-reduced-motion') }),
+    matchMedia: (q) => ({ matches: q.includes('prefers-reduced-motion') }),
     document: null,
   });
 
@@ -125,10 +145,16 @@ test('sound: prefers-reduced-motion: reduce 下默认保持静音，显式开启
 
 test('sound: 无头环境缺失或抛出 AudioContext / localStorage 错误时绝不抛错', () => {
   const brokenStorage = {
-    getItem() { throw new Error('SecurityError'); },
-    setItem() { throw new Error('QuotaExceededError'); },
+    getItem() {
+      throw new Error('SecurityError');
+    },
+    setItem() {
+      throw new Error('QuotaExceededError');
+    },
   };
-  const throwingCtor = function () { throw new Error('NotAllowedError'); };
+  const throwingCtor = () => {
+    throw new Error('NotAllowedError');
+  };
 
   const eng1 = createSoundEngine({ storage: brokenStorage, AudioContext: null, document: null });
   assert.equal(eng1.setMuted(false), false);
@@ -144,7 +170,12 @@ test('sound: 无头环境缺失或抛出 AudioContext / localStorage 错误时�
 test('sound: 拆包、翻牌与 N/R/SR/SSR/UR 分档拟音按稀有度递进合成', () => {
   const storage = makeMemoryStorage({ [AUDIO_STORAGE_KEY]: '0' });
   const { FakeAudioContext, stats } = makeFakeAudioContext();
-  const eng = createSoundEngine({ storage, AudioContext: FakeAudioContext, matchMedia: () => ({ matches: false }), document: null });
+  const eng = createSoundEngine({
+    storage,
+    AudioContext: FakeAudioContext,
+    matchMedia: () => ({ matches: false }),
+    document: null,
+  });
 
   assert.equal(eng.packTear(), true);
   assert.ok(stats.noises >= 2, '拆包合成滤波噪声脉冲');
@@ -174,7 +205,7 @@ test('shortcuts: isTypingTarget 正确拦截表单输入元素', () => {
   assert.equal(isTypingTarget({ tagName: 'textarea' }), true);
   assert.equal(isTypingTarget({ tagName: 'SELECT' }), true);
   assert.equal(isTypingTarget({ tagName: 'DIV', isContentEditable: true }), true);
-  assert.equal(isTypingTarget({ tagName: 'SPAN', closest: sel => sel.includes('input') }), true);
+  assert.equal(isTypingTarget({ tagName: 'SPAN', closest: (sel) => sel.includes('input') }), true);
   assert.equal(isTypingTarget({ tagName: 'BUTTON' }), false);
   assert.equal(isTypingTarget(null), false);
 });
@@ -204,11 +235,32 @@ test('shortcuts: resolveShortcut 精准处理 1/0/?/Esc/←/→/Space 与守卫�
 
   assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'binder' }), 'open-shortcuts');
   assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: input }, { view: 'binder' }), null);
-  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: true }), 'close-shortcuts');
-  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: false }), null);
+  assert.equal(
+    resolveShortcut(
+      { key: '?', shiftKey: true, target: body },
+      { view: 'home', activeModal: 'dialog', shortcutsOpen: true }
+    ),
+    'close-shortcuts'
+  );
+  assert.equal(
+    resolveShortcut(
+      { key: '?', shiftKey: true, target: body },
+      { view: 'home', activeModal: 'dialog', shortcutsOpen: false }
+    ),
+    null
+  );
 
-  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { tooltipOpen: true, activeModal: 'dialog', filterPanelOpen: true }), 'close-tooltip');
-  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result' }), 'skip-ceremony');
+  assert.equal(
+    resolveShortcut(
+      { key: 'Escape', target: body },
+      { tooltipOpen: true, activeModal: 'dialog', filterPanelOpen: true }
+    ),
+    'close-tooltip'
+  );
+  assert.equal(
+    resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result' }),
+    'skip-ceremony'
+  );
   assert.equal(resolveShortcut({ key: 'Escape', target: body }, { activeModal: 'dialog' }), 'close-modal');
   assert.equal(resolveShortcut({ key: 'Escape', target: body }, { filterPanelOpen: true }), 'close-filter');
 
@@ -216,30 +268,73 @@ test('shortcuts: resolveShortcut 精准处理 1/0/?/Esc/←/→/Space 与守卫�
   assert.equal(resolveShortcut({ key: 'ArrowRight', target: body }, { activeModal: 'result' }), 'modal-next');
   assert.equal(resolveShortcut({ key: 'ArrowRight', target: body }, { activeModal: null }), null);
 
-  assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: body }, { view: 'home', interactive: false }), 'draw-space');
+  assert.equal(
+    resolveShortcut({ key: ' ', code: 'Space', target: body }, { view: 'home', interactive: false }),
+    'draw-space'
+  );
   assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: btn }, { view: 'home', interactive: true }), null);
 
   // WCAG 2.2 SC 2.1.4：关闭单键快捷键后，1 / 0 / ? 返回 null，非字符键 Esc / ← / → / Space 保持有效
   assert.equal(resolveShortcut({ key: '1', target: body }, { view: 'home', charShortcuts: false }), null);
   assert.equal(resolveShortcut({ key: '0', target: body }, { view: 'home', charShortcuts: false }), null);
-  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', charShortcuts: false }), null);
-  assert.equal(resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'binder', charShortcuts: false }), null);
-  assert.equal(resolveShortcut({ key: '?', code: 'Slash', shiftKey: true, target: body }, { view: 'home', activeModal: 'dialog', shortcutsOpen: true, charShortcuts: false }), null);
-  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result', charShortcuts: false }), 'skip-ceremony');
-  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { activeModal: 'dialog', charShortcuts: false }), 'close-modal');
-  assert.equal(resolveShortcut({ key: 'Escape', target: body }, { filterPanelOpen: true, charShortcuts: false }), 'close-filter');
-  assert.equal(resolveShortcut({ key: 'ArrowLeft', target: body }, { activeModal: 'ten', charShortcuts: false }), 'modal-prev');
-  assert.equal(resolveShortcut({ key: 'ArrowRight', target: body }, { activeModal: 'result', charShortcuts: false }), 'modal-next');
-  assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: body }, { view: 'home', interactive: false, charShortcuts: false }), 'draw-space');
-  assert.equal(resolveShortcut({ key: ' ', code: 'Space', target: btn }, { view: 'home', interactive: true, charShortcuts: false }), null);
+  assert.equal(
+    resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'home', charShortcuts: false }),
+    null
+  );
+  assert.equal(
+    resolveShortcut({ key: '?', shiftKey: true, target: body }, { view: 'binder', charShortcuts: false }),
+    null
+  );
+  assert.equal(
+    resolveShortcut(
+      { key: '?', code: 'Slash', shiftKey: true, target: body },
+      { view: 'home', activeModal: 'dialog', shortcutsOpen: true, charShortcuts: false }
+    ),
+    null
+  );
+  assert.equal(
+    resolveShortcut({ key: 'Escape', target: body }, { revealing: true, activeModal: 'result', charShortcuts: false }),
+    'skip-ceremony'
+  );
+  assert.equal(
+    resolveShortcut({ key: 'Escape', target: body }, { activeModal: 'dialog', charShortcuts: false }),
+    'close-modal'
+  );
+  assert.equal(
+    resolveShortcut({ key: 'Escape', target: body }, { filterPanelOpen: true, charShortcuts: false }),
+    'close-filter'
+  );
+  assert.equal(
+    resolveShortcut({ key: 'ArrowLeft', target: body }, { activeModal: 'ten', charShortcuts: false }),
+    'modal-prev'
+  );
+  assert.equal(
+    resolveShortcut({ key: 'ArrowRight', target: body }, { activeModal: 'result', charShortcuts: false }),
+    'modal-next'
+  );
+  assert.equal(
+    resolveShortcut(
+      { key: ' ', code: 'Space', target: body },
+      { view: 'home', interactive: false, charShortcuts: false }
+    ),
+    'draw-space'
+  );
+  assert.equal(
+    resolveShortcut(
+      { key: ' ', code: 'Space', target: btn },
+      { view: 'home', interactive: true, charShortcuts: false }
+    ),
+    null
+  );
 });
 
 test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
   const fakePool = {
-    card: id => ({
-      a: { id: 'a', name_cn: '乾卦', rarity: 'R' },
-      b: { id: 'b', name_cn: '贤者之石', rarity: 'UR' },
-    }[id]),
+    card: (id) =>
+      ({
+        a: { id: 'a', name_cn: '乾卦', rarity: 'R' },
+        b: { id: 'b', name_cn: '贤者之石', rarity: 'UR' },
+      })[id],
   };
   const singleNew = formatDrawAnnouncement([{ id: 'a', isNew: true, dust: 10 }], fakePool);
   assert.match(singleNew, /抽取完成.*R.*乾卦.*新收录/);
@@ -247,10 +342,13 @@ test('a11y: 实时播报格式化与快捷键弹窗结构完整', () => {
   const singleDup = formatDrawAnnouncement([{ id: 'a', isNew: false, dust: 2 }], fakePool);
   assert.match(singleDup, /重复，拆解 2 星辰/);
 
-  const tenMsg = formatDrawAnnouncement([
-    { id: 'a', isNew: false, dust: 2 },
-    { id: 'b', isNew: true, dust: 10 },
-  ], fakePool);
+  const tenMsg = formatDrawAnnouncement(
+    [
+      { id: 'a', isNew: false, dust: 2 },
+      { id: 'b', isNew: true, dust: 10 },
+    ],
+    fakePool
+  );
   assert.match(tenMsg, /抽取完成：获得 2 张卡牌，最高稀有度 UR — 贤者之石/);
 
   assert.equal(formatBinderAnnouncement(0, 800), '图鉴筛选结果：未找到匹配的符号卡');
@@ -286,14 +384,22 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
       hidden: false,
       open: false,
       isConnected: true,
-      setAttribute(k, v) { attrMap.set(k, String(v)); },
-      getAttribute(k) { return attrMap.has(k) ? attrMap.get(k) : null; },
+      setAttribute(k, v) {
+        attrMap.set(k, String(v));
+      },
+      getAttribute(k) {
+        return attrMap.has(k) ? attrMap.get(k) : null;
+      },
       addEventListener(ev, fn) {
         if (!listeners.has(ev)) listeners.set(ev, []);
         listeners.get(ev).push(fn);
       },
-      focus() { globalThis.document.activeElement = node; },
-      showModal() { node.open = true; },
+      focus() {
+        globalThis.document.activeElement = node;
+      },
+      showModal() {
+        node.open = true;
+      },
       close() {
         if (!node.open) return;
         node.open = false;
@@ -312,9 +418,9 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
   const trigger = makeNode('openCardTrigger');
   let bodyChildren = new Map();
 
-  body.contains = el => [...bodyChildren.values()].includes(el);
-  dlg.contains = el => el === dlg || el === closeBtn || el === body || body.contains(el);
-  dlg.querySelector = sel => {
+  body.contains = (el) => [...bodyChildren.values()].includes(el);
+  dlg.contains = (el) => el === dlg || el === closeBtn || el === body || body.contains(el);
+  dlg.querySelector = (sel) => {
     if (sel === '#dialogClose') return closeBtn;
     if (bodyChildren.has(sel)) return bodyChildren.get(sel);
     return null;
@@ -325,15 +431,15 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
   globalThis.document = {
     body: makeNode('body'),
     activeElement: trigger,
-    getElementById: id => {
+    getElementById: (id) => {
       if (nodes.has(id)) return nodes.get(id);
       if (bodyChildren.has(`#${id}`)) return bodyChildren.get(`#${id}`);
       return null;
     },
-    querySelector: sel => dlg.querySelector(sel) || (sel === '#openCardTrigger' ? trigger : null),
+    querySelector: (sel) => dlg.querySelector(sel) || (sel === '#openCardTrigger' ? trigger : null),
   };
 
-  const setBodyControls = list => {
+  const setBodyControls = (list) => {
     // 模拟 innerHTML 替换：旧节点脱离文档，焦点落回 document.body
     for (const old of bodyChildren.values()) {
       old.isConnected = false;
@@ -353,14 +459,23 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
     const fav1 = makeNode('cardFav');
     const prev1 = makeNode('cardPrev');
     const next1 = makeNode('cardNext');
-    setBodyControls([['#cardFav', fav1], ['#cardPrev', prev1], ['#cardNext', next1]]);
+    setBodyControls([
+      ['#cardFav', fav1],
+      ['#cardPrev', prev1],
+      ['#cardNext', next1],
+    ]);
     fav1.focus();
 
     const fav2 = makeNode('cardFav');
     const prev2 = makeNode('cardPrev');
     const next2 = makeNode('cardNext');
     updateDialog('卡片 A', '<p>A fav</p>', {
-      afterRender: () => setBodyControls([['#cardFav', fav2], ['#cardPrev', prev2], ['#cardNext', next2]]),
+      afterRender: () =>
+        setBodyControls([
+          ['#cardFav', fav2],
+          ['#cardPrev', prev2],
+          ['#cardNext', next2],
+        ]),
     });
     assert.equal(globalThis.document.activeElement, fav2, '#cardFav 原地更新后应保持焦点');
 
@@ -371,7 +486,11 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
     next3.disabled = true;
     updateDialog('卡片末张', '<p>last</p>', {
       fallbackSelectors: { '#cardPrev': ['#cardNext', '#dialogClose'], '#cardNext': ['#cardPrev', '#dialogClose'] },
-      afterRender: () => setBodyControls([['#cardPrev', prev3], ['#cardNext', next3]]),
+      afterRender: () =>
+        setBodyControls([
+          ['#cardPrev', prev3],
+          ['#cardNext', next3],
+        ]),
     });
     assert.equal(globalThis.document.activeElement, prev3, '#cardNext 禁用时应回退到 #cardPrev');
 
@@ -382,16 +501,28 @@ test('a11y: updateDialog 保留弹窗内焦点、处理边界禁用与关联链�
     const next4 = makeNode('cardNext');
     updateDialog('卡片首张', '<p>first</p>', {
       fallbackSelectors: { '#cardPrev': ['#cardNext', '#dialogClose'], '#cardNext': ['#cardPrev', '#dialogClose'] },
-      afterRender: () => setBodyControls([['#cardPrev', prev4], ['#cardNext', next4]]),
+      afterRender: () =>
+        setBodyControls([
+          ['#cardPrev', prev4],
+          ['#cardNext', next4],
+        ]),
     });
     assert.equal(globalThis.document.activeElement, next4, '#cardPrev 禁用时应回退到 #cardNext');
 
     // 5. 激活 [data-rel] 链接后该链接不再存在：回退到 #dialogClose
     const relBtn = makeNode('', { 'data-rel': 'card-2' });
-    setBodyControls([['[data-rel="card-2"]', relBtn], ['#cardPrev', prev4], ['#cardNext', next4]]);
+    setBodyControls([
+      ['[data-rel="card-2"]', relBtn],
+      ['#cardPrev', prev4],
+      ['#cardNext', next4],
+    ]);
     relBtn.focus();
     updateDialog('关联卡', '<p>rel</p>', {
-      afterRender: () => setBodyControls([['#cardPrev', makeNode('cardPrev')], ['#cardNext', makeNode('cardNext')]]),
+      afterRender: () =>
+        setBodyControls([
+          ['#cardPrev', makeNode('cardPrev')],
+          ['#cardNext', makeNode('cardNext')],
+        ]),
     });
     assert.equal(globalThis.document.activeElement, closeBtn, '关联链接移除后应回退到 #dialogClose');
 

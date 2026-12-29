@@ -3,6 +3,7 @@
 """
 import os
 import sys
+
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +45,7 @@ for name in sorted(os.listdir(SRC)):
             im.save(os.path.join(DST, cid + ".webp"), "WEBP", quality=quality, method=6)
         os.remove(src)
         ok += 1
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print("fail", cid, e)
         fail += 1
 print(f"converted {ok}, failed {fail}")

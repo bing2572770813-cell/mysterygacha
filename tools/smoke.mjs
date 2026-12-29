@@ -1,9 +1,9 @@
 // 部署形态检查：对 dist/ 起的静态服务做 HTTP 层校验（不依赖浏览器）。
 // 用法：node tools/smoke.mjs [--url https://...]（给 --url 就检查线上，不起本地服务）
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { join } from 'node:path';
 import { arg, fromRoot, walkFiles } from './lib/common.mjs';
 import { startServer } from './lib/harness.mjs';
 
@@ -18,8 +18,11 @@ if (!EXTERNAL && !existsSync(DIST)) {
 }
 
 const checks = [];
-const log = m => console.log(m);
-const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`); };
+const log = (m) => console.log(m);
+const check = (name, ok, detail = '') => {
+  checks.push({ name, ok, detail });
+  log(`${ok ? '✔' : '✖'} ${name}${detail ? '  — ' + detail : ''}`);
+};
 
 /* 用 node:http 而非 fetch：对静态服务做字节级校验（长度、原文）时，
    undici 会在某些响应上做自己的解码，原生 request 拿到的是磁盘上那份。 */
@@ -28,9 +31,9 @@ async function httpGet(url, retries = RETRIES) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await new Promise((resolve, reject) => {
-        const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, r => {
+        const req = (url.startsWith('https:') ? httpsRequest : httpRequest)(url, { timeout: 8000 }, (r) => {
           const chunks = [];
-          r.on('data', c => chunks.push(c));
+          r.on('data', (c) => chunks.push(c));
           r.on('end', () => resolve({ status: r.statusCode, headers: r.headers, buf: Buffer.concat(chunks) }));
         });
         req.on('error', reject);
@@ -43,7 +46,7 @@ async function httpGet(url, retries = RETRIES) {
       lastErr = e;
       if (attempt === retries) throw e;
     }
-    await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
   }
   throw lastErr;
 }
@@ -55,7 +58,7 @@ async function main() {
     server = await startServer({ dir: 'dist', port: PORT });
     base = server.base;
   }
-  const get = async p => {
+  const get = async (p) => {
     const r = await httpGet(base + p);
     return { status: r.status, headers: r.headers, text: r.buf.toString('utf8'), len: r.buf.length };
   };
@@ -67,16 +70,26 @@ async function main() {
     /* 首屏加速靠两处注入，注错了不报错、只是悄悄变慢，所以在这里盯一眼 */
     const preloads = (home.text.match(/<link rel="modulepreload"/g) || []).length;
     const inlineIdx = home.text.includes('<script id="poolIndex"');
-    check('预载与内联索引已注入', preloads >= 12 && inlineIdx, `${preloads} 个预载${inlineIdx ? '' : '，没有内联索引'}`);
+    check(
+      '预载与内联索引已注入',
+      preloads >= 12 && inlineIdx,
+      `${preloads} 个预载${inlineIdx ? '' : '，没有内联索引'}`
+    );
 
     const idx = await get('/data/index.json');
     let index = null;
-    try { index = JSON.parse(idx.text); } catch {}
+    try {
+      index = JSON.parse(idx.text);
+    } catch {}
     const shards = index ? Object.values(index.shards || {}) : [];
-    const poolFile = index && index.poolFile ? [index.poolFile] : [];
-    check('索引可解析', !!index && (shards.length === 21 || poolFile.length === 1), poolFile.length ? '单文件卡池' : `${shards.length} 个分片`);
+    const poolFile = index?.poolFile ? [index.poolFile] : [];
+    check(
+      '索引可解析',
+      !!index && (shards.length === 21 || poolFile.length === 1),
+      poolFile.length ? '单文件卡池' : `${shards.length} 个分片`
+    );
 
-    let bad = [];
+    const bad = [];
     for (const u of [...shards, ...poolFile]) {
       const r = await httpGet(`${base}/${u}`);
       if (r.status !== 200) bad.push(u);
@@ -89,8 +102,10 @@ async function main() {
       let n = -1;
       try {
         const d = JSON.parse(raw.text);
-        n = Array.isArray(d) ? d.length : (d.col ? d.col[d.keys[0]].length : -1);
-      } catch { n = -1; }
+        n = Array.isArray(d) ? d.length : d.col ? d.col[d.keys[0]].length : -1;
+      } catch {
+        n = -1;
+      }
       check('卡池数据可解析且有 800 张', n === 800, `${n} 张`);
     }
 
@@ -98,7 +113,10 @@ async function main() {
     // Cloudflare Pages / GitHub Pages 才会。这里只验状态码 + 那页本身可访问。
     const notFound = await get('/no-such-page');
     const custom404 = await get('/404.html');
-    check('404 语义与自定义页', notFound.status === 404 && custom404.status === 200 && custom404.text.includes('这里没有档案'));
+    check(
+      '404 语义与自定义页',
+      notFound.status === 404 && custom404.status === 200 && custom404.text.includes('这里没有档案')
+    );
 
     for (const [p, hint] of [
       ['/css/tokens.css', ':root'],
@@ -135,11 +153,16 @@ async function main() {
 
     for (const p of htmlPages) {
       const r = await get(p);
-      const cspMatch = r.text.match(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*content\s*=\s*"([^"]+)"[^>]*>/i);
-      const refMatch = r.text.match(/<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i);
+      const cspMatch = r.text.match(
+        /<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*content\s*=\s*"([^"]+)"[^>]*>/i
+      );
+      const refMatch = r.text.match(
+        /<meta\b[^>]*name\s*=\s*["']?referrer["']?[^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i
+      );
       if (!cspMatch) metaIssues.push(`${p}: 缺 meta CSP`);
       else if (/\bframe-ancestors\b/i.test(cspMatch[1])) metaIssues.push(`${p}: meta CSP 含 frame-ancestors`);
-      else if (!cspMatch[1].includes("script-src 'self'") || !cspMatch[1].includes("object-src 'none'")) metaIssues.push(`${p}: meta CSP 缺关键指令`);
+      else if (!cspMatch[1].includes("script-src 'self'") || !cspMatch[1].includes("object-src 'none'"))
+        metaIssues.push(`${p}: meta CSP 缺关键指令`);
       if (!refMatch) metaIssues.push(`${p}: 缺 meta referrer`);
 
       const leftover = r.text.match(/\{\{[a-zA-Z0-9_]+\}\}/g);
@@ -163,26 +186,54 @@ async function main() {
       }
     }
 
-    check('5 个 HTML 页均注入 meta CSP 与 referrer', metaIssues.length === 0, metaIssues.slice(0, 3).join('；') || '5/5 ok');
-    check('5 个 HTML 页无未替换模板占位符', placeholderIssues.length === 0, placeholderIssues.slice(0, 3).join('；') || '5/5 ok');
-    check('5 个 HTML 页语义地标与跳链齐全', landmarkIssues.length === 0, landmarkIssues.slice(0, 3).join('；') || '5/5 ok');
+    check(
+      '5 个 HTML 页均注入 meta CSP 与 referrer',
+      metaIssues.length === 0,
+      metaIssues.slice(0, 3).join('；') || '5/5 ok'
+    );
+    check(
+      '5 个 HTML 页无未替换模板占位符',
+      placeholderIssues.length === 0,
+      placeholderIssues.slice(0, 3).join('；') || '5/5 ok'
+    );
+    check(
+      '5 个 HTML 页语义地标与跳链齐全',
+      landmarkIssues.length === 0,
+      landmarkIssues.slice(0, 3).join('；') || '5/5 ok'
+    );
 
     const brokenLinks = [];
     for (const ref of [...internalRefs].sort()) {
       const r = await httpGet(base + ref);
       if (r.status !== 200) brokenLinks.push(`${ref} (${r.status})`);
     }
-    check('5 个 HTML 页所有站内链接与资源 200', brokenLinks.length === 0,
-      brokenLinks.length ? brokenLinks.slice(0, 4).join('；') : `${internalRefs.size} 条全部 200`);
+    check(
+      '5 个 HTML 页所有站内链接与资源 200',
+      brokenLinks.length === 0,
+      brokenLinks.length ? brokenLinks.slice(0, 4).join('；') : `${internalRefs.size} 条全部 200`
+    );
 
     if (!EXTERNAL) {
-      check('本地服务返回 HTTP 安全头', httpHeaderIssues.length === 0, httpHeaderIssues.slice(0, 3).join('；') || '5/5 ok');
+      check(
+        '本地服务返回 HTTP 安全头',
+        httpHeaderIssues.length === 0,
+        httpHeaderIssues.slice(0, 3).join('；') || '5/5 ok'
+      );
     }
 
     // 校验全部子集字体 WOFF2 均可下载且非空
     const fontNames = existsSync(join(DIST, 'fonts/sub'))
-      ? readdirSync(join(DIST, 'fonts/sub')).filter(n => n.endsWith('.woff2')).sort()
-      : ['NotoSansDevanagari.woff2', 'NotoSansEgyptianHieroglyphs-Regular.woff2', 'NotoSansHebrew.woff2', 'NotoSansRunic-Regular.woff2', 'NotoSansSymbols-Regular.woff2', 'NotoSansSymbols2-Regular.woff2'];
+      ? readdirSync(join(DIST, 'fonts/sub'))
+          .filter((n) => n.endsWith('.woff2'))
+          .sort()
+      : [
+          'NotoSansDevanagari.woff2',
+          'NotoSansEgyptianHieroglyphs-Regular.woff2',
+          'NotoSansHebrew.woff2',
+          'NotoSansRunic-Regular.woff2',
+          'NotoSansSymbols-Regular.woff2',
+          'NotoSansSymbols2-Regular.woff2',
+        ];
     let fontBytes = 0;
     const badFonts = [];
     for (const fn of fontNames) {
@@ -190,8 +241,11 @@ async function main() {
       if (r.status !== 200 || r.buf.length < 100) badFonts.push(`${fn}(${r.status}/${r.buf.length}B)`);
       else fontBytes += r.buf.length;
     }
-    check(`全部 ${fontNames.length} 支子集字体可下载`, badFonts.length === 0 && fontNames.length === 6,
-      badFonts.length ? badFonts.join(', ') : `${fontNames.length} 支，合计 ${(fontBytes / 1024).toFixed(1)}KB`);
+    check(
+      `全部 ${fontNames.length} 支子集字体可下载`,
+      badFonts.length === 0 && fontNames.length === 6,
+      badFonts.length ? badFonts.join(', ') : `${fontNames.length} 支，合计 ${(fontBytes / 1024).toFixed(1)}KB`
+    );
 
     const sw = await get('/sw.js');
     const swVersion = /const V = '([0-9a-f]{6,})'/.exec(sw.text);
@@ -206,9 +260,12 @@ async function main() {
     if (server) server.stop();
   }
 
-  const failed = checks.filter(c => !c.ok).length;
+  const failed = checks.filter((c) => !c.ok).length;
   log(failed ? `\n${failed} 项失败` : `\n全部通过（${checks.length} 项）`);
   process.exit(failed ? 1 : 0);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

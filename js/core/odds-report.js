@@ -1,11 +1,9 @@
 /* 卡池实时概率、保底进度与防重复偏置快照（纯逻辑，不碰 DOM、不改存档）。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (root) root.MysticaOddsReport = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const HAS_OWN = Object.prototype.hasOwnProperty;
   const DEFAULT_TIERS = Object.freeze(['N', 'R', 'SR', 'SSR', 'UR']);
   const DEFAULT_ODDS = Object.freeze([51, 30, 14, 4, 1]);
@@ -43,13 +41,37 @@
   function resolvePackMeta(pool, rawKind) {
     const input = typeof rawKind === 'string' && rawKind ? rawKind : 'base';
     if (input === 'ten') {
-      return { kind: 'ten', poolKind: 'base', packName: '十连 · 基础卡池', isTen: true, isSet: false, setId: null, set: null };
+      return {
+        kind: 'ten',
+        poolKind: 'base',
+        packName: '十连 · 基础卡池',
+        isTen: true,
+        isSet: false,
+        setId: null,
+        set: null,
+      };
     }
     if (input === 'base') {
-      return { kind: 'base', poolKind: 'base', packName: '基础卡池', isTen: false, isSet: false, setId: null, set: null };
+      return {
+        kind: 'base',
+        poolKind: 'base',
+        packName: '基础卡池',
+        isTen: false,
+        isSet: false,
+        setId: null,
+        set: null,
+      };
     }
     if (input === 'rare') {
-      return { kind: 'rare', poolKind: 'rare', packName: '稀有卡池', isTen: false, isSet: false, setId: null, set: null };
+      return {
+        kind: 'rare',
+        poolKind: 'rare',
+        packName: '稀有卡池',
+        isTen: false,
+        isSet: false,
+        setId: null,
+        set: null,
+      };
     }
     if (input.startsWith('set:')) {
       const setId = input.slice(4);
@@ -76,8 +98,8 @@
       const v = list[i];
       if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) continue;
       const t = sum + v;
-      if (Math.abs(sum) >= Math.abs(v)) comp += (sum - t) + v;
-      else comp += (v - t) + sum;
+      if (Math.abs(sum) >= Math.abs(v)) comp += sum - t + v;
+      else comp += v - t + sum;
       sum = t;
     }
     const res = sum + comp;
@@ -86,9 +108,12 @@
 
   /* 将档位权重向量归一化为合计 100 的百分比数组；空包或全零权重返回全 0。 */
   function normalizeWeights(weights, present) {
-    const len = weights && typeof weights.length === 'number' && weights.length > 0
-      ? weights.length
-      : (present && typeof present.length === 'number' && present.length > 0 ? present.length : DEFAULT_TIERS.length);
+    const len =
+      weights && typeof weights.length === 'number' && weights.length > 0
+        ? weights.length
+        : present && typeof present.length === 'number' && present.length > 0
+          ? present.length
+          : DEFAULT_TIERS.length;
     const clean = new Array(len);
     let sum = 0;
     let comp = 0;
@@ -103,8 +128,8 @@
         activeCount += 1;
         lastActive = i;
         const t = sum + v;
-        if (Math.abs(sum) >= Math.abs(v)) comp += (sum - t) + v;
-        else comp += (v - t) + sum;
+        if (Math.abs(sum) >= Math.abs(v)) comp += sum - t + v;
+        else comp += v - t + sum;
         sum = t;
       }
     }
@@ -221,12 +246,14 @@
 
   /* 计算单抽期望星辰（重复拆解基准）与期望经验；支持传入 5 档权重数组或 report.tiers。 */
   function expectedValue(tiersOrOdds, econ) {
-    const dustOf = econ && typeof econ.stardustFor === 'function'
-      ? t => econ.stardustFor(t)
-      : t => (t >= 0 && t < DEFAULT_STARDUST.length ? DEFAULT_STARDUST[t] : 0);
-    const expOf = econ && typeof econ.expFor === 'function'
-      ? t => econ.expFor(t)
-      : t => (t >= 0 && t < DEFAULT_EXP.length ? DEFAULT_EXP[t] : 0);
+    const dustOf =
+      econ && typeof econ.stardustFor === 'function'
+        ? (t) => econ.stardustFor(t)
+        : (t) => (t >= 0 && t < DEFAULT_STARDUST.length ? DEFAULT_STARDUST[t] : 0);
+    const expOf =
+      econ && typeof econ.expFor === 'function'
+        ? (t) => econ.expFor(t)
+        : (t) => (t >= 0 && t < DEFAULT_EXP.length ? DEFAULT_EXP[t] : 0);
 
     if (!Array.isArray(tiersOrOdds) || tiersOrOdds.length === 0) {
       return { stardust: 0, exp: 0 };
@@ -255,20 +282,20 @@
       if (typeof w !== 'number' || !Number.isFinite(w) || w <= 0) continue;
 
       const wt = totalW + w;
-      wComp += Math.abs(totalW) >= Math.abs(w) ? (totalW - wt) + w : (w - wt) + totalW;
+      wComp += Math.abs(totalW) >= Math.abs(w) ? totalW - wt + w : w - wt + totalW;
       totalW = wt;
 
       const dv = w * dustOf(ti);
       if (Number.isFinite(dv) && dv > 0) {
         const dt = dustSum + dv;
-        dustComp += Math.abs(dustSum) >= Math.abs(dv) ? (dustSum - dt) + dv : (dv - dt) + dustSum;
+        dustComp += Math.abs(dustSum) >= Math.abs(dv) ? dustSum - dt + dv : dv - dt + dustSum;
         dustSum = dt;
       }
 
       const ev = w * expOf(ti);
       if (Number.isFinite(ev) && ev > 0) {
         const et = expSum + ev;
-        expComp += Math.abs(expSum) >= Math.abs(ev) ? (expSum - et) + ev : (ev - et) + expSum;
+        expComp += Math.abs(expSum) >= Math.abs(ev) ? expSum - et + ev : ev - et + expSum;
         expSum = et;
       }
     }
@@ -301,22 +328,29 @@
     const ownedRaw = ownProp(o, 'owned');
     const owned = isRecord(ownedRaw) ? ownedRaw : null;
     const meta = resolvePackMeta(pool, ownProp(o, 'kind'));
-    const maxLevel = econ && typeof econ.MAX_LEVEL === 'number' && Number.isFinite(econ.MAX_LEVEL) && econ.MAX_LEVEL >= 1
-      ? Math.floor(econ.MAX_LEVEL)
-      : 99;
+    const maxLevel =
+      econ && typeof econ.MAX_LEVEL === 'number' && Number.isFinite(econ.MAX_LEVEL) && econ.MAX_LEVEL >= 1
+        ? Math.floor(econ.MAX_LEVEL)
+        : 99;
 
     const baseOdds = econ && typeof econ.levelOdds === 'function' ? econ.levelOdds(level) : DEFAULT_ODDS;
-    const limitOdds = econ && econ.ODDS_LIMIT
+    const limitOdds = econ?.ODDS_LIMIT
       ? econ.ODDS_LIMIT
-      : (econ && typeof econ.levelOdds === 'function' ? econ.levelOdds(maxLevel) : DEFAULT_LIMIT_ODDS);
+      : econ && typeof econ.levelOdds === 'function'
+        ? econ.levelOdds(maxLevel)
+        : DEFAULT_LIMIT_ODDS;
     const rawWeights = pool && typeof pool.weights === 'function' ? pool.weights(meta.poolKind, baseOdds) : null;
     const rawLimitWeights = pool && typeof pool.weights === 'function' ? pool.weights(meta.poolKind, limitOdds) : null;
     const groups = pool && typeof pool.groupsOf === 'function' ? pool.groupsOf(meta.poolKind) : null;
-    const tierNames = (pool && Array.isArray(pool.TIERS) && pool.TIERS.length ? pool.TIERS
-      : (econ && Array.isArray(econ.TIER_NAMES) && econ.TIER_NAMES.length ? econ.TIER_NAMES : DEFAULT_TIERS));
+    const tierNames =
+      pool && Array.isArray(pool.TIERS) && pool.TIERS.length
+        ? pool.TIERS
+        : econ && Array.isArray(econ.TIER_NAMES) && econ.TIER_NAMES.length
+          ? econ.TIER_NAMES
+          : DEFAULT_TIERS;
     const tierCount = tierNames.length;
-    const tierBias = (draw && Array.isArray(draw.TIER_BIAS)) ? draw.TIER_BIAS : [];
-    const getCard = pool && typeof pool.card === 'function' ? id => pool.card(id) : () => null;
+    const tierBias = draw && Array.isArray(draw.TIER_BIAS) ? draw.TIER_BIAS : [];
+    const getCard = pool && typeof pool.card === 'function' ? (id) => pool.card(id) : () => null;
 
     const present = new Array(tierCount);
     for (let t = 0; t < tierCount; t++) {
@@ -334,14 +368,15 @@
     const urFirst = toNonNegInt(ownProp(pityCfg, 'urFirst')) || DEFAULT_PITY.urFirst;
     const urStandard = toNonNegInt(ownProp(pityCfg, 'ur')) || DEFAULT_PITY.ur;
     const urSeen = safePity.urSeen;
-    const urCap = econ && typeof econ.urLimit === 'function'
-      ? (toNonNegInt(econ.urLimit(safePity)) || (urSeen ? urStandard : urFirst))
-      : (urSeen ? urStandard : urFirst);
+    const urCap =
+      econ && typeof econ.urLimit === 'function'
+        ? toNonNegInt(econ.urLimit(safePity)) || (urSeen ? urStandard : urFirst)
+        : urSeen
+          ? urStandard
+          : urFirst;
     const pityCaps = { sr: srCap, ssr: ssrCap, ur: urCap, urFirst, urStandard };
 
-    const rawPityLeft = draw && typeof draw.pityLeft === 'function' && econ
-      ? draw.pityLeft(econ, safePity)
-      : null;
+    const rawPityLeft = draw && typeof draw.pityLeft === 'function' && econ ? draw.pityLeft(econ, safePity) : null;
     const pityLeft = isRecord(rawPityLeft)
       ? {
           sr: toNonNegInt(ownProp(rawPityLeft, 'sr')),
@@ -389,9 +424,8 @@
       const limitPct = limitPctByTier[t] || 0;
       const effectivePct = t < effByTier.length ? effByTier[t] : pct;
       const biasCfg = isRecord(tierBias[t]) ? tierBias[t] : null;
-      const rawBiasChance = draw && typeof draw.tierUnownedChance === 'function'
-        ? draw.tierUnownedChance(t, ownedRatio, 0)
-        : 0;
+      const rawBiasChance =
+        draw && typeof draw.tierUnownedChance === 'function' ? draw.tierUnownedChance(t, ownedRatio, 0) : 0;
       const biasChance = missing > 0 ? clamp01(rawBiasChance) : 0;
 
       totalCards += total;

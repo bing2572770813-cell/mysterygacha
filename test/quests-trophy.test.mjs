@@ -1,8 +1,8 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
+import { test } from 'node:test';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
@@ -19,7 +19,17 @@ test('Quests 与 Trophy 保留 100% 既有导出、UMD 全局挂载与不可变�
   for (const k of ['POOL', 'DAILY_BONUS', 'def', 'pickDaily', 'progress', 'isDone', 'claim', 'summary']) {
     assert.ok(k in Quests, `MysticaQuests 缺少导出 ${k}`);
   }
-  for (const k of ['TROPHIES', 'TIERS', 'CATEGORIES', 'def', 'evaluate', 'unlock', 'progress', 'nextInCategory', 'summary']) {
+  for (const k of [
+    'TROPHIES',
+    'TIERS',
+    'CATEGORIES',
+    'def',
+    'evaluate',
+    'unlock',
+    'progress',
+    'nextInCategory',
+    'summary',
+  ]) {
     assert.ok(k in Trophy, `MysticaTrophy 缺少导出 ${k}`);
   }
 
@@ -59,11 +69,18 @@ test('Quests.pickDaily：按日期稳定、分槽不重类、兼容 Set/异常 e
   const b = Quests.pickDaily('2026-12-24', null, new Set(OFF_QUESTS));
   assert.deepEqual(a, b, 'Array 与 Set 形式的 exclude 应产出完全一致的结果');
   assert.equal(a.length, 3);
-  assert.equal(new Set(a.map(x => Quests.def(x.id).type)).size, 3);
-  assert.ok(a.some(x => Quests.def(x.id).type === 'draw'));
+  assert.equal(new Set(a.map((x) => Quests.def(x.id).type)).size, 3);
+  assert.ok(a.some((x) => Quests.def(x.id).type === 'draw'));
 
   // 对抗性 RNG（返回 NaN / -5 / Infinity / 1.5）与空 dateKey 不抛错且产出合法委托
-  for (const badRng of [() => NaN, () => -5, () => Infinity, () => -Infinity, () => 1.5, 'not-a-fn']) {
+  for (const badRng of [
+    () => Number.NaN,
+    () => -5,
+    () => Number.POSITIVE_INFINITY,
+    () => Number.NEGATIVE_INFINITY,
+    () => 1.5,
+    'not-a-fn',
+  ]) {
     const picked = Quests.pickDaily(null, badRng, OFF_QUESTS);
     assert.equal(picked.length, 3);
     for (const it of picked) {
@@ -79,9 +96,9 @@ test('Quests.pickDaily：按日期稳定、分槽不重类、兼容 Set/异常 e
   assert.equal(Quests.pickDaily('2026-12-24', null, 'draw3').length, 3);
 
   // 排除几乎全部池子时安全兜底不死循环
-  const almostAll = Quests.POOL.filter(q => q.id !== 'draw3' && q.id !== 'fav1').map(q => q.id);
+  const almostAll = Quests.POOL.filter((q) => q.id !== 'draw3' && q.id !== 'fav1').map((q) => q.id);
   const few = Quests.pickDaily('2026-12-24', null, almostAll);
-  assert.deepEqual(few.map(x => x.id).sort(), ['draw3', 'fav1']);
+  assert.deepEqual(few.map((x) => x.id).sort(), ['draw3', 'fav1']);
 });
 
 test('Quests.progress / isDone / summary：精确进度、未知类型快退与畸形存档容错', () => {
@@ -93,9 +110,9 @@ test('Quests.progress / isDone / summary：精确进度、未知类型快退与�
   assert.equal(Quests.progress(null, 'draw', 1), false);
   assert.equal(Quests.progress('not-array', 'draw', 1), false);
   assert.equal(Quests.progress(valid, 'draw', '2'), false);
-  assert.equal(Quests.progress(valid, 'draw', NaN), false);
+  assert.equal(Quests.progress(valid, 'draw', Number.NaN), false);
   assert.equal(Quests.progress(valid, 'draw', -2), false);
-  assert.equal(Quests.progress(valid, 'draw', Infinity), false);
+  assert.equal(Quests.progress(valid, 'draw', Number.POSITIVE_INFINITY), false);
   assert.equal(valid[0].progress, 0);
 
   // 畸形/部分/重复存档条目混合时不抛错且去重汇总
@@ -106,17 +123,17 @@ test('Quests.progress / isDone / summary：精确进度、未知类型快退与�
     'str',
     {},
     { id: 'nonexistent', progress: 99, claimed: false },
-    { id: 'draw3', progress: NaN, claimed: false },
+    { id: 'draw3', progress: Number.NaN, claimed: false },
     { id: 'draw3', progress: 3, claimed: false }, // 重复 id
     { id: 'fav1', progress: -10, claimed: false },
-    { id: 'pack1', progress: Infinity, claimed: false },
+    { id: 'pack1', progress: Number.POSITIVE_INFINITY, claimed: false },
     { id: 'synth1', progress: 1, claimed: false }, // 被 OFF_QUESTS 排除
   ];
 
   assert.equal(Quests.isDone(null), false);
   assert.equal(Quests.isDone('bad'), false);
-  assert.equal(Quests.isDone({ id: 'draw3', progress: NaN }), false);
-  assert.equal(Quests.isDone({ id: 'draw3', progress: Infinity }), false);
+  assert.equal(Quests.isDone({ id: 'draw3', progress: Number.NaN }), false);
+  assert.equal(Quests.isDone({ id: 'draw3', progress: Number.POSITIVE_INFINITY }), false);
   assert.equal(Quests.isDone({ id: 'draw3', progress: 3 }), true);
 
   assert.equal(Quests.progress(messy, 'draw', 2), true);
@@ -137,10 +154,20 @@ test('Quests.progress / isDone / summary：精确进度、未知类型快退与�
 
   // 空或非数组 summary
   assert.deepEqual(Quests.summary(null, OFF_QUESTS), {
-    total: 0, done: 0, claimed: 0, claimable: 0, allDone: false, allClaimed: false,
+    total: 0,
+    done: 0,
+    claimed: 0,
+    claimable: 0,
+    allDone: false,
+    allClaimed: false,
   });
   assert.deepEqual(Quests.summary({}, 999), {
-    total: 0, done: 0, claimed: 0, claimable: 0, allDone: false, allClaimed: false,
+    total: 0,
+    done: 0,
+    claimed: 0,
+    claimable: 0,
+    allDone: false,
+    allClaimed: false,
   });
 });
 
@@ -186,7 +213,7 @@ function bruteForceEvaluate(stats, achieved, exclude) {
   const got = new Set(Array.isArray(achieved) ? achieved : []);
   const skip = new Set(Array.isArray(exclude) ? exclude : []);
   const st = stats && typeof stats === 'object' ? stats : {};
-  return Trophy.TROPHIES.filter(t => {
+  return Trophy.TROPHIES.filter((t) => {
     if (got.has(t.id) || skip.has(t.id)) return false;
     const v = Number(st[t.stat]);
     return Number.isFinite(v) && v >= t.need;
@@ -199,7 +226,7 @@ test('Trophy.evaluate：分桶剪枝索引与暴力全表扫描 100% 等价（�
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const allIds = Trophy.TROPHIES.map(t => t.id);
+  const allIds = Trophy.TROPHIES.map((t) => t.id);
 
   for (let i = 0; i < 200; i++) {
     const stats = {
@@ -213,8 +240,8 @@ test('Trophy.evaluate：分桶剪枝索引与暴力全表扫描 100% 等价（�
     };
     const achieved = allIds.filter(() => rand() < 0.45);
     const exclude = rand() < 0.5 ? OFF_TROPHIES : [];
-    const got = Trophy.evaluate(stats, achieved, exclude).map(t => t.id);
-    const exp = bruteForceEvaluate(stats, achieved, exclude).map(t => t.id);
+    const got = Trophy.evaluate(stats, achieved, exclude).map((t) => t.id);
+    const exp = bruteForceEvaluate(stats, achieved, exclude).map((t) => t.id);
     assert.deepEqual(got, exp, `第 ${i} 组随机统计 evaluate 结果与暴力扫描不一致`);
   }
 });
@@ -223,7 +250,10 @@ test('Trophy.unlock：幂等解锁防双领，且支持多次渐进推进', () =
   const achieved = [];
   const s1 = { pulls: 10, unique: 12, ur: 0, setsDone: 0, level: 3, favorites: 1, synths: 2 };
   const u1 = Trophy.unlock(s1, achieved, OFF_TROPHIES);
-  assert.deepEqual(u1.unlocked.map(t => t.id), ['first', 'ten', 'collect10', 'level3', 'favorite']);
+  assert.deepEqual(
+    u1.unlocked.map((t) => t.id),
+    ['first', 'ten', 'collect10', 'level3', 'favorite']
+  );
   assert.equal(u1.reward, 30 + 60 + 50 + 50 + 40);
   assert.deepEqual(achieved, ['first', 'ten', 'collect10', 'level3', 'favorite']);
 
@@ -236,7 +266,10 @@ test('Trophy.unlock：幂等解锁防双领，且支持多次渐进推进', () =
   // 推进后仅解锁新增奖杯
   const s2 = { ...s1, pulls: 50, ur: 1 };
   const u3 = Trophy.unlock(s2, achieved, OFF_TROPHIES);
-  assert.deepEqual(u3.unlocked.map(t => t.id), ['pulls50', 'ur1']);
+  assert.deepEqual(
+    u3.unlocked.map((t) => t.id),
+    ['pulls50', 'ur1']
+  );
   assert.equal(u3.reward, 90 + 120);
   assert.equal(new Set(achieved).size, achieved.length, 'achieved 不得出现重复 id');
 });
@@ -246,9 +279,17 @@ test('Trophy.progress / nextInCategory / summary：精度与畸形存档容错',
   assert.deepEqual(Trophy.progress('ten', { pulls: 4 }), { cur: 4, need: 10, done: false });
   assert.deepEqual(Trophy.progress('ten', { pulls: 99 }), { cur: 10, need: 10, done: true });
   assert.deepEqual(Trophy.progress('unknown-id', { pulls: 99 }), { cur: 0, need: 0, done: false });
-  assert.deepEqual(Trophy.progress({ stat: 'pulls', need: NaN }, { pulls: 5 }), { cur: 0, need: 0, done: false });
+  assert.deepEqual(Trophy.progress({ stat: 'pulls', need: Number.NaN }, { pulls: 5 }), {
+    cur: 0,
+    need: 0,
+    done: false,
+  });
   assert.deepEqual(Trophy.progress(Trophy.def('first'), null), { cur: 0, need: 1, done: false });
-  assert.deepEqual(Trophy.progress(Trophy.def('first'), { pulls: Infinity }), { cur: 0, need: 1, done: false });
+  assert.deepEqual(Trophy.progress(Trophy.def('first'), { pulls: Number.POSITIVE_INFINITY }), {
+    cur: 0,
+    need: 1,
+    done: false,
+  });
 
   // nextInCategory：升序、Set 兼容、排除项与未知 stat
   assert.equal(Trophy.nextInCategory('pulls', 0, [], OFF_TROPHIES).id, 'first');
@@ -265,7 +306,10 @@ test('Trophy.progress / nextInCategory / summary：精度与畸形存档容错',
   assert.equal(s.total, Trophy.TROPHIES.length - OFF_TROPHIES.length);
 
   // 非可迭代 achieved / exclude 不抛错
-  assert.deepEqual(Trophy.evaluate({ pulls: 1 }, 999, { bad: true }).map(t => t.id), ['first']);
+  assert.deepEqual(
+    Trophy.evaluate({ pulls: 1 }, 999, { bad: true }).map((t) => t.id),
+    ['first']
+  );
   assert.equal(Trophy.summary(999, 'first').earned, 0);
   assert.equal(Trophy.summary(999, 'first').total, Trophy.TROPHIES.length);
 });

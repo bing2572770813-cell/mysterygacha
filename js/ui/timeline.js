@@ -1,25 +1,25 @@
 /* 极简时间轴与多段揭晓编排：按毫秒分桶编排若干段落，支持命名阶段、中途跳过或取消。
    用法：const tl = MysticaTimeline.create(); tl.at(0, fn).at(600, fn); tl.run(); tl.skip();
    纯计时器核心不依赖 DOM，可在 node 里测；浏览器下自动增强翻牌节奏、稀有度光晕与无障碍语义。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaTimeline = api;
-})(typeof self !== 'undefined' ? self : this, function (root) {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, (root) => {
   let activeDefault = null;
 
-  const cjsMotion = (typeof module === 'object' && module.exports && typeof require === 'function')
-    ? require('./motion.js')
-    : null;
+  const cjsMotion =
+    typeof module === 'object' && module.exports && typeof require === 'function' ? require('./motion.js') : null;
 
   function getMotion() {
-    if (root && root.MysticaMotion && typeof root.MysticaMotion.prefersReducedMotion === 'function') {
+    if (root?.MysticaMotion && typeof root.MysticaMotion.prefersReducedMotion === 'function') {
       return root.MysticaMotion;
     }
-    if (typeof window !== 'undefined' && window.MysticaMotion
-      && typeof window.MysticaMotion.prefersReducedMotion === 'function') {
+    if (
+      typeof window !== 'undefined' &&
+      window.MysticaMotion &&
+      typeof window.MysticaMotion.prefersReducedMotion === 'function'
+    ) {
       return window.MysticaMotion;
     }
     return cjsMotion;
@@ -35,11 +35,13 @@
     if (typeof opts.lowPower === 'boolean') return opts.lowPower;
     if (opts.respectReducedMotion === false) return false;
     const motion = getMotion();
-    if (motion && motion.prefersReducedMotion()) return true;
+    if (motion?.prefersReducedMotion()) return true;
     if (typeof window === 'undefined') return false;
     const nav = typeof navigator !== 'undefined' ? navigator : null;
-    const lowPower = !!(nav && ((nav.deviceMemory && nav.deviceMemory < 4)
-      || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)));
+    const lowPower = !!(
+      nav &&
+      ((nav.deviceMemory && nav.deviceMemory < 4) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2))
+    );
     return lowPower;
   }
 
@@ -105,7 +107,7 @@
   }
 
   function cleanupCeremonyDom(opts) {
-    const resetReveal = !!(opts && opts.resetReveal);
+    const resetReveal = !!opts?.resetReveal;
     const cutin = getEl('cutin');
     if (cutin) {
       cutin.hidden = true;
@@ -130,11 +132,13 @@
 
   function create(opts = {}) {
     const setT = opts.setTimeout || ((fn, ms) => setTimeout(fn, ms));
-    const clearT = opts.clearTimeout || (id => clearTimeout(id));
-    const reqRAF = opts.requestAnimationFrame
-      || (typeof requestAnimationFrame === 'function' ? (fn => requestAnimationFrame(fn)) : (fn => setT(fn, 0)));
-    const cancelRAF = opts.cancelAnimationFrame
-      || (typeof cancelAnimationFrame === 'function' ? (id => cancelAnimationFrame(id)) : (id => clearT(id)));
+    const clearT = opts.clearTimeout || ((id) => clearTimeout(id));
+    const reqRAF =
+      opts.requestAnimationFrame ||
+      (typeof requestAnimationFrame === 'function' ? (fn) => requestAnimationFrame(fn) : (fn) => setT(fn, 0));
+    const cancelRAF =
+      opts.cancelAnimationFrame ||
+      (typeof cancelAnimationFrame === 'function' ? (id) => cancelAnimationFrame(id) : (id) => clearT(id));
     const exclusive = !opts.concurrent && !opts.setTimeout;
     const fastMode = detectFastMode(opts);
 
@@ -155,9 +159,7 @@
     /* 记忆化按毫秒分桶：单调追加走 O(n) 快路径，同毫秒回调合并到同一计时器减少开销 */
     function compileSchedule() {
       if (!scheduleDirty && cachedSchedule) return cachedSchedule;
-      const ordered = alreadySorted
-        ? steps
-        : steps.slice().sort((a, b) => (a.ms - b.ms) || (a.order - b.order));
+      const ordered = alreadySorted ? steps : steps.slice().sort((a, b) => a.ms - b.ms || a.order - b.order);
       const buckets = [];
       const rafSteps = [];
       let prevBucket = null;
@@ -195,8 +197,7 @@
     }
 
     function scheduleTimer(fn, ms) {
-      let id;
-      id = setT(() => {
+      const id = setT(() => {
         timers.delete(id);
         fn();
       }, ms);
@@ -205,11 +206,14 @@
     }
 
     function scheduleRaf(fn) {
-      let id;
-      id = reqRAF(ts => {
+      const id = reqRAF((ts) => {
         rafs.delete(id);
         if (skipped || canceled || finished) return;
-        try { fn(ts); } catch (e) { /* 单段失败不影响后续 */ }
+        try {
+          fn(ts);
+        } catch (e) {
+          /* 单段失败不影响后续 */
+        }
       });
       rafs.add(id);
       return id;
@@ -218,14 +222,14 @@
     /* 浏览器端卡面揭晓增强：观察翻牌态以追加 is-revealed 光晕类（音效由 js/app/sfx.js 统一驱动） */
     function enhanceStepAfterRun(wrap, hadFrontBefore) {
       if (!wrap) return;
-      const nowFront = !!(wrap.classList && wrap.classList.contains('is-front'));
+      const nowFront = !!wrap.classList?.contains('is-front');
       if (!hadFrontBefore && nowFront) {
         wrap.classList.remove('is-poised');
         removeAttr(wrap, 'aria-busy');
         if (!fastMode) {
           scheduleTimer(() => {
             if (skipped || canceled) return;
-            if (wrap && wrap.classList) wrap.classList.add('is-revealed');
+            if (wrap?.classList) wrap.classList.add('is-revealed');
           }, 180);
         } else {
           wrap.classList.add('is-revealed');
@@ -238,8 +242,12 @@
         currentStage = s.name;
         if (isBrowserCeremony && wrap) setStageAttr(wrap, s.name);
       }
-      const hadFront = !!(wrap && wrap.classList && wrap.classList.contains('is-front'));
-      try { s.fn(); } catch (e) { /* 单段失败不影响后续 */ }
+      const hadFront = !!wrap?.classList?.contains('is-front');
+      try {
+        s.fn();
+      } catch (e) {
+        /* 单段失败不影响后续 */
+      }
       if (isBrowserCeremony) {
         if (fastMode) cleanupCeremonyDom();
         enhanceStepAfterRun(wrap, hadFront);
@@ -278,7 +286,10 @@
         }
         return api;
       },
-      onEnd(fn) { onDone = typeof fn === 'function' ? fn : null; return api; },
+      onEnd(fn) {
+        onDone = typeof fn === 'function' ? fn : null;
+        return api;
+      },
       run() {
         if (running || finished || skipped || canceled) return api;
         if (exclusive && activeDefault && activeDefault !== api) {
@@ -367,7 +378,9 @@
         cleanupCeremonyDom({ resetReveal: true });
         return api;
       },
-      get isFastMode() { return fastMode; },
+      get isFastMode() {
+        return fastMode;
+      },
       get state() {
         const schedule = compileSchedule();
         return {
@@ -387,4 +400,3 @@
 
   return { create };
 });
-

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, normalize, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { arg, ROOT } from './lib/common.mjs';
+import { ROOT, arg } from './lib/common.mjs';
 
 export const DEFAULT_CSS_FILES = ['css/tokens.css', 'css/style.css', 'css/page.css'];
 
@@ -26,9 +26,8 @@ export function stripHtmlComments(src) {
 
 /* 清掉注释、保留字符串字面量，与 tools/lint-imports.mjs 保持一致 */
 export function stripJsComments(src) {
-  return src.replace(
-    /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    m => (m.startsWith('/*') || m.startsWith('//') ? '' : m)
+  return src.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) =>
+    m.startsWith('/*') || m.startsWith('//') ? '' : m
   );
 }
 
@@ -55,7 +54,7 @@ function resolveModuleEdge(root, fromFile, rawSpec) {
 export function collectReachableJs(root, htmlEntries) {
   const queue = [];
   const visited = new Set();
-  const enqueue = target => {
+  const enqueue = (target) => {
     if (!target || visited.has(target) || !existsSync(target)) return;
     visited.add(target);
     queue.push(target);
@@ -100,11 +99,9 @@ export function extractRootCustomProps(cleanCss) {
 }
 
 export function auditDeadCss({ root = ROOT, cssRelPaths = DEFAULT_CSS_FILES } = {}) {
-  const cssFiles = cssRelPaths
-    .map(p => normalize(join(root, p)))
-    .filter(p => existsSync(p));
+  const cssFiles = cssRelPaths.map((p) => normalize(join(root, p))).filter((p) => existsSync(p));
 
-  const cssEntries = cssFiles.map(file => ({
+  const cssEntries = cssFiles.map((file) => ({
     file,
     relPath: relative(root, file).replace(/\\/g, '/'),
     cleanCss: stripCssComments(readFileSync(file, 'utf8')),
@@ -112,35 +109,32 @@ export function auditDeadCss({ root = ROOT, cssRelPaths = DEFAULT_CSS_FILES } = 
 
   const htmlFiles = existsSync(root)
     ? readdirSync(root)
-        .filter(n => n.endsWith('.html'))
+        .filter((n) => n.endsWith('.html'))
         .sort()
-        .map(n => normalize(join(root, n)))
+        .map((n) => normalize(join(root, n)))
     : [];
 
-  const htmlEntries = htmlFiles.map(file => ({
+  const htmlEntries = htmlFiles.map((file) => ({
     file,
     cleanText: stripHtmlComments(readFileSync(file, 'utf8')),
   }));
 
   const reachableJsEntries = collectReachableJs(root, htmlEntries);
-  const sources = [
-    ...htmlEntries.map(e => e.cleanText),
-    ...reachableJsEntries.map(e => e.cleanText),
-  ].join('\n');
+  const sources = [...htmlEntries.map((e) => e.cleanText), ...reachableJsEntries.map((e) => e.cleanText)].join('\n');
 
-  const combinedCss = cssEntries.map(e => e.cleanCss).join('\n');
+  const combinedCss = cssEntries.map((e) => e.cleanCss).join('\n');
   const names = new Map();
   for (const rule of combinedCss.matchAll(/([^{}]+)\{/g)) {
     const head = rule[1].trim();
-    if (!head || head.startsWith('@')) continue;              // @media / @font-face / @keyframes 的头
+    if (!head || head.startsWith('@')) continue; // @media / @font-face / @keyframes 的头
     for (const m of head.matchAll(/\.([a-zA-Z][\w-]*)/g)) if (!names.has(m[1])) names.set(m[1], 'class');
     for (const m of head.matchAll(/#([a-zA-Z][\w-]*)/g)) if (!names.has(m[1])) names.set(m[1], 'id');
   }
 
   const deadSelectors = [];
   for (const [name, kind] of names) {
-    if (/^[0-9a-f]{3,8}$/i.test(name)) continue;              // 十六进制色值
-    if (DYNAMIC.some(p => name.startsWith(p))) continue;
+    if (/^[0-9a-f]{3,8}$/i.test(name)) continue; // 十六进制色值
+    if (DYNAMIC.some((p) => name.startsWith(p))) continue;
     if (new RegExp(`(?<![\\w-])${escapeRegex(name)}(?![\\w-])`).test(sources)) continue;
     deadSelectors.push({ name, kind });
   }
@@ -163,7 +157,7 @@ export function auditDeadCss({ root = ROOT, cssRelPaths = DEFAULT_CSS_FILES } = 
   return {
     cssFiles,
     htmlFiles,
-    reachableJs: reachableJsEntries.map(e => relative(root, e.file).replace(/\\/g, '/')),
+    reachableJs: reachableJsEntries.map((e) => relative(root, e.file).replace(/\\/g, '/')),
     selectorCount: names.size,
     deadSelectors,
     customPropCount,

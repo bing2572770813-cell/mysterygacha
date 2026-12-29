@@ -1,26 +1,24 @@
 /* 弱化动效偏好统一检测与时序守卫：同时尊重系统 prefers-reduced-motion 与应用内 reduce-motion 开关，
    提供 MediaQueryList 监听清理、非法时长夹逼与 SSR/Node 安全的动效调度工具。
    支持浏览器 UMD 全局（window.MysticaMotion）与 Node require。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaMotion = api;
-})(typeof self !== 'undefined' ? self : this, function (defaultRoot) {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, (defaultRoot) => {
   const QUERY = '(prefers-reduced-motion: reduce)';
   const DEFAULT_MAX_MS = 60000;
-  const noop = function () {};
+  const noop = () => {};
 
   function resolveEnv(opts) {
     const o = opts && typeof opts === 'object' ? opts : {};
     let r = null;
     try {
-      r = o.root !== undefined ? o.root : (typeof window !== 'undefined' ? window : defaultRoot);
+      r = o.root !== undefined ? o.root : typeof window !== 'undefined' ? window : defaultRoot;
     } catch {}
     let d = null;
     try {
-      d = o.document !== undefined ? o.document : (typeof document !== 'undefined' ? document : null);
+      d = o.document !== undefined ? o.document : typeof document !== 'undefined' ? document : null;
     } catch {}
     return { o, r, d };
   }
@@ -28,7 +26,7 @@
   function resolveMql(o, r) {
     try {
       if (o.mql !== undefined) return o.mql || null;
-      const mm = o.matchMedia || (r && r.matchMedia);
+      const mm = o.matchMedia || r?.matchMedia;
       if (typeof mm === 'function') return mm.call(r, QUERY) || null;
     } catch {}
     return null;
@@ -38,17 +36,23 @@
     const { o, r, d } = resolveEnv(opts);
     try {
       const mql = resolveMql(o, r);
-      if (mql && mql.matches) return true;
+      if (mql?.matches) return true;
     } catch {}
     try {
-      const body = d && d.body;
-      if (body && body.classList && typeof body.classList.contains === 'function'
-        && body.classList.contains('reduce-motion')) {
+      const body = d?.body;
+      if (
+        body?.classList &&
+        typeof body.classList.contains === 'function' &&
+        body.classList.contains('reduce-motion')
+      ) {
         return true;
       }
-      const el = d && d.documentElement;
-      if (el && ((el.classList && typeof el.classList.contains === 'function' && el.classList.contains('reduce-motion'))
-        || (el.dataset && el.dataset.reduceMotion === 'true'))) {
+      const el = d?.documentElement;
+      if (
+        el &&
+        ((el.classList && typeof el.classList.contains === 'function' && el.classList.contains('reduce-motion')) ||
+          (el.dataset && el.dataset.reduceMotion === 'true'))
+      ) {
         return true;
       }
     } catch {}
@@ -60,20 +64,22 @@
     if (typeof listener !== 'function') return noop;
     const { o, r, d } = resolveEnv(opts);
     let mql = resolveMql(o, r);
-    const readState = function () {
-      return prefersReducedMotion({ root: r, document: d, mql, matchMedia: o.matchMedia });
-    };
+    const readState = () => prefersReducedMotion({ root: r, document: d, mql, matchMedia: o.matchMedia });
 
     if (o.immediate) {
-      try { listener(readState(), null); } catch {}
+      try {
+        listener(readState(), null);
+      } catch {}
     }
     if (!mql || typeof mql !== 'object') return noop;
 
     let disposed = false;
     let mode = '';
-    let handler = function (ev) {
+    let handler = (ev) => {
       if (disposed) return;
-      try { listener(readState(), ev || null); } catch {}
+      try {
+        listener(readState(), ev || null);
+      } catch {}
     };
 
     try {
@@ -115,12 +121,10 @@
   function clampTiming(ms, opts) {
     const o = opts && typeof opts === 'object' ? opts : {};
     const min = typeof o.min === 'number' && Number.isFinite(o.min) && o.min >= 0 ? o.min : 0;
-    const max = typeof o.max === 'number' && Number.isFinite(o.max) && o.max >= min
-      ? o.max
-      : Math.max(min, DEFAULT_MAX_MS);
-    const fallback = typeof o.fallback === 'number' && Number.isFinite(o.fallback)
-      ? Math.min(max, Math.max(min, o.fallback))
-      : min;
+    const max =
+      typeof o.max === 'number' && Number.isFinite(o.max) && o.max >= min ? o.max : Math.max(min, DEFAULT_MAX_MS);
+    const fallback =
+      typeof o.fallback === 'number' && Number.isFinite(o.fallback) ? Math.min(max, Math.max(min, o.fallback)) : min;
     if (typeof ms !== 'number' || !Number.isFinite(ms)) return fallback;
     if (ms < min) return min;
     if (ms > max) return max;
@@ -144,21 +148,23 @@
     const reduced = prefersReducedMotion(o);
     const delay = resolveDuration(delayMs, o);
     if (reduced && o.syncOnReduced) {
-      try { fn(); } catch {}
+      try {
+        fn();
+      } catch {}
       return noop;
     }
-    const setT = typeof o.setTimeout === 'function'
-      ? o.setTimeout
-      : (typeof setTimeout === 'function' ? setTimeout : null);
-    const clearT = typeof o.clearTimeout === 'function'
-      ? o.clearTimeout
-      : (typeof clearTimeout === 'function' ? clearTimeout : null);
+    const setT =
+      typeof o.setTimeout === 'function' ? o.setTimeout : typeof setTimeout === 'function' ? setTimeout : null;
+    const clearT =
+      typeof o.clearTimeout === 'function' ? o.clearTimeout : typeof clearTimeout === 'function' ? clearTimeout : null;
     if (!setT) {
-      try { fn(); } catch {}
+      try {
+        fn();
+      } catch {}
       return noop;
     }
     let done = false;
-    let id = setT(function () {
+    let id = setT(() => {
       if (done) return;
       done = true;
       id = null;
@@ -168,7 +174,9 @@
       if (done) return;
       done = true;
       if (clearT && id !== null && id !== undefined) {
-        try { clearT(id); } catch {}
+        try {
+          clearT(id);
+        } catch {}
       }
       id = null;
     };
@@ -179,7 +187,7 @@
     if (typeof fn !== 'function') return noop;
     const { o, r } = resolveEnv(opts);
     const reduced = prefersReducedMotion(o);
-    const now = function () {
+    const now = () => {
       try {
         if (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') {
           return performance.now();
@@ -188,19 +196,27 @@
       return Date.now();
     };
     if (reduced && o.syncOnReduced) {
-      try { fn(now()); } catch {}
+      try {
+        fn(now());
+      } catch {}
       return noop;
     }
     if (!reduced) {
-      const raf = typeof o.requestAnimationFrame === 'function'
-        ? o.requestAnimationFrame
-        : (r && typeof r.requestAnimationFrame === 'function' ? r.requestAnimationFrame.bind(r) : null);
-      const caf = typeof o.cancelAnimationFrame === 'function'
-        ? o.cancelAnimationFrame
-        : (r && typeof r.cancelAnimationFrame === 'function' ? r.cancelAnimationFrame.bind(r) : null);
+      const raf =
+        typeof o.requestAnimationFrame === 'function'
+          ? o.requestAnimationFrame
+          : r && typeof r.requestAnimationFrame === 'function'
+            ? r.requestAnimationFrame.bind(r)
+            : null;
+      const caf =
+        typeof o.cancelAnimationFrame === 'function'
+          ? o.cancelAnimationFrame
+          : r && typeof r.cancelAnimationFrame === 'function'
+            ? r.cancelAnimationFrame.bind(r)
+            : null;
       if (raf) {
         let done = false;
-        let id = raf(function (ts) {
+        let id = raf((ts) => {
           if (done) return;
           done = true;
           id = null;
@@ -210,13 +226,21 @@
           if (done) return;
           done = true;
           if (caf && id !== null && id !== undefined) {
-            try { caf(id); } catch {}
+            try {
+              caf(id);
+            } catch {}
           }
           id = null;
         };
       }
     }
-    return schedule(function () { fn(now()); }, reduced ? 0 : 16, o);
+    return schedule(
+      () => {
+        fn(now());
+      },
+      reduced ? 0 : 16,
+      o
+    );
   }
 
   return {

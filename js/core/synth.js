@@ -1,11 +1,9 @@
 /* 合成纯逻辑：O(1) 配方索引、防御性校验、纯结算与合成摘要。库存用 {cardId: count} 表示。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaSynth = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const hasOwn = Object.prototype.hasOwnProperty;
   const INDEX_CACHE = new WeakMap();
 
@@ -117,7 +115,7 @@
 
   function resolveRecipe(recipeOrId, opts) {
     if (typeof recipeOrId === 'string') {
-      return opts && opts.recipes ? findById(opts.recipes, recipeOrId) : null;
+      return opts?.recipes ? findById(opts.recipes, recipeOrId) : null;
     }
     return recipeOrId && typeof recipeOrId === 'object' ? recipeOrId : null;
   }
@@ -142,30 +140,75 @@
     const recipe = resolveRecipe(recipeOrId, o);
     const parsed = parseNeed(recipe);
     if (!parsed.ok) {
-      return { ok: false, reason: parsed.reason, cost: 0, stardust: dust, dustShortfall: 0, missing: [], need: [], craftableCount: 0 };
+      return {
+        ok: false,
+        reason: parsed.reason,
+        cost: 0,
+        stardust: dust,
+        dustShortfall: 0,
+        missing: [],
+        need: [],
+        craftableCount: 0,
+      };
     }
     const costInfo = parseCost(recipe);
     if (!costInfo.ok) {
-      return { ok: false, reason: '配方星辰消耗无效', cost: 0, stardust: dust, dustShortfall: 0, missing: [], need: [], craftableCount: 0 };
+      return {
+        ok: false,
+        reason: '配方星辰消耗无效',
+        cost: 0,
+        stardust: dust,
+        dustShortfall: 0,
+        missing: [],
+        need: [],
+        craftableCount: 0,
+      };
     }
     if (recipe.output !== undefined && recipe.output !== null && !isValidId(recipe.output)) {
-      return { ok: false, reason: '配方产物无效', cost: costInfo.cost, stardust: dust, dustShortfall: 0, missing: [], need: [], craftableCount: 0 };
+      return {
+        ok: false,
+        reason: '配方产物无效',
+        cost: costInfo.cost,
+        stardust: dust,
+        dustShortfall: 0,
+        missing: [],
+        need: [],
+        craftableCount: 0,
+      };
     }
-    const known = o && o.knownCards ? o.knownCards : null;
+    const known = o?.knownCards ? o.knownCards : null;
     if (known) {
       for (const id of parsed.need.keys()) {
         if (!hasKnownCard(known, id)) {
-          return { ok: false, reason: `未知卡牌：${id}`, cost: costInfo.cost, stardust: dust, dustShortfall: 0, missing: [], need: [...parsed.need.entries()], craftableCount: 0 };
+          return {
+            ok: false,
+            reason: `未知卡牌：${id}`,
+            cost: costInfo.cost,
+            stardust: dust,
+            dustShortfall: 0,
+            missing: [],
+            need: [...parsed.need.entries()],
+            craftableCount: 0,
+          };
         }
       }
       if (!isValidId(recipe.output) || !hasKnownCard(known, recipe.output)) {
-        return { ok: false, reason: `未知产物：${recipe.output || ''}`, cost: costInfo.cost, stardust: dust, dustShortfall: 0, missing: [], need: [...parsed.need.entries()], craftableCount: 0 };
+        return {
+          ok: false,
+          reason: `未知产物：${recipe.output || ''}`,
+          cost: costInfo.cost,
+          stardust: dust,
+          dustShortfall: 0,
+          missing: [],
+          need: [...parsed.need.entries()],
+          craftableCount: 0,
+        };
       }
     }
 
     const bag = isPlainBag(inv) ? inv : null;
     const missing = [];
-    let maxByInv = Infinity;
+    let maxByInv = Number.POSITIVE_INFINITY;
     for (const [id, req] of parsed.need) {
       const have = safeCount(bag, id);
       if (have < req) missing.push({ id, need: req, have, shortfall: req - have });
@@ -177,7 +220,7 @@
     const maxByDust = cost > 0 ? Math.floor(dust / cost) : maxByInv;
     const craftableCount = Math.max(0, Math.min(maxByInv, maxByDust));
     const ok = missing.length === 0 && dustShortfall === 0;
-    const reason = ok ? '' : (missing.length > 0 ? `缺少材料：${missing[0].id}` : '星辰不足');
+    const reason = ok ? '' : missing.length > 0 ? `缺少材料：${missing[0].id}` : '星辰不足';
 
     return {
       ok,

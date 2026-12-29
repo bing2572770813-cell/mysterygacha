@@ -1,6 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
 import vm from 'node:vm';
 
 const PACK3D_SRC = readFileSync(new URL('../js/ui/pack3d.js', import.meta.url), 'utf8');
@@ -9,12 +9,17 @@ const MOTION_SRC = readFileSync(new URL('../js/ui/motion.js', import.meta.url), 
 function createClassList(initial = []) {
   const set = new Set(initial);
   return {
-    add: (...cls) => { for (const c of cls) set.add(c); },
-    remove: (...cls) => { for (const c of cls) set.delete(c); },
-    contains: c => set.has(c),
+    add: (...cls) => {
+      for (const c of cls) set.add(c);
+    },
+    remove: (...cls) => {
+      for (const c of cls) set.delete(c);
+    },
+    contains: (c) => set.has(c),
     toggle: (c, force) => {
       const on = force !== undefined ? Boolean(force) : !set.has(c);
-      if (on) set.add(c); else set.delete(c);
+      if (on) set.add(c);
+      else set.delete(c);
       return on;
     },
   };
@@ -64,36 +69,50 @@ function createMockGL({ compileOk = true, linkOk = true, contextLost = false } =
     TRIANGLES: 0x0004,
     UNSIGNED_SHORT: 0x1403,
     isContextLost: () => lost,
-    setContextLost: v => { lost = Boolean(v); },
-    createShader: type => ({ id: idSeq++, type }),
+    setContextLost: (v) => {
+      lost = Boolean(v);
+    },
+    createShader: (type) => ({ id: idSeq++, type }),
     shaderSource: () => {},
     compileShader: () => {},
     getShaderParameter: () => compileOk,
     getShaderInfoLog: () => (compileOk ? '' : 'mock compile error'),
-    deleteShader: () => { calls.deleteShader++; },
+    deleteShader: () => {
+      calls.deleteShader++;
+    },
     createProgram: () => ({ id: idSeq++ }),
     attachShader: () => {},
     linkProgram: () => {},
     getProgramParameter: () => linkOk,
     getProgramInfoLog: () => (linkOk ? '' : 'mock link error'),
-    deleteProgram: () => { calls.deleteProgram++; },
+    deleteProgram: () => {
+      calls.deleteProgram++;
+    },
     useProgram: () => {},
     createBuffer: () => ({ id: idSeq++ }),
     bindBuffer: () => {},
     bufferData: () => {},
-    deleteBuffer: () => { calls.deleteBuffer++; },
+    deleteBuffer: () => {
+      calls.deleteBuffer++;
+    },
     getAttribLocation: () => 0,
     enableVertexAttribArray: () => {},
     vertexAttribPointer: () => {},
     getUniformLocation: (_prog, name) => name,
-    uniform1f: (loc, v) => { uniforms[loc] = v; },
-    uniform2f: (loc, x, y) => { uniforms[loc] = [x, y]; },
+    uniform1f: (loc, v) => {
+      uniforms[loc] = v;
+    },
+    uniform2f: (loc, x, y) => {
+      uniforms[loc] = [x, y];
+    },
     clearColor: () => {},
     enable: () => {},
     blendFuncSeparate: () => {},
     viewport: () => {},
     clear: () => {},
-    drawElements: () => { calls.drawElements++; },
+    drawElements: () => {
+      calls.drawElements++;
+    },
     uniforms,
     calls,
   };
@@ -139,7 +158,7 @@ function createHarness({ reducedMotion = false, glOpts = {} } = {}) {
       classList: createClassList(),
       dataset: {},
     },
-    getElementById: id => elements[id] || null,
+    getElementById: (id) => elements[id] || null,
   });
 
   const mql = Object.assign(mqlEvents, { matches: reducedMotion });
@@ -154,7 +173,7 @@ function createHarness({ reducedMotion = false, glOpts = {} } = {}) {
     width: 0,
     height: 0,
     parentElement: pouch,
-    closest: sel => (sel === '.pouch' ? pouch : null),
+    closest: (sel) => (sel === '.pouch' ? pouch : null),
     getBoundingClientRect: () => ({ width: 214, height: 288 }),
     getContext: () => gl,
   });
@@ -166,7 +185,9 @@ function createHarness({ reducedMotion = false, glOpts = {} } = {}) {
       mutObservers.push(this);
     }
     observe() {}
-    disconnect() { this.disconnected = true; }
+    disconnect() {
+      this.disconnected = true;
+    }
   }
 
   class MockIntersectionObserver {
@@ -176,7 +197,9 @@ function createHarness({ reducedMotion = false, glOpts = {} } = {}) {
       interObservers.push(this);
     }
     observe() {}
-    disconnect() { this.disconnected = true; }
+    disconnect() {
+      this.disconnected = true;
+    }
   }
 
   class MockResizeObserver {
@@ -186,7 +209,9 @@ function createHarness({ reducedMotion = false, glOpts = {} } = {}) {
       resizeObservers.push(this);
     }
     observe() {}
-    disconnect() { this.disconnected = true; }
+    disconnect() {
+      this.disconnected = true;
+    }
   }
 
   const sandbox = {
@@ -284,7 +309,16 @@ test('pack3d: create() returns { ok: false } fallback when canvas or WebGL is un
   assert.deepEqual({ ...Pack3D.create(null) }, { ok: false });
   assert.deepEqual({ ...Pack3D.create({}) }, { ok: false });
   assert.deepEqual({ ...Pack3D.create({ getContext: () => null }) }, { ok: false });
-  assert.deepEqual({ ...Pack3D.create({ getContext: () => { throw new Error('boom'); } }) }, { ok: false });
+  assert.deepEqual(
+    {
+      ...Pack3D.create({
+        getContext: () => {
+          throw new Error('boom');
+        },
+      }),
+    },
+    { ok: false }
+  );
 
   const lostGl = createMockGL({ contextLost: true });
   assert.deepEqual({ ...Pack3D.create({ getContext: () => lostGl }) }, { ok: false });
@@ -307,8 +341,8 @@ test('pack3d: exposes public API surface and guards non-finite tilt values', () 
   assert.equal(h.gl.calls.drawElements, 1, 'renders initial resting frame once');
 
   // Non-finite inputs must be ignored without waking rAF
-  pack.setTilt(NaN, 0.5);
-  pack.setTilt(0.5, Infinity);
+  pack.setTilt(Number.NaN, 0.5);
+  pack.setTilt(0.5, Number.POSITIVE_INFINITY);
   assert.equal(pack.paused, true);
 
   // Valid tilt wakes rAF and clamps to [-1, 1]
@@ -374,7 +408,9 @@ test('pack3d: respects MysticaMotion prefers-reduced-motion and body.reduce-moti
   assert.deepEqual(h.gl.uniforms.uTilt, [0, 0]);
 
   let doneCount = 0;
-  pack.tear(() => { doneCount++; });
+  pack.tear(() => {
+    doneCount++;
+  });
   assert.equal(pack.paused, true, 'reduced motion tear does not run 60fps rAF');
   assert.equal(h.timers.size, 1);
   const [firstTimer] = h.timers.values();
@@ -400,8 +436,12 @@ test('pack3d: 2-stage tear advances uTear, invokes callback once, and reset() re
   const pack = h.Pack3D.create(h.canvas);
 
   let doneCalls = 0;
-  pack.tear(() => { doneCalls++; });
-  pack.tear(() => { doneCalls += 10; }); // duplicate while tearing must be ignored
+  pack.tear(() => {
+    doneCalls++;
+  });
+  pack.tear(() => {
+    doneCalls += 10;
+  }); // duplicate while tearing must be ignored
   assert.equal(pack.paused, false);
 
   // Step through Stage 1 (tension build-up: 0..0.26)
@@ -427,7 +467,9 @@ test('pack3d: 2-stage tear advances uTear, invokes callback once, and reset() re
 
   // Calling reset() mid-tear cancels pending timer without invoking callback
   let canceledCalls = 0;
-  pack.tear(() => { canceledCalls++; });
+  pack.tear(() => {
+    canceledCalls++;
+  });
   assert.equal(h.timers.size, 1);
   pack.reset();
   assert.equal(h.timers.size, 0);
@@ -442,12 +484,18 @@ test('pack3d: handles webglcontextlost/restored and idempotent destroy() cleanup
   const pack = h.Pack3D.create(h.canvas);
 
   let flushed = 0;
-  pack.tear(() => { flushed++; });
+  pack.tear(() => {
+    flushed++;
+  });
   assert.equal(pack.ok, true);
 
   let prevented = false;
   h.gl.setContextLost(true);
-  h.canvas.dispatch('webglcontextlost', { preventDefault: () => { prevented = true; } });
+  h.canvas.dispatch('webglcontextlost', {
+    preventDefault: () => {
+      prevented = true;
+    },
+  });
   assert.equal(prevented, true);
   assert.equal(pack.ok, false);
   assert.equal(pack.paused, true);
@@ -466,9 +514,9 @@ test('pack3d: handles webglcontextlost/restored and idempotent destroy() cleanup
   assert.equal(h.gl.calls.deleteBuffer, 2);
   assert.equal(h.gl.calls.deleteProgram, 1);
   assert.equal(h.gl.calls.deleteShader, 2);
-  assert.ok(h.mutObservers.every(mo => mo.disconnected));
-  assert.ok(h.interObservers.every(io => io.disconnected));
-  assert.ok(h.resizeObservers.every(ro => ro.disconnected));
+  assert.ok(h.mutObservers.every((mo) => mo.disconnected));
+  assert.ok(h.interObservers.every((io) => io.disconnected));
+  assert.ok(h.resizeObservers.every((ro) => ro.disconnected));
 
   // Idempotent second destroy
   pack.destroy();

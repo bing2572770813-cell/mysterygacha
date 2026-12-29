@@ -1,6 +1,6 @@
 // 抓卡面用图：目前只覆盖塔罗（Rider–Waite 1910 全 78 张，公有领域）。
 // 输出 img/cards/<card-id>.png 与 img/cards/manifest.json；webp 由 tools/art-to-webp.py 转换。
-import { mkdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
 import { downloadFile, fetchImageInfo, stripHtml } from './lib/wikimedia.mjs';
@@ -37,24 +37,28 @@ async function one(c) {
   const dest = join(OUT, c.id + '.png');
   const size = existsSync(dest) ? 0 : await downloadFile(ii.thumburl, dest, { tries: 5 });
   const md = ii.extmetadata || {};
-  return [c.id, {
-    file: `img/cards/${c.id}.webp`,
-    title: title.replace(/^File:/, ''),
-    license: stripHtml(md.LicenseShortName && md.LicenseShortName.value),
-    artist: stripHtml(md.Artist && md.Artist.value),
-    page: ii.descriptionurl,
-    bytes: size,
-  }];
+  return [
+    c.id,
+    {
+      file: `img/cards/${c.id}.webp`,
+      title: title.replace(/^File:/, ''),
+      license: stripHtml(md.LicenseShortName?.value),
+      artist: stripHtml(md.Artist?.value),
+      page: ii.descriptionurl,
+      bytes: size,
+    },
+  ];
 }
 
 if (!existsSync(OUT)) mkdirSync(OUT, { recursive: true });
 
-const targets = cards.filter(c => commonsTitle(c));
+const targets = cards.filter((c) => commonsTitle(c));
 console.log(`待抓 ${targets.length} 张`);
 const manifestPath = join(OUT, 'manifest.json');
 const manifest = readJSON(manifestPath, {});
 
-let done = 0, failed = [];
+let done = 0;
+const failed = [];
 const queue = targets.slice();
 async function worker() {
   while (queue.length) {
@@ -74,4 +78,3 @@ await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 writeJSON(manifestPath, manifest, 2);
 console.log(`完成 ${Object.keys(manifest).length} 张，失败 ${failed.length}`);
 for (const f of failed.slice(0, 10)) console.log('  ✗ ' + f);
-

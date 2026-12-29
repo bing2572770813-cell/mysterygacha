@@ -2,9 +2,7 @@
    每个家族只借用该传统真实的构成方式（三段式符箓、圆盘与方位点、方柱框、结点树…），
    不编造符号含义。同一 id 永远得到同一枚符印。
    几何笔触针对暖白雪花石膏与暗金双底面校准，全程继承 currentColor。 */
-(function (root) {
-  'use strict';
-
+((root) => {
   const S = 240;
   const C = S / 2;
   const MAX_BODY_CACHE = 512;
@@ -45,7 +43,7 @@
     };
   }
 
-  const f = n => Number(n).toFixed(1);
+  const f = (n) => Number(n).toFixed(1);
   const line = (x1, y1, x2, y2, w = 1.2, o = 0.78) =>
     `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke-width="${w}" opacity="${o}"/>`;
   const circle = (cx, cy, r, w = 1.2, o = 0.72) =>
@@ -54,8 +52,7 @@
     `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="currentColor" stroke="none" opacity="${o}"/>`;
   const node = (cx, cy, r = 4.5, dr = 1.9, o = 0.82) =>
     circle(cx, cy, r, 0.9, +(o * 0.65).toFixed(2)) + dot(cx, cy, dr, o);
-  const path = (d, w = 1.3, o = 0.82) =>
-    `<path d="${d}" stroke-width="${w}" opacity="${o}"/>`;
+  const path = (d, w = 1.3, o = 0.82) => `<path d="${d}" stroke-width="${w}" opacity="${o}"/>`;
   const rect = (x, y, w, h, rx = 0, sw = 1.2, o = 0.7) =>
     `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx ? ` rx="${rx}"` : ''} stroke-width="${sw}" opacity="${o}"/>`;
 
@@ -63,69 +60,88 @@
     let s = '';
     for (let i = 0; i < count; i++) {
       const a = offset + (i / count) * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
       s += line(C + ca * r1, C + sa * r1, C + ca * r2, C + sa * r2, w, o);
     }
     return s;
   }
 
   // 各家族静态底图常量：模块初始化时生成一次，避免每张卡重复拼接
-  const SIGIL_RING = circle(C, C, 104, 1.5, 0.72)
-    + circle(C, C, 96, 0.8, 0.36)
-    + ringTicks(96, 104, 8, 0.9, 0.45);
-  const SIGIL_TAIL = path(`M${C} 15 L${C - 8} 30 L${C + 8} 30 Z`, 1.15, 0.74)
-    + node(C, C, 6.2, 2.8, 0.88);
+  const SIGIL_RING = circle(C, C, 104, 1.5, 0.72) + circle(C, C, 96, 0.8, 0.36) + ringTicks(96, 104, 8, 0.9, 0.45);
+  const SIGIL_TAIL = path(`M${C} 15 L${C - 8} 30 L${C + 8} 30 Z`, 1.15, 0.74) + node(C, C, 6.2, 2.8, 0.88);
 
-  const TAOFU_HEAD = dot(C - 11, 20, 2.1, 0.72) + dot(C + 11, 20, 2.1, 0.72)
-    + line(C - 22, 30, C + 22, 30, 1.7, 0.86)
-    + line(C - 31, 41, C + 31, 41, 1.7, 0.88)
-    + line(C - 22, 52, C + 22, 52, 1.5, 0.8)
-    + line(C, 60, C, 194, 1.6, 0.86);
-  const TAOFU_HOOK = path(`M${C} 194 q-15 11 -6 22 q9 10 20 1`, 1.5, 0.82)
-    + dot(C + 14, 217, 2.0, 0.7);
+  const TAOFU_HEAD =
+    dot(C - 11, 20, 2.1, 0.72) +
+    dot(C + 11, 20, 2.1, 0.72) +
+    line(C - 22, 30, C + 22, 30, 1.7, 0.86) +
+    line(C - 31, 41, C + 31, 41, 1.7, 0.88) +
+    line(C - 22, 52, C + 22, 52, 1.5, 0.8) +
+    line(C, 60, C, 194, 1.6, 0.86);
+  const TAOFU_HOOK = path(`M${C} 194 q-15 11 -6 22 q9 10 20 1`, 1.5, 0.82) + dot(C + 14, 217, 2.0, 0.7);
 
   const KNOT_R = 96;
   const KNOT_IN = 85;
-  const KNOT_FRAME = path(`M${C} ${C - KNOT_R} L${C + KNOT_R} ${C} L${C} ${C + KNOT_R} L${C - KNOT_R} ${C} Z`, 1.5, 0.74)
-    + path(`M${C} ${C - KNOT_IN} L${C + KNOT_IN} ${C} L${C} ${C + KNOT_IN} L${C - KNOT_IN} ${C} Z`, 0.8, 0.36);
-  const KNOT_DOTS = node(C, C - KNOT_R, 4.4, 2.1, 0.85)
-    + node(C, C + KNOT_R, 4.4, 2.1, 0.85)
-    + dot(C - KNOT_R, C, 2.4, 0.65)
-    + dot(C + KNOT_R, C, 2.4, 0.65);
+  const KNOT_FRAME =
+    path(`M${C} ${C - KNOT_R} L${C + KNOT_R} ${C} L${C} ${C + KNOT_R} L${C - KNOT_R} ${C} Z`, 1.5, 0.74) +
+    path(`M${C} ${C - KNOT_IN} L${C + KNOT_IN} ${C} L${C} ${C + KNOT_IN} L${C - KNOT_IN} ${C} Z`, 0.8, 0.36);
+  const KNOT_DOTS =
+    node(C, C - KNOT_R, 4.4, 2.1, 0.85) +
+    node(C, C + KNOT_R, 4.4, 2.1, 0.85) +
+    dot(C - KNOT_R, C, 2.4, 0.65) +
+    dot(C + KNOT_R, C, 2.4, 0.65);
 
-  const TAROT_FRAME = rect(16, 12, S - 32, S - 24, 9, 1.5, 0.72)
-    + rect(24, 20, S - 48, S - 40, 5, 0.8, 0.38)
-    + dot(32, 28, 2.1, 0.6) + dot(S - 32, 28, 2.1, 0.6)
-    + dot(32, S - 28, 2.1, 0.6) + dot(S - 32, S - 28, 2.1, 0.6);
-  const TAROT_TAIL = path(`M${C - 56} ${C + 62} q56 -32 112 0`, 1.25, 0.58)
-    + path(`M${C - 42} ${C - 68} q42 18 84 0`, 0.9, 0.4)
-    + circle(C, C, 14, 1.15, 0.72)
-    + dot(C, C, 3.2, 0.86);
+  const TAROT_FRAME =
+    rect(16, 12, S - 32, S - 24, 9, 1.5, 0.72) +
+    rect(24, 20, S - 48, S - 40, 5, 0.8, 0.38) +
+    dot(32, 28, 2.1, 0.6) +
+    dot(S - 32, 28, 2.1, 0.6) +
+    dot(32, S - 28, 2.1, 0.6) +
+    dot(S - 32, S - 28, 2.1, 0.6);
+  const TAROT_TAIL =
+    path(`M${C - 56} ${C + 62} q56 -32 112 0`, 1.25, 0.58) +
+    path(`M${C - 42} ${C - 68} q42 18 84 0`, 0.9, 0.4) +
+    circle(C, C, 14, 1.15, 0.72) +
+    dot(C, C, 3.2, 0.86);
 
   const DISK_BASE = (() => {
-    let s = circle(C, C, 102, 1.5, 0.74)
-      + circle(C, C, 92, 0.85, 0.4)
-      + circle(C, C, 52, 0.85, 0.38);
+    let s = circle(C, C, 102, 1.5, 0.74) + circle(C, C, 92, 0.85, 0.4) + circle(C, C, 52, 0.85, 0.38);
     for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
+      const a = (i * Math.PI) / 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
       s += line(C + ca * 56, C + sa * 56, C + ca * 86, C + sa * 86, 2.8, 0.84);
-      const aL = a - 0.12, aR = a + 0.12;
-      s += line(C + Math.cos(aL) * 92, C + Math.sin(aL) * 92, C + Math.cos(aL) * 100, C + Math.sin(aL) * 100, 0.85, 0.45);
-      s += line(C + Math.cos(aR) * 92, C + Math.sin(aR) * 92, C + Math.cos(aR) * 100, C + Math.sin(aR) * 100, 0.85, 0.45);
+      const aL = a - 0.12;
+      const aR = a + 0.12;
+      s += line(
+        C + Math.cos(aL) * 92,
+        C + Math.sin(aL) * 92,
+        C + Math.cos(aL) * 100,
+        C + Math.sin(aL) * 100,
+        0.85,
+        0.45
+      );
+      s += line(
+        C + Math.cos(aR) * 92,
+        C + Math.sin(aR) * 92,
+        C + Math.cos(aR) * 100,
+        C + Math.sin(aR) * 100,
+        0.85,
+        0.45
+      );
     }
     return s + circle(C, C, 14, 1.1, 0.75) + dot(C, C, 5.2, 0.9);
   })();
 
-  const CARTOUCHE_FRAME = rect(76, 18, 88, 184, 44, 1.55, 0.76)
-    + rect(83, 25, 74, 170, 37, 0.8, 0.38)
-    + line(70, 210, 170, 210, 2.8, 0.82)
-    + line(80, 216, 160, 216, 0.9, 0.42)
-    + dot(70, 210, 2.4, 0.75) + dot(170, 210, 2.4, 0.75);
+  const CARTOUCHE_FRAME =
+    rect(76, 18, 88, 184, 44, 1.55, 0.76) +
+    rect(83, 25, 74, 170, 37, 0.8, 0.38) +
+    line(70, 210, 170, 210, 2.8, 0.82) +
+    line(80, 216, 160, 216, 0.9, 0.42) +
+    dot(70, 210, 2.4, 0.75) +
+    dot(170, 210, 2.4, 0.75);
 
-  const ALCHEMY_RING = circle(C, C, 96, 0.85, 0.38)
-    + circle(C, C, 76, 1.45, 0.74)
-    + ringTicks(76, 86, 4, 1.0, 0.52);
+  const ALCHEMY_RING = circle(C, C, 96, 0.85, 0.38) + circle(C, C, 76, 1.45, 0.74) + ringTicks(76, 86, 4, 1.0, 0.52);
   const ALCHEMY_DOT = node(C, C, 6.0, 2.8, 0.88);
   const ALCHEMY_SHAPES = [
     path(`M${C} ${C - 62} L${C + 54} ${C + 31} L${C - 54} ${C + 31} Z`, 1.35, 0.78),
@@ -135,46 +151,55 @@
     line(C, C - 72, C, C + 72, 1.35, 0.68),
   ];
 
-  const TREE_AXIS = line(C, 26, C, 214, 1.45, 0.76)
-    + line(C - 56, 52, C - 56, 198, 0.75, 0.25)
-    + line(C + 56, 52, C + 56, 198, 0.75, 0.25);
+  const TREE_AXIS =
+    line(C, 26, C, 214, 1.45, 0.76) +
+    line(C - 56, 52, C - 56, 198, 0.75, 0.25) +
+    line(C + 56, 52, C + 56, 198, 0.75, 0.25);
   const TREE_ROWS = [58, 102, 146, 190];
   const TREE_TAIL = node(C, 24, 7.5, 2.6, 0.86) + node(C, 216, 6.0, 3.0, 0.86);
 
-  const LOTUS_CORE = circle(C, C, 96, 0.8, 0.34)
-    + circle(C, C, 34, 1.35, 0.74)
-    + circle(C, C, 24, 0.8, 0.42)
-    + dot(C, C, 5.8, 0.9);
-  const WEAVE_BORDERS = line(28, 32, 28, 208, 1.3, 0.48)
-    + line(33, 38, 33, 202, 0.75, 0.28)
-    + line(212, 32, 212, 208, 1.3, 0.48)
-    + line(207, 38, 207, 202, 0.75, 0.28)
-    + dot(28, 32, 2.2, 0.6) + dot(28, 208, 2.2, 0.6)
-    + dot(212, 32, 2.2, 0.6) + dot(212, 208, 2.2, 0.6);
+  const LOTUS_CORE =
+    circle(C, C, 96, 0.8, 0.34) + circle(C, C, 34, 1.35, 0.74) + circle(C, C, 24, 0.8, 0.42) + dot(C, C, 5.8, 0.9);
+  const WEAVE_BORDERS =
+    line(28, 32, 28, 208, 1.3, 0.48) +
+    line(33, 38, 33, 202, 0.75, 0.28) +
+    line(212, 32, 212, 208, 1.3, 0.48) +
+    line(207, 38, 207, 202, 0.75, 0.28) +
+    dot(28, 32, 2.2, 0.6) +
+    dot(28, 208, 2.2, 0.6) +
+    dot(212, 32, 2.2, 0.6) +
+    dot(212, 208, 2.2, 0.6);
 
-  const MASK_BASE = path(`M${C} 24 q58 10 58 76 q0 76 -58 116 q-58 -40 -58 -116 q0 -66 58 -76 Z`, 1.5, 0.76)
-    + path(`M${C} 34 q49 9 49 66 q0 66 -49 102 q-49 -36 -49 -102 q0 -57 49 -66 Z`, 0.8, 0.35)
-    + line(C, 42, C, 196, 0.85, 0.32)
-    + path(`M${C - 35} 96 q11 -13 23 0`, 1.6, 0.82)
-    + path(`M${C + 12} 96 q11 -13 23 0`, 1.6, 0.82)
-    + dot(C - 23.5, 97, 2.4, 0.78) + dot(C + 23.5, 97, 2.4, 0.78)
-    + node(C, 54, 4.5, 2.0, 0.74);
+  const MASK_BASE =
+    path(`M${C} 24 q58 10 58 76 q0 76 -58 116 q-58 -40 -58 -116 q0 -66 58 -76 Z`, 1.5, 0.76) +
+    path(`M${C} 34 q49 9 49 66 q0 66 -49 102 q-49 -36 -49 -102 q0 -57 49 -66 Z`, 0.8, 0.35) +
+    line(C, 42, C, 196, 0.85, 0.32) +
+    path(`M${C - 35} 96 q11 -13 23 0`, 1.6, 0.82) +
+    path(`M${C + 12} 96 q11 -13 23 0`, 1.6, 0.82) +
+    dot(C - 23.5, 97, 2.4, 0.78) +
+    dot(C + 23.5, 97, 2.4, 0.78) +
+    node(C, 54, 4.5, 2.0, 0.74);
 
-  const OGHAM_STEM = line(C, 22, C, 218, 1.8, 0.88)
-    + path(`M${C - 5} 30 L${C} 20 L${C + 5} 30`, 1.1, 0.65)
-    + path(`M${C - 5} 210 L${C} 220 L${C + 5} 210`, 1.1, 0.65)
-    + line(C - 52, 28, C + 52, 28, 0.75, 0.28)
-    + line(C - 52, 212, C + 52, 212, 0.75, 0.28);
+  const OGHAM_STEM =
+    line(C, 22, C, 218, 1.8, 0.88) +
+    path(`M${C - 5} 30 L${C} 20 L${C + 5} 30`, 1.1, 0.65) +
+    path(`M${C - 5} 210 L${C} 220 L${C + 5} 210`, 1.1, 0.65) +
+    line(C - 52, 28, C + 52, 28, 0.75, 0.28) +
+    line(C - 52, 212, C + 52, 212, 0.75, 0.28);
 
-  const SEAL_SQUARE_FRAME = rect(26, 26, S - 52, S - 52, 7, 1.7, 0.78)
-    + rect(35, 35, S - 70, S - 70, 4, 0.85, 0.38)
-    + dot(42, 42, 2.0, 0.55) + dot(S - 42, 42, 2.0, 0.55)
-    + dot(42, S - 42, 2.0, 0.55) + dot(S - 42, S - 42, 2.0, 0.55);
+  const SEAL_SQUARE_FRAME =
+    rect(26, 26, S - 52, S - 52, 7, 1.7, 0.78) +
+    rect(35, 35, S - 70, S - 70, 4, 0.85, 0.38) +
+    dot(42, 42, 2.0, 0.55) +
+    dot(S - 42, 42, 2.0, 0.55) +
+    dot(42, S - 42, 2.0, 0.55) +
+    dot(S - 42, S - 42, 2.0, 0.55);
 
-  const FALLBACK_FRAME = circle(C, C, 98, 1.45, 0.72)
-    + circle(C, C, 86, 0.8, 0.38)
-    + ringTicks(86, 98, 8, 0.9, 0.46)
-    + node(C, C, 7.5, 3.0, 0.88);
+  const FALLBACK_FRAME =
+    circle(C, C, 98, 1.45, 0.72) +
+    circle(C, C, 86, 0.8, 0.38) +
+    ringTicks(86, 98, 8, 0.9, 0.46) +
+    node(C, C, 7.5, 3.0, 0.88);
 
   /* 一、所罗门封印式：双环刻度 + 内部折线符 + 环结点 + 顶部三角 */
   function sigil(rnd) {
@@ -222,8 +247,16 @@
     const passes = 3 + Math.floor(rnd() * 2);
     for (let i = 0; i < passes; i++) {
       const off = (i - (passes - 1) / 2) * 21;
-      out += path(`M${f(C + off)} ${C - r + 14} q${f(-18 + rnd() * 36)} ${f(r * 0.55)} ${f(off * 0.4)} ${f(r * 1.08)}`, 1.35, 0.76);
-      out += path(`M${f(C - off)} ${C + r - 14} q${f(18 - rnd() * 36)} ${f(-r * 0.55)} ${f(-off * 0.4)} ${f(-r * 1.08)}`, 1.15, 0.52);
+      out += path(
+        `M${f(C + off)} ${C - r + 14} q${f(-18 + rnd() * 36)} ${f(r * 0.55)} ${f(off * 0.4)} ${f(r * 1.08)}`,
+        1.35,
+        0.76
+      );
+      out += path(
+        `M${f(C - off)} ${C + r - 14} q${f(18 - rnd() * 36)} ${f(-r * 0.55)} ${f(-off * 0.4)} ${f(-r * 1.08)}`,
+        1.15,
+        0.52
+      );
     }
     return out + KNOT_DOTS;
   }
@@ -234,7 +267,8 @@
     const pips = 1 + Math.floor(rnd() * 6);
     for (let i = 0; i < pips; i++) {
       const a = -Math.PI / 2 + (i / pips) * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
       out += line(C + ca * 18, C + sa * 18, C + ca * 30, C + sa * 30, 0.85, 0.4);
       out += node(C + ca * 36, C + sa * 36, 4.6, 2.4, 0.82);
     }
@@ -248,13 +282,15 @@
     for (let i = 0; i < slots; i++) {
       const a = (i / slots) * Math.PI * 2 + 0.2;
       const r = 68;
-      const ca = Math.cos(a), sa = Math.sin(a);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
       const x = C + ca * r;
       const y = C + sa * r;
       if (rnd() > 0.5) {
         out += dot(x, y, 2.6, 0.82);
       } else {
-        const tx = -sa * 5.2, ty = ca * 5.2;
+        const tx = -sa * 5.2;
+        const ty = ca * 5.2;
         out += line(x - tx, y - ty, x + tx, y + ty, 2.3, 0.78);
       }
     }
@@ -289,9 +325,7 @@
     for (let i = 0; i < TREE_ROWS.length; i++) {
       const y = TREE_ROWS[i];
       const w = 26 + rnd() * 50;
-      out += line(C - w, y, C + w, y, 1.15, 0.6)
-        + node(C - w, y, 5.2, 2.1, 0.82)
-        + node(C + w, y, 5.2, 2.1, 0.82);
+      out += line(C - w, y, C + w, y, 1.15, 0.6) + node(C - w, y, 5.2, 2.1, 0.82) + node(C + w, y, 5.2, 2.1, 0.82);
     }
     return out + TREE_TAIL;
   }
@@ -303,11 +337,19 @@
     const halfSpread = Math.min(0.26, (Math.PI / petals) * 0.78);
     for (let i = 0; i < petals; i++) {
       const a = -Math.PI / 2 + (i / petals) * Math.PI * 2;
-      const x1 = C + Math.cos(a) * 35, y1 = C + Math.sin(a) * 35;
-      const x2 = C + Math.cos(a) * 89, y2 = C + Math.sin(a) * 89;
-      const lx = C + Math.cos(a - halfSpread) * 64, ly = C + Math.sin(a - halfSpread) * 64;
-      const rx = C + Math.cos(a + halfSpread) * 64, ry = C + Math.sin(a + halfSpread) * 64;
-      out += path(`M${f(x1)} ${f(y1)} Q${f(lx)} ${f(ly)} ${f(x2)} ${f(y2)} Q${f(rx)} ${f(ry)} ${f(x1)} ${f(y1)}`, 1.15, 0.64);
+      const x1 = C + Math.cos(a) * 35;
+      const y1 = C + Math.sin(a) * 35;
+      const x2 = C + Math.cos(a) * 89;
+      const y2 = C + Math.sin(a) * 89;
+      const lx = C + Math.cos(a - halfSpread) * 64;
+      const ly = C + Math.sin(a - halfSpread) * 64;
+      const rx = C + Math.cos(a + halfSpread) * 64;
+      const ry = C + Math.sin(a + halfSpread) * 64;
+      out += path(
+        `M${f(x1)} ${f(y1)} Q${f(lx)} ${f(ly)} ${f(x2)} ${f(y2)} Q${f(rx)} ${f(ry)} ${f(x1)} ${f(y1)}`,
+        1.15,
+        0.64
+      );
     }
     return out;
   }
@@ -331,21 +373,37 @@
   /* 十一、面具（非洲与加勒比）：双廓面形 + 对称五官 */
   function mask(rnd) {
     const mouth = 16 + rnd() * 14;
-    return MASK_BASE
-      + path(`M${f(C - mouth)} 158 q${f(mouth)} 16 ${f(mouth * 2)} 0`, 1.5, 0.8)
-      + dot(C, 178, 2.2, 0.65);
+    return (
+      MASK_BASE + path(`M${f(C - mouth)} 158 q${f(mouth)} 16 ${f(mouth * 2)} 0`, 1.5, 0.8) + dot(C, 178, 2.2, 0.65)
+    );
   }
 
   /* 十二、欧甘刻痕：按字母定义绘制（右侧/左侧/贯穿/茎上），不是随机装饰。
      规则来自欧甘字母表传统：前五母音（右）、次五（左）、第三组（贯穿）、母音（茎上） */
   const OGHAM = {
-    beith: [1, 'right'], luis: [2, 'right'], fearn: [3, 'right'], saille: [4, 'right'], nion: [5, 'right'],
-    huath: [1, 'left'], duir: [2, 'left'], tinne: [3, 'left'], coll: [4, 'left'], muin: [5, 'left'],
-    gort: [1, 'cross'], ngetal: [2, 'cross'], straif: [3, 'cross'], ruis: [4, 'cross'], ailm: [5, 'cross'],
-    onn: [2, 'stem'], ur: [3, 'stem'], eadhadh: [4, 'stem'], iodhadh: [5, 'stem'], eabhadh: [1, 'stem'],
+    beith: [1, 'right'],
+    luis: [2, 'right'],
+    fearn: [3, 'right'],
+    saille: [4, 'right'],
+    nion: [5, 'right'],
+    huath: [1, 'left'],
+    duir: [2, 'left'],
+    tinne: [3, 'left'],
+    coll: [4, 'left'],
+    muin: [5, 'left'],
+    gort: [1, 'cross'],
+    ngetal: [2, 'cross'],
+    straif: [3, 'cross'],
+    ruis: [4, 'cross'],
+    ailm: [5, 'cross'],
+    onn: [2, 'stem'],
+    ur: [3, 'stem'],
+    eadhadh: [4, 'stem'],
+    iodhadh: [5, 'stem'],
+    eabhadh: [1, 'stem'],
   };
   function ogham(rnd, card) {
-    const key = safeStr(card && card.id).replace(/^ogam-/, '');
+    const key = safeStr(card?.id).replace(/^ogam-/, '');
     const [n, side] = hasOwn.call(OGHAM, key) ? OGHAM[key] : [1, 'right'];
     let out = OGHAM_STEM;
     const step = Math.min(16, 146 / (n + 1));
@@ -447,7 +505,12 @@
       if (trimmed && hasOwn.call(FAMILIES, trimmed)) {
         return { system: trimmed, id: trimmed, spec: FAMILIES[trimmed], cardObj: { id: trimmed, system: trimmed } };
       }
-      return { system: '__fallback__', id: trimmed || 'fallback', spec: FALLBACK_SPEC, cardObj: { id: trimmed || 'fallback', system: '' } };
+      return {
+        system: '__fallback__',
+        id: trimmed || 'fallback',
+        spec: FALLBACK_SPEC,
+        cardObj: { id: trimmed || 'fallback', system: '' },
+      };
     }
     if (card && typeof card === 'object') {
       const sys = safeStr(card.system).trim();

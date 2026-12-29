@@ -1,7 +1,11 @@
 /* DOM 小工具与气泡提示。无依赖，谁都能引。 */
-export const $ = id => document.getElementById(id);
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-export const fmt = n => n.toLocaleString('zh-CN');
+export const $ = (id) => document.getElementById(id);
+export const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
+  );
+export const fmt = (n) => n.toLocaleString('zh-CN');
 
 let toastTimer = 0;
 let dialogTrigger = null;
@@ -10,7 +14,8 @@ let dialogCloseBound = false;
 
 function describeTrigger(el) {
   if (!el || typeof el.getAttribute !== 'function') return '';
-  const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : s => s.replace(/["\\]/g, '\\$&');
+  const escCss =
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape : (s) => s.replace(/["\\]/g, '\\$&');
   if (el.id) return `#${escCss(el.id)}`;
   for (const attr of ['data-card', 'data-rel', 'data-buy', 'data-pack-details', 'data-shelf', 'data-view']) {
     const val = el.getAttribute(attr);
@@ -25,7 +30,9 @@ export function announce(text) {
   live.textContent = '';
   const msg = String(text);
   if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => { live.textContent = msg; });
+    requestAnimationFrame(() => {
+      live.textContent = msg;
+    });
   } else {
     live.textContent = msg;
   }
@@ -36,9 +43,12 @@ export function toast(text) {
   if (!t) return;
   t.setAttribute('role', 'status');
   t.setAttribute('aria-live', 'polite');
-  t.textContent = text; t.hidden = false;
+  t.textContent = text;
+  t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  toastTimer = setTimeout(() => {
+    t.hidden = true;
+  }, 1800);
 }
 
 function isFocusable(el) {
@@ -58,14 +68,19 @@ function queryDialogTarget(sel, root) {
     if (byId) return byId;
   }
   if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
-    try { return document.querySelector(sel); } catch {}
+    try {
+      return document.querySelector(sel);
+    } catch {}
   }
   return null;
 }
 
 function restoreFocus(target, sel, fallbackSelectors = null, root = null) {
   if (isFocusable(target)) {
-    try { target.focus({ preventScroll: true }); return true; } catch {}
+    try {
+      target.focus({ preventScroll: true });
+      return true;
+    } catch {}
   }
   const ordered = [];
   if (sel) ordered.push(sel);
@@ -73,13 +88,19 @@ function restoreFocus(target, sel, fallbackSelectors = null, root = null) {
   for (const candidateSel of ordered) {
     const el = queryDialogTarget(candidateSel, root);
     if (isFocusable(el)) {
-      try { el.focus({ preventScroll: true }); return true; } catch {}
+      try {
+        el.focus({ preventScroll: true });
+        return true;
+      } catch {}
     }
   }
   if (!root) {
     const main = $('main');
     if (main && typeof main.focus === 'function') {
-      try { main.focus({ preventScroll: true }); return true; } catch {}
+      try {
+        main.focus({ preventScroll: true });
+        return true;
+      } catch {}
     }
   }
   return false;
@@ -97,7 +118,7 @@ export function openDialog(title, html) {
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
-    dlg.addEventListener('click', e => {
+    dlg.addEventListener('click', (e) => {
       if (e.target === dlg && dlg.open) dlg.close();
     });
     dlg.addEventListener('close', () => {
@@ -120,7 +141,9 @@ export function openDialog(title, html) {
   if (!dlg.open) dlg.showModal();
   const closeBtn = $('dialogClose');
   if (closeBtn && typeof closeBtn.focus === 'function') {
-    try { closeBtn.focus({ preventScroll: true }); } catch {}
+    try {
+      closeBtn.focus({ preventScroll: true });
+    } catch {}
   }
 }
 
@@ -133,13 +156,16 @@ export function updateDialog(title, html, opts = {}) {
   }
   const body = $('dialogBody');
   const active = typeof document !== 'undefined' ? document.activeElement : null;
-  const activeId = active && active.id ? String(active.id) : '';
+  const activeId = active?.id ? String(active.id) : '';
   const isCloseBtn = activeId === 'dialogClose';
   const wasInBody = Boolean(
-    active && active !== document.body && active !== dlg && !isCloseBtn && (
-      (body && typeof body.contains === 'function' && body.contains(active))
-      || (!body || typeof body.contains !== 'function') && (activeId || (typeof active.getAttribute === 'function' && active.getAttribute('data-rel')))
-    ),
+    active &&
+      active !== document.body &&
+      active !== dlg &&
+      !isCloseBtn &&
+      ((body && typeof body.contains === 'function' && body.contains(active)) ||
+        ((!body || typeof body.contains !== 'function') &&
+          (activeId || (typeof active.getAttribute === 'function' && active.getAttribute('data-rel')))))
   );
   const prevSel = wasInBody ? describeTrigger(active) : '';
 
@@ -152,10 +178,11 @@ export function updateDialog(title, html, opts = {}) {
   if (typeof opts.afterRender === 'function') opts.afterRender();
 
   const curActive = typeof document !== 'undefined' ? document.activeElement : null;
-  const lostFocus = wasInBody
-    || !curActive
-    || curActive === document.body
-    || (typeof dlg.contains === 'function' && !dlg.contains(curActive));
+  const lostFocus =
+    wasInBody ||
+    !curActive ||
+    curActive === document.body ||
+    (typeof dlg.contains === 'function' && !dlg.contains(curActive));
 
   if (lostFocus) {
     const rawFallbacks = opts.fallbackSelectors;
@@ -169,9 +196,10 @@ export function updateDialog(title, html, opts = {}) {
     }
     if (!fallbacks.includes('#dialogClose')) fallbacks.push('#dialogClose');
     if (!restoreFocus(null, prevSel, fallbacks, dlg) && typeof dlg.focus === 'function') {
-      try { dlg.focus({ preventScroll: true }); } catch {}
+      try {
+        dlg.focus({ preventScroll: true });
+      } catch {}
     }
   }
   return true;
 }
-

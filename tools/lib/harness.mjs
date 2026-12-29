@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
-import { isTruthyEnv, ROOT } from './common.mjs';
+import { ROOT, isTruthyEnv } from './common.mjs';
 
 export { ROOT };
 
@@ -42,7 +42,7 @@ export function findChrome() {
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
   ].filter(Boolean);
-  return candidates.find(p => existsSync(p)) || null;
+  return candidates.find((p) => existsSync(p)) || null;
 }
 
 /* 明确要浏览器：返回可执行文件路径；缺了什么就按跳过处理 */
@@ -63,7 +63,10 @@ export async function loadChromium(what) {
 
 function httpOnce(url) {
   return new Promise((resolve, reject) => {
-    const req = httpRequest(url, { timeout: 2000 }, res => { res.resume(); resolve(res.statusCode); });
+    const req = httpRequest(url, { timeout: 2000 }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
     req.on('error', reject);
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.end();
@@ -95,11 +98,11 @@ export async function waitFor(page, fn, { timeout = 20000, interval = 25, label 
 }
 
 export async function waitForAppReady(page, { timeout = 20000 } = {}) {
-  return waitFor(
-    page,
-    () => Boolean(window.__mystica && document.getElementById('poolCount')?.textContent === '800'),
-    { timeout, interval: 25, label: 'app ready' },
-  );
+  return waitFor(page, () => Boolean(window.__mystica && document.getElementById('poolCount')?.textContent === '800'), {
+    timeout,
+    interval: 25,
+    label: 'app ready',
+  });
 }
 
 /* 起一份 serve.mjs：dir 相对项目根（'dist' 或 '.'），端口各自不同以免相撞。
@@ -110,18 +113,23 @@ export async function startServer({ dir = 'dist', port } = {}) {
     cwd: ROOT,
     stdio: ['ignore', 'ignore', 'pipe'],
   });
-  proc.stderr?.on('data', chunk => {
+  proc.stderr?.on('data', (chunk) => {
     if (stderrChunks.length < 20) stderrChunks.push(String(chunk));
   });
 
   let exited = false;
   let exitCode = null;
-  proc.once('exit', code => { exited = true; exitCode = code; });
+  proc.once('exit', (code) => {
+    exited = true;
+    exitCode = code;
+  });
 
   const stop = () => {
     process.off('exit', stop);
     if (!exited && !proc.killed) {
-      try { proc.kill('SIGTERM'); } catch {}
+      try {
+        proc.kill('SIGTERM');
+      } catch {}
     }
   };
   process.once('exit', stop);
@@ -130,19 +138,17 @@ export async function startServer({ dir = 'dist', port } = {}) {
   for (let i = 0; i < 60; i++) {
     if (exited) break;
     try {
-      if (await httpOnce(base + '/index.html') === 200) {
+      if ((await httpOnce(base + '/index.html')) === 200) {
         return { base, stop };
       }
     } catch {}
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 150));
   }
 
   stop();
   const errTail = stderrChunks.join('').trim();
   const why = exited ? `进程提前退出（code=${exitCode}）` : '健康检查超时';
-  throw new Error(
-    `静态服务没起来（端口 ${port}，目录 ${dir}，${why}）${errTail ? '\n' + errTail : ''}`
-  );
+  throw new Error(`静态服务没起来（端口 ${port}，目录 ${dir}，${why}）${errTail ? '\n' + errTail : ''}`);
 }
 
 /* 统一挂载页面级错误监控：pageerror、console.error、失败请求、HTTP>=400 与 CSP 违规。 */
@@ -152,27 +158,27 @@ export async function attachMonitors(page, { ignoreFailedUrl = null, ignoreHttpS
   const failedRequests = [];
   const httpErrors = [];
 
-  page.on('pageerror', e => pageErrors.push(`pageerror: ${e.message || e}`));
-  page.on('console', m => {
+  page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message || e}`));
+  page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(`console: ${m.text()}`);
   });
-  page.on('requestfailed', req => {
+  page.on('requestfailed', (req) => {
     const url = req.url();
     const errText = req.failure()?.errorText || 'failed';
-    if (ignoreFailedUrl && ignoreFailedUrl(url, errText)) return;
+    if (ignoreFailedUrl?.(url, errText)) return;
     failedRequests.push(`reqfail: ${url} (${errText})`);
   });
-  page.on('response', res => {
+  page.on('response', (res) => {
     const status = res.status();
     if (status < 400) return;
     const url = res.url();
-    if (ignoreHttpStatus && ignoreHttpStatus(url, status)) return;
+    if (ignoreHttpStatus?.(url, status)) return;
     httpErrors.push(`http ${status}: ${url}`);
   });
 
   await page.addInitScript(() => {
     window.__cspViolations = window.__cspViolations || [];
-    document.addEventListener('securitypolicyviolation', e => {
+    document.addEventListener('securitypolicyviolation', (e) => {
       window.__cspViolations.push(`${location.pathname}:${e.violatedDirective}:${e.blockedURI || 'inline'}`);
     });
   });
@@ -187,7 +193,7 @@ export async function attachMonitors(page, { ignoreFailedUrl = null, ignoreHttpS
 
   return {
     async getIssues() {
-      const cspViolations = (await getCspViolations()).map(v => `csp: ${v}`);
+      const cspViolations = (await getCspViolations()).map((v) => `csp: ${v}`);
       return {
         pageErrors: [...pageErrors],
         consoleErrors: [...consoleErrors],
@@ -202,7 +208,11 @@ export async function attachMonitors(page, { ignoreFailedUrl = null, ignoreHttpS
       consoleErrors.length = 0;
       failedRequests.length = 0;
       httpErrors.length = 0;
-      try { await page.evaluate(() => { window.__cspViolations = []; }); } catch {}
+      try {
+        await page.evaluate(() => {
+          window.__cspViolations = [];
+        });
+      } catch {}
     },
   };
 }
@@ -244,71 +254,77 @@ export async function dismissTenOverlay(page, { timeout = 8000 } = {}) {
 }
 
 /* 无障碍与布局基础审计：lang、title、地标、跳转链接、标题层级、横向溢出、可见图片完整性。 */
-export async function auditA11y(page, { expectSkipLink = true, expectNav = true, checkImages = true, checkOverflow = true } = {}) {
-  return page.evaluate(({ expectSkipLink, expectNav, checkImages, checkOverflow }) => {
-    const issues = [];
-    const lang = document.documentElement.getAttribute('lang') || '';
-    if (lang !== 'zh-CN') issues.push(`lang=${lang || '缺失'}`);
-    if (!document.title || !document.title.trim()) issues.push('缺少 title');
+export async function auditA11y(
+  page,
+  { expectSkipLink = true, expectNav = true, checkImages = true, checkOverflow = true } = {}
+) {
+  return page.evaluate(
+    ({ expectSkipLink, expectNav, checkImages, checkOverflow }) => {
+      const issues = [];
+      const lang = document.documentElement.getAttribute('lang') || '';
+      if (lang !== 'zh-CN') issues.push(`lang=${lang || '缺失'}`);
+      if (!document.title || !document.title.trim()) issues.push('缺少 title');
 
-    const header = document.querySelector('header');
-    const nav = document.querySelector('nav');
-    const main = document.querySelector('main');
-    const footer = document.querySelector('footer');
-    if (!header) issues.push('缺少 <header>');
-    if (expectNav && !nav) issues.push('缺少 <nav>');
-    if (!main) issues.push('缺少 <main>');
-    if (!footer) issues.push('缺少 <footer>');
+      const header = document.querySelector('header');
+      const nav = document.querySelector('nav');
+      const main = document.querySelector('main');
+      const footer = document.querySelector('footer');
+      if (!header) issues.push('缺少 <header>');
+      if (expectNav && !nav) issues.push('缺少 <nav>');
+      if (!main) issues.push('缺少 <main>');
+      if (!footer) issues.push('缺少 <footer>');
 
-    if (expectSkipLink) {
-      const skip = document.querySelector('a.skip-link[href="#main"]');
-      if (!skip) issues.push('缺少跳到主内容链接');
-      if (!document.getElementById('main')) issues.push('缺少 #main 目标');
-    }
-
-    // 标题层级：仅检查可见标题（排除 hidden 视图中的标题）
-    const isVisible = el => {
-      if (!el) return false;
-      const st = getComputedStyle(el);
-      if (st.display === 'none' || st.visibility === 'hidden') return false;
-      const rect = el.getBoundingClientRect();
-      return rect.width > 0 || rect.height > 0 || el.classList.contains('sr-only');
-    };
-    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(isVisible);
-    const levels = headings.map(h => Number(h.tagName.slice(1)));
-    if (!levels.includes(1)) issues.push('缺少可见 <h1>');
-    for (let i = 1; i < levels.length; i++) {
-      if (levels[i] > levels[i - 1] + 1) {
-        issues.push(`标题跳级 h${levels[i - 1]} -> h${levels[i]}`);
+      if (expectSkipLink) {
+        const skip = document.querySelector('a.skip-link[href="#main"]');
+        if (!skip) issues.push('缺少跳到主内容链接');
+        if (!document.getElementById('main')) issues.push('缺少 #main 目标');
       }
-    }
 
-    const overflow = document.documentElement.scrollWidth - window.innerWidth;
-    if (checkOverflow && overflow > 1) issues.push(`横向溢出 ${overflow}px`);
-
-    let brokenImgs = 0;
-    let totalImgs = 0;
-    if (checkImages) {
-      for (const img of document.querySelectorAll('img')) {
-        if (!isVisible(img)) continue;
-        totalImgs++;
-        if (!img.complete || img.naturalWidth === 0) brokenImgs++;
+      // 标题层级：仅检查可见标题（排除 hidden 视图中的标题）
+      const isVisible = (el) => {
+        if (!el) return false;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 || rect.height > 0 || el.classList.contains('sr-only');
+      };
+      const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(isVisible);
+      const levels = headings.map((h) => Number(h.tagName.slice(1)));
+      if (!levels.includes(1)) issues.push('缺少可见 <h1>');
+      for (let i = 1; i < levels.length; i++) {
+        if (levels[i] > levels[i - 1] + 1) {
+          issues.push(`标题跳级 h${levels[i - 1]} -> h${levels[i]}`);
+        }
       }
-      if (brokenImgs > 0) issues.push(`${brokenImgs} 张可见图片未加载`);
-    }
 
-    return {
-      ok: issues.length === 0,
-      issues,
-      metrics: {
-        lang,
-        headings: levels.length,
-        overflow,
-        totalImgs,
-        brokenImgs,
-      },
-    };
-  }, { expectSkipLink, expectNav, checkImages, checkOverflow });
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      if (checkOverflow && overflow > 1) issues.push(`横向溢出 ${overflow}px`);
+
+      let brokenImgs = 0;
+      let totalImgs = 0;
+      if (checkImages) {
+        for (const img of document.querySelectorAll('img')) {
+          if (!isVisible(img)) continue;
+          totalImgs++;
+          if (!img.complete || img.naturalWidth === 0) brokenImgs++;
+        }
+        if (brokenImgs > 0) issues.push(`${brokenImgs} 张可见图片未加载`);
+      }
+
+      return {
+        ok: issues.length === 0,
+        issues,
+        metrics: {
+          lang,
+          headings: levels.length,
+          overflow,
+          totalImgs,
+          brokenImgs,
+        },
+      };
+    },
+    { expectSkipLink, expectNav, checkImages, checkOverflow }
+  );
 }
 
 /* 检查当前焦点元素是否具有可见焦点指示（outline 或 box-shadow） */
@@ -319,7 +335,7 @@ export async function checkFocusVisible(page) {
       return { ok: false, tag: el?.tagName || 'NONE', id: '', outline: 'none', boxShadow: 'none' };
     }
     const st = getComputedStyle(el);
-    const hasOutline = st.outlineStyle !== 'none' && parseFloat(st.outlineWidth || '0') > 0;
+    const hasOutline = st.outlineStyle !== 'none' && Number.parseFloat(st.outlineWidth || '0') > 0;
     const hasShadow = st.boxShadow && st.boxShadow !== 'none';
     return {
       ok: hasOutline || hasShadow,

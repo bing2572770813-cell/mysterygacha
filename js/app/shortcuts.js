@@ -10,7 +10,8 @@ export function isTypingTarget(t) {
 
 export function resolveShortcut(e, s = {}) {
   if (!e) return null;
-  const key = String(e.key || ''), code = String(e.code || '');
+  const key = String(e.key || '');
+  const code = String(e.code || '');
   const {
     view = 'home',
     activeModal = null,
@@ -22,10 +23,19 @@ export function resolveShortcut(e, s = {}) {
     charShortcuts = true,
   } = s;
 
-  if (key === 'Escape') return tooltipOpen ? 'close-tooltip' : (revealing ? 'skip-ceremony' : (activeModal ? 'close-modal' : (filterPanelOpen ? 'close-filter' : null)));
+  if (key === 'Escape')
+    return tooltipOpen
+      ? 'close-tooltip'
+      : revealing
+        ? 'skip-ceremony'
+        : activeModal
+          ? 'close-modal'
+          : filterPanelOpen
+            ? 'close-filter'
+            : null;
   if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(e.target)) return null;
   if (charShortcuts && (key === '?' || (code === 'Slash' && e.shiftKey))) {
-    return shortcutsOpen ? 'close-shortcuts' : (!activeModal ? 'open-shortcuts' : null);
+    return shortcutsOpen ? 'close-shortcuts' : !activeModal ? 'open-shortcuts' : null;
   }
   if ((key === 'ArrowLeft' || key === 'ArrowRight') && (activeModal === 'ten' || activeModal === 'result')) {
     return key === 'ArrowLeft' ? 'modal-prev' : 'modal-next';
@@ -40,25 +50,34 @@ export function resolveShortcut(e, s = {}) {
 }
 
 export function formatDrawAnnouncement(items, pool) {
-  const list = Array.isArray(items) ? items : (items ? [items] : []);
+  const list = Array.isArray(items) ? items : items ? [items] : [];
   if (!list.length || !pool || typeof pool.card !== 'function') return '';
   if (list.length === 1) {
-    const r = list[0], c = pool.card(r.id);
+    const r = list[0];
+    const c = pool.card(r.id);
     if (!c) return '';
-    const st = r.synth ? (r.isNew ? '合成新收录' : '合成已有') : (r.isNew ? '新收录' : `重复，拆解 ${r.dust || 0} 星辰`);
+    const st = r.synth ? (r.isNew ? '合成新收录' : '合成已有') : r.isNew ? '新收录' : `重复，拆解 ${r.dust || 0} 星辰`;
     return `抽取完成：获得 ${c.rarity} 稀有度「${c.name_cn}」（${st}）`;
   }
-  let best = null, bestR = -1, news = 0, dust = 0;
+  let best = null;
+  let bestR = -1;
+  let news = 0;
+  let dust = 0;
   for (const r of list) {
     const c = pool.card(r.id);
-    if (r.isNew) news++; else dust += Number(r.dust || 0);
-    if (c && (RANK[c.rarity] ?? 0) > bestR) { bestR = RANK[c.rarity] ?? 0; best = c; }
+    if (r.isNew) news++;
+    else dust += Number(r.dust || 0);
+    if (c && (RANK[c.rarity] ?? 0) > bestR) {
+      bestR = RANK[c.rarity] ?? 0;
+      best = c;
+    }
   }
   return `抽取完成：获得 ${list.length} 张卡牌${best ? `，最高稀有度 ${best.rarity} — ${best.name_cn}` : ''}，新收录 ${news} 张，重复拆解 ${dust} 星辰`;
 }
 
-export const formatBinderAnnouncement = (shown, total) => (shown <= 0 ? '图鉴筛选结果：未找到匹配的符号卡' : `图鉴筛选结果：共 ${shown} 张符号卡（全图鉴 ${total} 张）`);
-export const formatAudioAnnouncement = muted => (muted ? '音效已静音' : '音效已开启');
+export const formatBinderAnnouncement = (shown, total) =>
+  shown <= 0 ? '图鉴筛选结果：未找到匹配的符号卡' : `图鉴筛选结果：共 ${shown} 张符号卡（全图鉴 ${total} 张）`;
+export const formatAudioAnnouncement = (muted) => (muted ? '音效已静音' : '音效已开启');
 
 export function shortcutsDialogHtml(opts = {}) {
   const charShortcuts = opts.charShortcuts !== false;
@@ -81,5 +100,5 @@ export function shortcutsDialogHtml(opts = {}) {
     <button class="btn tiny" id="shortcutsToggle" type="button" aria-pressed="${charShortcuts ? 'true' : 'false'}">${charShortcuts ? '开' : '关'}</button>
   </div>`;
   const statusNote = `<p class="muted shortcut-intro" id="shortcutsStatusNote"${charShortcuts ? ' hidden' : ''}>单键快捷键（1 / 0 / D / H / ?）已停用；Esc、Tab、Space 与方向键仍可正常使用。</p>`;
-  return `${toggleRow}${statusNote}<p class="muted shortcut-intro">输入框聚焦时快捷键自动暂停，不会干扰搜索或存档编辑。</p><ul class="shortcut-list">${rows.map(([ks, d]) => `<li class="shortcut-row"><span class="shortcut-keys">${ks.map(k => `<kbd class="kbd">${k}</kbd>`).join('<span class="shortcut-sep" aria-hidden="true">/</span>')}</span><span class="shortcut-desc">${d}</span></li>`).join('')}</ul>`;
+  return `${toggleRow}${statusNote}<p class="muted shortcut-intro">输入框聚焦时快捷键自动暂停，不会干扰搜索或存档编辑。</p><ul class="shortcut-list">${rows.map(([ks, d]) => `<li class="shortcut-row"><span class="shortcut-keys">${ks.map((k) => `<kbd class="kbd">${k}</kbd>`).join('<span class="shortcut-sep" aria-hidden="true">/</span>')}</span><span class="shortcut-desc">${d}</span></li>`).join('')}</ul>`;
 }

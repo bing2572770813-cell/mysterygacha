@@ -1,12 +1,12 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
 
 const pool = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const index = JSON.parse(readFileSync(new URL('../data/index.json', import.meta.url), 'utf8'));
 
 const cards = pool.cards;
-const byId = new Map(cards.map(c => [c.id, c]));
+const byId = new Map(cards.map((c) => [c.id, c]));
 
 test('all 800 cards have valid, non-self, deduplicated related IDs with 100% coverage', () => {
   assert.equal(cards.length, 800, 'expected 800 cards in pool');
@@ -35,7 +35,7 @@ test('all 800 cards have valid, non-self, deduplicated related IDs with 100% cov
   assert.equal(covered, 800, '100% of cards must have curated related links');
   assert.ok(
     withCrossTradition >= 700,
-    `expected broad cross-tradition link coverage (>=700/800), got ${withCrossTradition}/800`,
+    `expected broad cross-tradition link coverage (>=700/800), got ${withCrossTradition}/800`
   );
 });
 
@@ -68,7 +68,10 @@ test('all 21 sets in data/index.json and data/cards.json carry concise scholarly
   for (const s of index.sets) {
     assert.equal(typeof s.intro, 'string', `${s.id}: intro must be a string`);
     const trimmed = s.intro.trim();
-    assert.ok(trimmed.length >= 20 && trimmed.length <= 55, `${s.id}: intro length ${trimmed.length} out of range (20–55)`);
+    assert.ok(
+      trimmed.length >= 20 && trimmed.length <= 55,
+      `${s.id}: intro length ${trimmed.length} out of range (20–55)`
+    );
     assert.ok(!seenIntros.has(trimmed), `${s.id}: duplicate intro text`);
     seenIntros.add(trimmed);
   }

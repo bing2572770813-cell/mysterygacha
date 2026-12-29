@@ -9,44 +9,43 @@ const V = '__VERSION__';
 const CACHE_PREFIX = 'mystica-';
 const CACHE = CACHE_PREFIX + V;
 const MAX_MEDIA_ENTRIES = 160;
-const SHELL = [
-  'index.html',
-  'css/tokens.css',
-  'css/style.css',
-  'js/lib.js',
-  'js/game.js',
-  'manifest.webmanifest',
-];
+const SHELL = ['index.html', 'css/tokens.css', 'css/style.css', 'js/lib.js', 'js/game.js', 'manifest.webmanifest'];
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const existing = await caches.keys();
-    const isUpgrade = existing.some(k => k.startsWith(CACHE_PREFIX) && k !== CACHE);
-    const c = await caches.open(CACHE);
-    // 首访沿用浏览器 HTTP 缓存避免与首屏冷启动重复拉取；升级发版时用 no-cache 绕过 300s HTTP 缓存
-    const fetchOpts = isUpgrade ? { cache: 'no-cache' } : undefined;
-    await Promise.allSettled(SHELL.map(async url => {
-      try {
-        const res = fetchOpts ? await fetch(url, fetchOpts) : await fetch(url);
-        if (res && res.ok) await c.put(url, res);
-      } catch {}
-    }));
-    await self.skipWaiting();
-  })());
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    (async () => {
+      const existing = await caches.keys();
+      const isUpgrade = existing.some((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE);
+      const c = await caches.open(CACHE);
+      // 首访沿用浏览器 HTTP 缓存避免与首屏冷启动重复拉取；升级发版时用 no-cache 绕过 300s HTTP 缓存
+      const fetchOpts = isUpgrade ? { cache: 'no-cache' } : undefined;
+      await Promise.allSettled(
+        SHELL.map(async (url) => {
+          try {
+            const res = fetchOpts ? await fetch(url, fetchOpts) : await fetch(url);
+            if (res?.ok) await c.put(url, res);
+          } catch {}
+        })
+      );
+      await self.skipWaiting();
+    })()
+  );
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil((async () => {
-    for (const k of await caches.keys()) {
-      if (k.startsWith(CACHE_PREFIX) && k !== CACHE) await caches.delete(k);
-    }
-    await self.clients.claim();
-  })());
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys()) {
+        if (k.startsWith(CACHE_PREFIX) && k !== CACHE) await caches.delete(k);
+      }
+      await self.clients.claim();
+    })()
+  );
 });
 
-const isImmutableMedia = p => /\/(?:fonts\/sub|img)\//.test(p) && /\.(?:webp|png|jpe?g|svg|woff2)$/i.test(p);
-const isBoundedMedia = p => /\/img\/(?:thumbs|cards|plates)\//.test(p);
-const isAsset = p => /\/(js|css|data|fonts|img)\//.test(p) || /\.webmanifest$/.test(p);
+const isImmutableMedia = (p) => /\/(?:fonts\/sub|img)\//.test(p) && /\.(?:webp|png|jpe?g|svg|woff2)$/i.test(p);
+const isBoundedMedia = (p) => /\/img\/(?:thumbs|cards|plates)\//.test(p);
+const isAsset = (p) => /\/(js|css|data|fonts|img)\//.test(p) || /\.webmanifest$/.test(p);
 
 let trimming = null;
 let trimAgain = false;
@@ -59,57 +58,68 @@ function trimMediaCache(c) {
     do {
       trimAgain = false;
       const keys = await c.keys();
-      const media = keys.filter(k => isBoundedMedia(new URL(k.url).pathname));
+      const media = keys.filter((k) => isBoundedMedia(new URL(k.url).pathname));
       const excess = media.length - MAX_MEDIA_ENTRIES;
-      if (excess > 0) await Promise.all(media.slice(0, excess).map(k => c.delete(k)));
+      if (excess > 0) await Promise.all(media.slice(0, excess).map((k) => c.delete(k)));
     } while (trimAgain);
-  })().catch(() => {}).finally(() => { trimming = null; });
+  })()
+    .catch(() => {})
+    .finally(() => {
+      trimming = null;
+    });
   return trimming;
 }
 
-self.addEventListener('fetch', e => {
+self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
-    e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      try {
-        const res = await fetch(req, { cache: 'no-cache' });
-        // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
-        if (res && res.ok) e.waitUntil(c.put(req, res.clone()).catch(() => {}));
-        return res;
-      } catch {
-        return (await c.match(req))
-          || (await c.match(req, { ignoreSearch: true }))
-          || (await c.match('index.html'))
-          || (await c.match('./'))
-          || Response.error();
-      }
-    })());
+    e.respondWith(
+      (async () => {
+        const c = await caches.open(CACHE);
+        try {
+          const res = await fetch(req, { cache: 'no-cache' });
+          // 只缓存成功响应：CDN 偶发 5xx 不该被当成页面存下来
+          if (res?.ok) e.waitUntil(c.put(req, res.clone()).catch(() => {}));
+          return res;
+        } catch {
+          return (
+            (await c.match(req)) ||
+            (await c.match(req, { ignoreSearch: true })) ||
+            (await c.match('index.html')) ||
+            (await c.match('./')) ||
+            Response.error()
+          );
+        }
+      })()
+    );
     return;
   }
 
   if (isImmutableMedia(url.pathname)) {
-    e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      const hit = await c.match(req);
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) {
-          const write = c.put(req, res.clone())
-            .then(() => (isBoundedMedia(url.pathname) ? trimMediaCache(c) : undefined))
-            .catch(() => {});
-          e.waitUntil(write);
+    e.respondWith(
+      (async () => {
+        const c = await caches.open(CACHE);
+        const hit = await c.match(req);
+        if (hit) return hit;
+        try {
+          const res = await fetch(req);
+          if (res?.ok) {
+            const write = c
+              .put(req, res.clone())
+              .then(() => (isBoundedMedia(url.pathname) ? trimMediaCache(c) : undefined))
+              .catch(() => {});
+            e.waitUntil(write);
+          }
+          return res;
+        } catch {
+          return new Response('', { status: 504 });
         }
-        return res;
-      } catch {
-        return new Response('', { status: 504 });
-      }
-    })());
+      })()
+    );
     return;
   }
 
@@ -117,15 +127,19 @@ self.addEventListener('fetch', e => {
     const opening = caches.open(CACHE);
     let caching = Promise.resolve();
     // 取新的一份顺手更新缓存；主线程不等它
-    const fresh = opening.then(c => fetch(req)
-      .then(res => {
-        if (res && res.ok) caching = c.put(req, res.clone()).catch(() => {});
-        return res;
-      })
-      .catch(() => null));
+    const fresh = opening.then((c) =>
+      fetch(req)
+        .then((res) => {
+          if (res?.ok) caching = c.put(req, res.clone()).catch(() => {});
+          return res;
+        })
+        .catch(() => null)
+    );
     e.waitUntil(fresh.then(() => caching));
-    e.respondWith(opening
-      .then(c => c.match(req))
-      .then(hit => hit || fresh.then(res => res || new Response('', { status: 504 }))));
+    e.respondWith(
+      opening
+        .then((c) => c.match(req))
+        .then((hit) => hit || fresh.then((res) => res || new Response('', { status: 504 })))
+    );
   }
 });

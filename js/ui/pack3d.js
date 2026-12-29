@@ -1,9 +1,7 @@
 /* WebGL 糖纸卡包：程序化网格 + 箔纸高光 + 两段式蓄力撕开着色器，无任何贴图资源。
    提供 create(canvas) → { ok, paused, setTilt, tear, reset, destroy }；失败时返回 { ok:false }，由 CSS 卡包兜底。
    画布不可见（离屏 / 切出主页 / 遮罩或弹窗打开 / 页面隐藏）时自动暂停 60fps 循环，回到可见后无缝恢复。 */
-(function (root) {
-  'use strict';
-
+((root) => {
   const VERT = `
     precision highp float;
     attribute vec2 aPos;
@@ -434,7 +432,8 @@
   }
 
   // 静态网格数据：全模块复用，context 恢复时无需重新计算（36×48 兼顾曲面柔顺、卷曲撕条与 <16.6ms 帧预算）
-  const NX = 36, NY = 48;
+  const NX = 36;
+  const NY = 48;
   let MESH_POS = null;
   let MESH_IDX = null;
   function getMesh() {
@@ -453,8 +452,12 @@
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const a = j * (NX + 1) + i;
-        idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + NX + 1;
-        idx[k++] = a + 1; idx[k++] = a + NX + 2; idx[k++] = a + NX + 1;
+        idx[k++] = a;
+        idx[k++] = a + 1;
+        idx[k++] = a + NX + 1;
+        idx[k++] = a + 1;
+        idx[k++] = a + NX + 2;
+        idx[k++] = a + NX + 1;
       }
     }
     MESH_POS = pos;
@@ -465,11 +468,12 @@
   function isStageHidden(doc) {
     if (!doc) return false;
     if (doc.hidden) return true;
-    const bodyView = doc.body && doc.body.dataset ? doc.body.dataset.view : '';
+    const bodyView = doc.body?.dataset ? doc.body.dataset.view : '';
     if (bodyView && bodyView !== 'home') return true;
     if (typeof doc.getElementById === 'function') {
       const homeView = doc.getElementById('view-home');
-      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active')))) return true;
+      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active'))))
+        return true;
       const resOv = doc.getElementById('resultOverlay');
       if (resOv && resOv.hidden === false) return true;
       const tenOv = doc.getElementById('tenOverlay');
@@ -477,7 +481,7 @@
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
-      if (dlg && dlg.open) return true;
+      if (dlg?.open) return true;
     }
     return false;
   }
@@ -492,9 +496,8 @@
     fxGateInstalled = true;
 
     const nativeRAF = root.requestAnimationFrame.bind(root);
-    const nativeCancelRAF = typeof root.cancelAnimationFrame === 'function'
-      ? root.cancelAnimationFrame.bind(root)
-      : (() => {});
+    const nativeCancelRAF =
+      typeof root.cancelAnimationFrame === 'function' ? root.cancelAnimationFrame.bind(root) : () => {};
 
     let parkedFxCb = null;
     let activeFxId = 0;
@@ -506,7 +509,11 @@
 
     function isAmbientFxLoop(fn) {
       if (typeof fn !== 'function' || fn.name !== 'loop') return false;
-      try { return String(fn).indexOf('drawFrame') !== -1; } catch { return false; }
+      try {
+        return String(fn).indexOf('drawFrame') !== -1;
+      } catch {
+        return false;
+      }
     }
 
     function shouldPauseFx() {
@@ -527,7 +534,7 @@
         parkedFxCb = null;
         parkedToken = 0;
         lastFxCb = cb;
-        activeFxId = nativeRAF(ts => {
+        activeFxId = nativeRAF((ts) => {
           activeFxId = 0;
           fxNeedInitialPaint = false;
           cb(ts);
@@ -553,7 +560,7 @@
           parkedToken = --synthToken;
           return parkedToken;
         }
-        activeFxId = nativeRAF(ts => {
+        activeFxId = nativeRAF((ts) => {
           activeFxId = 0;
           fxNeedInitialPaint = false;
           cb(ts);
@@ -584,17 +591,24 @@
       syncFxGate();
     });
     if (typeof root.addEventListener === 'function') {
-      root.addEventListener('resize', () => {
-        fxNeedInitialPaint = true;
-        syncFxGate();
-      }, { passive: true });
+      root.addEventListener(
+        'resize',
+        () => {
+          fxNeedInitialPaint = true;
+          syncFxGate();
+        },
+        { passive: true }
+      );
     }
-    document.addEventListener('click', e => {
-      const t = e && e.target && typeof e.target.closest === 'function'
-        ? e.target.closest('#pouch, #drawOne, #drawTen')
-        : null;
-      if (t) wakeAmbientFx(2200);
-    }, { capture: true, passive: true });
+    document.addEventListener(
+      'click',
+      (e) => {
+        const t =
+          e?.target && typeof e.target.closest === 'function' ? e.target.closest('#pouch, #drawOne, #drawTen') : null;
+        if (t) wakeAmbientFx(2200);
+      },
+      { capture: true, passive: true }
+    );
     if (typeof MutationObserver === 'function') {
       const watch = (el, attrs) => {
         if (!el) return;
@@ -625,28 +639,43 @@
     if (!canvas || typeof canvas.getContext !== 'function') return { ok: false };
     let gl = null;
     try {
-      const attrs = { antialias: true, alpha: true, premultipliedAlpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
+      const attrs = {
+        antialias: true,
+        alpha: true,
+        premultipliedAlpha: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      };
       gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
     } catch (e) {
       return { ok: false };
     }
-    if (!gl || (gl.isContextLost && gl.isContextLost())) {
+    if (!gl || gl.isContextLost?.()) {
       console.warn('no-webgl');
       return { ok: false };
     }
 
     const { pos, idx } = getMesh();
-    const pouch = (canvas.closest && canvas.closest('.pouch')) || canvas.parentElement || null;
+    const pouch = canvas.closest?.('.pouch') || canvas.parentElement || null;
     const doc = typeof document !== 'undefined' ? document : null;
 
-    let vs = null, fs = null, prog = null, vbo = null, ibo = null;
-    let uTime = null, uTilt = null, uTear = null, uScale = null, uTension = null;
+    let vs = null;
+    let fs = null;
+    let prog = null;
+    let vbo = null;
+    let ibo = null;
+    let uTime = null;
+    let uTilt = null;
+    let uTear = null;
+    let uScale = null;
+    let uTension = null;
     let ready = false;
     let contextLost = false;
     let alive = true;
 
     function disposeGL() {
-      if (!gl || (gl.isContextLost && gl.isContextLost())) return;
+      if (!gl || gl.isContextLost?.()) return;
       if (vbo) gl.deleteBuffer(vbo);
       if (ibo) gl.deleteBuffer(ibo);
       if (prog) gl.deleteProgram(prog);
@@ -656,12 +685,18 @@
     }
 
     function initGL() {
-      if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
+      if (!gl || gl.isContextLost?.()) return false;
       vs = compile(gl, gl.VERTEX_SHADER, VERT);
       fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-      if (!vs || !fs) { disposeGL(); return false; }
+      if (!vs || !fs) {
+        disposeGL();
+        return false;
+      }
       prog = gl.createProgram();
-      if (!prog) { disposeGL(); return false; }
+      if (!prog) {
+        disposeGL();
+        return false;
+      }
       gl.attachShader(prog, vs);
       gl.attachShader(prog, fs);
       gl.linkProgram(prog);
@@ -680,7 +715,10 @@
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
       const aPos = gl.getAttribLocation(prog, 'aPos');
-      if (aPos < 0) { disposeGL(); return false; }
+      if (aPos < 0) {
+        disposeGL();
+        return false;
+      }
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
@@ -699,28 +737,40 @@
     if (!initGL()) return { ok: false };
     ready = true;
 
-    let tear = 0, scale = 1, tiltX = 0, tiltY = 0, wantX = 0, wantY = 0;
-    let tension = 0, wantTension = 0;
-    let raf = 0, elapsed = 0, lastNow = 0;
-    let tearing = false, tearTimer = 0, tearDone = null;
+    let tear = 0;
+    let scale = 1;
+    let tiltX = 0;
+    let tiltY = 0;
+    let wantX = 0;
+    let wantY = 0;
+    let tension = 0;
+    let wantTension = 0;
+    let raf = 0;
+    let elapsed = 0;
+    let lastNow = 0;
+    let tearing = false;
+    let tearTimer = 0;
+    let tearDone = null;
     let pageVisible = !doc || !doc.hidden;
     let inView = true;
 
-    const motion = (typeof module === 'object' && module.exports && typeof require === 'function')
-      ? require('./motion.js')
-      : (root && root.MysticaMotion) || null;
-    const mql = root.matchMedia ? root.matchMedia((motion && motion.QUERY) || '(prefers-reduced-motion: reduce)') : null;
+    const motion =
+      typeof module === 'object' && module.exports && typeof require === 'function'
+        ? require('./motion.js')
+        : root?.MysticaMotion || null;
+    const mql = root.matchMedia ? root.matchMedia(motion?.QUERY || '(prefers-reduced-motion: reduce)') : null;
 
     function isReducedMotion() {
-      return Boolean(motion && motion.prefersReducedMotion({ root, document: doc, mql }));
+      return Boolean(motion?.prefersReducedMotion({ root, document: doc, mql }));
     }
 
     function isHomeVisible() {
       if (!doc) return true;
-      const bodyView = doc.body && doc.body.dataset ? doc.body.dataset.view : '';
+      const bodyView = doc.body?.dataset ? doc.body.dataset.view : '';
       if (bodyView && bodyView !== 'home') return false;
       const homeView = typeof doc.getElementById === 'function' ? doc.getElementById('view-home') : null;
-      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active')))) return false;
+      if (homeView && (homeView.hidden || (homeView.classList && !homeView.classList.contains('is-active'))))
+        return false;
       return true;
     }
 
@@ -733,7 +783,7 @@
       const cutin = doc.getElementById('cutin');
       if (cutin && cutin.hidden === false) return true;
       const dlg = doc.getElementById('dialog');
-      if (dlg && dlg.open) return true;
+      if (dlg?.open) return true;
       return false;
     }
 
@@ -770,17 +820,15 @@
       const reduced = isReducedMotion();
       if (tearing) {
         if (reduced) return false;
-        return !(tear >= 1 && scale <= 0.60);
+        return !(tear >= 1 && scale <= 0.6);
       }
       if (reduced) return false;
-      return Math.abs(wantX - tiltX) > EPS
-        || Math.abs(wantY - tiltY) > EPS
-        || Math.abs(wantTension - tension) > EPS;
+      return Math.abs(wantX - tiltX) > EPS || Math.abs(wantY - tiltY) > EPS || Math.abs(wantTension - tension) > EPS;
     }
 
     function drawFrame(dt) {
       if (!alive || !ready || contextLost) return;
-      if (gl.isContextLost && gl.isContextLost()) {
+      if (gl.isContextLost?.()) {
         handleContextLost();
         return;
       }
@@ -791,10 +839,10 @@
         tiltY = 0;
         tension = 0;
       } else {
-        const lerp = 1 - Math.pow(0.86, step);
+        const lerp = 1 - 0.86 ** step;
         tiltX += (wantX - tiltX) * lerp;
         tiltY += (wantY - tiltY) * lerp;
-        tension += (wantTension - tension) * (1 - Math.pow(0.78, step));
+        tension += (wantTension - tension) * (1 - 0.78 ** step);
         if (Math.abs(wantX - tiltX) <= EPS) tiltX = wantX;
         if (Math.abs(wantY - tiltY) <= EPS) tiltY = wantY;
         if (Math.abs(wantTension - tension) <= EPS) tension = wantTension;
@@ -818,9 +866,12 @@
 
     function frame(now) {
       raf = 0;
-      if (!isActive()) { lastNow = 0; return; }
+      if (!isActive()) {
+        lastNow = 0;
+        return;
+      }
       const reduced = isReducedMotion();
-      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : (1 / 60);
+      const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 1 / 60;
       lastNow = now;
       if (!reduced) elapsed += dt;
 
@@ -975,7 +1026,7 @@
 
     let interObs = null;
     if (typeof IntersectionObserver === 'function') {
-      interObs = new IntersectionObserver(entries => {
+      interObs = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (entry.target === canvas) {
             inView = entry.isIntersecting;
@@ -1013,9 +1064,15 @@
     syncActivity();
 
     return {
-      get ok() { return alive && ready && !contextLost; },
-      get paused() { return !raf; },
-      get active() { return isActive(); },
+      get ok() {
+        return alive && ready && !contextLost;
+      },
+      get paused() {
+        return !raf;
+      },
+      get active() {
+        return isActive();
+      },
       setTilt(x, y) {
         if (!isActive() || isReducedMotion()) return;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -1043,12 +1100,15 @@
         }
 
         clearTimeout(tearTimer);
-        tearTimer = setTimeout(() => {
-          tearTimer = 0;
-          const cb = tearDone;
-          tearDone = null;
-          if (cb) cb();
-        }, reduced ? 110 : 420);
+        tearTimer = setTimeout(
+          () => {
+            tearTimer = 0;
+            const cb = tearDone;
+            tearDone = null;
+            if (cb) cb();
+          },
+          reduced ? 110 : 420
+        );
       },
       reset() {
         if (tearTimer) {
@@ -1093,8 +1153,14 @@
           if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMotionChange);
           else if (typeof mql.removeListener === 'function') mql.removeListener(onMotionChange);
         }
-        if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
-        if (interObs) { interObs.disconnect(); interObs = null; }
+        if (resizeObs) {
+          resizeObs.disconnect();
+          resizeObs = null;
+        }
+        if (interObs) {
+          interObs.disconnect();
+          interObs = null;
+        }
         for (const mo of mutObservers) mo.disconnect();
         mutObservers.length = 0;
         disposeGL();

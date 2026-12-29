@@ -73,14 +73,22 @@ function hashStr(s) {
 }
 
 function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[m]));
+  return String(s == null ? '' : s).replace(
+    /[&<>"']/g,
+    (m) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[m]
+  );
 }
 
 /* ── 纯逻辑引擎（可供单测直接调用） ── */
 
-const PLANET_SYM = new Map(PLANETS.map(p => [p.key, p.sym]));
+const PLANET_SYM = new Map(PLANETS.map((p) => [p.key, p.sym]));
 const SYNC_INDEX_CACHE = new WeakMap();
 
 function getSyncIndex(allCards) {
@@ -95,7 +103,10 @@ function getSyncIndex(allCards) {
   const byDirection = new Map();
   const push = (map, key, card) => {
     let arr = map.get(key);
-    if (!arr) { arr = []; map.set(key, arr); }
+    if (!arr) {
+      arr = [];
+      map.set(key, arr);
+    }
     arr.push(card);
   };
   for (let i = 0; i < allCards.length; i++) {
@@ -141,33 +152,72 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
       if (target) candidates.add(target);
     }
   }
-  if (hasPlanet) { const a = idx.byPlanet.get(card.planet); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
-  if (hasMetal) { const a = idx.byMetal.get(card.metal); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
-  if (hasNumber) { const a = idx.byNumber.get(card.number); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
-  if (hasElement) { const a = idx.byElement.get(card.element); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
-  if (hasColor) { const a = idx.byColor.get(card.color); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
-  if (hasDirection) { const a = idx.byDirection.get(card.direction); if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]); }
+  if (hasPlanet) {
+    const a = idx.byPlanet.get(card.planet);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
+  if (hasMetal) {
+    const a = idx.byMetal.get(card.metal);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
+  if (hasNumber) {
+    const a = idx.byNumber.get(card.number);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
+  if (hasElement) {
+    const a = idx.byElement.get(card.element);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
+  if (hasColor) {
+    const a = idx.byColor.get(card.color);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
+  if (hasDirection) {
+    const a = idx.byDirection.get(card.direction);
+    if (a) for (let i = 0; i < a.length; i++) candidates.add(a[i]);
+  }
 
   const scored = [];
   for (const other of candidates) {
     if (!other || other.id === card.id) continue;
-    const isRelated = Boolean(relatedSet && relatedSet.has(other.id));
+    const isRelated = Boolean(relatedSet?.has(other.id));
     if (crossOnly && other.system === card.system && !isRelated) continue;
     let score = 0;
     const reasons = [];
-    if (isRelated) { score += 50; reasons.push('相关符号'); }
-    if (hasPlanet && other.planet === card.planet) { score += 24; reasons.push(planetReason); }
-    if (hasMetal && other.metal === card.metal) { score += 20; reasons.push(`同属金属「${card.metal}」`); }
-    if (hasNumber && other.number === card.number) { score += 14; reasons.push(`同属数字 ${card.number}`); }
-    if (hasElement && other.element === card.element) { score += 10; reasons.push(`同属元素「${card.element}」`); }
-    if (hasColor && other.color === card.color) { score += 8; reasons.push(`同属颜色「${card.color}」`); }
-    if (hasDirection && other.direction === card.direction) { score += 9; reasons.push(`同属方位「${card.direction}」`); }
+    if (isRelated) {
+      score += 50;
+      reasons.push('相关符号');
+    }
+    if (hasPlanet && other.planet === card.planet) {
+      score += 24;
+      reasons.push(planetReason);
+    }
+    if (hasMetal && other.metal === card.metal) {
+      score += 20;
+      reasons.push(`同属金属「${card.metal}」`);
+    }
+    if (hasNumber && other.number === card.number) {
+      score += 14;
+      reasons.push(`同属数字 ${card.number}`);
+    }
+    if (hasElement && other.element === card.element) {
+      score += 10;
+      reasons.push(`同属元素「${card.element}」`);
+    }
+    if (hasColor && other.color === card.color) {
+      score += 8;
+      reasons.push(`同属颜色「${card.color}」`);
+    }
+    if (hasDirection && other.direction === card.direction) {
+      score += 9;
+      reasons.push(`同属方位「${card.direction}」`);
+    }
     if (score >= 18 || (isRelated && score > 0)) {
       if (other.tradition !== card.tradition) score += 6; // 鼓励跨越大洲与文明
       scored.push({ card: other, score, reasons, tie: hashStr(card.id + other.id) });
     }
   }
-  scored.sort((a, b) => (b.score - a.score) || (a.tie - b.tie));
+  scored.sort((a, b) => b.score - a.score || a.tie - b.tie);
   // 尽量覆盖不同体系，让连线星图跨越更广阔的文明
   const out = [];
   const perSys = new Map();
@@ -182,7 +232,11 @@ export function computeSynchronicities(card, allCards, { limit = 10, crossOnly =
   return out;
 }
 
-export function formatStarAnnouncement(card, owned, { prefix = '', syncCount = null, index = null, total = null } = {}) {
+export function formatStarAnnouncement(
+  card,
+  owned,
+  { prefix = '', syncCount = null, index = null, total = null } = {}
+) {
   if (!card) return '';
   const setLabel = SET_SHORT[card.set] || card.system || card.tradition || '';
   const ownedLabel = owned ? '已收录' : '未收录';
@@ -205,7 +259,9 @@ function isReducedMotion() {
   if (window.MysticaMotion && typeof window.MysticaMotion.prefersReducedMotion === 'function') {
     return Boolean(window.MysticaMotion.prefersReducedMotion());
   }
-  return Boolean(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return Boolean(
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 let astroAc = null;
 function suspendAstroAudio() {
@@ -501,7 +557,7 @@ export function mountAstrolabe(container, deps) {
   }
 
   const { ctx, openCard, isMuted, goHome, announce: sharedAnnounce } = deps;
-  const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save && ctx.save.sound));
+  const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save?.sound));
   function navigateHome() {
     if (typeof goHome === 'function') {
       goHome();
@@ -520,7 +576,7 @@ export function mountAstrolabe(container, deps) {
   const sets = ctx.pool ? ctx.pool.sets : [];
 
   // ── 1. 构建 800 颗星辰的确定性天球坐标（世界坐标系 [-1, 1] × [-1, 1]） ──
-  const setOrder = sets.map(s => s.id);
+  const setOrder = sets.map((s) => s.id);
   const sectorCount = Math.max(1, setOrder.length);
   const sectorArc = (Math.PI * 2) / sectorCount;
   const sectorMeta = sets.map((s, idx) => ({
@@ -533,7 +589,7 @@ export function mountAstrolabe(container, deps) {
 
   const stars = [];
   const starById = new Map();
-  const tierRing = { UR: 0.24, SSR: 0.40, SR: 0.56, R: 0.72, N: 0.86 };
+  const tierRing = { UR: 0.24, SSR: 0.4, SR: 0.56, R: 0.72, N: 0.86 };
 
   sets.forEach((s, sIdx) => {
     const baseAngle = sIdx * sectorArc - Math.PI / 2;
@@ -542,8 +598,8 @@ export function mountAstrolabe(container, deps) {
       const c = ctx.pool.card(id);
       if (!c) return;
       const h = hashStr(c.id);
-      const jitterA = (((h % 1000) / 1000) - 0.5) * sectorArc * 0.78;
-      const jitterR = ((((h >>> 10) % 1000) / 1000) - 0.5) * 0.13;
+      const jitterA = ((h % 1000) / 1000 - 0.5) * sectorArc * 0.78;
+      const jitterR = (((h >>> 10) % 1000) / 1000 - 0.5) * 0.13;
       const r = Math.max(0.14, Math.min(0.92, (tierRing[c.rarity] || 0.7) + jitterR));
       const a = baseAngle + jitterA;
       const star = {
@@ -566,8 +622,8 @@ export function mountAstrolabe(container, deps) {
   const bgDust = Array.from({ length: 140 }, (_, i) => {
     const h = hashStr('dust-' + i);
     return {
-      x: ((h % 1000) / 500) - 1,
-      y: (((h >>> 10) % 1000) / 500) - 1,
+      x: (h % 1000) / 500 - 1,
+      y: ((h >>> 10) % 1000) / 500 - 1,
       s: 0.5 + ((h >>> 20) % 100) / 100,
       a: 0.12 + ((h >>> 24) % 40) / 100,
     };
@@ -583,12 +639,12 @@ export function mountAstrolabe(container, deps) {
   } catch {}
 
   const state = {
-    scope: 'all',              // 'all' | 'owned'
+    scope: 'all', // 'all' | 'owned'
     lens: { type: 'planet', value: '太阳' }, // 默认点亮「太阳 ☉」跨文明共鸣，开场即惊艳！
     searchQuery: '',
     directoryOpen: initialDirOpen,
-    selectedId: 'egypt-aten',  // 默认聚焦「太阳圆盘」，立刻展示跨文明连线
-    focusedId: null,           // 键盘聚焦星辰（独立于悬停，支持无鼠完整操作）
+    selectedId: 'egypt-aten', // 默认聚焦「太阳圆盘」，立刻展示跨文明连线
+    focusedId: null, // 键盘聚焦星辰（独立于悬停，支持无鼠完整操作）
     hoveredId: null,
     cam: { x: 0, y: 0, zoom: 1 },
     dragging: false,
@@ -611,7 +667,7 @@ export function mountAstrolabe(container, deps) {
   }
 
   function isOwned(id) {
-    return Boolean(ctx.save && ctx.save.cards && ctx.save.cards[id]);
+    return Boolean(ctx.save?.cards?.[id]);
   }
 
   function isStarVisible(id) {
@@ -620,7 +676,7 @@ export function mountAstrolabe(container, deps) {
 
   function getVisibleStars() {
     if (state.scope === 'all') return stars;
-    return stars.filter(s => isOwned(s.id));
+    return stars.filter((s) => isOwned(s.id));
   }
 
   function getOwnedCount() {
@@ -732,7 +788,7 @@ export function mountAstrolabe(container, deps) {
   // ── 4. 空间网格索引 + 缓存布局与滤镜（O(1) 命中测试与零每帧布局读取） ──
   const GRID_N = 16;
   const spatialGrid = Array.from({ length: GRID_N * GRID_N }, () => []);
-  const cellOf = v => Math.max(0, Math.min(GRID_N - 1, Math.floor((v + 1) * 0.5 * GRID_N)));
+  const cellOf = (v) => Math.max(0, Math.min(GRID_N - 1, Math.floor((v + 1) * 0.5 * GRID_N)));
   const lensIndex = {
     planet: new Map(),
     element: new Map(),
@@ -748,7 +804,10 @@ export function mountAstrolabe(container, deps) {
       const val = c[k];
       if (!isFilled(val)) continue;
       let bucket = lensIndex[k].get(val);
-      if (!bucket) { bucket = []; lensIndex[k].set(val, bucket); }
+      if (!bucket) {
+        bucket = [];
+        lensIndex[k].set(val, bucket);
+      }
       bucket.push(s);
     }
   }
@@ -778,9 +837,14 @@ export function mountAstrolabe(container, deps) {
     if (typeof stage.getBoundingClientRect === 'function') {
       let rect = stage.getBoundingClientRect();
       if (rect && rect.width > 0 && rect.height > 0) {
-        const scrollY = (typeof window !== 'undefined' && window.scrollY) ? window.scrollY : 0;
+        const scrollY = typeof window !== 'undefined' && window.scrollY ? window.scrollY : 0;
         const docTop = Math.round(rect.top + scrollY);
-        if (docTop > 0 && Math.abs(docTop - lastStageTop) > 1 && stage.style && typeof stage.style.setProperty === 'function') {
+        if (
+          docTop > 0 &&
+          Math.abs(docTop - lastStageTop) > 1 &&
+          stage.style &&
+          typeof stage.style.setProperty === 'function'
+        ) {
           lastStageTop = docTop;
           stage.style.setProperty('--astro-stage-top', `${docTop}px`);
           rect = stage.getBoundingClientRect();
@@ -827,14 +891,22 @@ export function mountAstrolabe(container, deps) {
     } catch {}
   }
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('resize', () => {
-      geomDirty = true;
-      syncStageGeometry();
-      if (isSkyActive()) requestDraw();
-    }, { passive: true });
-    window.addEventListener('scroll', () => {
-      geomDirty = true;
-    }, { passive: true });
+    window.addEventListener(
+      'resize',
+      () => {
+        geomDirty = true;
+        syncStageGeometry();
+        if (isSkyActive()) requestDraw();
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      'scroll',
+      () => {
+        geomDirty = true;
+      },
+      { passive: true }
+    );
   }
 
   let lensCacheKey = '';
@@ -850,8 +922,8 @@ export function mountAstrolabe(container, deps) {
       return { lensStars: cachedLensStars, lensSet: cachedLensSet };
     }
     const bucket = lensIndex[state.lens.type]?.get(state.lens.value) || [];
-    cachedLensStars = state.scope === 'all' ? bucket : bucket.filter(s => isOwned(s.id));
-    cachedLensSet = new Set(cachedLensStars.map(s => s.id));
+    cachedLensStars = state.scope === 'all' ? bucket : bucket.filter((s) => isOwned(s.id));
+    cachedLensSet = new Set(cachedLensStars.map((s) => s.id));
     return { lensStars: cachedLensStars, lensSet: cachedLensSet };
   }
 
@@ -864,12 +936,13 @@ export function mountAstrolabe(container, deps) {
       return { selSyncs: [], syncIdSet: new Set(), topSyncIds: new Set() };
     }
     const key = `${selId}|${state.scope}|${ctx.rev || 0}`;
-    if (key === selCacheKey) return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
+    if (key === selCacheKey)
+      return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
     selCacheKey = key;
     const raw = getSyncs(selId);
-    cachedSelSyncs = state.scope === 'owned' ? raw.filter(x => isOwned(x.card.id)) : raw;
-    cachedSyncIdSet = new Set(cachedSelSyncs.map(x => x.card.id));
-    cachedTopSyncIds = new Set(cachedSelSyncs.slice(0, 4).map(x => x.card.id));
+    cachedSelSyncs = state.scope === 'owned' ? raw.filter((x) => isOwned(x.card.id)) : raw;
+    cachedSyncIdSet = new Set(cachedSelSyncs.map((x) => x.card.id));
+    cachedTopSyncIds = new Set(cachedSelSyncs.slice(0, 4).map((x) => x.card.id));
     return { selSyncs: cachedSelSyncs, syncIdSet: cachedSyncIdSet, topSyncIds: cachedTopSyncIds };
   }
 
@@ -908,7 +981,10 @@ export function mountAstrolabe(container, deps) {
           const dx = m.cx + s.x * m.scale - px;
           const dy = m.cy + s.y * m.scale - py;
           const d2 = dx * dx + dy * dy;
-          if (d2 < bestD2) { bestD2 = d2; best = s; }
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = s;
+          }
         }
       }
     }
@@ -959,7 +1035,7 @@ export function mountAstrolabe(container, deps) {
 
     // 同心轨道圈（内 4 圈合批，外圈鎏金独立描边）
     targetCtx.beginPath();
-    for (const rr of [0.24, 0.44, 0.66, 0.90]) {
+    for (const rr of [0.24, 0.44, 0.66, 0.9]) {
       targetCtx.moveTo(m.scale * rr, 0);
       targetCtx.arc(0, 0, m.scale * rr, 0, Math.PI * 2);
     }
@@ -1056,7 +1132,9 @@ export function mountAstrolabe(container, deps) {
     if (ownedGlows.length) {
       targetCtx.beginPath();
       for (let i = 0; i < ownedGlows.length; i += 3) {
-        const x = ownedGlows[i], y = ownedGlows[i + 1], r = ownedGlows[i + 2];
+        const x = ownedGlows[i];
+        const y = ownedGlows[i + 1];
+        const r = ownedGlows[i + 2];
         targetCtx.moveTo(x + r, y);
         targetCtx.arc(x, y, r, 0, Math.PI * 2);
       }
@@ -1071,7 +1149,9 @@ export function mountAstrolabe(container, deps) {
         if (!arr.length) continue;
         targetCtx.beginPath();
         for (let i = 0; i < arr.length; i += 3) {
-          const x = arr[i], y = arr[i + 1], r = arr[i + 2];
+          const x = arr[i];
+          const y = arr[i + 1];
+          const r = arr[i + 2];
           targetCtx.moveTo(x + r, y);
           targetCtx.arc(x, y, r, 0, Math.PI * 2);
         }
@@ -1081,7 +1161,7 @@ export function mountAstrolabe(container, deps) {
       targetCtx.globalAlpha = 1;
     };
     drawBatch(dimBatches, dimAlpha);
-    drawBatch(ownedBatches, 0.90);
+    drawBatch(ownedBatches, 0.9);
 
     // ── 共振连线（滤镜星网：合批进入离屏静态星景层） ──
     const { lensStars, lensSet } = getLensData();
@@ -1118,8 +1198,8 @@ export function mountAstrolabe(container, deps) {
         grad.addColorStop(1, 'rgba(210,140,18,0.88)');
         targetCtx.beginPath();
         targetCtx.moveTo(p0x, p0y);
-        const ctrlX = (p0x + p1x) * 0.35 + m.cx * 0.30;
-        const ctrlY = (p0y + p1y) * 0.35 + m.cy * 0.30;
+        const ctrlX = (p0x + p1x) * 0.35 + m.cx * 0.3;
+        const ctrlY = (p0y + p1y) * 0.35 + m.cy * 0.3;
         targetCtx.quadraticCurveTo(ctrlX, ctrlY, p1x, p1y);
         targetCtx.strokeStyle = grad;
         targetCtx.lineWidth = idx < 3 ? 1.85 : 1.2;
@@ -1172,7 +1252,13 @@ export function mountAstrolabe(container, deps) {
     const h = cachedH;
     const rw = Math.round(w * dpr);
     const rh = Math.round(h * dpr);
-    if (w !== lastCanvasW || h !== lastCanvasH || dpr !== lastCanvasDpr || canvas.width !== rw || canvas.height !== rh) {
+    if (
+      w !== lastCanvasW ||
+      h !== lastCanvasH ||
+      dpr !== lastCanvasDpr ||
+      canvas.width !== rw ||
+      canvas.height !== rh
+    ) {
       if (canvas.width !== rw || canvas.height !== rh) {
         canvas.width = rw;
         canvas.height = rh;
@@ -1217,7 +1303,7 @@ export function mountAstrolabe(container, deps) {
     const { syncIdSet, topSyncIds } = getSelSyncData(selStar ? selStar.id : null);
 
     // 2. 仅绘制高光/选中/聚焦/悬停/共鸣星辰动态层（复用餐存 specials 列表，零全量扫描）
-    const drawSpecialStar = s => {
+    const drawSpecialStar = (s) => {
       const owned = isOwned(s.id);
       if (ownedOnly && !owned) return;
       const sx = m.cx + s.x * m.scale;
@@ -1234,9 +1320,7 @@ export function mountAstrolabe(container, deps) {
 
       g2d.beginPath();
       g2d.arc(sx, sy, radius * (isSel ? 3.4 : 2.3), 0, Math.PI * 2);
-      g2d.fillStyle = isSel
-        ? 'rgba(246,194,68,0.42)'
-        : (isFoc ? 'rgba(43,76,126,0.28)' : 'rgba(232,180,62,0.26)');
+      g2d.fillStyle = isSel ? 'rgba(246,194,68,0.42)' : isFoc ? 'rgba(43,76,126,0.28)' : 'rgba(232,180,62,0.26)';
       g2d.fill();
 
       g2d.beginPath();
@@ -1255,8 +1339,10 @@ export function mountAstrolabe(container, deps) {
         g2d.strokeStyle = isSel ? 'rgba(176,118,12,0.92)' : 'rgba(184,50,118,0.62)';
         g2d.lineWidth = isSel ? 1.25 : 0.75;
         g2d.beginPath();
-        g2d.moveTo(sx - arm, sy); g2d.lineTo(sx + arm, sy);
-        g2d.moveTo(sx, sy - arm); g2d.lineTo(sx, sy + arm);
+        g2d.moveTo(sx - arm, sy);
+        g2d.lineTo(sx + arm, sy);
+        g2d.moveTo(sx, sy - arm);
+        g2d.lineTo(sx, sy + arm);
         g2d.stroke();
       }
 
@@ -1324,11 +1410,21 @@ export function mountAstrolabe(container, deps) {
       return `<button class="astro-pill${on ? ' is-on' : ''}" type="button" aria-pressed="${on ? 'true' : 'false'}" data-lens-type="${esc(type)}" data-lens-val="${esc(value)}">${esc(label)}</button>`;
     };
     lensesEl.innerHTML = `
-      <div class="astro-lens-row"><span class="astro-lens-k">行星</span>${PLANETS.map(p => pill('planet', p.key, p.label)).join('')}</div>
-      <div class="astro-lens-row"><span class="astro-lens-k">元素</span>${ELEMENTS.map(e => pill('element', e.key, e.label)).join('')}<span class="astro-lens-k" style="margin-left:6px">金属</span>${METALS.slice(0, 5).map(m => pill('metal', m, m)).join('')}</div>
-      <div class="astro-lens-row"><span class="astro-lens-k">数字</span>${NUMBERS.map(n => pill('number', n, '数 ' + n)).join('')}<span class="astro-lens-k" style="margin-left:6px">颜色</span>${COLORS.slice(0, 4).map(c => pill('color', c, c)).join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">行星</span>${PLANETS.map((p) => pill('planet', p.key, p.label)).join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">元素</span>${ELEMENTS.map((e) => pill('element', e.key, e.label)).join('')}<span class="astro-lens-k" style="margin-left:6px">金属</span>${METALS.slice(
+        0,
+        5
+      )
+        .map((m) => pill('metal', m, m))
+        .join('')}</div>
+      <div class="astro-lens-row"><span class="astro-lens-k">数字</span>${NUMBERS.map((n) => pill('number', n, '数 ' + n)).join('')}<span class="astro-lens-k" style="margin-left:6px">颜色</span>${COLORS.slice(
+        0,
+        4
+      )
+        .map((c) => pill('color', c, c))
+        .join('')}</div>
     `;
-    lensesEl.querySelectorAll('.astro-pill').forEach(btn => {
+    for (const btn of lensesEl.querySelectorAll('.astro-pill')) {
       btn.onclick = () => {
         const type = btn.dataset.lensType;
         const value = btn.dataset.lensVal;
@@ -1337,9 +1433,9 @@ export function mountAstrolabe(container, deps) {
           announce('已关闭关联筛选');
         } else {
           state.lens = { type, value };
-          const pl = PLANETS.find(p => p.key === value);
-          const el = ELEMENTS.find(e => e.key === value);
-          playChime(pl ? pl.freq : (el ? el.freq : 493.9), isSoundOn());
+          const pl = PLANETS.find((p) => p.key === value);
+          const el = ELEMENTS.find((e) => e.key === value);
+          playChime(pl ? pl.freq : el ? el.freq : 493.9, isSoundOn());
           const matched = getLensData().lensStars;
           announce(`已开启筛选「${value}」，共 ${matched.length} 个关联符号`);
         }
@@ -1348,7 +1444,7 @@ export function mountAstrolabe(container, deps) {
         renderDirectory({ announceCount: state.directoryOpen });
         requestDraw();
       };
-    });
+    }
   }
 
   // ── 6b. 星辰名录抽屉（按 21 文明分组，未筛选全量时折叠并惰性挂载子节点） ──
@@ -1357,11 +1453,11 @@ export function mountAstrolabe(container, deps) {
     const c = star.card;
     const setShort = SET_SHORT[c.set] || '';
     return Boolean(
-      (c.name_cn && c.name_cn.toLowerCase().includes(q))
-      || (c.name_orig && c.name_orig.toLowerCase().includes(q))
-      || (c.tradition && c.tradition.toLowerCase().includes(q))
-      || (c.system && c.system.toLowerCase().includes(q))
-      || (setShort && setShort.toLowerCase().includes(q))
+      c.name_cn?.toLowerCase().includes(q) ||
+        c.name_orig?.toLowerCase().includes(q) ||
+        c.tradition?.toLowerCase().includes(q) ||
+        c.system?.toLowerCase().includes(q) ||
+        setShort?.toLowerCase().includes(q)
     );
   }
 
@@ -1369,7 +1465,7 @@ export function mountAstrolabe(container, deps) {
     const base = state.lens ? getLensData().lensStars : getVisibleStars();
     const q = state.searchQuery;
     if (!q) return base;
-    return base.filter(s => matchesSearch(s, q));
+    return base.filter((s) => matchesSearch(s, q));
   }
 
   function buildDirButton(star, secName, effectiveSelId) {
@@ -1392,7 +1488,7 @@ export function mountAstrolabe(container, deps) {
   function syncDirectorySelection() {
     if (!state.directoryOpen || !dirBodyEl) return;
     const effectiveSelId = getEffectiveSelectedId();
-    dirBodyEl.querySelectorAll('.astro-dir-item').forEach(btn => {
+    for (const btn of dirBodyEl.querySelectorAll('.astro-dir-item')) {
       const isSel = btn.dataset.starId === effectiveSelId;
       btn.classList.toggle('is-selected', isSel);
       if (isSel) {
@@ -1408,7 +1504,7 @@ export function mountAstrolabe(container, deps) {
         const dot = btn.querySelector('.astro-dir-dot');
         if (dot) dot.remove();
       }
-    });
+    }
   }
 
   function renderDirectory({ announceCount = false } = {}) {
@@ -1422,16 +1518,19 @@ export function mountAstrolabe(container, deps) {
     if (dirTitleEl) {
       const suffix = state.searchQuery
         ? `${matched.length} 个匹配符号`
-        : (state.lens ? `${matched.length} 个关联符号` : `${matched.length} 个符号`);
+        : state.lens
+          ? `${matched.length} 个关联符号`
+          : `${matched.length} 个符号`;
       dirTitleEl.textContent = `符号索引 · ${suffix}`;
     }
     dirBodyEl.innerHTML = '';
     if (!matched.length) {
       const p = document.createElement('p');
       p.className = 'astro-dir-empty';
-      p.textContent = state.scope === 'owned' && getOwnedCount() === 0
-        ? `当前「已收录」范围暂无符号，可切回「全部符号」浏览全部 ${stars.length} 个符号。`
-        : '当前筛选条件下暂无匹配符号，可清空搜索词或切换属性筛选。';
+      p.textContent =
+        state.scope === 'owned' && getOwnedCount() === 0
+          ? `当前「已收录」范围暂无符号，可切回「全部符号」浏览全部 ${stars.length} 个符号。`
+          : '当前筛选条件下暂无匹配符号，可清空搜索词或切换属性筛选。';
       dirBodyEl.appendChild(p);
       if (announceCount) announce('符号索引：当前筛选条件下暂无匹配符号');
       return;
@@ -1442,7 +1541,10 @@ export function mountAstrolabe(container, deps) {
       const s = matched[i];
       const sid = s.card.set || 'set-misc';
       let arr = bySet.get(sid);
-      if (!arr) { arr = []; bySet.set(sid, arr); }
+      if (!arr) {
+        arr = [];
+        bySet.set(sid, arr);
+      }
       arr.push(s);
     }
 
@@ -1478,7 +1580,7 @@ export function mountAstrolabe(container, deps) {
         listEl.appendChild(lf);
       };
 
-      const hasSelected = Boolean(effectiveSelId && groupStars.some(s => s.id === effectiveSelId));
+      const hasSelected = Boolean(effectiveSelId && groupStars.some((s) => s.id === effectiveSelId));
       if (autoExpand || hasSelected) {
         details.open = true;
         populate();
@@ -1514,7 +1616,9 @@ export function mountAstrolabe(container, deps) {
       announce(state.directoryOpen ? `已展开符号索引，共 ${matched} 个符号` : '已收起符号索引');
     }
     if (!state.directoryOpen && restoreFocus && dirToggleBtn && typeof dirToggleBtn.focus === 'function') {
-      try { dirToggleBtn.focus({ preventScroll: true }); } catch {}
+      try {
+        dirToggleBtn.focus({ preventScroll: true });
+      } catch {}
     }
     if (typeof requestAnimationFrame === 'function' && !isReducedMotion()) {
       requestAnimationFrame(() => {
@@ -1550,14 +1654,16 @@ export function mountAstrolabe(container, deps) {
     }
     if (state.lens) {
       const matched = getLensData().lensStars;
-      const trads = new Set(matched.map(s => s.card.tradition));
+      const trads = new Set(matched.map((s) => s.card.tradition));
       banner.textContent = `筛选「${state.lens.value}」：跨越 ${trads.size} 个文化传统 · 共 ${matched.length} 个符号`;
     } else {
       const effectiveSelId = getEffectiveSelectedId();
       if (effectiveSelId) {
         const c = ctx.pool.card(effectiveSelId);
         const { selSyncs } = getSelSyncData(effectiveSelId);
-        banner.textContent = c ? `已选「${c.name_cn}」· 共 ${selSyncs.length} 条跨体系关联` : '点击任意节点查看跨体系关联';
+        banner.textContent = c
+          ? `已选「${c.name_cn}」· 共 ${selSyncs.length} 条跨体系关联`
+          : '点击任意节点查看跨体系关联';
       } else {
         banner.textContent = `共 ${stars.length} 个符号 · 已收录 ${ownedN} 个`;
       }
@@ -1590,8 +1696,15 @@ export function mountAstrolabe(container, deps) {
     }
     const { selSyncs: syncs } = getSelSyncData(c.id);
     const owned = isOwned(c.id);
-    const glyphTxt = (c.glyph && !String(c.glyph).startsWith('svg:')) ? c.glyph : '✦';
-    const metaBits = [c.tradition, c.system, c.era, isFilled(c.element) ? '元素·' + c.element : '', isFilled(c.planet) ? '行星·' + c.planet : '', isFilled(c.number) ? '数·' + c.number : ''].filter(Boolean);
+    const glyphTxt = c.glyph && !String(c.glyph).startsWith('svg:') ? c.glyph : '✦';
+    const metaBits = [
+      c.tradition,
+      c.system,
+      c.era,
+      isFilled(c.element) ? '元素·' + c.element : '',
+      isFilled(c.planet) ? '行星·' + c.planet : '',
+      isFilled(c.number) ? '数·' + c.number : '',
+    ].filter(Boolean);
 
     dossier.innerHTML = `
       <div class="astro-dos-head">
@@ -1609,7 +1722,11 @@ export function mountAstrolabe(container, deps) {
       </div>
       <h3 class="astro-sync-title">关联符号（共 ${syncs.length} 个）</h3>
       <div class="astro-sync-list">
-        ${syncs.length ? syncs.map(syn => `
+        ${
+          syncs.length
+            ? syncs
+                .map(
+                  (syn) => `
           <button class="astro-sync-item" type="button" data-jump="${esc(syn.card.id)}">
             <div class="astro-sync-top">
               <span class="astro-sync-name">${esc(syn.card.name_cn)}</span>
@@ -1617,7 +1734,11 @@ export function mountAstrolabe(container, deps) {
             </div>
             <div class="astro-sync-why">${esc(syn.reasons.slice(0, 3).join(' · '))}</div>
           </button>
-        `).join('') : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已收录符号中暂无与之关联的条目，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无相关符号，可切换上方行星或元素筛选。'}</p>`}
+        `
+                )
+                .join('')
+            : `<p style="font-size:12px;color:#594d3e;margin:0">${state.scope === 'owned' ? '当前已收录符号中暂无与之关联的条目，可切回「全部符号」查看完整关联。' : '当前筛选条件下暂无相关符号，可切换上方行星或元素筛选。'}</p>`
+        }
       </div>
     `;
 
@@ -1630,9 +1751,9 @@ export function mountAstrolabe(container, deps) {
         selectStar(pick.card.id, true);
       };
     }
-    dossier.querySelectorAll('[data-jump]').forEach(b => {
+    for (const b of dossier.querySelectorAll('[data-jump]')) {
       b.onclick = () => selectStar(b.dataset.jump, true);
-    });
+    }
   }
 
   let lastTooltipKey = '';
@@ -1714,11 +1835,13 @@ export function mountAstrolabe(container, deps) {
     if (announceFocus) {
       const visible = getVisibleStars();
       const idx = visible.indexOf(star);
-      announce(formatStarAnnouncement(star.card, isOwned(star.id), {
-        prefix: '聚焦符号',
-        index: idx >= 0 ? idx : null,
-        total: visible.length,
-      }));
+      announce(
+        formatStarAnnouncement(star.card, isOwned(star.id), {
+          prefix: '聚焦符号',
+          index: idx >= 0 ? idx : null,
+          total: visible.length,
+        })
+      );
     }
     requestDraw();
   }
@@ -1733,13 +1856,15 @@ export function mountAstrolabe(container, deps) {
       state.cam.x = -star.x * m.scale * 0.32;
       state.cam.y = -star.y * m.scale * 0.32;
     }
-    const el = ELEMENTS.find(e => e.key === star.card.element);
+    const el = ELEMENTS.find((e) => e.key === star.card.element);
     playChime(el ? el.freq : 523.3, isSoundOn());
     const { selSyncs } = getSelSyncData(id);
-    announce(formatStarAnnouncement(star.card, isOwned(id), {
-      prefix: '已选中符号',
-      syncCount: selSyncs.length,
-    }));
+    announce(
+      formatStarAnnouncement(star.card, isOwned(id), {
+        prefix: '已选中符号',
+        syncCount: selSyncs.length,
+      })
+    );
     updateBanner();
     renderDossier();
     syncDirectorySelection();
@@ -1753,10 +1878,9 @@ export function mountAstrolabe(container, deps) {
       return;
     }
     const curId = state.focusedId || getEffectiveSelectedId();
-    const curIdx = curId ? visible.findIndex(s => s.id === curId) : -1;
-    const nextIdx = curIdx < 0
-      ? (delta >= 0 ? 0 : visible.length - 1)
-      : (curIdx + delta + visible.length) % visible.length;
+    const curIdx = curId ? visible.findIndex((s) => s.id === curId) : -1;
+    const nextIdx =
+      curIdx < 0 ? (delta >= 0 ? 0 : visible.length - 1) : (curIdx + delta + visible.length) % visible.length;
     selectStar(visible[nextIdx].id, false);
   }
 
@@ -1773,7 +1897,7 @@ export function mountAstrolabe(container, deps) {
       return;
     }
     let best = null;
-    let bestScore = Infinity;
+    let bestScore = Number.POSITIVE_INFINITY;
     for (let i = 0; i < visible.length; i++) {
       const s = visible[i];
       if (s.id === cur.id) continue;
@@ -1819,11 +1943,11 @@ export function mountAstrolabe(container, deps) {
 
   function setScope(nextScope) {
     state.scope = nextScope === 'owned' ? 'owned' : 'all';
-    container.querySelectorAll('[data-scope]').forEach(x => {
+    for (const x of container.querySelectorAll('[data-scope]')) {
       const active = x.dataset.scope === state.scope;
       x.classList.toggle('is-on', active);
       x.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+    }
     if (state.scope === 'owned') {
       const visible = getVisibleStars();
       if (!visible.length) {
@@ -1837,7 +1961,7 @@ export function mountAstrolabe(container, deps) {
       }
     } else {
       if (!state.selectedId || !starById.has(state.selectedId)) {
-        state.selectedId = starById.has('egypt-aten') ? 'egypt-aten' : (stars[0] ? stars[0].id : null);
+        state.selectedId = starById.has('egypt-aten') ? 'egypt-aten' : stars[0] ? stars[0].id : null;
       }
       announce(`已切换至全部符号，共 ${stars.length} 个符号`);
     }
@@ -1848,9 +1972,9 @@ export function mountAstrolabe(container, deps) {
   }
 
   // ── 8. 事件绑定 ──
-  container.querySelectorAll('[data-scope]').forEach(b => {
+  for (const b of container.querySelectorAll('[data-scope]')) {
     b.onclick = () => setScope(b.dataset.scope);
-  });
+  }
   const emptyBackBtn = container.querySelector('#astroBackAll');
   if (emptyBackBtn) emptyBackBtn.onclick = () => setScope('all');
   const emptyHomeBtn = container.querySelector('#astroEmptyGoHome');
@@ -1882,13 +2006,11 @@ export function mountAstrolabe(container, deps) {
       return;
     }
     const poolList = getVisibleStars();
-    const hit = poolList.find(s => matchesSearch(s, q));
+    const hit = poolList.find((s) => matchesSearch(s, q));
     if (hit) {
       selectStar(hit.id, true);
     } else {
-      const msg = state.scope === 'owned'
-        ? `未在已收录符号中找到「${raw}」`
-        : `未找到匹配「${raw}」的符号`;
+      const msg = state.scope === 'owned' ? `未在已收录符号中找到「${raw}」` : `未找到匹配「${raw}」的符号`;
       banner.textContent = msg;
       announce(msg);
     }
@@ -1901,16 +2023,15 @@ export function mountAstrolabe(container, deps) {
       announce('已收录范围暂无符号，可切回全部符号浏览');
       return;
     }
-    const targetId = (state.focusedId && isStarVisible(state.focusedId))
-      ? state.focusedId
-      : (getEffectiveSelectedId() || visible[0].id);
+    const targetId =
+      state.focusedId && isStarVisible(state.focusedId) ? state.focusedId : getEffectiveSelectedId() || visible[0].id;
     focusStar(targetId, { panTo: false, announceFocus: true });
   });
   canvas.addEventListener('blur', () => {
     scheduleHideTooltip();
     requestDraw();
   });
-  canvas.addEventListener('keydown', e => {
+  canvas.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
@@ -1923,8 +2044,8 @@ export function mountAstrolabe(container, deps) {
     }
     if (k === 'Enter' || k === ' ') {
       e.preventDefault();
-      const targetId = getEffectiveSelectedId()
-        || (state.focusedId && isStarVisible(state.focusedId) ? state.focusedId : null);
+      const targetId =
+        getEffectiveSelectedId() || (state.focusedId && isStarVisible(state.focusedId) ? state.focusedId : null);
       if (targetId && typeof openCard === 'function') openCard(targetId);
       return;
     }
@@ -2004,16 +2125,19 @@ export function mountAstrolabe(container, deps) {
     }
     scheduleHideTooltip();
   });
-  canvas.addEventListener('pointerdown', e => {
+  canvas.addEventListener('pointerdown', (e) => {
     cancelPendingPointer();
     if (geomDirty || cachedW <= 0 || cachedH <= 0) syncStageGeometry();
     hideTooltipNow();
     state.dragging = true;
     state.dragMoved = false;
     state.dragStart = { x: e.clientX, y: e.clientY, cx: state.cam.x, cy: state.cam.y };
-    if (canvas.setPointerCapture) try { canvas.setPointerCapture(e.pointerId); } catch {}
+    if (canvas.setPointerCapture)
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {}
   });
-  canvas.addEventListener('pointermove', e => {
+  canvas.addEventListener('pointermove', (e) => {
     if (state.dragging) {
       cancelPendingPointer();
       const dx = e.clientX - state.dragStart.x;
@@ -2034,7 +2158,7 @@ export function mountAstrolabe(container, deps) {
       }
     }
   });
-  const endDrag = e => {
+  const endDrag = (e) => {
     if (!state.dragging) return;
     state.dragging = false;
     if (!state.dragMoved) {
@@ -2047,12 +2171,16 @@ export function mountAstrolabe(container, deps) {
     cancelPendingPointer();
     state.dragging = false;
   });
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    state.cam.zoom = Math.max(0.72, Math.min(3.5, state.cam.zoom * factor));
-    requestDraw();
-  }, { passive: false });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.cam.zoom = Math.max(0.72, Math.min(3.5, state.cam.zoom * factor));
+      requestDraw();
+    },
+    { passive: false }
+  );
 
   // ── 9. 按需脏标重绘生命周期（闲置零 rAF 空转，离屏/隐藏自动暂停） ──
   function isSkyActive() {

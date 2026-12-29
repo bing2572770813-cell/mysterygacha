@@ -1,38 +1,190 @@
 /* 每日委托的纯逻辑：池子、按日期分槽稳定挑三个（同日不同类）、进度累加与完成统计。不碰 DOM 与存档。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaQuests = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const DAILY_BONUS = 100;
 
   const POOL = Object.freeze([
     /* ── 抽卡类（每日必出一条，保证短线即开即玩） ── */
-    Object.freeze({ id: 'draw3', type: 'draw', slot: 'draw', category: '抽卡', target: 3, name: '撕开三包', desc: '在主页或市场累计抽 3 次', reward: 45 }),
-    Object.freeze({ id: 'draw5', type: 'draw', slot: 'draw', category: '抽卡', target: 5, name: '撕开五包', desc: '在主页或市场累计抽 5 次', reward: 65 }),
-    Object.freeze({ id: 'draw10', type: 'draw', slot: 'draw', category: '抽卡', target: 10, name: '抽卡十次', desc: '累计抽 10 次（十连一次即可完成）', reward: 110 }),
-    Object.freeze({ id: 'draw12', type: 'draw', slot: 'draw', category: '抽卡', target: 12, name: '撕开十二包', desc: '累计抽 12 次', reward: 135 }),
+    Object.freeze({
+      id: 'draw3',
+      type: 'draw',
+      slot: 'draw',
+      category: '抽卡',
+      target: 3,
+      name: '撕开三包',
+      desc: '在主页或市场累计抽 3 次',
+      reward: 45,
+    }),
+    Object.freeze({
+      id: 'draw5',
+      type: 'draw',
+      slot: 'draw',
+      category: '抽卡',
+      target: 5,
+      name: '撕开五包',
+      desc: '在主页或市场累计抽 5 次',
+      reward: 65,
+    }),
+    Object.freeze({
+      id: 'draw10',
+      type: 'draw',
+      slot: 'draw',
+      category: '抽卡',
+      target: 10,
+      name: '抽卡十次',
+      desc: '累计抽 10 次（十连一次即可完成）',
+      reward: 110,
+    }),
+    Object.freeze({
+      id: 'draw12',
+      type: 'draw',
+      slot: 'draw',
+      category: '抽卡',
+      target: 12,
+      name: '撕开十二包',
+      desc: '累计抽 12 次',
+      reward: 135,
+    }),
 
     /* ── 发现与整理类（收录新符号或收藏偏爱） ── */
-    Object.freeze({ id: 'new3', type: 'collect', slot: 'discover', category: '发现', target: 3, name: '收录三张新卡', desc: '发现 3 张图鉴尚未收录的符号', reward: 70 }),
-    Object.freeze({ id: 'new5', type: 'collect', slot: 'discover', category: '发现', target: 5, name: '收录五张新卡', desc: '发现 5 张图鉴尚未收录的符号', reward: 100 }),
-    Object.freeze({ id: 'new8', type: 'collect', slot: 'discover', category: '发现', target: 8, name: '收录八张新卡', desc: '发现 8 张图鉴尚未收录的符号', reward: 150 }),
-    Object.freeze({ id: 'new10', type: 'collect', slot: 'discover', category: '发现', target: 10, name: '收录十张新卡', desc: '发现 10 张图鉴尚未收录的符号', reward: 190 }),
-    Object.freeze({ id: 'fav1', type: 'fav', slot: 'discover', category: '整理', target: 1, name: '收藏一张卡', desc: '在结果页或图鉴详情中收藏任意符号', reward: 45 }),
-    Object.freeze({ id: 'fav2', type: 'fav', slot: 'discover', category: '整理', target: 2, name: '收藏两张卡', desc: '标记 2 张喜爱的符号卡', reward: 75 }),
+    Object.freeze({
+      id: 'new3',
+      type: 'collect',
+      slot: 'discover',
+      category: '发现',
+      target: 3,
+      name: '收录三张新卡',
+      desc: '发现 3 张图鉴尚未收录的符号',
+      reward: 70,
+    }),
+    Object.freeze({
+      id: 'new5',
+      type: 'collect',
+      slot: 'discover',
+      category: '发现',
+      target: 5,
+      name: '收录五张新卡',
+      desc: '发现 5 张图鉴尚未收录的符号',
+      reward: 100,
+    }),
+    Object.freeze({
+      id: 'new8',
+      type: 'collect',
+      slot: 'discover',
+      category: '发现',
+      target: 8,
+      name: '收录八张新卡',
+      desc: '发现 8 张图鉴尚未收录的符号',
+      reward: 150,
+    }),
+    Object.freeze({
+      id: 'new10',
+      type: 'collect',
+      slot: 'discover',
+      category: '发现',
+      target: 10,
+      name: '收录十张新卡',
+      desc: '发现 10 张图鉴尚未收录的符号',
+      reward: 190,
+    }),
+    Object.freeze({
+      id: 'fav1',
+      type: 'fav',
+      slot: 'discover',
+      category: '整理',
+      target: 1,
+      name: '收藏一张卡',
+      desc: '在结果页或图鉴详情中收藏任意符号',
+      reward: 45,
+    }),
+    Object.freeze({
+      id: 'fav2',
+      type: 'fav',
+      slot: 'discover',
+      category: '整理',
+      target: 2,
+      name: '收藏两张卡',
+      desc: '标记 2 张喜爱的符号卡',
+      reward: 75,
+    }),
 
     /* ── 市场与稀有度目标类（串联集市、成套包与高阶稀有度） ── */
-    Object.freeze({ id: 'pack1', type: 'pack', slot: 'goal', category: '市场', target: 1, name: '购买套系卡包', desc: '在市场购买任意 1 个套系卡包', reward: 90 }),
-    Object.freeze({ id: 'exchange1', type: 'exchange', slot: 'goal', category: '市场', target: 1, name: '完成一次星辰兑换', desc: '在市场货架兑换、回收重复卡或图鉴定向兑换 1 次', reward: 100 }),
-    Object.freeze({ id: 'ssr1', type: 'ssr', slot: 'goal', category: '稀有', target: 1, name: '抽到一张 SSR 及以上', desc: '抽出 1 张 SSR 或 UR 品质符号', reward: 160 }),
-    Object.freeze({ id: 'ur1', type: 'ur', slot: 'goal', category: '稀有', target: 1, name: '抽到一张 UR', desc: '抽出 1 张 UR 符号', reward: 300, heavy: true }),
+    Object.freeze({
+      id: 'pack1',
+      type: 'pack',
+      slot: 'goal',
+      category: '市场',
+      target: 1,
+      name: '购买套系卡包',
+      desc: '在市场购买任意 1 个套系卡包',
+      reward: 90,
+    }),
+    Object.freeze({
+      id: 'exchange1',
+      type: 'exchange',
+      slot: 'goal',
+      category: '市场',
+      target: 1,
+      name: '完成一次星辰兑换',
+      desc: '在市场货架兑换、回收重复卡或图鉴定向兑换 1 次',
+      reward: 100,
+    }),
+    Object.freeze({
+      id: 'ssr1',
+      type: 'ssr',
+      slot: 'goal',
+      category: '稀有',
+      target: 1,
+      name: '抽到一张 SSR 及以上',
+      desc: '抽出 1 张 SSR 或 UR 品质符号',
+      reward: 160,
+    }),
+    Object.freeze({
+      id: 'ur1',
+      type: 'ur',
+      slot: 'goal',
+      category: '稀有',
+      target: 1,
+      name: '抽到一张 UR',
+      desc: '抽出 1 张 UR 符号',
+      reward: 300,
+      heavy: true,
+    }),
 
     /* ── 历史兼容项（由 OFF_QUESTS 过滤，保留定义避免旧存档报错） ── */
-    Object.freeze({ id: 'synth1', type: 'synth', slot: 'goal', category: '工坊', target: 1, name: '完成一次合成', desc: '完成 1 次符号合成', reward: 80 }),
-    Object.freeze({ id: 'synth2', type: 'synth', slot: 'goal', category: '工坊', target: 2, name: '完成两次合成', desc: '完成 2 次符号合成', reward: 150 }),
-    Object.freeze({ id: 'synth3', type: 'synth', slot: 'goal', category: '工坊', target: 3, name: '合成三次', desc: '完成 3 次符号合成', reward: 180 }),
+    Object.freeze({
+      id: 'synth1',
+      type: 'synth',
+      slot: 'goal',
+      category: '工坊',
+      target: 1,
+      name: '完成一次合成',
+      desc: '完成 1 次符号合成',
+      reward: 80,
+    }),
+    Object.freeze({
+      id: 'synth2',
+      type: 'synth',
+      slot: 'goal',
+      category: '工坊',
+      target: 2,
+      name: '完成两次合成',
+      desc: '完成 2 次符号合成',
+      reward: 150,
+    }),
+    Object.freeze({
+      id: 'synth3',
+      type: 'synth',
+      slot: 'goal',
+      category: '工坊',
+      target: 3,
+      name: '合成三次',
+      desc: '完成 3 次符号合成',
+      reward: 180,
+    }),
   ]);
 
   /* 预构建只读索引：O(1) 定义查询、类型存在性检查与按槽位分桶。 */
@@ -76,7 +228,7 @@
     return EMPTY_SET;
   }
 
-  const def = id => (typeof id === 'string' ? BY_ID.get(id) : undefined);
+  const def = (id) => (typeof id === 'string' ? BY_ID.get(id) : undefined);
 
   function seededRandom(dateKey) {
     let seed = 0;
@@ -109,7 +261,7 @@
     const picked = [];
     const pickedIds = new Set();
     const usedTypes = new Set();
-    const takeFrom = candidates => {
+    const takeFrom = (candidates) => {
       const fresh = [];
       for (let i = 0; i < candidates.length; i++) {
         const q = candidates[i];
@@ -147,7 +299,7 @@
       pickedIds.add(fallback.id);
     }
 
-    return picked.map(q => ({ id: q.id, progress: 0, claimed: false }));
+    return picked.map((q) => ({ id: q.id, progress: 0, claimed: false }));
   }
 
   /* 把某类行为推进 n 格，返回是否有变化。已领取或已满的不动。 */
@@ -160,9 +312,8 @@
       if (!item || typeof item !== 'object') continue;
       const d = def(item.id);
       if (!d || d.type !== type || item.claimed) continue;
-      const cur = typeof item.progress === 'number' && Number.isFinite(item.progress) && item.progress > 0
-        ? item.progress
-        : 0;
+      const cur =
+        typeof item.progress === 'number' && Number.isFinite(item.progress) && item.progress > 0 ? item.progress : 0;
       if (cur >= d.target) continue;
       item.progress = Math.min(d.target, cur + n);
       changed = true;
@@ -170,13 +321,12 @@
     return changed;
   }
 
-  const isDone = item => {
+  const isDone = (item) => {
     if (!item || typeof item !== 'object') return false;
     const d = def(item.id);
     if (!d) return false;
-    const cur = typeof item.progress === 'number' && Number.isFinite(item.progress) && item.progress > 0
-      ? item.progress
-      : 0;
+    const cur =
+      typeof item.progress === 'number' && Number.isFinite(item.progress) && item.progress > 0 ? item.progress : 0;
     return cur >= d.target;
   };
 
@@ -221,9 +371,7 @@
       if (!d) continue;
       seen.add(it.id);
       total += 1;
-      const cur = typeof it.progress === 'number' && Number.isFinite(it.progress) && it.progress > 0
-        ? it.progress
-        : 0;
+      const cur = typeof it.progress === 'number' && Number.isFinite(it.progress) && it.progress > 0 ? it.progress : 0;
       const complete = cur >= d.target;
       if (complete) done += 1;
       if (it.claimed) claimed += 1;

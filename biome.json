@@ -7,13 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "dist/**",
-      "node_modules/**",
-      "data/**",
-      "_tmp/**",
-      "shots/**"
-    ]
+    "ignore": ["dist/**", "node_modules/**", "data/**", "_tmp/**", "shots/**"]
   },
   "formatter": {
     "enabled": true,

@@ -1,14 +1,14 @@
 // 工具脚本公共模块：项目根路径、JSON 读写、递归目录遍历与 CLI 参数解析。
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 export const fromRoot = (...parts) => join(ROOT, ...parts);
 
-export function readJSON(filePath, fallback) {
+export function readJSON(filePath, ...rest) {
   if (!existsSync(filePath)) {
-    if (arguments.length >= 2) return fallback;
+    if (rest.length >= 1) return rest[0];
     throw new Error(`文件不存在：${filePath}`);
   }
   return JSON.parse(readFileSync(filePath, 'utf8'));
@@ -36,7 +36,7 @@ export function walkFiles(dir, { ext = null, filter = null, sort = false } = {})
       if (st.isDirectory()) {
         walk(p);
       } else {
-        if (exts && !exts.some(e => name.endsWith(e))) continue;
+        if (exts && !exts.some((e) => name.endsWith(e))) continue;
         if (filter && !filter(p, name)) continue;
         out.push(p);
       }
@@ -59,7 +59,7 @@ export function dirStats(dir) {
 /* 解析 `--name value` 或 `--name=value` 形式的 CLI 参数；未提供时返回 fallback。 */
 export function arg(name, fallback = '', argv = process.argv) {
   const prefix = `${name}=`;
-  const eq = argv.find(a => a.startsWith(prefix));
+  const eq = argv.find((a) => a.startsWith(prefix));
   if (eq !== undefined) return eq.slice(prefix.length);
   const i = argv.indexOf(name);
   return i > 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback;
@@ -67,7 +67,7 @@ export function arg(name, fallback = '', argv = process.argv) {
 
 export function hasFlag(name, argv = process.argv) {
   const prefix = `${name}=`;
-  return argv.some(a => a === name || a.startsWith(prefix));
+  return argv.some((a) => a === name || a.startsWith(prefix));
 }
 
 export function isTruthyEnv(name, env = process.env) {

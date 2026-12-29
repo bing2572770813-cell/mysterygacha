@@ -1,6 +1,6 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import test from 'node:test';
 
 /* ── 1. 验证 share.js 在纯 Node / SSR 环境（无 window / document / location）下可安全导入 ── */
 assert.equal(typeof globalThis.window, 'undefined', '本测试默认在无 window 的纯 Node 环境下启动');
@@ -37,12 +37,12 @@ const {
 /* 读取真实卡池用于跨全池验证（只读，不依赖 DOM） */
 const poolRaw = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const realCards = Array.isArray(poolRaw.cards) ? poolRaw.cards : [];
-const realSetsMap = new Map((poolRaw.sets || []).map(s => [s.id, s]));
-const realCardsMap = new Map(realCards.map(c => [c.id, c]));
+const realSetsMap = new Map((poolRaw.sets || []).map((s) => [s.id, s]));
+const realCardsMap = new Map(realCards.map((c) => [c.id, c]));
 const realPool = {
   size: realCards.length,
-  card: id => realCardsMap.get(id) || null,
-  set: id => realSetsMap.get(id) || null,
+  card: (id) => realCardsMap.get(id) || null,
+  set: (id) => realSetsMap.get(id) || null,
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -65,7 +65,10 @@ test('catalog：公开导出完整，volumeSetOf 与 cardCode 兼容正常与畸
   assert.equal(cardCode({ id: 'x', set: 42, number: {} }, realPool), 'MY-001');
   assert.equal(cardCode({ id: 'x', set: 'set-tarot', number: 19 }, realPool), 'TA-019');
   assert.equal(cardCode({ id: 'x', set: 'set-tarot', number: '07' }, realPool), 'TA-007');
-  assert.equal(cardCode({ id: 'x', set: 'set-alchemy', number: 99 }, { set: () => ({ ids: ['a', 'x', 'b'] }) }), 'AL-002');
+  assert.equal(
+    cardCode({ id: 'x', set: 'set-alchemy', number: 99 }, { set: () => ({ ids: ['a', 'x', 'b'] }) }),
+    'AL-002'
+  );
 });
 
 test('catalog：多词搜索支持中英文标题、传统、体系、元素、引言与释义，且自动忽略多余空白', () => {
@@ -120,12 +123,30 @@ test('catalog：多词搜索支持中英文标题、传统、体系、元素、�
   assert.deepEqual(normalizeQueryTerms(Symbol('q')), []);
 
   // 跨字段多词组合（AND 语义）
-  assert.deepEqual(filterAndSortCards(cards, { query: '  THE   sun  火 ' }).map(c => c.id), ['c1']);
-  assert.deepEqual(filterAndSortCards(cards, { query: '欧洲神秘学\u3000白昼' }).map(c => c.id), ['c1']);
-  assert.deepEqual(filterAndSortCards(cards, { query: '中华传统 光明' }).map(c => c.id), ['c2']);
-  assert.deepEqual(filterAndSortCards(cards, { query: '北欧 凝滞' }).map(c => c.id), ['c3']);
-  assert.deepEqual(filterAndSortCards(cards, { query: '1909 韦特' }).map(c => c.id), ['c1']);
-  assert.deepEqual(filterAndSortCards(cards, { query: '火 冰' }).map(c => c.id), []);
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '  THE   sun  火 ' }).map((c) => c.id),
+    ['c1']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '欧洲神秘学\u3000白昼' }).map((c) => c.id),
+    ['c1']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '中华传统 光明' }).map((c) => c.id),
+    ['c2']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '北欧 凝滞' }).map((c) => c.id),
+    ['c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '1909 韦特' }).map((c) => c.id),
+    ['c1']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { query: '火 冰' }).map((c) => c.id),
+    []
+  );
 });
 
 test('catalog：WeakMap 搜索缓存与原地文案懒加载写回保持严格一致，且查询缓存有界', () => {
@@ -151,13 +172,19 @@ test('catalog：WeakMap 搜索缓存与原地文案懒加载写回保持严格�
 
   // 缓存必须立即感知字段变化并重建
   assert.ok(cardSearchHaystack(card).includes('生命之钥'));
-  assert.deepEqual(filterAndSortCards([card], { query: '古埃及 生命之钥 亡灵书' }).map(c => c.id), ['lazy-1']);
+  assert.deepEqual(
+    filterAndSortCards([card], { query: '古埃及 生命之钥 亡灵书' }).map((c) => c.id),
+    ['lazy-1']
+  );
 
   // 超过 MAX_QUERY_CACHE(64) 次不同查询后仍保持确定性
   for (let i = 0; i < 80; i++) {
     assert.deepEqual(normalizeQueryTerms(`term-${i}  ANKH`), [`term-${i}`, 'ankh']);
   }
-  assert.deepEqual(filterAndSortCards([card], { query: '  Ankh  永恒生命 ' }).map(c => c.id), ['lazy-1']);
+  assert.deepEqual(
+    filterAndSortCards([card], { query: '  Ankh  永恒生命 ' }).map((c) => c.id),
+    ['lazy-1']
+  );
 });
 
 test('catalog：筛选与排序确定性、稳定平局保持原序、scoreOf 仅 O(n) 调用', () => {
@@ -171,24 +198,45 @@ test('catalog：筛选与排序确定性、稳定平局保持原序、scoreOf �
   const ownedCards = { a: 2, b: 1, c: 2, e: 2 };
 
   // 稀有度降序/升序：同稀有度保持原始顺序
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'rarity-desc' }).map(c => c.id), ['b', 'd', 'e', 'a', 'c']);
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'rarity-asc' }).map(c => c.id), ['a', 'c', 'd', 'e', 'b']);
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'rarity-desc' }).map((c) => c.id),
+    ['b', 'd', 'e', 'a', 'c']
+  );
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'rarity-asc' }).map((c) => c.id),
+    ['a', 'c', 'd', 'e', 'b']
+  );
 
   // 持有数降序：同持有数按稀有度降序，再按原序
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'count-desc', ownedCards }).map(c => c.id), ['e', 'a', 'c', 'b', 'd']);
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'count-desc', ownedCards }).map((c) => c.id),
+    ['e', 'a', 'c', 'b', 'd']
+  );
 
   // 未收录优先：保持各自相对顺序
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'unowned-first', ownedCards }).map(c => c.id), ['d', 'a', 'b', 'c', 'e']);
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'unowned-first', ownedCards }).map((c) => c.id),
+    ['d', 'a', 'b', 'c', 'e']
+  );
 
   // score-desc / queue：Schwartzian transform 保证 scoreOf 每张卡只调用 1 次（O(n)）
   let calls = 0;
   const scores = { a: 4, b: 8, c: 4, d: 2, e: 8 };
-  const scoreOf = c => { calls++; return { total: scores[c.id] }; };
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'score-desc', scoreOf }).map(c => c.id), ['b', 'e', 'a', 'c', 'd']);
+  const scoreOf = (c) => {
+    calls++;
+    return { total: scores[c.id] };
+  };
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'score-desc', scoreOf }).map((c) => c.id),
+    ['b', 'e', 'a', 'c', 'd']
+  );
   assert.equal(calls, cards.length, 'scoreOf 应对每张卡仅调用一次');
 
   calls = 0;
-  assert.deepEqual(filterAndSortCards(cards, { sort: 'queue', scoreOf }).map(c => c.id), ['d', 'a', 'c', 'b', 'e']);
+  assert.deepEqual(
+    filterAndSortCards(cards, { sort: 'queue', scoreOf }).map((c) => c.id),
+    ['d', 'a', 'c', 'b', 'e']
+  );
   assert.equal(calls, cards.length);
 });
 
@@ -200,7 +248,16 @@ test('catalog：畸形卡片、缺失字段、非字符串字段与异常回调�
     42,
     'not-a-card',
     { id: 'toString', set: 'set-tarot', name_cn: null, name_orig: { nested: 1 }, flavor: sym, rarity: 'UNKNOWN' },
-    { id: 'ok-1', set: 'set-tarot', system: '塔罗大阿卡纳', element: '水', rarity: 'R', name_cn: '月亮', name_orig: 'Moon', flavor: 12345 },
+    {
+      id: 'ok-1',
+      set: 'set-tarot',
+      system: '塔罗大阿卡纳',
+      element: '水',
+      rarity: 'R',
+      name_cn: '月亮',
+      name_orig: 'Moon',
+      flavor: 12345,
+    },
   ];
 
   // null opts / 非对象 opts 不抛错
@@ -208,29 +265,51 @@ test('catalog：畸形卡片、缺失字段、非字符串字段与异常回调�
   assert.equal(filterAndSortCards(null, {}).length, 0);
 
   // 原型链键名（如 id === 'toString'）不会被误判为已收录
-  assert.deepEqual(filterAndSortCards(malformed, { owned: 'owned', ownedCards: {} }).map(c => c.id), []);
-  assert.deepEqual(filterAndSortCards(malformed, { owned: 'unowned', ownedCards: {} }).map(c => c.id), ['toString', 'ok-1']);
+  assert.deepEqual(
+    filterAndSortCards(malformed, { owned: 'owned', ownedCards: {} }).map((c) => c.id),
+    []
+  );
+  assert.deepEqual(
+    filterAndSortCards(malformed, { owned: 'unowned', ownedCards: {} }).map((c) => c.id),
+    ['toString', 'ok-1']
+  );
 
   // 非法 favIds 不抛错
-  assert.deepEqual(filterAndSortCards(malformed, { favOnly: true, favIds: null }).map(c => c.id), []);
-  assert.deepEqual(filterAndSortCards(malformed, { favOnly: true, favIds: 'ok-1' }).map(c => c.id), []);
+  assert.deepEqual(
+    filterAndSortCards(malformed, { favOnly: true, favIds: null }).map((c) => c.id),
+    []
+  );
+  assert.deepEqual(
+    filterAndSortCards(malformed, { favOnly: true, favIds: 'ok-1' }).map((c) => c.id),
+    []
+  );
 
   // 搜索非字符串字段不抛错，且对象不会匹配 "[object Object]"
-  assert.deepEqual(filterAndSortCards(malformed, { query: 'object' }).map(c => c.id), []);
-  assert.deepEqual(filterAndSortCards(malformed, { query: 'moon 12345' }).map(c => c.id), ['ok-1']);
+  assert.deepEqual(
+    filterAndSortCards(malformed, { query: 'object' }).map((c) => c.id),
+    []
+  );
+  assert.deepEqual(
+    filterAndSortCards(malformed, { query: 'moon 12345' }).map((c) => c.id),
+    ['ok-1']
+  );
 
   // 抛错的自定义 hayOf / scoreOf 不崩溃
   assert.deepEqual(
     filterAndSortCards(malformed, {
       query: 'moon',
-      hayOf: () => { throw new Error('boom'); },
+      hayOf: () => {
+        throw new Error('boom');
+      },
     }),
     []
   );
   assert.doesNotThrow(() => {
     filterAndSortCards(malformed, {
       sort: 'score-desc',
-      scoreOf: () => { throw new Error('score-boom'); },
+      scoreOf: () => {
+        throw new Error('score-boom');
+      },
     });
   });
 });
@@ -239,7 +318,10 @@ test('catalog：真实 800 卡池重复查询与筛选性能与一致性', () =>
   assert.ok(realCards.length >= 100, '应加载真实卡池');
   const first = filterAndSortCards(realCards, { volume: 'eu', query: '太阳' });
   const second = filterAndSortCards(realCards, { volume: 'eu', query: '  太阳  ' });
-  assert.deepEqual(first.map(c => c.id), second.map(c => c.id));
+  assert.deepEqual(
+    first.map((c) => c.id),
+    second.map((c) => c.id)
+  );
 });
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -304,11 +386,12 @@ test('share：Node/SSR 环境下 formatCardShareUrl、payload 构造与画布导
   // 十连分享文案（含 UR/SSR 亮点与畸形项容错）
   const tenPool = {
     size: 800,
-    card: id => ({
-      'c-ur': { id: 'c-ur', name_cn: '太阳', rarity: 'UR' },
-      'c-ssr': { id: 'c-ssr', name_cn: '安卡', rarity: 'SSR' },
-      'c-r': { id: 'c-r', name_cn: '伊萨', rarity: 'R' },
-    })[id] || null,
+    card: (id) =>
+      ({
+        'c-ur': { id: 'c-ur', name_cn: '太阳', rarity: 'UR' },
+        'c-ssr': { id: 'c-ssr', name_cn: '安卡', rarity: 'SSR' },
+        'c-r': { id: 'c-r', name_cn: '伊萨', rarity: 'R' },
+      })[id] || null,
   };
   const tenPayload = buildTenSharePayload(
     [{ id: 'c-ur', isNew: true }, { id: 'c-ssr', isNew: false }, { id: 'c-r', isNew: true }, null, { id: 'missing' }],
@@ -350,9 +433,15 @@ test('share：Node/SSR 环境下 formatCardShareUrl、payload 构造与画布导
 test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪贴板与 execCommand 全路径兜底', async () => {
   // 1. 纯 Node / 无 API 环境
   assert.deepEqual(await copyShareText('', { navigator: null, document: null }), { ok: false, method: 'empty' });
-  assert.deepEqual(await copyShareText('hello', { navigator: null, document: null }), { ok: false, method: 'unsupported' });
+  assert.deepEqual(await copyShareText('hello', { navigator: null, document: null }), {
+    ok: false,
+    method: 'unsupported',
+  });
   assert.deepEqual(await sharePayload({}, { navigator: null, document: null }), { ok: false, method: 'empty' });
-  assert.deepEqual(await sharePayload({ text: 'hi' }, { navigator: null, document: null }), { ok: false, method: 'unsupported' });
+  assert.deepEqual(await sharePayload({ text: 'hi' }, { navigator: null, document: null }), {
+    ok: false,
+    method: 'unsupported',
+  });
 
   // 2. Web Share 成功
   let sharedData = null;
@@ -361,7 +450,9 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
     {
       navigator: {
         canShare: () => true,
-        share: async data => { sharedData = data; },
+        share: async (data) => {
+          sharedData = data;
+        },
       },
       document: null,
       notify: false,
@@ -378,8 +469,14 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
     { title: '太阳', text: '典藏卡面' },
     {
       navigator: {
-        share: async () => { throw abortErr; },
-        clipboard: { writeText: async () => { clipboardTouched = true; } },
+        share: async () => {
+          throw abortErr;
+        },
+        clipboard: {
+          writeText: async () => {
+            clipboardTouched = true;
+          },
+        },
       },
       document: null,
       notify: false,
@@ -394,8 +491,14 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
     { title: '太阳', text: '典藏卡面', url: 'https://mystica.example/#card/sun' },
     {
       navigator: {
-        share: async () => { throw Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }); },
-        clipboard: { writeText: async s => { copied = s; } },
+        share: async () => {
+          throw Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
+        },
+        clipboard: {
+          writeText: async (s) => {
+            copied = s;
+          },
+        },
       },
       document: null,
       notify: false,
@@ -411,8 +514,14 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
     {
       navigator: {
         canShare: () => false,
-        share: async () => { shareCalled = true; },
-        clipboard: { writeText: async s => { copied = s; } },
+        share: async () => {
+          shareCalled = true;
+        },
+        clipboard: {
+          writeText: async (s) => {
+            copied = s;
+          },
+        },
       },
       document: null,
       notify: false,
@@ -427,8 +536,12 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
   let appended = false;
   const mockDoc = {
     body: {
-      appendChild() { appended = true; },
-      removeChild() { removed = true; },
+      appendChild() {
+        appended = true;
+      },
+      removeChild() {
+        removed = true;
+      },
     },
     createElement: () => ({
       value: '',
@@ -436,12 +549,20 @@ test('share：copyShareText 与 sharePayload 覆盖 Web Share、AbortError、剪
       setAttribute() {},
       select() {},
       setSelectionRange() {},
-      remove() { removed = true; },
+      remove() {
+        removed = true;
+      },
     }),
-    execCommand: cmd => cmd === 'copy',
+    execCommand: (cmd) => cmd === 'copy',
   };
   const execRes = await copyShareText('降级复制', {
-    navigator: { clipboard: { writeText: async () => { throw new Error('blocked'); } } },
+    navigator: {
+      clipboard: {
+        writeText: async () => {
+          throw new Error('blocked');
+        },
+      },
+    },
     document: mockDoc,
   });
   assert.deepEqual(execRes, { ok: true, method: 'execCommand' });
@@ -476,36 +597,55 @@ test('share：saveCardImage / saveTenImage 处理 AbortError、Web Share 失败�
     width: 0,
     height: 0,
     getContext: () => ({
-      save() {}, restore() {}, scale() {}, beginPath() {}, closePath() {},
-      moveTo() {}, lineTo() {}, arc() {}, arcTo() {}, clip() {}, fill() {},
-      stroke() {}, fillRect() {}, fillText() {}, drawImage() {},
-      measureText: t => ({ width: String(t || '').length * 8 }),
+      save() {},
+      restore() {},
+      scale() {},
+      beginPath() {},
+      closePath() {},
+      moveTo() {},
+      lineTo() {},
+      arc() {},
+      arcTo() {},
+      clip() {},
+      fill() {},
+      stroke() {},
+      fillRect() {},
+      fillText() {},
+      drawImage() {},
+      measureText: (t) => ({ width: String(t || '').length * 8 }),
       createLinearGradient: () => ({ addColorStop() {} }),
       createRadialGradient: () => ({ addColorStop() {} }),
     }),
-    toDataURL: () => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=',
+    toDataURL: () =>
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=',
   });
 
   ctx.pool = {
     size: 800,
-    card: id => (id === 'tarot-sun' ? sample : null),
+    card: (id) => (id === 'tarot-sun' ? sample : null),
     set: () => ({ ids: ['tarot-sun'] }),
   };
   ctx.save = { cards: { 'tarot-sun': 1 }, fav: [] };
 
   globalThis.document = {
     getElementById: () => null,
-    createElement: tag => {
+    createElement: (tag) => {
       if (tag === 'canvas') return makeMockCanvas();
       return {
         href: '',
         download: '',
-        click() { clickedDownload = this.download; },
+        click() {
+          clickedDownload = this.download;
+        },
       };
     },
   };
   globalThis.File = class MockFile {
-    constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts?.type; }
+    constructor(parts, name, opts) {
+      this.parts = parts;
+      this.name = name;
+      this.type = opts?.type;
+    }
   };
 
   try {
@@ -514,7 +654,9 @@ test('share：saveCardImage / saveTenImage 处理 AbortError、Web Share 失败�
       configurable: true,
       value: {
         canShare: () => true,
-        share: async () => { throw Object.assign(new Error('canceled'), { name: 'AbortError' }); },
+        share: async () => {
+          throw Object.assign(new Error('canceled'), { name: 'AbortError' });
+        },
       },
     });
     const abortRes = await saveCardImage('tarot-sun');
@@ -526,7 +668,9 @@ test('share：saveCardImage / saveTenImage 处理 AbortError、Web Share 失败�
       configurable: true,
       value: {
         canShare: () => true,
-        share: async () => { throw Object.assign(new Error('denied'), { name: 'NotAllowedError' }); },
+        share: async () => {
+          throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+        },
       },
     });
     const dlRes = await saveCardImage('tarot-sun');
@@ -541,11 +685,11 @@ test('share：saveCardImage / saveTenImage 处理 AbortError、Web Share 失败�
   } finally {
     ctx.pool = prevPool;
     ctx.save = prevSave;
-    if (prevDoc === undefined) delete globalThis.document;
+    if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document');
     else globalThis.document = prevDoc;
-    if (prevNav === undefined) delete globalThis.navigator;
+    if (prevNav === undefined) Reflect.deleteProperty(globalThis, 'navigator');
     else Object.defineProperty(globalThis, 'navigator', { configurable: true, value: prevNav });
-    if (prevFile === undefined) delete globalThis.File;
+    if (prevFile === undefined) Reflect.deleteProperty(globalThis, 'File');
     else globalThis.File = prevFile;
   }
 });

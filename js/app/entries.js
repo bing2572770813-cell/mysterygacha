@@ -9,10 +9,16 @@ const plates = ctx.plates;
 
 /* 著录完备度：只统计可核查的字段覆盖与经典序列归属，不代表「重要性」。 */
 const CANON_SIZE = {
-  '易经六十四卦': 64, '老弗萨克': 24, '塔罗大阿卡纳': 22,
-  '塔罗小阿卡纳': 56, '欧甘字母': 20, '七金属': 7, '七十二柱': 72, '所罗门七十二柱': 72,
+  易经六十四卦: 64,
+  老弗萨克: 24,
+  塔罗大阿卡纳: 22,
+  塔罗小阿卡纳: 56,
+  欧甘字母: 20,
+  七金属: 7,
+  七十二柱: 72,
+  所罗门七十二柱: 72,
 };
-const ATTR_KEYS = ['element','planet','metal','color','number','direction','era'];
+const ATTR_KEYS = ['element', 'planet', 'metal', 'color', 'number', 'direction', 'era'];
 
 // 著录评分与系统卡数只算一次：原来每张卡都要遍历全池，800 张时会退化成 O(n²)
 const SYS_COUNT = new Map();
@@ -29,8 +35,8 @@ function systemCount(system) {
 export function entryScore(c) {
   let hit = SCORE_CACHE.get(c.id);
   if (hit) return hit;
-  const filled = ATTR_KEYS.filter(k => c[k] && c[k] !== '—').length;
-  const canon = (systemCount(c.system) === CANON_SIZE[c.system]) ? 1 : 0;
+  const filled = ATTR_KEYS.filter((k) => c[k] && c[k] !== '—').length;
+  const canon = systemCount(c.system) === CANON_SIZE[c.system] ? 1 : 0;
   hit = { filled, canon, total: filled + canon };
   SCORE_CACHE.set(c.id, hit);
   return hit;
@@ -41,7 +47,17 @@ const HAY = new Map();
 export function hayOf(c) {
   let h = HAY.get(c.id);
   if (h === undefined) {
-    h = ((c.name_cn || '') + ' ' + (c.name_orig || '') + ' ' + (c.meaning || '') + ' ' + (c.system || '') + ' ' + (c.source || '')).toLowerCase();
+    h = (
+      (c.name_cn || '') +
+      ' ' +
+      (c.name_orig || '') +
+      ' ' +
+      (c.meaning || '') +
+      ' ' +
+      (c.system || '') +
+      ' ' +
+      (c.source || '')
+    ).toLowerCase();
     HAY.set(c.id, h);
   }
   return h;
@@ -104,7 +120,7 @@ async function readJsonFromCacheOrFetch(url) {
     if (typeof caches !== 'undefined' && typeof caches.match === 'function') {
       try {
         const hit = await caches.match(url);
-        if (hit && hit.ok) return await hit.json();
+        if (hit?.ok) return await hit.json();
       } catch {}
     }
     return null;
@@ -127,9 +143,9 @@ export function isLoreLoaded() {
 export function ensureLore() {
   if (isLoreLoaded()) return Promise.resolve(loreCache);
   if (lorePromise) return lorePromise;
-  const url = (ctx.data && ctx.data.loreFile) || 'data/lore.json';
+  const url = ctx.data?.loreFile || 'data/lore.json';
   lorePromise = readJsonFromCacheOrFetch(url)
-    .then(raw => {
+    .then((raw) => {
       if (raw && applyLorePayload(raw)) {
         loreLoaded = true;
         HAY.clear();
@@ -162,7 +178,7 @@ export function ensurePlates() {
   if (isPlatesLoaded()) return Promise.resolve(ctx.plates || plates);
   if (platesPromise) return platesPromise;
   platesPromise = readJsonFromCacheOrFetch('img/plates/plates.json')
-    .then(raw => {
+    .then((raw) => {
       const target = ctx.plates || plates;
       if (raw && typeof raw === 'object') {
         for (const [setId, entry] of Object.entries(raw)) {
@@ -194,7 +210,7 @@ export function oddsOf(c) {
 /* 体系图版：卡详情里的一张公有领域原图，只标来源与许可，不做解释性编排。 */
 export function plateHtml(c) {
   const map = ctx.plates || plates;
-  const p = map && map[c.set];
+  const p = map?.[c.set];
   if (!p) return '';
   const set = pool.set(c.set);
   const label = set ? set.name : c.system;
@@ -204,5 +220,3 @@ export function plateHtml(c) {
     </a>
   </figure>`;
 }
-
-

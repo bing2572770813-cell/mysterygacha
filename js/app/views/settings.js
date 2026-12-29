@@ -1,28 +1,28 @@
 /* 设置与说明：音效、降级、存档导入导出、玩法与数值说明。 */
 import { ctx } from './../ctx.js';
-import { $, toast, announce, openDialog } from './../dom.js';
-import { sfx } from './../sfx.js';
-import { shortcutsDialogHtml } from './../shortcuts.js';
-import { persist, resetSave, freshSave, importSave, levelState } from './../store.js';
-import { openPackDetails } from './../pack-details.js';
+import { $, announce, openDialog, toast } from './../dom.js';
 import { FEATURES } from './../features.js';
-import { COLLECTION_MILESTONES } from './../progression.js';
+import { openPackDetails } from './../pack-details.js';
 import {
-  SHORTCUTS_KEY,
   AUTO_SKIP_KEY,
-  isSingleKeyShortcutsEnabled,
-  setSingleKeyShortcutsEnabled,
-  readAutoSkipPref,
-  writeAutoSkipPref,
-  isAutoSkipEnabled,
-  readMotionPref,
-  writeMotionPref,
+  SHORTCUTS_KEY,
   applyMotionPref,
+  bindSoundToggles,
+  isAutoSkipEnabled,
+  isSingleKeyShortcutsEnabled,
+  readAutoSkipPref,
+  readMotionPref,
   renderHint,
   renderSound,
+  setSingleKeyShortcutsEnabled,
   toggleSound,
-  bindSoundToggles,
+  writeAutoSkipPref,
+  writeMotionPref,
 } from './../prefs.js';
+import { COLLECTION_MILESTONES } from './../progression.js';
+import { sfx } from './../sfx.js';
+import { shortcutsDialogHtml } from './../shortcuts.js';
+import { freshSave, importSave, levelState, persist, resetSave } from './../store.js';
 
 const Econ = window.MysticaEconomy;
 
@@ -72,7 +72,7 @@ export function openShortcuts() {
   const toggleBtn = $('shortcutsToggle');
   if (toggleBtn) toggleBtn.onclick = toggleCharShortcuts;
   const dlg = $('dialog');
-  if (dlg && dlg.dataset) {
+  if (dlg?.dataset) {
     dlg.dataset.shortcutsDialog = '1';
     if (!dlg.dataset.shortcutsCloseBound && typeof dlg.addEventListener === 'function') {
       dlg.dataset.shortcutsCloseBound = '1';
@@ -88,7 +88,9 @@ export function openSettings() {
   const motionOn = document.body.classList.contains('reduce-motion');
   const autoSkipOn = isAutoSkipEnabled();
   const shortcutsOn = isSingleKeyShortcutsEnabled();
-  openDialog('设置', `
+  openDialog(
+    '设置',
+    `
     <div class="setting-row">
       <div class="setting-row-text">
         <span class="setting-row-title">音效</span>
@@ -117,7 +119,8 @@ export function openSettings() {
       </div>
       <button class="btn tiny" id="setShortcuts" type="button" aria-pressed="${shortcutsOn ? 'true' : 'false'}">${shortcutsOn ? '开' : '关'}</button>
     </div>
-    <p class="muted settings-note">进度仅保存在当前设备的浏览器本地存储中；如需导出、导入或清空，请点击页脚「存档数据」。</p>`);
+    <p class="muted settings-note">进度仅保存在当前设备的浏览器本地存储中；如需导出、导入或清空，请点击页脚「存档数据」。</p>`
+  );
   $('setSound').onclick = toggleSound;
   $('setMotion').onclick = () => {
     const on = document.body.classList.toggle('reduce-motion');
@@ -151,7 +154,9 @@ export function openHelp() {
   const limitLine = `N ${lim[0]}% / R ${lim[1]}% / SR ${lim[2]}% / SSR ${lim[3]}% / UR ${lim[4]}%`;
   const milestoneCount = COLLECTION_MILESTONES.length;
   const setCount = ctx.pool && Array.isArray(ctx.pool.sets) ? ctx.pool.sets.length : 0;
-  openDialog('说明', `
+  openDialog(
+    '说明',
+    `
     <p><b>玩法规则</b></p>
     <dl class="detail-grid">
       <dt>抽卡</dt><dd>主页单抽免费且不限次数，也可消耗星辰进行十连抽或购买套系卡包；稀有度分为 N / R / SR / SSR / UR 五档</dd>
@@ -170,7 +175,8 @@ export function openHelp() {
     <div class="row">
       <button class="btn" id="helpOpenDetails" type="button">查看实时概率与卡池详情</button>
     </div>
-    <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`);
+    <p class="muted">个人非商业项目，仅作符号学与文化史的娱乐化呈现，不含任何仪式操作指导。</p>`
+  );
   const detailsBtn = $('helpOpenDetails');
   if (detailsBtn) detailsBtn.onclick = () => openPackDetails('base');
 }
@@ -180,7 +186,9 @@ function importSaveText(raw) {
     importSave(raw);
     renderSound();
     renderHint();
-    renderAll(); $('dialog').close(); toast('存档已导入');
+    renderAll();
+    $('dialog').close();
+    toast('存档已导入');
     return true;
   } catch {
     toast('存档格式无效，请粘贴或选择本网站导出的 JSON 存档');
@@ -190,7 +198,9 @@ function importSaveText(raw) {
 
 /* 存档数据对话框：导出、导入、清空。 */
 export function openSaveData() {
-    openDialog('存档数据', `
+  openDialog(
+    '存档数据',
+    `
       <p class="muted">存档仅保存在当前设备的浏览器本地存储中。更换设备时，请先复制下方 JSON 文本或下载文件，再于新设备导入。</p>
       <textarea id="saveBox" spellcheck="false"></textarea>
       <div class="row">
@@ -200,47 +210,60 @@ export function openSaveData() {
         <button class="btn" id="importFileBtn" type="button">从文件导入</button>
         <button class="btn" id="clearSave" type="button">清除数据</button>
       </div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>`);
-    $('saveBox').value = JSON.stringify(save);
-    $('exportCopy').onclick = async () => {
-      const text = JSON.stringify(save);
+      <input type="file" id="importFile" accept=".json,application/json" hidden>`
+  );
+  $('saveBox').value = JSON.stringify(save);
+  $('exportCopy').onclick = async () => {
+    const text = JSON.stringify(save);
+    $('saveBox').value = text;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('存档 JSON 已复制');
+    } catch {
+      toast('复制失败，请手动全选文本框内容后复制');
+    }
+  };
+  $('exportFile').onclick = () => {
+    const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `symbol-gacha-save-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  $('importSave').onclick = () => importSaveText($('saveBox').value);
+  const fileInput = $('importFile');
+  $('importFileBtn').onclick = () => {
+    fileInput.value = '';
+    fileInput.click();
+  };
+  fileInput.onchange = async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
       $('saveBox').value = text;
-      try { await navigator.clipboard.writeText(text); toast('存档 JSON 已复制'); } catch { toast('复制失败，请手动全选文本框内容后复制'); }
-    };
-    $('exportFile').onclick = () => {
-      const blob = new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' });
-      const a = document.createElement('a');
-      const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-      a.href = URL.createObjectURL(blob);
-      a.download = `symbol-gacha-save-${stamp}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-    $('importSave').onclick = () => importSaveText($('saveBox').value);
-    const fileInput = $('importFile');
-    $('importFileBtn').onclick = () => { fileInput.value = ''; fileInput.click(); };
-    fileInput.onchange = async () => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        $('saveBox').value = text;
-        importSaveText(text);
-      } catch {
-        toast('存档文件读取失败，请重新选择有效的 JSON 文件');
-      } finally {
-        fileInput.value = '';
-      }
-    };
-    $('clearSave').onclick = () => {
-      if ($('clearSave').dataset.armed) {
-        resetSave(freshSave()); persist(); renderSound(); renderHint(); renderAll(); $('dialog').close(); toast('本地存档已清空');
-      } else {
-        $('clearSave').dataset.armed = '1';
-        $('clearSave').textContent = '再点一次确认';
-      }
-    };
+      importSaveText(text);
+    } catch {
+      toast('存档文件读取失败，请重新选择有效的 JSON 文件');
+    } finally {
+      fileInput.value = '';
+    }
+  };
+  $('clearSave').onclick = () => {
+    if ($('clearSave').dataset.armed) {
+      resetSave(freshSave());
+      persist();
+      renderSound();
+      renderHint();
+      renderAll();
+      $('dialog').close();
+      toast('本地存档已清空');
+    } else {
+      $('clearSave').dataset.armed = '1';
+      $('clearSave').textContent = '再点一次确认';
+    }
+  };
 }
-
-

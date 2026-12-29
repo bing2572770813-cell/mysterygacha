@@ -1,13 +1,13 @@
 /* 奖杯：达成条件与进度。 */
 import { ctx } from './../ctx.js';
 import { $, esc } from './../dom.js';
-import { stats } from './../store.js';
 import { OFF_TROPHIES } from './../features.js';
+import { stats } from './../store.js';
 
 const Trophy = window.MysticaTrophy;
 const OFF = new Set(OFF_TROPHIES);
-const SHOWN = Trophy.TROPHIES.filter(t => !OFF.has(t.id));
-const SHOWN_IDS = new Set(SHOWN.map(t => t.id));
+const SHOWN = Trophy.TROPHIES.filter((t) => !OFF.has(t.id));
+const SHOWN_IDS = new Set(SHOWN.map((t) => t.id));
 const save = ctx.save;
 
 let lastTrophySig = '';
@@ -23,7 +23,7 @@ export function renderTrophy() {
   let shownDone = 0;
   for (const id of achievedSet) if (SHOWN_IDS.has(id)) shownDone++;
   $('trophyCount').textContent = `${shownDone} / ${SHOWN.length}`;
-  listEl.innerHTML = SHOWN.map(t => {
+  listEl.innerHTML = SHOWN.map((t) => {
     const has = achievedSet.has(t.id);
     const p = Trophy.progress(t, st);
     const cur = Number.isFinite(Number(p.cur)) ? Math.max(0, Number(p.cur)) : 0;
@@ -37,4 +37,3 @@ export function renderTrophy() {
     </div>`;
   }).join('');
 }
-
