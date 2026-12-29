@@ -47,7 +47,7 @@ function renderOddsTab(report) {
   }
 
   return `
-    <div class="pd-table-wrap">
+    <div class="pd-table-wrap" tabindex="0" role="region" aria-label="实时稀有度概率表">
       <table class="pd-table" aria-label="实时稀有度概率表">
         <thead>
           <tr>
@@ -115,7 +115,7 @@ function renderRulesTab(report) {
       : (report.setPity.completed ? '（本套系已集齐）' : `（本套当前差 ${report.setPity.missing} 张）`))
     : '';
 
-  return `<div class="pd-rules-list">
+  return `<div class="pd-rules-list" tabindex="0" role="region" aria-label="抽卡规则与保底说明">
     <section class="pd-rule-card">
       <h3 class="pd-box-title">稀有度保底与十连保底</h3>
       <ul class="pd-rule-ul">
@@ -132,7 +132,7 @@ function renderRulesTab(report) {
     <section class="pd-rule-card">
       <h3 class="pd-box-title">同档防重复偏置（长尾保护）</h3>
       <p class="pd-rule-p">当某档在本包内的收录比例达到阈值后，抽到重复卡时会按递增概率重抽为同档、同包内的未收录卡（绝不跨档或跨包）。</p>
-      <div class="pd-table-wrap">
+      <div class="pd-table-wrap" tabindex="0" role="region" aria-label="同档防重复偏置表">
         <table class="pd-table pd-bias-table" aria-label="同档防重复偏置表">
           <thead>
             <tr>

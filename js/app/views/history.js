@@ -1,6 +1,6 @@
 /* 抽卡记录弹窗：保底概览、来源与稀有度筛选、分页列表、点击看卡、导出 CSV / JSON。 */
 import { ctx } from './../ctx.js';
-import { $, esc, fmt, toast, openDialog } from './../dom.js';
+import { $, esc, fmt, toast, announce, openDialog, updateDialog } from './../dom.js';
 import { openCard } from './../card.js';
 import { MAX_HISTORY } from './../store.js';
 
@@ -232,7 +232,7 @@ function buildHistoryHtml() {
         <button class="btn tiny history-export-btn" id="historyExportJson" type="button">导出 JSON</button>
       </div>
     </div>
-    <div class="history-summary">
+    <div class="history-summary" role="status" aria-live="polite" aria-atomic="true">
       SR 保底 <b>${srCur}/${Econ.PITY.sr}</b>
       <span class="history-sep" aria-hidden="true">·</span>
       SSR 保底 <b>${ssrCur}/${Econ.PITY.ssr}</b>
@@ -245,16 +245,16 @@ function buildHistoryHtml() {
       <select class="history-select" id="historySource" aria-label="卡包来源筛选">${sourceOptionsHtml}</select>
       <div class="history-pills" role="group" aria-label="稀有度筛选">${pillsHtml}</div>
     </div>
-    <div class="history-table-wrap">
+    <div class="history-table-wrap" tabindex="0" role="region" aria-label="抽卡记录表">
       <table class="history-table" id="historyTable">
         <thead>
           <tr>
-            <th>时间</th>
-            <th>符号卡</th>
-            <th>稀有度</th>
-            <th>来源</th>
-            <th>状态</th>
-            <th class="history-pity">保底</th>
+            <th scope="col">时间</th>
+            <th scope="col">符号卡</th>
+            <th scope="col">稀有度</th>
+            <th scope="col">来源</th>
+            <th scope="col">状态</th>
+            <th scope="col" class="history-pity">保底</th>
           </tr>
         </thead>
         <tbody>${tableBodyHtml}</tbody>
@@ -333,8 +333,26 @@ function bindHistoryModal() {
 function renderHistoryModal() {
   const body = $('dialogBody');
   if (!body) return;
-  body.innerHTML = buildHistoryHtml();
-  bindHistoryModal();
+  const html = buildHistoryHtml();
+  const dlg = $('dialog');
+  if (dlg && dlg.open) {
+    updateDialog('抽卡记录', html, {
+      fallbackSelectors: {
+        '#historyPrev': ['#historyNext', '#dialogClose'],
+        '#historyNext': ['#historyPrev', '#dialogClose'],
+      },
+      afterRender: () => {
+        if (dlg.classList) dlg.classList.add('is-history');
+        bindHistoryModal();
+      },
+    });
+  } else {
+    body.innerHTML = html;
+    bindHistoryModal();
+  }
+  const filtered = filterHistory(ctx.save.history, hstate, pool);
+  const { page, totalPages, total } = paginateHistory(filtered, hstate.page, PAGE_SIZE);
+  announce(`抽卡记录：共 ${total} 条，第 ${page + 1} / ${totalPages} 页`);
 }
 
 export function openHistory() {

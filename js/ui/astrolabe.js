@@ -26,12 +26,16 @@ const NUMBERS = ['1', '3', '4', '7', '8', '9', '12'];
 const COLORS = ['金', '赤', '白', '黑', '青', '紫'];
 
 const TIER_COLORS = {
-  N: '#7a6f5d',
-  R: '#2563a8',
-  SR: '#6d44b8',
-  SSR: '#c28412',
-  UR: '#b83276',
+  N: '#544a3c',
+  R: '#1f5594',
+  SR: '#5f37a8',
+  SSR: '#855609',
+  UR: '#9e2864',
 };
+
+const STAR_ALPHA_OWNED = 0.92;
+const STAR_ALPHA_UNOWNED = 0.78;
+const STAR_ALPHA_UNOWNED_LENS = 0.72;
 
 const TIER_RADIUS = { N: 2.0, R: 2.5, SR: 3.1, SSR: 3.9, UR: 4.9 };
 
@@ -286,7 +290,7 @@ function ensureStyle() {
 .astro-dir-toggle{
   min-height:32px;padding:4px 13px;border-radius:999px;font-size:12px;font-weight:600;
   background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#3f3529;
-  border:1px solid rgba(176,130,44,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  border:1px solid var(--line-control,#966f26);box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
   cursor:pointer;transition:all .15s var(--ease);
 }
 .astro-dir-toggle:hover{background:#fbf2da;border-color:#d4a23e;color:#1f1912}
@@ -384,7 +388,7 @@ function ensureStyle() {
 .astro-dir-title{margin:0;font-size:12px;font-weight:700;color:#2c2214;letter-spacing:.03em}
 .astro-dir-close{
   width:26px;height:26px;min-width:26px;min-height:26px;border-radius:50%;
-  border:1px solid rgba(176,130,44,.36);background:#fdfbf5;color:#594d3e;
+  border:1px solid var(--line-control,#966f26);background:#fdfbf5;color:#594d3e;
   font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
 }
 .astro-dir-close:hover{background:#fbf2da;color:#1f1912;border-color:#d4a23e}
@@ -408,7 +412,7 @@ function ensureStyle() {
 .astro-dir-list{display:flex;flex-direction:column;gap:5px;padding-left:2px}
 .astro-dir-item{
   width:100%;text-align:left;padding:8px 10px;border-radius:11px;
-  background:#fdfbf5;border:1px solid rgba(176,130,44,.28);color:#1f1912;
+  background:#fdfbf5;border:1px solid var(--line-control,#966f26);color:#1f1912;
   font-size:12px;font-weight:500;cursor:pointer;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   transition:background .12s var(--ease),border-color .12s var(--ease);
@@ -444,7 +448,7 @@ function ensureStyle() {
 .astro-dos-actions{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
 .astro-btn{
   min-height:36px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;
-  background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#1f1912;border:1px solid rgba(176,130,44,.36);
+  background:linear-gradient(180deg,#ffffff,#f7f1e3);color:#1f1912;border:1px solid var(--line-control,#966f26);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
   transition:all .15s var(--ease);
 }
@@ -455,7 +459,7 @@ function ensureStyle() {
 .astro-sync-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:7px}
 .astro-sync-item{
   text-align:left;padding:8px 10px;border-radius:11px;
-  background:#ffffff;border:1px solid rgba(176,130,44,.24);
+  background:#ffffff;border:1px solid var(--line-control,#966f26);
   color:#1f1912;transition:all .15s var(--ease);
 }
 .astro-sync-item:hover{background:#fdf8ea;border-color:#d4a23e;transform:translateY(-1px)}
@@ -1081,7 +1085,7 @@ export function mountAstrolabe(container, deps) {
       targetCtx.globalAlpha = 1;
     };
     drawBatch(dimBatches, dimAlpha);
-    drawBatch(ownedBatches, 0.90);
+    drawBatch(ownedBatches, STAR_ALPHA_OWNED);
 
     // ── 共振连线（滤镜星网：合批进入离屏静态星景层） ──
     const { lensStars, lensSet } = getLensData();
@@ -1203,7 +1207,7 @@ export function mountAstrolabe(container, deps) {
     }
 
     // 1. 复合离屏静态星景（天球穹顶 + 刻度 + 800 星辰 + 共鸣星网 + 共时渐变连线：单次 drawImage）
-    const dimAlpha = state.lens ? 0.24 : 0.48;
+    const dimAlpha = state.lens ? STAR_ALPHA_UNOWNED_LENS : STAR_ALPHA_UNOWNED;
     const effectiveSelId = getEffectiveSelectedId();
     if (ensureStarCache(w, h, dpr, m, ownedOnly, dimAlpha, effectiveSelId)) {
       g2d.drawImage(starCache, 0, 0, w, h);
@@ -1241,7 +1245,7 @@ export function mountAstrolabe(container, deps) {
 
       g2d.beginPath();
       g2d.arc(sx, sy, Math.max(1.3, radius), 0, Math.PI * 2);
-      g2d.fillStyle = isSel ? '#b8760a' : s.color;
+      g2d.fillStyle = isSel ? '#8f5a08' : s.color;
       g2d.fill();
       if (isSel) {
         g2d.beginPath();
@@ -1459,7 +1463,7 @@ export function mountAstrolabe(container, deps) {
 
       const summary = document.createElement('summary');
       summary.className = 'astro-dir-summary';
-      summary.innerHTML = `<h3 class="astro-dir-civ">${esc(sec.name)}</h3><span class="astro-dir-cnt">${groupStars.length}</span>`;
+      summary.innerHTML = `<span class="astro-dir-civ">${esc(sec.name)}</span><span class="astro-dir-cnt">${groupStars.length}</span>`;
       details.appendChild(summary);
 
       const listEl = document.createElement('div');

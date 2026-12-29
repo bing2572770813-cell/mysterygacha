@@ -1,6 +1,6 @@
 /* 集市：星辰钱包与多余重复卡回收、每日特惠货架（支持未收录刷新）、高阶星匣与保底共振、卡包筛选与成套保底提示。 */
 import { ctx } from './../ctx.js';
-import { $, esc, fmt, toast } from './../dom.js';
+import { $, esc, fmt, toast, preserveFocusIn } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
 import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
@@ -177,7 +177,8 @@ function renderMarketBar(packSets, missingBySet) {
       ? `再点一次确认回收（+${fmt(dupes.dust)} 星辰）`
       : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`);
 
-  bar.innerHTML = `
+  preserveFocusIn(bar, () => {
+    bar.innerHTML = `
     <div class="market-wallet-top">
       <div class="market-wallet-bal">
         <span class="market-wallet-label">当前星辰</span>
@@ -196,6 +197,7 @@ function renderMarketBar(packSets, missingBySet) {
       </div>
       <button class="btn market-salvage-btn${dupes.copies > 0 && salvageArmed ? ' primary' : ''}" id="salvageDupes" type="button" ${dupes.copies > 0 ? '' : 'disabled'}>${esc(salvageBtnText)}</button>
     </div>`;
+  });
 
   const salvageBtn = $('salvageDupes');
   if (salvageBtn) {
@@ -388,15 +390,17 @@ function renderPackFilters(counts) {
     { key: 'incomplete', label: `未集齐 (${counts.incomplete})` },
     { key: 'affordable', label: `可购买 (${counts.affordable})` },
   ];
-  bar.innerHTML = opts.map(o => {
-    const on = packFilter === o.key;
-    return `<button class="tab shop-filter-tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}">${esc(o.label)}</button>`;
-  }).join('');
-  bar.querySelectorAll('[data-pack-filter]').forEach(b => {
-    b.onclick = () => {
-      packFilter = b.dataset.packFilter || 'all';
-      renderMarket();
-    };
+  preserveFocusIn(bar, () => {
+    bar.innerHTML = opts.map(o => {
+      const on = packFilter === o.key;
+      return `<button class="tab shop-filter-tab${on ? ' is-on' : ''}" type="button" data-pack-filter="${o.key}" aria-pressed="${on ? 'true' : 'false'}">${esc(o.label)}</button>`;
+    }).join('');
+    bar.querySelectorAll('[data-pack-filter]').forEach(b => {
+      b.onclick = () => {
+        packFilter = b.dataset.packFilter || 'all';
+        renderMarket();
+      };
+    });
   });
 }
 
@@ -628,7 +632,7 @@ export function renderMarket() {
           ${barHtml}
           <p class="tile-meta">${t.metaHtml}</p>
           <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
-          <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
+          <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="${esc(t.name)} 详情 — 概率与卡池">详情</button>
         </div>`;
       }).join('');
 

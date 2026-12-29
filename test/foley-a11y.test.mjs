@@ -411,3 +411,119 @@ test('sound: pack3d.js 与 timeline.js 不重复注入旧版 MysticaAudio 造成
   assert.doesNotMatch(pack3dSrc, /MysticaAudio/, 'pack3d.js 不应触发重复的 MysticaAudio 音效');
   assert.doesNotMatch(timelineSrc, /MysticaAudio/, 'timeline.js 不应触发重复的 MysticaAudio 音效');
 });
+
+test('a11y: dom.js 统一焦点捕获、过滤不可聚焦祖先与 preserveFocusIn 保持容器焦点', async () => {
+  const {
+    describeTrigger,
+    isFocusableElement,
+    captureFocusTrigger,
+    restoreFocus,
+    preserveFocusIn,
+  } = await import('../js/app/dom.js');
+  const prevDoc = globalThis.document;
+
+  const makeEl = ({ id = '', attrs = {}, disabled = false, hidden = false, hiddenAncestor = false } = {}) => {
+    const attrMap = new Map(Object.entries(attrs));
+    const el = {
+      id,
+      disabled,
+      hidden,
+      isConnected: true,
+      getAttribute: k => (attrMap.has(k) ? attrMap.get(k) : null),
+      closest: sel => (hiddenAncestor && /hidden|inert/.test(sel) ? {} : null),
+      focus() { globalThis.document.activeElement = el; },
+    };
+    return el;
+  };
+
+  try {
+    const main = makeEl({ id: 'main' });
+    const body = makeEl({ id: 'body' });
+    globalThis.document = {
+      body,
+      activeElement: body,
+      getElementById: id => (id === 'main' ? main : null),
+      querySelector: () => null,
+    };
+
+    // 1. 支持空值筛选属性（如 data-vol=""）与特殊字符转义
+    const volAll = makeEl({ attrs: { 'data-vol': '' } });
+    assert.equal(describeTrigger(volAll), '[data-vol=""]');
+    const specialBuy = makeEl({ attrs: { 'data-buy': 'set:set-runes' } });
+    assert.match(describeTrigger(specialBuy), /^\[data-buy="set\\:set-runes"\]|\[data-buy="set:set-runes"\]$/);
+
+    // 2. isFocusableElement 拦截禁用、隐藏、aria-hidden 与隐藏祖先
+    assert.equal(isFocusableElement(makeEl()), true);
+    assert.equal(isFocusableElement(makeEl({ disabled: true })), false);
+    assert.equal(isFocusableElement(makeEl({ hidden: true })), false);
+    assert.equal(isFocusableElement(makeEl({ attrs: { 'aria-hidden': 'true' } })), false);
+    assert.equal(isFocusableElement(makeEl({ hiddenAncestor: true })), false);
+
+    // 3. captureFocusTrigger 与 restoreFocus 在原节点失效时回退到 fallbackElement
+    const hiddenTrigger = makeEl({ id: 'oldBtn', hiddenAncestor: true });
+    const drawOne = makeEl({ id: 'drawOne' });
+    const captured = captureFocusTrigger(hiddenTrigger);
+    assert.ok(captured && captured.selector === '#oldBtn');
+    assert.equal(restoreFocus(captured, { fallbackElement: drawOne }), true);
+    assert.equal(globalThis.document.activeElement, drawOne);
+
+    // 4. preserveFocusIn 在容器 innerHTML 替换后按选择器恢复焦点，禁用时按回退顺序恢复
+    const btnPrev1 = makeEl({ attrs: { 'data-page': 'prev' } });
+    const btnNext1 = makeEl({ attrs: { 'data-page': 'next' } });
+    let items = new Map([['[data-page="prev"]', btnPrev1], ['[data-page="next"]', btnNext1]]);
+    const container = {
+      contains: el => [...items.values()].includes(el),
+      querySelector: sel => items.get(sel) || null,
+    };
+    btnPrev1.focus();
+
+    const btnPrev2 = makeEl({ attrs: { 'data-page': 'prev' }, disabled: true });
+    const btnNext2 = makeEl({ attrs: { 'data-page': 'next' } });
+    preserveFocusIn(container, () => {
+      btnPrev1.isConnected = false;
+      globalThis.document.activeElement = body;
+      items = new Map([['[data-page="prev"]', btnPrev2], ['[data-page="next"]', btnNext2]]);
+    }, {
+      fallbackSelectors: { '[data-page="prev"]': ['[data-page="next"]'] },
+    });
+    assert.equal(globalThis.document.activeElement, btnNext2, '上一页禁用后焦点应回退到下一页');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('a11y: WCAG 2.2 静态结构守卫（键盘滚动、Label in Name、抽卡记录语义、星图 summary、底部导航防遮挡、统一焦点助手）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
+  const pdSrc = readFileSync(new URL('../js/app/pack-details.js', import.meta.url), 'utf8');
+  const marketSrc = readFileSync(new URL('../js/app/views/market.js', import.meta.url), 'utf8');
+  const cardSrc = readFileSync(new URL('../js/app/card.js', import.meta.url), 'utf8');
+  const historySrc = readFileSync(new URL('../js/app/views/history.js', import.meta.url), 'utf8');
+  const astroSrc = readFileSync(new URL('../js/ui/astrolabe.js', import.meta.url), 'utf8');
+  const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
+  const styleCss = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+
+  // 1. 可滚动溢出容器可键盘聚焦
+  assert.match(pullSrc, /class="result-stage"[^>]*tabindex="0"[^>]*role="region"[^>]*aria-label=/, '.result-stage 应可键盘聚焦');
+  const pdWrapMatches = pdSrc.match(/class="pd-table-wrap"[^>]*tabindex="0"[^>]*role="region"[^>]*aria-label=/g) || [];
+  assert.equal(pdWrapMatches.length, 2, '卡池详情两张表容器 .pd-table-wrap 均应可键盘聚焦');
+  assert.match(pdSrc, /class="pd-rules-list"[^>]*tabindex="0"[^>]*role="region"[^>]*aria-label=/, '.pd-rules-list 应可键盘聚焦');
+
+  // 2 & 3. Label in Name
+  assert.match(marketSrc, /class="tile-detail-btn"[^>]*aria-label="[^"]*详情[^"]*"[^>]*>详情<\/button>/, '市场详情按钮 aria-label 必须包含可见文本「详情」');
+  assert.doesNotMatch(cardSrc, /id="cardShare"[^>]*aria-label="保存卡面图片"/, '#cardShare 不应再使用拆分「存图」的冲突 aria-label');
+
+  // 4. 抽卡记录语义与星图 summary 不嵌套标题
+  assert.match(historySrc, /class="history-summary"[^>]*aria-live="polite"/, '抽卡记录应含 polite 实时状态区');
+  assert.equal((historySrc.match(/<th\s+scope="col"/g) || []).length, 6, '抽卡记录表头 6 列均应声明 scope="col"');
+  assert.match(historySrc, /updateDialog\(/, '抽卡记录筛选重绘应通过 updateDialog 保持焦点');
+  assert.match(styleCss, /\.history-table-wrap\s*\{[^}]*scroll-padding-top\s*:/, '抽卡记录滚动容器应设置 scroll-padding-top 防吸顶表头遮挡');
+  assert.doesNotMatch(astroSrc, /summary\.innerHTML\s*=\s*`<h[1-6]\b/, '星图目录 <summary> 内不应嵌套标题元素');
+
+  // 6. 底部固定导航防焦点遮挡
+  assert.match(styleCss, /html\s*\{[^}]*scroll-padding-bottom\s*:\s*calc\(96px/, 'html 应设置 >= 84px 的 scroll-padding-bottom 避免 .dock 遮挡焦点');
+
+  // 7. wire.js 复用 dom.js 焦点管理助手而非重复实现
+  assert.match(wireSrc, /import\s*\{[^}]*captureFocusTrigger[^}]*restoreFocus[^}]*\}\s*from\s*'\.\/dom\.js'/, 'wire.js 应复用 dom.js 的焦点捕获与恢复助手');
+  assert.doesNotMatch(wireSrc, /const describeTrigger\s*=/, 'wire.js 不应保留重复的 describeTrigger 实现');
+});
