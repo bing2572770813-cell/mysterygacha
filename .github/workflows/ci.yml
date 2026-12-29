@@ -34,6 +34,13 @@ jobs:
         run: npm run check
       - name: 部署形态冒烟
         run: npm run smoke
+      - name: 图文与考据质检
+        run: |
+          if ! python3 -c "import PIL" >/dev/null 2>&1; then
+            python3 -m pip install --user --break-system-packages --quiet pillow \
+              || python3 -m pip install --user --quiet pillow
+          fi
+          node tools/qa-art-and-lore.mjs
       - name: 上传 dist 产物
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
