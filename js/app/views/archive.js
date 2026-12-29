@@ -22,8 +22,11 @@ let lastOverviewSig = '';
 
 const TONE_CLASS = { early: 'is-early', mid: 'is-mid', late: 'is-late' };
 
-export function pityPillTone(tier, pity) {
-  const cap = tier === 'UR' ? Econ.PITY.ur : Econ.PITY.ssr;
+export function pityPillTone(tier, pity, { isFirstUr = false, cap: customCap = 0 } = {}) {
+  const firstUrCap = (Econ.PITY && Econ.PITY.urFirst) || 50;
+  const cap = customCap > 0
+    ? customCap
+    : (tier === 'UR' ? (isFirstUr ? firstUrCap : Econ.PITY.ur) : Econ.PITY.ssr);
   const ratio = cap > 0 ? pity / cap : 1;
   if (ratio <= 0.45) return 'early';
   if (ratio <= 0.80) return 'mid';
@@ -35,6 +38,85 @@ export function formatAvgPity(sum, hits) {
   return `${(sum / hits).toFixed(1)} 抽`;
 }
 
+export function nonDrawSpendTotal(curSave) {
+  const nd = curSave && curSave.nonDrawSpent;
+  if (typeof nd === 'number' && Number.isFinite(nd)) return Math.max(0, Math.floor(nd));
+  if (!nd || typeof nd !== 'object') return 0;
+  const explicit = Number(nd.total);
+  if (Number.isFinite(explicit) && explicit >= 0) return Math.floor(explicit);
+  let sum = 0;
+  for (const k of ['shelf', 'reroll', 'vault', 'boost', 'direct']) {
+    const v = Number(nd[k]);
+    if (Number.isFinite(v) && v > 0) sum += Math.floor(v);
+  }
+  return sum;
+}
+
+function packLabel(key, activePool = pool) {
+  if (!key || key === 'base') return '基础卡包（免费单抽）';
+  if (key === 'ten') return '十连抽';
+  if (key === 'rare') return '稀有卡包';
+  if (typeof key === 'string' && key.startsWith('set:')) {
+    const id = key.slice(4);
+    const s = activePool && typeof activePool.set === 'function' ? activePool.set(id) : null;
+    return s && s.name ? s.name : id;
+  }
+  return String(key);
+}
+
+export function computePackBreakdown(curSave, activePool = pool) {
+  const rows = [];
+  const raw = curSave && curSave.packStats;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && Object.keys(raw).length > 0) {
+    for (const [key, item] of Object.entries(raw)) {
+      if (!item || typeof item !== 'object') continue;
+      const pulls = Math.max(0, Math.floor(Number(item.pulls) || 0));
+      if (pulls <= 0) continue;
+      const spend = Math.max(0, Math.floor(Number(item.spend) || 0));
+      const tiers = Array.isArray(item.tiers) ? [0, 1, 2, 3, 4].map(i => Math.max(0, Math.floor(Number(item.tiers[i]) || 0))) : [0, 0, 0, 0, 0];
+      const srPlus = tiers[2] + tiers[3] + tiers[4];
+      rows.push({
+        key,
+        label: packLabel(key, activePool),
+        pulls,
+        spend,
+        spendKnown: true,
+        tiers,
+        srPlusRate: (srPlus / pulls) * 100,
+        ssr: tiers[3],
+        ur: tiers[4],
+      });
+    }
+  } else if (Array.isArray(curSave && curSave.history) && curSave.history.length > 0) {
+    const map = new Map();
+    for (const h of curSave.history) {
+      if (!h) continue;
+      const key = typeof h.kind === 'string' && h.kind ? h.kind : 'base';
+      const cur = map.get(key) || { pulls: 0, tiers: [0, 0, 0, 0, 0] };
+      cur.pulls += 1;
+      const ti = typeof h.tier === 'number' && h.tier >= 0 && h.tier < 5 ? h.tier : 0;
+      cur.tiers[ti] += 1;
+      map.set(key, cur);
+    }
+    for (const [key, item] of map) {
+      const srPlus = item.tiers[2] + item.tiers[3] + item.tiers[4];
+      rows.push({
+        key,
+        label: packLabel(key, activePool),
+        pulls: item.pulls,
+        spend: 0,
+        spendKnown: key === 'base',
+        tiers: item.tiers,
+        srPlusRate: item.pulls > 0 ? (srPlus / item.pulls) * 100 : 0,
+        ssr: item.tiers[3],
+        ur: item.tiers[4],
+      });
+    }
+  }
+  rows.sort((a, b) => b.pulls - a.pulls || a.label.localeCompare(b.label, 'zh-CN'));
+  return rows;
+}
+
 function renderPullAnalytics(el, curSave, ls) {
   if (!el) return;
   const an = curSave.analytics || freshAnalytics();
@@ -42,6 +124,9 @@ function renderPullAnalytics(el, curSave, ls) {
   const totalPulls = curSave.pulls || 0;
   const tracked = an.trackedPulls || 0;
   const odds = Econ.levelOdds(ls.level);
+  const drawSpent = Math.max(0, Math.floor(Number(an.stardustSpent) || 0));
+  const otherSpent = nonDrawSpendTotal(curSave);
+  const totalSpent = drawSpent + otherSpent;
 
   const legacyNote = tracked < totalPulls
     ? `<p class="analytics-note">${tracked === 0
@@ -69,14 +154,55 @@ function renderPullAnalytics(el, curSave, ls) {
   }).join('');
 
   const recentHits = Array.isArray(an.recentHighPity) ? an.recentHighPity : [];
+  const firstUrCap = (Econ.PITY && Econ.PITY.urFirst) || 50;
+  const urHitsTotal = Number(an.pityHits?.ur) || 0;
+  const urRecentCount = recentHits.reduce((n, it) => n + (it && it.tier === 'UR' ? 1 : 0), 0);
+  const firstUrIdx = (urHitsTotal > 0 && urHitsTotal === urRecentCount)
+    ? recentHits.findIndex(it => it && it.tier === 'UR' && it.pity <= firstUrCap)
+    : -1;
+
   const pillsHtml = recentHits.length
-    ? `<div class="pity-history-pills">${recentHits.slice().reverse().map(item => {
+    ? `<div class="pity-history-pills">${recentHits.map((item, origIdx) => ({ item, origIdx })).reverse().map(({ item, origIdx }) => {
       const card = pool.card(item.id);
       const name = card ? card.name_cn : item.id;
-      const toneCls = TONE_CLASS[pityPillTone(item.tier, item.pity)] || 'is-late';
-      return `<button class="pity-hit-pill ${toneCls}" type="button" data-card="${esc(item.id)}" title="${esc(`查看「${name}」详情`)}"><span class="pity-hit-tier">${esc(item.tier)}</span><span class="pity-hit-name">${esc(name)}</span><span class="pity-hit-num">· ${item.pity} 抽</span></button>`;
+      const isFirstUr = item.tier === 'UR' && origIdx === firstUrIdx;
+      const activeCap = item.tier === 'UR' ? (isFirstUr ? firstUrCap : Econ.PITY.ur) : Econ.PITY.ssr;
+      const toneCls = TONE_CLASS[pityPillTone(item.tier, item.pity, { isFirstUr })] || 'is-late';
+      const tip = `查看「${name}」详情（第 ${item.pity}/${activeCap} 抽命中${isFirstUr ? ' · 首张 UR 保底 50' : ''}）`;
+      return `<button class="pity-hit-pill ${toneCls}" type="button" data-card="${esc(item.id)}" title="${esc(tip)}"><span class="pity-hit-tier">${esc(item.tier)}</span><span class="pity-hit-name">${esc(name)}</span><span class="pity-hit-num">· ${item.pity} 抽</span></button>`;
     }).join('')}</div>`
     : '<p class="pity-history-empty">暂无 SSR / UR 抽卡记录，前往主页抽卡后将自动统计。</p>';
+
+  const packRows = computePackBreakdown(curSave, pool);
+  const packsHtml = packRows.length
+    ? `<div class="analytics-packs">
+        <h3 class="pity-history-title">分卡包统计（消耗与出率）</h3>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table analytics-pack-table">
+            <thead>
+              <tr>
+                <th scope="col">卡包</th>
+                <th scope="col" class="is-num">抽数</th>
+                <th scope="col" class="is-num">消耗</th>
+                <th scope="col" class="is-num">SR+ 率</th>
+                <th scope="col" class="is-num">SSR / UR</th>
+              </tr>
+            </thead>
+            <tbody>${packRows.map(r => `<tr>
+              <td class="analytics-pack-name">${esc(r.label)}</td>
+              <td class="is-num is-strong">${esc(fmt(r.pulls))}</td>
+              <td class="is-num${r.spend > 0 ? '' : ' is-muted'}">${r.spendKnown ? (r.spend > 0 ? `${esc(fmt(r.spend))} 星辰` : '免费') : '—'}</td>
+              <td class="is-num">${r.srPlusRate.toFixed(1)}%</td>
+              <td class="is-num">${r.ssr} / ${r.ur}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>`
+    : '';
+
+  const spendBreakHtml = otherSpent > 0
+    ? `<span class="analytics-sub">抽卡 ${esc(fmt(drawSpent))} · 市场/兑换 ${esc(fmt(otherSpent))}</span>`
+    : '';
 
   el.innerHTML = `<div class="analytics-summary">
       <div class="analytics-metric">
@@ -85,12 +211,17 @@ function renderPullAnalytics(el, curSave, ls) {
       </div>
       <div class="analytics-metric">
         <span class="analytics-label">累计消耗</span>
-        <b class="analytics-val is-gold">${esc(fmt(an.stardustSpent || 0))} 星辰</b>
+        <b class="analytics-val is-gold">${esc(fmt(totalSpent))} 星辰</b>
+        ${spendBreakHtml}
       </div>
       <div class="analytics-metric">
         <span class="analytics-label">当前保底</span>
         <b class="analytics-val is-pity">SR ${pity.sr}/${Econ.PITY.sr} · SSR ${pity.ssr}/${Econ.PITY.ssr} · UR ${pity.ur}/${Econ.urLimit(pity)}</b>
       </div>
+    </div>
+    <div class="analytics-bar">
+      <span class="analytics-qualify">实测概率汇总全部卡包（含十连保底、成套保底与历史等级变动）；对比列为当前 Lv.${ls.level} 基础单抽概率。</span>
+      <button class="btn tiny analytics-history-btn" type="button" data-open-history="1">查看抽卡记录</button>
     </div>
     ${legacyNote}
     <div class="analytics-table-wrap">
@@ -99,14 +230,15 @@ function renderPullAnalytics(el, curSave, ls) {
           <tr>
             <th scope="col">稀有度</th>
             <th scope="col" class="is-num">次数</th>
-            <th scope="col" class="is-num">实测概率</th>
-            <th scope="col" class="is-num">当前期望</th>
+            <th scope="col" class="is-num">混合实测</th>
+            <th scope="col" class="is-num">基础期望</th>
             <th scope="col" class="is-num">平均保底</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
+    ${packsHtml}
     <div class="pity-history">
       <h3 class="pity-history-title">高稀有保底记录（最近 ${HIGH_PITY_LIMIT} 次 SSR / UR）</h3>
       ${pillsHtml}
@@ -417,6 +549,11 @@ function renderArchiveOverview() {
   if (analyticsEl && !analyticsEl.dataset.delegated) {
     analyticsEl.dataset.delegated = '1';
     analyticsEl.addEventListener('click', e => {
+      const histBtn = e.target && e.target.closest ? e.target.closest('[data-open-history]') : null;
+      if (histBtn) {
+        if (typeof ctx.openHistory === 'function') ctx.openHistory();
+        return;
+      }
       const btn = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
       if (btn && btn.dataset.card) openCard(btn.dataset.card);
     });
@@ -428,6 +565,9 @@ function renderArchiveOverview() {
     owned.slice(-8).join(','),
     curSave.pity?.sr, curSave.pity?.ssr, curSave.pity?.ur, curSave.pity?.urSeen ? 1 : 0,
     an?.trackedPulls, an?.stardustSpent, an?.recentHighPity?.length,
+    nonDrawSpendTotal(curSave),
+    curSave.packStats ? Object.keys(curSave.packStats).length : 0,
+    Array.isArray(curSave.history) ? curSave.history.length : 0,
   ].join('|');
   if (sig === lastOverviewSig && homeStatsEl && homeStatsEl.childElementCount && (!analyticsEl || analyticsEl.childElementCount)) return;
   lastOverviewSig = sig;

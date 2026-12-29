@@ -158,6 +158,21 @@ export function tearAndDraw() {
    这里只负责：结账 → 落到图鉴 → 反馈。单抽与十连共用同一条结算路径。 */
 const Draw = window.MysticaDraw;
 
+export function recordNonDrawSpend(kind, amount) {
+  const n = typeof amount === 'number' && Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
+  if (n <= 0) return 0;
+  const save = ctx.save;
+  if (!save) return 0;
+  const src = (save.nonDrawSpent && typeof save.nonDrawSpent === 'object' && !Array.isArray(save.nonDrawSpent))
+    ? save.nonDrawSpent
+    : (save.nonDrawSpent = { total: 0, shelf: 0, reroll: 0, vault: 0, boost: 0, direct: 0 });
+  src.total = (Number(src.total) || 0) + n;
+  if (typeof kind === 'string' && kind.length > 0 && kind !== 'total') {
+    src[kind] = (Number(src[kind]) || 0) + n;
+  }
+  return n;
+}
+
 export function applyDraw(kind, count, cost = 0) {
   const save = ctx.save;
   const an = save.analytics || (save.analytics = freshAnalytics());
@@ -169,6 +184,13 @@ export function applyDraw(kind, count, cost = 0) {
   save.pity = res.pity;
   if (!Array.isArray(save.history)) save.history = [];
   const sourceKind = typeof kind === 'string' && kind.length > 0 ? kind : 'base';
+  const packKey = sourceKind === 'base' && (count >= Econ.TEN || spend > 0) ? 'ten' : sourceKind;
+  if (!save.packStats || typeof save.packStats !== 'object' || Array.isArray(save.packStats)) {
+    save.packStats = {};
+  }
+  const ps = save.packStats[packKey] || (save.packStats[packKey] = { pulls: 0, spend: 0, tiers: [0, 0, 0, 0, 0] });
+  if (!Array.isArray(ps.tiers) || ps.tiers.length < 5) ps.tiers = [0, 0, 0, 0, 0];
+  ps.spend = (Number(ps.spend) || 0) + spend;
   const ts = Date.now();
   const out = [];
   for (const p of res.pulls) {
@@ -179,6 +201,8 @@ export function applyDraw(kind, count, cost = 0) {
     if (p.tierIndex === 4) questTrack('ur');
     save.pulls += 1;
     save.opened += 1;
+    ps.pulls = (Number(ps.pulls) || 0) + 1;
+    if (p.tierIndex >= 0 && p.tierIndex < 5) ps.tiers[p.tierIndex] = (Number(ps.tiers[p.tierIndex]) || 0) + 1;
     save.history.push({
       ts,
       id: p.id,

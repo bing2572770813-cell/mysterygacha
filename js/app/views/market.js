@@ -3,7 +3,7 @@ import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
-import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { drawAndShow, tenPull, setMissing, pityLine, recordNonDrawSpend } from './../pull.js';
 import { PACK_SET_MIN_CARDS } from './../progression.js';
 import { openPackDetails } from './../pack-details.js';
 
@@ -333,6 +333,7 @@ function renderLateGameVault() {
       if (save.stardust < offer.cost) { toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`); return; }
       const pickedId = missing[Math.floor(Math.random() * missing.length)];
       save.stardust -= offer.cost;
+      recordNonDrawSpend('vault', offer.cost);
       questTrack('exchange');
       grantCard(pickedId);
       sfx.complete();
@@ -354,6 +355,7 @@ function renderLateGameVault() {
       const next = Math.min(maxTarget, cur + boost.step);
       const delta = next - cur;
       save.stardust -= boost.cost;
+      recordNonDrawSpend('boost', boost.cost);
       save.pity[boost.stat] = next;
       questTrack('exchange');
       sfx.buy();
@@ -443,6 +445,7 @@ export function renderMarket() {
         if (unownedInRange(1, 4).length <= 0) { toast('R 及以上符号已全部收录'); return; }
         if (save.stardust < SHELF_REROLL_COST) { toast(`星辰不足，还差 ${SHELF_REROLL_COST - save.stardust} 星辰`); return; }
         save.stardust -= SHELF_REROLL_COST;
+        recordNonDrawSpend('reroll', SHELF_REROLL_COST);
         save.shelfRerollDate = todayKey();
         save.shelfReroll = currentShelfReroll() + 1;
         questTrack('exchange');
@@ -509,7 +512,7 @@ export function renderMarket() {
         if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
         save.stardust -= price;
         if (i === 0) save.shelf.free = true;
-        else questTrack('exchange');
+        else { recordNonDrawSpend('shelf', price); questTrack('exchange'); }
         grantCard(id);
         sfx.buy();
         toast(i === 0

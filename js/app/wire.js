@@ -88,6 +88,7 @@ function bindCoreControls() {
   onEl('openHelp', 'onclick', () => loadSettings().then(m => m.openHelp()).catch(() => {}));
   onEl('openShortcuts', 'onclick', () => loadSettings().then(m => m.openShortcuts()).catch(() => {}));
   onEl('openHistory', 'onclick', () => loadHistory().then(m => m.openHistory()).catch(() => {}));
+  ctx.openHistory = () => loadHistory().then(m => m.openHistory()).catch(() => {});
   onEl('openPoolDetails', 'onclick', () => loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {}));
 
   if (pack3d.ok) {

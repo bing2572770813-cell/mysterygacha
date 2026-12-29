@@ -88,7 +88,8 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   const astroUi = readFileSync(new URL('../js/ui/astrolabe.js', import.meta.url), 'utf8');
   assert.match(astroUi, /spatialGrid/, 'astrolabe must use spatial grid for O(1) hit-testing');
   assert.match(astroUi, /ensureBgCache/, 'astrolabe must cache static sky layer offscreen');
-  assert.match(astroUi, /suspendAstroAudio/, 'astrolabe must suspend AudioContext when paused/hidden');
+  assert.doesNotMatch(astroUi, /new\s+(?:Ctor|AudioContext)\s*\(|createOscillator/, 'astrolabe must not instantiate its own AudioContext or oscillators');
+  assert.match(astroUi, /from\s+['"]\.\/sound\.js['"]/, 'astrolabe must delegate chimes to shared sound facade');
   assert.doesNotMatch(
     astroUi,
     /weaveProphecy|CIPHER_SEALS|transcribeGlyphs|renderOracleScrollCanvas|wrapCanvasText|GLYPH_INDEX_CACHE|ASTRO_STORE|astroPanelLoom|astroPanelManuscript|astroSendLoom|astroStatusBadge|astro-mode-btn|triangleIds|triSet|msTransInput|loom-grid|ms-seal/,
