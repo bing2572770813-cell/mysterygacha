@@ -1,6 +1,6 @@
 /* 图鉴：分册、档位、筛选、搜索、翻页。 */
 import { ctx } from './../ctx.js';
-import { $, esc, announce } from './../dom.js';
+import { $, esc, announce, preserveFocusIn } from './../dom.js';
 import { formatBinderAnnouncement } from './../shortcuts.js';
 import { entryScore, hayOf, isLoreLoaded, ensureLore } from './../entries.js';
 import { VOLUMES, filterAndSortCards } from './../catalog.js';
@@ -273,9 +273,16 @@ function renderPager(pages, totalCount = 0) {
   const start = bstate.page * PAGE_SIZE + 1;
   const end = Math.min(totalCount, (bstate.page + 1) * PAGE_SIZE);
   const rangeText = totalCount ? ` · ${start}–${end}` : '';
-  nav.innerHTML = `<button class="pager-btn" data-page="prev" type="button" aria-label="上一页"${bstate.page === 0 ? ' disabled' : ''}>上一页</button>
+  preserveFocusIn(nav, () => {
+    nav.innerHTML = `<button class="pager-btn" data-page="prev" type="button" aria-label="上一页"${bstate.page === 0 ? ' disabled' : ''}>上一页</button>
     <span class="pager-info" aria-live="polite">${bstate.page + 1} / ${pages}${rangeText}</span>
     <button class="pager-btn" data-page="next" type="button" aria-label="下一页"${bstate.page >= pages - 1 ? ' disabled' : ''}>下一页</button>`;
+  }, {
+    fallbackSelectors: {
+      '[data-page="prev"]': ['[data-page="next"]'],
+      '[data-page="next"]': ['[data-page="prev"]'],
+    },
+  });
 }
 
 function renderVolumes(ownedCount) {
@@ -296,13 +303,15 @@ function renderVolumes(ownedCount) {
     return [hit, ids.length];
   };
   const titleOf = id => (vMeta.get(id)?.title || '');
-  el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
-    const [a, b] = count(id);
-    const title = titleOf(id);
-    const on = bstate.volume === id;
-    return `<button class="volume${on ? ' is-on' : ''}" data-vol="${esc(id)}" type="button" aria-pressed="${on ? 'true' : 'false'}"${title ? ` title="${esc(title)}"` : ''}>
+  preserveFocusIn(el3, () => {
+    el3.innerHTML = [['', '全册'], ...VOLUMES.map(v => [v.id, v.name])].map(([id, name]) => {
+      const [a, b] = count(id);
+      const title = titleOf(id);
+      const on = bstate.volume === id;
+      return `<button class="volume${on ? ' is-on' : ''}" data-vol="${esc(id)}" type="button" aria-pressed="${on ? 'true' : 'false'}"${title ? ` title="${esc(title)}"` : ''}>
       <span class="volume-name">${esc(name)}</span><span class="volume-count">${a}/${b}</span></button>`;
-  }).join('');
+    }).join('');
+  });
 }
 
 function renderTierPills() {
@@ -324,12 +333,14 @@ function renderTierPills() {
   if (tierSig === lastTierSig && tp.childElementCount) return;
   lastTierSig = tierSig;
   const items = [['', '全档'], ['N', 'N'], ['R', 'R'], ['SR', 'SR'], ['SSR', 'SSR'], ['UR', 'UR']];
-  tp.innerHTML = items
-    .map(([v, label]) => {
-      const on = bstate.tier === v;
-      return `<button class="rarity-pill r-${esc(v || 'all')}${on ? ' is-on' : ''}" data-tier="${esc(v)}" type="button" aria-pressed="${on ? 'true' : 'false'}"><i></i>${esc(label)}</button>`;
-    })
-    .join('');
+  preserveFocusIn(tp, () => {
+    tp.innerHTML = items
+      .map(([v, label]) => {
+        const on = bstate.tier === v;
+        return `<button class="rarity-pill r-${esc(v || 'all')}${on ? ' is-on' : ''}" data-tier="${esc(v)}" type="button" aria-pressed="${on ? 'true' : 'false'}"><i></i>${esc(label)}</button>`;
+      })
+      .join('');
+  });
 }
 
 function renderBinderStats(ownedCount) {
@@ -456,22 +467,24 @@ export function renderBinder() {
         }
       }
     }
-    grid.innerHTML = [...groups.entries()].map(([sys, arr]) => {
-      let ownedInGroup = 0;
-      for (const x of arr) if (save.cards[x.id]) ownedInGroup++;
-      const isOpen = sysExpanded.has(sys);
-      const showAll = sysExpandedMore.has(sys) || arr.length <= PAGE_SIZE;
-      const visible = isOpen ? (showAll ? arr : arr.slice(0, PAGE_SIZE)) : [];
-      const moreBtn = isOpen && !showAll
-        ? `<div class="pager sys-more-pager"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
-        : '';
-      return `<h3 class="group-title">
+    preserveFocusIn(grid, () => {
+      grid.innerHTML = [...groups.entries()].map(([sys, arr]) => {
+        let ownedInGroup = 0;
+        for (const x of arr) if (save.cards[x.id]) ownedInGroup++;
+        const isOpen = sysExpanded.has(sys);
+        const showAll = sysExpandedMore.has(sys) || arr.length <= PAGE_SIZE;
+        const visible = isOpen ? (showAll ? arr : arr.slice(0, PAGE_SIZE)) : [];
+        const moreBtn = isOpen && !showAll
+          ? `<div class="pager sys-more-pager"><button class="pager-btn" type="button" data-sys-more="${esc(sys)}">展开剩余 ${arr.length - visible.length} 张</button></div>`
+          : '';
+        return `<h3 class="group-title">
         <button class="link-inline sys-toggle-btn" type="button" data-sys-toggle="${esc(sys)}" aria-expanded="${isOpen ? 'true' : 'false'}">
           <span aria-hidden="true">${isOpen ? '▾' : '▸'}</span>${esc(sys)}
         </button>
         <span>${ownedInGroup}/${arr.length}${isOpen ? '' : ' · 展开'}</span>
       </h3>${isOpen ? `<div class="group-grid">${visible.map(cardHtml).join('')}</div>${moreBtn}` : ''}`;
-    }).join('');
+      }).join('');
+    });
   } else {
     grid.innerHTML = pageList.map(cardHtml).join('');
   }

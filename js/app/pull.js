@@ -307,7 +307,7 @@ export function showResult(res, { fromSpread = false } = {}) {
     <p class="result-report">${tail} · 单抽命中这张的概率 <b>1/${od.oneIn}</b></p>
   </div>`;
   const back = window.MysticaCardBack ? window.MysticaCardBack.cardBack(c.rarity) : '';
-  $('resultBody').innerHTML = `<div class="result-stage">
+  $('resultBody').innerHTML = `<div class="result-stage" tabindex="0" role="region" aria-label="抽卡结果详情">
     <div class="flip" id="flipWrap">
       <div class="flip-back r-${c.rarity}">${back}</div>
       <div class="flip-front">${cardMarkup(res.id)}</div>

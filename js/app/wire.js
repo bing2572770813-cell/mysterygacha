@@ -1,6 +1,6 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $ } from './dom.js';
+import { $, captureFocusTrigger, restoreFocus } from './dom.js';
 import { sfx } from './sfx.js';
 import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
@@ -132,29 +132,11 @@ function bindCoreControls() {
 function bindOverlayFocusManagement() {
   /* 遮罩层焦点管理：打开时记录触发者、锁定背景并播报结果，关闭时还回焦点 */
   let overlayTrigger = null;
-  let overlayTriggerSel = '';
-  let lastBgActive = null;
-  let lastBgActiveSel = '';
-  const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-    ? CSS.escape
-    : s => String(s).replace(/["\\]/g, '\\$&');
-
-  const describeTrigger = el => {
-    if (!el || typeof el.getAttribute !== 'function') return '';
-    if (el.id) return `#${escCss(el.id)}`;
-    for (const attr of ['data-buy', 'data-card', 'data-shelf', 'data-view', 'data-quest', 'data-ms', 'data-claim']) {
-      const val = el.getAttribute(attr);
-      if (val) return `[${attr}="${escCss(val)}"]`;
-    }
-    return '';
-  };
+  let lastBgTrigger = null;
 
   document.addEventListener('focusin', e => {
-    const t = e.target;
-    if (t && t !== document.body && typeof t.closest === 'function' && !t.closest('.overlay') && !t.closest('dialog')) {
-      lastBgActive = t;
-      lastBgActiveSel = describeTrigger(t);
-    }
+    const captured = captureFocusTrigger(e.target, { excludeSelector: '.overlay, dialog' });
+    if (captured) lastBgTrigger = captured;
   });
 
   const syncBgInert = () => {
@@ -183,20 +165,11 @@ function bindOverlayFocusManagement() {
   };
 
   const restoreOverlayFocus = () => {
-    let target = overlayTrigger;
-    const sel = overlayTriggerSel;
+    const captured = overlayTrigger;
     overlayTrigger = null;
-    overlayTriggerSel = '';
-    if ((!target || !target.isConnected) && sel) {
-      try { target = document.querySelector(sel); } catch {}
-    }
-    if (target && target.isConnected && !target.closest('[hidden]') && typeof target.focus === 'function') {
-      try { target.focus({ preventScroll: true }); return; } catch {}
-    }
-    const fallback = (ctx.view === 'home' && $('drawOne')) || $('main');
-    if (fallback && typeof fallback.focus === 'function') {
-      try { fallback.focus({ preventScroll: true }); } catch {}
-    }
+    restoreFocus(captured, {
+      fallbackElement: ctx.view === 'home' ? $('drawOne') : null,
+    });
   };
 
   if (typeof MutationObserver === 'undefined') return;
@@ -209,15 +182,9 @@ function bindOverlayFocusManagement() {
       if (nowHidden === wasHidden) return;
       wasHidden = nowHidden;
       if (!nowHidden) {
-        const active = document.activeElement;
         if (!overlayTrigger) {
-          if (active && active !== document.body && !active.closest('.overlay')) {
-            overlayTrigger = active;
-            overlayTriggerSel = describeTrigger(active);
-          } else if (lastBgActive || lastBgActiveSel) {
-            overlayTrigger = lastBgActive;
-            overlayTriggerSel = lastBgActiveSel;
-          }
+          overlayTrigger = captureFocusTrigger(document.activeElement, { excludeSelector: '.overlay' })
+            || lastBgTrigger;
         }
         syncBgInert();
         requestAnimationFrame(() => {

@@ -8,6 +8,7 @@ import { arg, fromRoot } from './lib/common.mjs';
 const TOKENS_PATH = resolve(arg('--tokens', fromRoot('css/tokens.css')));
 const STYLE_PATH = fromRoot('css/style.css');
 const PAGE_PATH = fromRoot('css/page.css');
+const ASTRO_PATH = fromRoot('js/ui/astrolabe.js');
 
 function parseColor(raw) {
   const s = String(raw || '').trim();
@@ -77,6 +78,7 @@ function parseRootTokens(cssText) {
 const tokensCss = readFileSync(TOKENS_PATH, 'utf8');
 const styleCss = readFileSync(STYLE_PATH, 'utf8');
 const pageCss = readFileSync(PAGE_PATH, 'utf8');
+const astroJs = readFileSync(ASTRO_PATH, 'utf8');
 const tokens = parseRootTokens(tokensCss);
 
 const getToken = name => {
@@ -146,8 +148,93 @@ for (const tok of ['--progress-fill-start', '--progress-fill-end']) {
   pushPair('progress', `${tok} on --well`, getToken(tok), getToken('--well'), 3.0);
 }
 
-// 5. 结构卫生检查：无重复 :root 色彩块、forced-colors 兜底存在、所有 HTML 均先加载 tokens.css
+// 4b. 抽卡记录稀有度徽章对比度 (>= 4.5:1, WCAG 2.2 SC 1.4.3)
+const badgeSurfaces = [
+  ['#fbf7ec', '#fbf7ec'],
+  ['#ffffff', '#ffffff'],
+];
+for (const tier of ['UR', 'SSR', 'SR', 'R', 'N']) {
+  const re = new RegExp(`\\.history-badge\\[data-tier="${tier}"\\]\\s*\\{([^}]*)\\}`, 'i');
+  const m = re.exec(styleCss);
+  if (!m) {
+    checks.push({ group: 'badge', label: `.history-badge[data-tier="${tier}"] 规则解析`, fg: '-', bg: '-', min: 4.5, ratio: 0, ok: false });
+    continue;
+  }
+  const bgMatch = /background\s*:\s*([^;]+);/i.exec(m[1]);
+  const fgMatch = /(?:^|[;\s])color\s*:\s*([^;]+);/i.exec(m[1]);
+  if (!bgMatch || !fgMatch) {
+    checks.push({ group: 'badge', label: `.history-badge[data-tier="${tier}"] 色彩解析`, fg: '-', bg: '-', min: 4.5, ratio: 0, ok: false });
+    continue;
+  }
+  const bgRaw = bgMatch[1].trim();
+  const fgRaw = fgMatch[1].trim();
+  for (const [sName, sVal] of badgeSurfaces) {
+    const resolvedBg = compositeOver(parseColor(bgRaw), parseColor(sVal));
+    const resolvedBgHex = `rgb(${Math.round(resolvedBg.r)}, ${Math.round(resolvedBg.g)}, ${Math.round(resolvedBg.b)})`;
+    pushPair('badge', `.history-badge[data-tier="${tier}"] on ${sName}`, fgRaw, resolvedBgHex, 4.5);
+  }
+}
+
+// 4c. 星图画布星辰对比度：已收录星辰与交互式未收录星辰在日光雪花石膏画布上均需 >= 3.0:1 (WCAG 2.2 SC 1.4.11)
+const tierColorsMatch = /const\s+TIER_COLORS\s*=\s*\{([\s\S]*?)\};/.exec(astroJs);
+const ownedAlphaMatch = /const\s+STAR_ALPHA_OWNED\s*=\s*([\d.]+)\s*;/.exec(astroJs);
+const unownedAlphaMatch = /const\s+STAR_ALPHA_UNOWNED\s*=\s*([\d.]+)\s*;/.exec(astroJs);
+const unownedLensAlphaMatch = /const\s+STAR_ALPHA_UNOWNED_LENS\s*=\s*([\d.]+)\s*;/.exec(astroJs);
+if (!tierColorsMatch || !ownedAlphaMatch || !unownedAlphaMatch || !unownedLensAlphaMatch) {
+  checks.push({ group: 'star', label: '星图 TIER_COLORS / STAR_ALPHA_* 常量解析', fg: '-', bg: '#f5eedc', min: 3.0, ratio: 0, ok: false });
+} else {
+  const starColors = new Map();
+  for (const m of tierColorsMatch[1].matchAll(/\b(N|R|SR|SSR|UR)\s*:\s*['"]([^'"]+)['"]/g)) {
+    starColors.set(m[1], m[2]);
+  }
+  const alphaStates = [
+    ['owned', Number(ownedAlphaMatch[1])],
+    ['unowned', Number(unownedAlphaMatch[1])],
+    ['unowned-lens', Number(unownedLensAlphaMatch[1])],
+  ];
+  const astroCanvases = [
+    ['astro-edge(#f5eedc)', '#f5eedc'],
+    ['astro-center(#ffffff)', '#ffffff'],
+  ];
+  for (const tier of ['N', 'R', 'SR', 'SSR', 'UR']) {
+    const hex = starColors.get(tier);
+    if (!hex) {
+      checks.push({ group: 'star', label: `星图 TIER_COLORS.${tier} 缺失`, fg: '-', bg: '#f5eedc', min: 3.0, ratio: 0, ok: false });
+      continue;
+    }
+    const baseRgb = parseColor(hex);
+    for (const [stateName, alpha] of alphaStates) {
+      const rgba = `rgba(${baseRgb.r}, ${baseRgb.g}, ${baseRgb.b}, ${alpha})`;
+      for (const [cName, cBg] of astroCanvases) {
+        pushPair('star', `astrolabe ${tier} (${stateName}, a=${alpha}) on ${cName}`, rgba, cBg, 3.0);
+      }
+    }
+  }
+}
+
+// 5. 结构卫生检查：无重复 :root 色彩块、forced-colors 兜底存在、所有 HTML 均先加载 tokens.css、交互控件边框使用 --line-control
 const structuralIssues = [];
+const requiredControlBorders = [
+  ['css/style.css', styleCss, '.tile-detail-btn', /\.tile-detail-btn\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.pd-card-item', /\.pd-card-item\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.history-export-btn', /\.history-export-btn\s*\{[^}]*border-color\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.history-select', /\.history-select\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.history-pill', /\.history-pill\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.history-page-btn', /\.history-page-btn\s*\{[^}]*border-color\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.pity-hit-pill.is-early', /\.pity-hit-pill\.is-early\s*\{[^}]*border-color\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.pity-hit-pill.is-mid', /\.pity-hit-pill\.is-mid\s*\{[^}]*border-color\s*:[^;]*--line-control/i],
+  ['css/style.css', styleCss, '.pity-hit-pill.is-late', /\.pity-hit-pill\.is-late\s*\{[^}]*border-color\s*:[^;]*--line-control/i],
+  ['js/ui/astrolabe.js', astroJs, '.astro-dir-toggle', /\.astro-dir-toggle\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['js/ui/astrolabe.js', astroJs, '.astro-dir-close', /\.astro-dir-close\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['js/ui/astrolabe.js', astroJs, '.astro-dir-item', /\.astro-dir-item\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['js/ui/astrolabe.js', astroJs, '.astro-btn', /\.astro-btn\s*\{[^}]*border\s*:[^;]*--line-control/i],
+  ['js/ui/astrolabe.js', astroJs, '.astro-sync-item', /\.astro-sync-item\s*\{[^}]*border\s*:[^;]*--line-control/i],
+];
+for (const [fileLabel, src, sel, re] of requiredControlBorders) {
+  if (!re.test(src)) {
+    structuralIssues.push(`${fileLabel} 中的交互控件 ${sel} 未使用 --line-control 边框令牌`);
+  }
+}
 if (/(?:^|\n)\s*:root\s*\{/.test(styleCss.replace(/\/\*[\s\S]*?\*\//g, ''))) {
   structuralIssues.push('css/style.css 仍包含重复的 :root 令牌块');
 }
@@ -174,8 +261,8 @@ for (const [file, nextCss] of [
 }
 
 const failedPairs = checks.filter(c => !c.ok);
-const minText = Math.min(...checks.filter(c => c.group === 'text' || c.group === 'hero').map(c => c.ratio));
-const minNonText = Math.min(...checks.filter(c => c.group === 'border' || c.group === 'progress').map(c => c.ratio));
+const minText = Math.min(...checks.filter(c => c.group === 'text' || c.group === 'hero' || c.group === 'badge').map(c => c.ratio));
+const minNonText = Math.min(...checks.filter(c => c.group === 'border' || c.group === 'progress' || c.group === 'star').map(c => c.ratio));
 
 console.log(`令牌对比度检查（${checks.length} 组配色：文本最低 ${minText.toFixed(2)}:1 / 阈值 4.50:1，非文本最低 ${minNonText.toFixed(2)}:1 / 阈值 3.00:1）`);
 for (const f of failedPairs) {

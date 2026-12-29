@@ -336,7 +336,7 @@ export function openCard(id, opts = {}) {
   const actionsHtml = `<div class="result-actions insp-actions">
     <button class="btn" type="button" id="cardFav">${save.fav.includes(id) ? '取消收藏' : '收藏'}</button>
     <button class="btn" type="button" id="cardAstro">在星图中查看</button>
-    <button class="btn" type="button" id="cardShare" aria-label="保存卡面图片">存图</button>
+    <button class="btn" type="button" id="cardShare">存图</button>
     <button class="btn" type="button" id="cardCopyLink">复制链接</button>
   </div>
   <span class="insp-sr" id="inspCopyStatus" role="status" aria-live="polite"></span>`;
