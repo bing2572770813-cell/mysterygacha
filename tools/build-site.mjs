@@ -4,7 +4,6 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirStats, fromRoot, readJSON, ROOT, walkFiles, writeJSON } from './lib/common.mjs';
 import { deriveMetaCsp, injectSecurityMeta, readGlobalHeaders } from './lib/headers.mjs';
-import { FEATURES } from '../js/app/features.js';
 
 const DIST = fromRoot('dist');
 
@@ -220,7 +219,7 @@ if (existsSync(indexPath)) {
   const slim = readJSON(indexPath);
   delete slim.notes;
   delete slim.arts;
-  if (!FEATURES.synth) delete slim.recipes;
+  delete slim.recipes;
   const json = JSON.stringify(slim);
   writeFileSync(indexPath, json);
   inlineIndex = `<script id="poolIndex" type="application/json">${json}</script>`;
@@ -461,8 +460,6 @@ function minifyJs(src) {
     html = html.replace(/<script src="js\/(?:core|ui)\/[^"]+"><\/script>\r?\n?/g, '');
     writeFileSync(htmlPath, html);
     for (const rel of mergePaths) rmSync(join(DIST, rel), { force: true });
-    // synth.js 仅保留供单测引用，运行时不加载，不随 dist 分发
-    rmSync(join(DIST, 'js/core/synth.js'), { force: true });
     for (const dir of ['js/core', 'js/ui']) {
       const d = join(DIST, dir);
       if (existsSync(d) && readdirSync(d).length === 0) rmSync(d, { recursive: true, force: true });

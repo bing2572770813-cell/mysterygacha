@@ -5,7 +5,6 @@ import { sfx } from './../sfx.js';
 import { shortcutsDialogHtml } from './../shortcuts.js';
 import { persist, resetSave, freshSave, importSave, levelState } from './../store.js';
 import { openPackDetails } from './../pack-details.js';
-import { FEATURES } from './../features.js';
 import { COLLECTION_MILESTONES } from './../progression.js';
 import {
   SHORTCUTS_KEY,
@@ -158,7 +157,7 @@ export function openHelp() {
       <dt>收录</dt><dd>抽到的卡片自动计入图鉴并按体系归类；重复卡转化为星辰，首次收录额外 +10 星辰</dd>
       <dt>成套保底</dt><dd>某套系仅剩 1–2 张未收录时，购买该套系卡包<b>必出未收录卡</b></dd>
       <dt>定向兑换</dt><dd>任意未收录卡片均可在卡片详情页直接用星辰兑换，价格为今日货架价的三倍</dd>
-      <dt>目标</dt><dd>包含每日 3 项委托、${milestoneCount} 档收集里程碑、${setCount} 套系集齐奖励${FEATURES.synth ? '及 30 条卡片合成配方' : ''}</dd>
+      <dt>目标</dt><dd>包含每日 3 项委托、${milestoneCount} 档收集里程碑、${setCount} 套系集齐奖励</dd>
     </dl>
     <p class="settings-sub"><b>数值规则</b></p>
     <dl class="detail-grid">

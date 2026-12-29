@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+const prngSrc = readFileSync(new URL('../js/core/prng.js', import.meta.url), 'utf8');
 const glyphsSrc = readFileSync(new URL('../js/ui/glyphs.js', import.meta.url), 'utf8');
 
 function loadGlyphs() {
   const sandbox = { Math, Number, String, Object, Map };
   sandbox.window = sandbox;
+  sandbox.self = sandbox;
   sandbox.globalThis = sandbox;
+  vm.runInNewContext(prngSrc, sandbox);
   vm.runInNewContext(glyphsSrc, sandbox);
   return sandbox.MysticaGlyphs;
 }

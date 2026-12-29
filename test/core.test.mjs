@@ -6,7 +6,6 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
 const Econ = require('../js/core/economy.js');
-const Synth = require('../js/core/synth.js');
 const Trophy = require('../js/core/trophy.js');
 const Quests = require('../js/core/quests.js');
 const OddsReport = require('../js/core/odds-report.js');
@@ -121,20 +120,6 @@ test('十连第 10 抽保 SR', () => {
   assert.equal(f.length, 10);
   assert.equal(f[9], 2);
   assert.ok(f.slice(0, 9).every(x => x === 0));
-});
-
-test('合成校验与扣除', () => {
-  const recipe = pool.recipes.find(r => r.id === 'recipe-taiji');
-  const inv = { 'gua-01': 1, 'gua-02': 1, 'rune-isa': 2 };
-  assert.equal(Synth.check(inv, recipe, 0).ok, true);
-  Synth.apply(inv, recipe);
-  assert.equal(inv['gua-01'], undefined);
-  assert.equal(inv['rune-isa'], 2);
-  assert.equal(Synth.check(inv, recipe, 0).ok, false);
-  const costly = pool.recipes.find(r => r.id === 'recipe-world');
-  const inv2 = Object.fromEntries(costly.inputs.map(id => [id, 1]));
-  assert.equal(Synth.check(inv2, costly, 50).ok, false, '星辰不足应失败');
-  assert.equal(Synth.check(inv2, costly, 200).ok, true);
 });
 
 test('奖杯按统计与新达成判定', () => {
@@ -505,29 +490,6 @@ test('经济与全核心模块：对抗性输入下零 NaN / Infinity / 负余�
   assert.equal(Econ.stardustFor(99), 0);
 });
 
-test('合成边界：重复材料计数、精确边界、缺失材料、负数/NaN 星辰与空配方', () => {
-  const dupRecipe = { id: 'r-dup', inputs: ['a', 'a', 'b'], output: 'c', cost: 100 };
-  assert.equal(Synth.check(null, null, 0).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, { id: 'empty', inputs: [], output: 'c', cost: 0 }, 100).ok, false);
-  assert.equal(Synth.check({ a: 1, b: 1 }, dupRecipe, 100).ok, false, '同名材料需要 2 张，1 张应失败');
-  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, 99).ok, false, '差 1 星辰应失败');
-  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, -100).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, NaN).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, dupRecipe, 100).ok, true, '精确边界应通过');
-
-  const inv = { a: 2, b: 1 };
-  const res = Synth.apply(inv, dupRecipe);
-  assert.deepEqual(res, { consumed: ['a', 'a', 'b'], output: 'c', cost: 100 });
-  assert.equal(inv.a, undefined, '精确扣完应删除键');
-  assert.equal(inv.b, undefined);
-
-  // 对抗性库存（负数/NaN）调用 apply 不产生负值或 NaN
-  const badInv = { a: -3, b: NaN };
-  Synth.apply(badInv, dupRecipe);
-  assert.equal(badInv.a, undefined);
-  assert.equal(badInv.b, undefined);
-});
-
 test('每日委托：跨日轮换、分槽不重类、边界进度夹逼、领取幂等与 summary', () => {
   const off = ['synth1', 'synth2', 'synth3'];
   const seenSets = new Set();
@@ -618,7 +580,7 @@ test('卡池索引完整性、未知 ID 容错与空卡包抛错', () => {
 });
 
 test('核心纯度：js/core/*.js 零 DOM/Storage 全局依赖且零循环引用', () => {
-  const coreFiles = ['prng.js', 'pool.js', 'draw.js', 'economy.js', 'odds-report.js', 'synth.js', 'quests.js', 'trophy.js'];
+  const coreFiles = ['prng.js', 'pool.js', 'draw.js', 'economy.js', 'odds-report.js', 'quests.js', 'trophy.js'];
   const forbiddenGlobals = /\b(window|document|localStorage|sessionStorage|indexedDB|navigator|location|HTMLElement)\b/;
   const deps = new Map();
 

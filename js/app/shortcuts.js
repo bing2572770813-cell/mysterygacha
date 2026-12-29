@@ -45,7 +45,7 @@ export function formatDrawAnnouncement(items, pool) {
   if (list.length === 1) {
     const r = list[0], c = pool.card(r.id);
     if (!c) return '';
-    const st = r.synth ? (r.isNew ? '合成新收录' : '合成已有') : (r.isNew ? '新收录' : `重复，拆解 ${r.dust || 0} 星辰`);
+    const st = r.isNew ? '新收录' : `重复，拆解 ${r.dust || 0} 星辰`;
     return `抽取完成：获得 ${c.rarity} 稀有度「${c.name_cn}」（${st}）`;
   }
   let best = null, bestR = -1, news = 0, dust = 0;

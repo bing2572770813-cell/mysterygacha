@@ -294,10 +294,7 @@ export function showResult(res, { fromSpread = false } = {}) {
   }
   const c = pool.card(res.id);
   const od = drawOddsOf(c);
-  /* 合成产物也走这个结果层：重复时不能叫「拆解」，合成不发星辰 */
-  const tail = res.synth
-    ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
-    : (res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰');
+  const tail = res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰';
   const footer = `<div class="result-footer">
     <div class="result-actions">
       <button class="btn" data-fav="${res.id}" type="button">${ctx.save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>

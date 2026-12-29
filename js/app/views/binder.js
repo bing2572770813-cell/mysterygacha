@@ -5,7 +5,6 @@ import { formatBinderAnnouncement } from './../shortcuts.js';
 import { entryScore, hayOf, isLoreLoaded, ensureLore } from './../entries.js';
 import { VOLUMES, filterAndSortCards } from './../catalog.js';
 import { openCard } from './../card.js';
-import { FEATURES } from './../features.js';
 
 const Face = window.MysticaFace;
 const pool = ctx.pool;
@@ -27,8 +26,6 @@ const OWNED_OPTIONS = [
   ['owned', '已收录'],
   ['unowned', '未收录'],
 ];
-
-const showCompletenessSort = () => !!(FEATURES.craftSort || FEATURES.sortCompleteness);
 
 /* 按体系分组的展开状态：避免一次渲染全部 800 张卡，只展开首屏或用户点开的体系。 */
 let sysExpanded = new Set();
@@ -195,9 +192,7 @@ function syncFilterBadge() {
 function ensureFilterControls() {
   const sb = $('sortBy');
   if (sb && !sb.dataset.ready) {
-    const showQueue = showCompletenessSort();
-    sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
-      + `<option value="queue" id="sortQueue"${showQueue ? '' : ' hidden'}>按资料完整度</option>`;
+    sb.innerHTML = SORT_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     sb.dataset.ready = '1';
   }
   let fo = $('filterOwned');
@@ -308,8 +303,6 @@ function renderVolumes(ownedCount) {
 function renderTierPills() {
   ensureFilterControls();
   const sb = $('sortBy');
-  const sq = $('sortQueue');
-  if (sq) sq.hidden = !showCompletenessSort();
   if (sb) {
     sb.value = bstate.sort;
     if (!sb.dataset.bound) {

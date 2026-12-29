@@ -1,9 +1,12 @@
 /* 每日委托的纯逻辑：池子、按日期分槽稳定挑三个（同日不同类）、进度累加与完成统计。不碰 DOM 与存档。 */
 (function (root, factory) {
-  const api = factory();
+  const prng = (typeof module === 'object' && module.exports && typeof require === 'function')
+    ? require('./prng.js')
+    : (root && root.MysticaPrng) || null;
+  const api = factory(prng);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaQuests = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (prng) {
   'use strict';
 
   const DAILY_BONUS = 100;
@@ -79,24 +82,11 @@
   const def = id => (typeof id === 'string' ? BY_ID.get(id) : undefined);
 
   function seededRandom(dateKey) {
-    let seed = 0;
-    const str = dateKey == null ? '' : String(dateKey);
-    for (let i = 0; i < str.length; i++) seed = (Math.imul(seed ^ str.charCodeAt(i), 131) + 7) >>> 0;
-    let a = seed || 1;
-    return () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    return prng.rngFrom(prng.hashKey(dateKey, 7));
   }
 
   function pickOne(list, random) {
-    if (!list.length) return null;
-    const r = Number(random());
-    const idx = Number.isFinite(r) ? Math.floor(r * list.length) : 0;
-    return list[Math.min(list.length - 1, Math.max(0, idx))];
+    return prng.pick(list, random);
   }
 
   /* 用日期做种子，按「抽卡 / 发现整理 / 集市或稀有」三个槽位稳定挑 3 条，
