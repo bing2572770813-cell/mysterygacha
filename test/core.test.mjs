@@ -863,3 +863,65 @@ test('odds-report: 同档防重复偏置 (TIER_BIAS) 按当前收录比例精确
   assert.equal(ssrFull.biasChance, 0);
   assert.equal(ssrFull.biasActive, false);
 });
+
+test('Draw.run 批量路径（count > 32）与 Draw.createRunner 有状态路径在基础包、长尾偏置、成套保底与全满图鉴下严格等价', () => {
+  const Prng = require('../js/core/prng.js');
+  const scenarios = [
+    { name: '基础包空图鉴', kind: 'base', count: 120, level: 8, seed: 202611, owned: {} },
+    {
+      name: '基础包长尾偏置（75% 已收）',
+      kind: 'base',
+      count: 90,
+      level: 18,
+      seed: 202622,
+      owned: Object.fromEntries(data.cards.slice(0, Math.floor(data.cards.length * 0.75)).map(c => [c.id, 1])),
+    },
+    {
+      name: '成套包（含成套保底与收齐）',
+      kind: 'set:set-runes',
+      count: 48,
+      level: 10,
+      seed: 202633,
+      owned: Object.fromEntries(pool.set('set-runes').ids.slice(0, 12).map(id => [id, 1])),
+    },
+    {
+      name: '全满图鉴（800/800）',
+      kind: 'base',
+      count: 50,
+      level: 25,
+      seed: 202644,
+      owned: Object.fromEntries(data.cards.map(c => [c.id, 2])),
+    },
+  ];
+
+  for (const sc of scenarios) {
+    const ownedSnapshot = JSON.stringify(sc.owned);
+    const batch = Draw.run(pool, Econ, {
+      kind: sc.kind,
+      count: sc.count,
+      level: sc.level,
+      pity: freshPity(),
+      rng: Prng.rngFrom(sc.seed),
+      owned: sc.owned,
+    });
+    assert.equal(JSON.stringify(sc.owned), ownedSnapshot, `${sc.name}: Draw.run 不得修改入参 owned`);
+
+    const runner = Draw.createRunner(pool, Econ, {
+      kind: sc.kind,
+      pity: freshPity(),
+      rng: Prng.rngFrom(sc.seed),
+      owned: sc.owned,
+    });
+    assert.equal(batch.pulls.length, sc.count);
+    for (let i = 0; i < sc.count; i++) {
+      const a = batch.pulls[i];
+      const b = runner.pullOne(sc.level, 0);
+      assert.equal(a.id, b.id, `${sc.name} 第 ${i + 1} 抽 id 不一致`);
+      assert.equal(a.tierIndex, b.tierIndex, `${sc.name} 第 ${i + 1} 抽 tierIndex 不一致`);
+      assert.equal(a.floor, b.floor, `${sc.name} 第 ${i + 1} 抽 floor 不一致`);
+      assert.equal(a.pityHit, b.pityHit, `${sc.name} 第 ${i + 1} 抽 pityHit 不一致`);
+    }
+    assert.deepEqual(batch.pity, runner.pity, `${sc.name}: 最终保底状态不一致`);
+  }
+});
+

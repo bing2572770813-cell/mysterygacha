@@ -2360,3 +2360,274 @@ test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAtt
   }
   reset();
 });
+
+test('store 快速落盘：内部 persist 直接序列化不重建 800 卡映射，外部导入/重置仍完整执行 sanitizeSave', () => {
+  reset();
+  // 构造 800 张卡 + 1005 条历史（超出上限 5 条）的满载存档
+  for (const c of data.cards) ctx.save.cards[c.id] = 2;
+  ctx.save.history = Array.from({ length: 1005 }, (_, i) => ({
+    ts: 1700000000000 + i,
+    id: sampleCardId,
+    kind: 'base',
+    tier: 0,
+    isNew: false,
+    dust: 1,
+    pityHit: false,
+    pity: { sr: 1, ssr: 1, ur: 1 },
+  }));
+  ctx.save.stardust = -15; // 触发 O(1) 标量兜底夹逼
+
+  const cardsRefBefore = ctx.save.cards;
+  const favRefBefore = ctx.save.fav;
+  const t0 = performance.now();
+  for (let i = 0; i < 40; i++) {
+    ctx.save.stardust = i === 0 ? -15 : i;
+    S.persist();
+  }
+  const elapsed = performance.now() - t0;
+
+  assert.equal(ctx.save.cards, cardsRefBefore, 'persist 快速路径不得重建 800 卡对象引用');
+  assert.equal(ctx.save.fav, favRefBefore, 'persist 快速路径不得重建 fav 数组引用');
+  assert.equal(ctx.save.history.length, S.MAX_HISTORY, 'persist 仍应截断超长 history');
+  assert.ok(elapsed < 400, `40 次 800 卡 persist 应快速完成，实测 ${elapsed.toFixed(1)}ms`);
+
+  const stored = JSON.parse(localStorage.getItem('mystica-save-1'));
+  assert.equal(Object.keys(stored.cards).length, data.cards.length);
+  assert.equal(stored.stardust, 39);
+
+  // 外部不可信输入（importSave / resetSave）仍完整执行 sanitizeSave 过滤非法卡 id
+  S.importSave({
+    v: 2,
+    stardust: 300,
+    cards: { [sampleCardId]: 3, 'non-existent-card': 9 },
+    fav: [sampleCardId, 'non-existent-card'],
+  });
+  assert.equal(ctx.save.cards[sampleCardId], 3);
+  assert.equal(ctx.save.cards['non-existent-card'], undefined, 'importSave 必须清理不存在的卡 id');
+  assert.deepEqual(ctx.save.fav, [sampleCardId]);
+  reset();
+});
+
+test('路由返回键：抽卡遮罩与工具弹窗打开时按后退仅关闭浮层不切走底层视图；关闭卡片弹窗弹出 card hash 不留重复记录', async () => {
+  reset();
+  const prevHistory = globalThis.history;
+  const prevQsa = document.querySelectorAll;
+  const landmark = fakeEl('main');
+  landmark.inert = true;
+  landmark.setAttribute('aria-hidden', 'true');
+  document.querySelectorAll = sel => (sel.includes('main#main') ? [landmark] : []);
+
+  // 模拟支持 pushState / replaceState / back / go 的浏览器历史栈
+  const stack = [{ hash: '#binder', state: { view: 'binder', card: null } }];
+  let idx = 0;
+  let backCalls = 0;
+  const simHistory = {
+    get state() { return stack[idx].state; },
+    pushState(state, _title, url) {
+      const i = String(url || '').indexOf('#');
+      const h = i >= 0 ? String(url).slice(i) : '';
+      stack.splice(idx + 1);
+      stack.push({ hash: h, state });
+      idx = stack.length - 1;
+      globalThis.location.hash = h;
+    },
+    replaceState(state, _title, url) {
+      const i = String(url || '').indexOf('#');
+      const h = i >= 0 ? String(url).slice(i) : '';
+      stack[idx] = { hash: h, state };
+      globalThis.location.hash = h;
+    },
+    back() {
+      backCalls++;
+      if (idx <= 0) return;
+      idx -= 1;
+      globalThis.location.hash = stack[idx].hash;
+      emitWindow('popstate', { state: stack[idx].state });
+    },
+    go(delta) {
+      const next = Math.max(0, Math.min(stack.length - 1, idx + delta));
+      if (next === idx) return;
+      idx = next;
+      globalThis.location.hash = stack[idx].hash;
+      emitWindow('popstate', { state: stack[idx].state });
+    },
+  };
+  globalThis.history = simHistory;
+
+  try {
+    location.hash = '#binder';
+    R.initRouter();
+    R.go('home');
+    assert.equal(ctx.view, 'home');
+    assert.equal(location.hash, '#home');
+
+    // 1. 单抽结果遮罩打开时按浏览器后退：关闭遮罩、解锁背景 inert，不切走 home
+    const resOv = document.getElementById('resultOverlay');
+    resOv.hidden = false;
+    landmark.inert = true;
+    landmark.setAttribute('aria-hidden', 'true');
+    simHistory.back();
+    assert.equal(resOv.hidden, true, '按后退应关闭 #resultOverlay');
+    assert.equal(landmark.inert, false, '关闭抽卡遮罩后应解锁背景 inert');
+    assert.equal(landmark.getAttribute('aria-hidden'), null, '关闭抽卡遮罩后应移除 aria-hidden');
+    assert.equal(ctx.view, 'home', '关闭遮罩不应切走底层视图');
+
+    // 2. 十连遮罩打开时按浏览器后退：同样仅关闭遮罩
+    const tenOv = document.getElementById('tenOverlay');
+    tenOv.hidden = false;
+    simHistory.back();
+    assert.equal(tenOv.hidden, true, '按后退应关闭 #tenOverlay');
+    assert.equal(ctx.view, 'home');
+
+    // 3. 工具弹窗（非卡片弹窗）打开时按浏览器后退：仅关闭弹窗不切走底层视图
+    const dlg = document.getElementById('dialog');
+    dlg.showModal();
+    assert.equal(dlg.open, true);
+    simHistory.back();
+    assert.equal(dlg.open, false, '按后退应关闭工具弹窗');
+    assert.equal(ctx.view, 'home', '关闭工具弹窗不应切走底层视图');
+
+    // 4. 打开卡片弹窗后用户手动关闭：通过 history.back() 弹出 #card/<id>，不留重复 #market 历史
+    R.go('market');
+    const lenBeforeCard = stack.length;
+    assert.equal(openCard(sampleCardId), true);
+    assert.equal(location.hash, '#card/' + sampleCardId);
+    assert.equal(stack.length, lenBeforeCard + 1);
+    const prevBackCalls = backCalls;
+    dlg.close();
+    await new Promise(r => queueMicrotask(r));
+    assert.equal(backCalls, prevBackCalls + 1, '关闭卡片弹窗应调用 history.back() 弹出 card hash');
+    assert.equal(location.hash, '#market');
+    assert.equal(idx, lenBeforeCard - 1, '历史指针应回到原 #market 条目，不产生重复条目');
+
+    // 5. 关闭卡片弹窗后紧跟同步 go('astrolabe')（如「在星图中查看」）：不应被延迟 history.back() 误回退
+    assert.equal(openCard(sampleCardId), true);
+    const backBeforeAstro = backCalls;
+    dlg.close();
+    R.go('astrolabe');
+    await new Promise(r => queueMicrotask(r));
+    assert.equal(backCalls, backBeforeAstro, '同步跳转星图时不应再触发 history.back()');
+    assert.equal(ctx.view, 'astrolabe');
+  } finally {
+    globalThis.history = prevHistory;
+    document.querySelectorAll = prevQsa;
+    reset();
+  }
+});
+
+test('离线容错：懒加载视图、工具弹窗与卡片深链加载失败时显示加载态、友好报错与重试恢复，sw.js 预缓存全部懒加载模块', async () => {
+  reset();
+  let failMode = true;
+  let binderRenders = 0;
+  let settingsOpens = 0;
+  R.setDynamicImporter(async spec => {
+    if (failMode) throw new Error('offline:' + spec);
+    if (spec === './views/binder.js') return { fillFilters() {}, renderBinder() { binderRenders++; } };
+    if (spec === './views/settings.js') return { openHelp() { settingsOpens++; } };
+    if (spec === './card.js') return { openCard: () => true };
+    throw new Error('unexpected:' + spec);
+  });
+
+  try {
+    // 1. 懒加载视图失败 -> 显示加载态 -> 显示错误与重试按钮 -> 点击重试后恢复渲染
+    const pFail = R.go('binder', { force: true });
+    const statusEl = document.getElementById('viewStatus-binder');
+    assert.ok(statusEl && statusEl.hidden === false, '加载中应显示视图状态容器');
+    assert.equal(statusEl.getAttribute('role'), 'status');
+    await pFail;
+    assert.equal(statusEl.getAttribute('role'), 'alert', '加载失败后应切换为 alert 错误提示');
+    assert.match(statusEl.innerHTML, /加载失败/);
+    const retryBtn = document.getElementById('viewRetry-binder');
+    assert.ok(retryBtn && typeof retryBtn.onclick === 'function', '失败态应绑定视图重试按钮');
+
+    failMode = false;
+    await retryBtn.onclick();
+    assert.equal(binderRenders, 1, '点击重试后应成功渲染图鉴视图');
+    assert.equal(statusEl.hidden, true, '恢复成功后应隐藏错误提示');
+
+    // 2. 工具弹窗加载失败 -> 显示错误与重试按钮 -> 点击重试后成功打开
+    failMode = true;
+    const spec = { id: 'openHelp', title: '说明', spec: './views/settings.js', open: m => m.openHelp() };
+    const okFail = await R.openUtilityDialog(spec);
+    assert.equal(okFail, false);
+    const dlgBody = document.getElementById('dialogBody');
+    assert.match(dlgBody.innerHTML, /加载失败/);
+    const dlgRetry = document.getElementById('dialogRetry');
+    assert.ok(dlgRetry && typeof dlgRetry.onclick === 'function', '工具弹窗失败态应绑定重试按钮');
+
+    failMode = false;
+    await dlgRetry.onclick();
+    assert.equal(settingsOpens, 1, '点击重试后应成功打开工具弹窗');
+  } finally {
+    R.setDynamicImporter(null);
+    reset();
+  }
+
+  // 3. 验证 sw.js 的 LAZY_MODULES 覆盖全部懒加载视图、星图与工具弹窗模块，并在 message / navigate 时预缓存
+  const { runInNewContext } = await import('node:vm');
+  const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const lazyMatch = swSrc.match(/const LAZY_MODULES = \[([\s\S]*?)\];/);
+  assert.ok(lazyMatch, 'sw.js 必须声明 LAZY_MODULES 懒加载预缓存清单');
+  const lazyItems = [...lazyMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.equal(lazyItems.length, new Set(lazyItems).size, 'LAZY_MODULES 不得包含重复项');
+  for (const mod of [
+    'js/app/card.js',
+    'js/app/catalog.js',
+    'js/app/entries.js',
+    'js/app/pack-details.js',
+    'js/app/share.js',
+    'js/app/views/archive.js',
+    'js/app/views/astrolabe.js',
+    'js/app/views/binder.js',
+    'js/app/views/history.js',
+    'js/app/views/market.js',
+    'js/app/views/settings.js',
+    'js/app/views/trophy.js',
+    'js/ui/astrolabe.js',
+  ]) {
+    assert.ok(lazyItems.includes(mod), `LAZY_MODULES 必须包含 ${mod}`);
+    assert.ok(readFileSync(new URL('../' + mod, import.meta.url)).length > 0, `模块文件存在：${mod}`);
+  }
+
+  // 在隔离 VM 中验证 WARM_LAZY_MODULES 消息会将全部懒加载模块写入缓存
+  const listeners = new Map();
+  const cached = new Map();
+  const fetchedUrls = [];
+  const sandbox = {
+    location: { origin: 'https://example.test' },
+    URL,
+    Response,
+    caches: {
+      async keys() { return []; },
+      async open() {
+        return {
+          async match(u) { return cached.get(u) || null; },
+          async put(u, res) { cached.set(u, res); },
+          async keys() { return []; },
+        };
+      },
+      async delete() { return true; },
+    },
+    async fetch(url) {
+      fetchedUrls.push(url);
+      return { ok: true, clone() { return this; } };
+    },
+    self: null,
+  };
+  sandbox.self = {
+    addEventListener(type, fn) { listeners.set(type, fn); },
+    async skipWaiting() {},
+    clients: { async claim() {} },
+  };
+  runInNewContext(swSrc, sandbox);
+  const onMsg = listeners.get('message');
+  assert.equal(typeof onMsg, 'function', 'sw.js 应注册 message 监听器');
+  let warmDone = null;
+  onMsg({ data: { type: 'WARM_LAZY_MODULES' }, waitUntil(p) { warmDone = p; } });
+  await warmDone;
+  assert.deepEqual(fetchedUrls.sort(), [...lazyItems].sort(), 'WARM_LAZY_MODULES 应预缓存全部懒加载模块');
+  for (const url of lazyItems) {
+    assert.ok(cached.has(url), `缓存中应包含 ${url}`);
+  }
+});
+

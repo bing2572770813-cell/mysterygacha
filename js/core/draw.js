@@ -114,6 +114,64 @@
     };
   }
 
+  /* O(1) 未收录索引：供批量 Draw.run 与有状态 createRunner 共用，
+     按档位维护未收录列表、执行同档防重复改判与 O(1) swap-pop 标记已收录。 */
+  function createUnownedIndex(pool, kind, owned) {
+    const tierCount = pool.TIERS.length;
+    const unownedByTier = new Array(tierCount);
+    const tierTotals = new Array(tierCount);
+    const posById = new Map();
+    let remaining = 0;
+
+    for (let t = 0; t < tierCount; t++) {
+      const cands = tierCandidates(pool, kind, t);
+      tierTotals[t] = cands.length;
+      const list = [];
+      for (let j = 0; j < cands.length; j++) {
+        const cid = cands[j];
+        if (!owned[cid]) {
+          posById.set(cid, list.length);
+          list.push(cid);
+        }
+      }
+      unownedByTier[t] = list;
+      remaining += list.length;
+    }
+
+    const index = {
+      remaining,
+      pickReplacement(id, tierIndex, floor, rng) {
+        const list = unownedByTier[tierIndex];
+        const missingCount = list ? list.length : 0;
+        if (missingCount > 0) {
+          const ownedRatio = 1 - missingCount / tierTotals[tierIndex];
+          const chance = tierUnownedChance(tierIndex, ownedRatio, floor);
+          if (chance >= 1 || (chance > 0 && rng() < chance)) {
+            let k = (rng() * missingCount) | 0;
+            if (k < 0) k = 0;
+            else if (k >= missingCount) k = missingCount - 1;
+            return list[k];
+          }
+        }
+        return id;
+      },
+      markOwned(id, tierIndex) {
+        const list = unownedByTier[tierIndex];
+        const pos = posById.get(id);
+        if (list && pos !== undefined) {
+          const last = list.pop();
+          if (pos < list.length) {
+            list[pos] = last;
+            posById.set(last, pos);
+          }
+          posById.delete(id);
+          index.remaining -= 1;
+        }
+      },
+    };
+    return index;
+  }
+
   /* 跑 count 连。十连时第 10 抽强制 SR+；成套包在差 1–2 张时逐抽补缺；
      长尾阶段在同档同包内按进度偏置未收录卡，SSR/UR 保底命中时优先给未收录卡。
      返回每抽的 { id, tierIndex, floor, pityHit } 与结算后的保底状态（不修改入参）。 */
@@ -136,60 +194,21 @@
     // 大批量（count > 32 且传入 owned）启用 O(1) 未收录表，避免每抽线性扫描
     if (owned && count > 32) {
       const batchOwned = Object.create(null);
-      const tierCount = pool.TIERS.length;
-      const unownedByTier = new Array(tierCount);
-      const tierTotals = new Array(tierCount);
-      const posById = new Map();
-      let remainingUnowned = 0;
-      for (let t = 0; t < tierCount; t++) {
-        const cands = tierCandidates(pool, kind, t);
-        tierTotals[t] = cands.length;
-        const list = [];
-        for (let j = 0; j < cands.length; j++) {
-          const cid = cands[j];
-          if (!owned[cid]) {
-            posById.set(cid, list.length);
-            list.push(cid);
-          }
-        }
-        unownedByTier[t] = list;
-        remainingUnowned += list.length;
-      }
+      const unowned = createUnownedIndex(pool, kind, owned);
 
       for (let i = 0; i < count; i++) {
-        const forced = isSet && remainingUnowned > 0 ? setPity(pool, owned, kind, rng, batchOwned) : null;
+        const forced = isSet && unowned.remaining > 0 ? setPity(pool, owned, kind, rng, batchOwned) : null;
         const pityFloor = econ.advancePity(pity);
         const floor = floors ? Math.max(floors[i], pityFloor) : pityFloor;
         let id = forced || pool.draw(kind, odds, floor, rng);
         const tierIndex = pool.tierIndex(id);
-        if (remainingUnowned > 0) {
+        if (unowned.remaining > 0) {
           if (!forced && (owned[id] || batchOwned[id])) {
-            const list = unownedByTier[tierIndex];
-            const missingCount = list ? list.length : 0;
-            if (missingCount > 0) {
-              const ownedRatio = 1 - missingCount / tierTotals[tierIndex];
-              const chance = tierUnownedChance(tierIndex, ownedRatio, floor);
-              if (chance >= 1 || (chance > 0 && rng() < chance)) {
-                let k = (rng() * missingCount) | 0;
-                if (k < 0) k = 0;
-                else if (k >= missingCount) k = missingCount - 1;
-                id = list[k];
-              }
-            }
+            id = unowned.pickReplacement(id, tierIndex, floor, rng);
           }
           if (!owned[id] && !batchOwned[id]) {
             batchOwned[id] = 1;
-            remainingUnowned -= 1;
-            const list = unownedByTier[tierIndex];
-            const pos = posById.get(id);
-            if (list && pos !== undefined) {
-              const last = list.pop();
-              if (pos < list.length) {
-                list[pos] = last;
-                posById.set(last, pos);
-              }
-              posById.delete(id);
-            }
+            unowned.markOwned(id, tierIndex);
           }
         }
         const pityAtPull = { sr: pity.sr, ssr: pity.ssr, ur: pity.ur };
@@ -227,65 +246,25 @@
     const rng = typeof o.rng === 'function' ? o.rng : (o.seed != null && rngFrom ? rngFrom(o.seed) : Math.random);
     const pity = normalizePity(o.pity);
     const owned = o.owned ? Object.assign(Object.create(null), o.owned) : Object.create(null);
-    const tierCount = pool.TIERS.length;
-    const unownedByTier = new Array(tierCount);
-    const tierTotals = new Array(tierCount);
-    const posById = new Map();
-    let remainingUnowned = 0;
-
-    for (let t = 0; t < tierCount; t++) {
-      const cands = tierCandidates(pool, kind, t);
-      tierTotals[t] = cands.length;
-      const list = [];
-      for (let j = 0; j < cands.length; j++) {
-        const cid = cands[j];
-        if (!owned[cid]) {
-          posById.set(cid, list.length);
-          list.push(cid);
-        }
-      }
-      unownedByTier[t] = list;
-      remainingUnowned += list.length;
-    }
+    const unowned = createUnownedIndex(pool, kind, owned);
 
     const isSet = typeof kind === 'string' && kind.startsWith('set:');
     const result = { id: '', tierIndex: 0, floor: 0, pityHit: false, isNew: false };
 
     function pullOne(level, minFloor) {
       const odds = econ.levelOdds(level || 1);
-      const forced = isSet && remainingUnowned > 0 ? setPity(pool, owned, kind, rng) : null;
+      const forced = isSet && unowned.remaining > 0 ? setPity(pool, owned, kind, rng) : null;
       const pityFloor = econ.advancePity(pity);
       const floor = minFloor > pityFloor ? minFloor : pityFloor;
       let id = forced || pool.draw(kind, odds, floor, rng);
       const tierIndex = pool.tierIndex(id);
-      if (!forced && remainingUnowned > 0 && owned[id]) {
-        const list = unownedByTier[tierIndex];
-        const missingCount = list.length;
-        if (missingCount > 0) {
-          const ownedRatio = 1 - missingCount / tierTotals[tierIndex];
-          const chance = tierUnownedChance(tierIndex, ownedRatio, floor);
-          if (chance >= 1 || (chance > 0 && rng() < chance)) {
-            let k = (rng() * missingCount) | 0;
-            if (k < 0) k = 0;
-            else if (k >= missingCount) k = missingCount - 1;
-            id = list[k];
-          }
-        }
+      if (!forced && unowned.remaining > 0 && owned[id]) {
+        id = unowned.pickReplacement(id, tierIndex, floor, rng);
       }
       const isNew = !owned[id];
       if (isNew) {
         owned[id] = 1;
-        remainingUnowned -= 1;
-        const list = unownedByTier[tierIndex];
-        const pos = posById.get(id);
-        if (list && pos !== undefined) {
-          const last = list.pop();
-          if (pos < list.length) {
-            list[pos] = last;
-            posById.set(last, pos);
-          }
-          posById.delete(id);
-        }
+        unowned.markOwned(id, tierIndex);
       } else {
         owned[id] += 1;
       }
@@ -298,7 +277,7 @@
       return result;
     }
 
-    return { pullOne, pity, owned, get remainingUnowned() { return remainingUnowned; } };
+    return { pullOne, pity, owned, get remainingUnowned() { return unowned.remaining; } };
   }
 
   /* 保底进度：还差几抽触发各档保底，用于界面公示。 */

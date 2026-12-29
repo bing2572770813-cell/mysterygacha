@@ -17,6 +17,46 @@ const SHELL = [
   'js/game.js',
   'manifest.webmanifest',
 ];
+/* 懒加载视图、星图引擎与工具弹窗模块：不在 install 阶段与首屏抢带宽，
+   在 SW 接管后的导航或页面空闲通知（WARM_LAZY_MODULES）时后台预缓存，确保断网可切换任意视图与弹窗。 */
+const LAZY_MODULES = [
+  'js/app/card.js',
+  'js/app/catalog.js',
+  'js/app/entries.js',
+  'js/app/pack-details.js',
+  'js/app/share.js',
+  'js/app/views/archive.js',
+  'js/app/views/astrolabe.js',
+  'js/app/views/binder.js',
+  'js/app/views/history.js',
+  'js/app/views/market.js',
+  'js/app/views/settings.js',
+  'js/app/views/trophy.js',
+  'js/ui/astrolabe.js',
+];
+
+let lazyWarmPromise = null;
+function warmLazyModules() {
+  if (lazyWarmPromise) return lazyWarmPromise;
+  lazyWarmPromise = (async () => {
+    const c = await caches.open(CACHE);
+    let allCached = true;
+    await Promise.allSettled(LAZY_MODULES.map(async url => {
+      try {
+        if (await c.match(url)) return;
+        const res = await fetch(url);
+        if (res && res.ok) await c.put(url, res);
+        else allCached = false;
+      } catch {
+        allCached = false;
+      }
+    }));
+    if (!allCached) lazyWarmPromise = null;
+  })().catch(() => {
+    lazyWarmPromise = null;
+  });
+  return lazyWarmPromise;
+}
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -42,6 +82,13 @@ self.addEventListener('activate', e => {
     }
     await self.clients.claim();
   })());
+});
+
+self.addEventListener('message', e => {
+  if (e && e.data && e.data.type === 'WARM_LAZY_MODULES') {
+    const task = warmLazyModules();
+    if (typeof e.waitUntil === 'function') e.waitUntil(task);
+  }
 });
 
 const isImmutableMedia = p => /\/(?:fonts\/sub|img)\//.test(p) && /\.(?:webp|png|jpe?g|svg|woff2)$/i.test(p);
@@ -74,6 +121,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
+    e.waitUntil(warmLazyModules());
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       try {
