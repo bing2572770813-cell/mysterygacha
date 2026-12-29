@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { computeSynchronicities, formatStarAnnouncement, mountAstrolabe } from '../js/ui/astrolabe.js';
+
+globalThis.MysticaPrng = createRequire(import.meta.url)('../js/core/prng.js');
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = poolData.cards;

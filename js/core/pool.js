@@ -1,9 +1,12 @@
 /* 卡池纯逻辑：按档位与卡包抽卡、套装查询与预建 O(1) 索引。不碰 DOM，node 与浏览器共用。 */
 (function (root, factory) {
-  const api = factory();
+  const prng = (typeof module === 'object' && module.exports && typeof require === 'function')
+    ? require('./prng.js')
+    : (root && root.MysticaPrng) || null;
+  const api = factory(prng);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (root) root.MysticaPool = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (prng) {
   'use strict';
 
   const TIERS = ['N', 'R', 'SR', 'SSR', 'UR'];
@@ -20,49 +23,7 @@
     totalCount: 0,
   });
 
-  function hashString(text) {
-    const len = text.length;
-    let h = 0x811c9dc5;
-    for (let i = 0; i < len; i++) {
-      const code = text.charCodeAt(i);
-      if (code >= 0x80) {
-        h = 0x811c9dc5;
-        for (const ch of text.normalize('NFKC')) {
-          h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
-        }
-        return h;
-      }
-      h = Math.imul(h ^ code, 0x01000193) >>> 0;
-    }
-    return h;
-  }
-
-  function normalizeSeed(seed) {
-    if (typeof seed === 'string') return hashString(seed) || 1;
-    if (typeof seed === 'bigint') {
-      const lo = Number(seed & 0xffffffffn) >>> 0;
-      const hi = Number((seed >> 32n) & 0xffffffffn) >>> 0;
-      return (lo ^ hi) || 1;
-    }
-    if (typeof seed !== 'number' || !Number.isFinite(seed)) return 1;
-    if (seed < -0x80000000 || seed > 0xffffffff) {
-      const lo = seed >>> 0;
-      const hi = Math.floor(seed / 4294967296) >>> 0;
-      return (lo ^ hi) || 1;
-    }
-    return (seed >>> 0) || 1;
-  }
-
-  function rngFrom(seed) {
-    let a = normalizeSeed(seed);
-    return function () {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  const rngFrom = prng.rngFrom;
 
   function pushBucket(map, key, id) {
     let list = map.get(key);

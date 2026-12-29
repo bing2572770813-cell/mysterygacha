@@ -36,8 +36,8 @@ test('仓库当前状态：仅放行 r-/tier-、排除不可达 JS、零未用�
   assert.deepEqual(res.deadCustomProps, []);
   assert.ok(res.selectorCount > 200, '应扫描到完整样式表选择器');
   assert.ok(res.customPropCount >= 30, '应扫描到 :root 自定义属性');
-  assert.ok(!res.reachableJs.includes('js/core/synth.js'), '不可达模块 js/core/synth.js 不应纳入扫描');
-  assert.ok(!res.reachableJs.includes('js/core/prng.js'), '不可达模块 js/core/prng.js 不应纳入扫描');
+  assert.ok(!res.reachableJs.includes('js/core/synth.js'), '已移除的 js/core/synth.js 不应出现在可达列表中');
+  assert.ok(res.reachableJs.includes('js/core/prng.js'), '共享底层模块 js/core/prng.js 应通过 index.html 可达');
   assert.ok(res.reachableJs.includes('js/game.js'), '入口模块 js/game.js 应可达');
   assert.ok(res.reachableJs.includes('js/ui/astrolabe.js'), '动态导入模块 js/ui/astrolabe.js 应可达');
 

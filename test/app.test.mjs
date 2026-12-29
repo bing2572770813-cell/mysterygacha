@@ -123,11 +123,12 @@ globalThis.document = {
 };
 els.set('sortBy', fakeEl('sortBy'));
 els.get('sortBy').parentElement = fakeEl('searchRow');
+window.MysticaPrng = require('../js/core/prng.js');
+globalThis.MysticaPrng = window.MysticaPrng;
 window.MysticaPool = Pool;
 window.MysticaEconomy = Econ;
 window.MysticaTrophy = Trophy;
 window.MysticaQuests = require('../js/core/quests.js');
-window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
 window.MysticaOddsReport = require('../js/core/odds-report.js');
 window.MysticaMotion = require('../js/ui/motion.js');
@@ -659,7 +660,7 @@ test('图鉴：#sortBy 填充玩家排序项并注入 #filterOwned 收录筛选'
   assert.match(sortHtml, /value="rarity-asc"/);
   assert.match(sortHtml, /value="count-desc"/);
   assert.match(sortHtml, /value="unowned-first"/);
-  assert.match(sortHtml, /id="sortQueue"[^>]*hidden/);
+  assert.doesNotMatch(sortHtml, /id="sortQueue"|value="queue"/);
   const fo = els.get('filterOwned');
   assert.ok(fo, '应自动注入 #filterOwned');
   assert.match(fo.innerHTML, /value="owned"/);

@@ -2,7 +2,7 @@
 // 覆盖全部主视图、静态页、键盘导航、焦点可见性、语义地标、字体加载与失败兜底路径。
 // 依赖 playwright-core 与本机 chromium；缺了按「跳过」退出（码 2），不算通过。
 // 用法：node tools/check-ui.mjs [--url https://...]（给 --url 就检查线上）
-import { existsSync, readFileSync as readSrc } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { arg, fromRoot } from './lib/common.mjs';
 import {
   STATIC_PAGES,
@@ -18,10 +18,6 @@ import {
   waitFor,
   waitForAppReady,
 } from './lib/harness.mjs';
-
-/* 自检跟着发布开关走：功能关着就断言它确实隐藏，开着再跑它自己的用例 */
-const FLAGS = readSrc(fromRoot('js/app/features.js'), 'utf8');
-const ON = k => new RegExp(k + '\\s*:\\s*true').test(FLAGS);
 
 const PORT = 8898;
 
@@ -219,7 +215,7 @@ async function runViewportSuite(vpName, viewport) {
     const questNames = await page.locator('#questList .quest-name').allTextContents();
     const archiveA11y = await auditA11y(page);
     check(`${tag} 进度页 21 体系/委托/无合成/地标/零溢出`,
-      setRows === 21 && synthRemoved && quests >= 1 && (ON('synth') || !questNames.some(n => n.includes('合成'))) && archiveA11y.ok,
+      setRows === 21 && synthRemoved && quests >= 1 && !questNames.some(n => n.includes('合成')) && archiveA11y.ok,
       `sets=${setRows} quests=${quests} overflow=${archiveA11y.metrics.overflow}px`);
 
     // 奖杯
@@ -228,9 +224,7 @@ async function runViewportSuite(vpName, viewport) {
     const trophyCount = await page.textContent('#trophyCount');
     const trophyRows = await page.locator('#trophyList .trophy').count();
     const trophyNames = await page.locator('#trophyList .trophy-name').allTextContents();
-    const trophySynthOk = ON('synth')
-      ? trophyNames.some(n => n.includes('转化') || n.includes('作坊'))
-      : !trophyNames.some(n => n.includes('转化') || n.includes('作坊'));
+    const trophySynthOk = !trophyNames.some(n => n.includes('转化') || n.includes('作坊'));
     const trophyA11y = await auditA11y(page);
     check(`${tag} 奖杯页计数/过滤/零溢出`,
       /\d+ \/ \d+/.test(trophyCount || '') && trophySynthOk && trophyA11y.ok,
@@ -253,7 +247,7 @@ async function runViewportSuite(vpName, viewport) {
     });
     const marketA11y = await auditA11y(page);
     check(`${tag} 市场页货架/卡包/筛选/零溢出`,
-      shelf === 3 && tiles >= 18 && (ON('rarePack') ? rareTiles === 1 : rareTiles === 0)
+      shelf === 3 && tiles >= 18 && rareTiles === 0
       && rotateRemoved && !rareBtnExists && sortOk && marketA11y.ok,
       `shelf=${shelf} tiles=${tiles} rare=${rareTiles} overflow=${marketA11y.metrics.overflow}px`);
 

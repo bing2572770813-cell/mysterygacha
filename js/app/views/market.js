@@ -8,7 +8,7 @@ import { PACK_SET_MIN_CARDS } from './../progression.js';
 import { openPackDetails } from './../pack-details.js';
 
 const Econ = window.MysticaEconomy;
-const Pool = window.MysticaPool;
+const Prng = window.MysticaPrng;
 const Face = window.MysticaFace;
 const pool = ctx.pool;
 const save = ctx.save;
@@ -59,7 +59,7 @@ const PACK_THEMES = {
 
 function packTheme(id) {
   if (PACK_THEMES[id]) return PACK_THEMES[id];
-  const h = (Face && Face.hash ? Face.hash(id) : 0) % 360;
+  const h = (Prng && Prng.hash ? Prng.hash(id) : 0) % 360;
   return {
     bg: `linear-gradient(165deg,hsl(${h} 34% 40%),hsl(${h} 38% 28%) 55%,hsl(${(h + 10) % 360} 34% 44%))`,
     shadow: `hsla(${h},38%,28%,.8)`,
@@ -238,17 +238,15 @@ function unownedInRange(minTier, maxTier) {
 function shelfCards(reroll = 0) {
   // 每日初始货架按日期稳定生成；手动刷新（reroll > 0）时优先从未收录 R+ 卡中抽取
   const key = reroll > 0 ? `${todayKey()}#${reroll}` : todayKey();
-  let seed = 0;
-  for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0), 131) >>> 0;
-  const rnd = Pool.rngFrom(seed || 1);
+  const rnd = Prng.rngFrom(Prng.hashKey(key));
   const allRPlus = ALL_R_PLUS;
   const primary = reroll > 0 ? allRPlus.filter(id => !save.cards[id]) : allRPlus;
   const picked = [];
   const takeFrom = list => {
     let guard = list.length * 4 + 12;
     while (picked.length < 3 && picked.length < list.length && guard-- > 0) {
-      const id = list[Math.floor(rnd() * list.length)];
-      if (!picked.includes(id)) picked.push(id);
+      const id = Prng.pick(list, rnd);
+      if (id && !picked.includes(id)) picked.push(id);
     }
   };
   takeFrom(primary);
