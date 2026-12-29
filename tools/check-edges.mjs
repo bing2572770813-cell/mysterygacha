@@ -370,6 +370,9 @@ try {
     await p7.waitForSelector('#saveBox', { timeout: 5000 });
     await p7.fill('#saveBox', exportedRaw);
     await p7.click('#importSave');
+    await p7.waitForSelector('#confirmImportBtn', { timeout: 5000 });
+    const midImportPulls = await p7.evaluate(() => window.__mystica.save().pulls);
+    await p7.click('#confirmImportBtn');
     await waitFor(p7, () => !document.getElementById('dialog')?.open, { timeout: 5000, label: 'import close' });
     const restored = await snapshot();
 
@@ -390,7 +393,7 @@ try {
     const clearedOk = armedText === '再点一次确认' && midPulls === before.pulls
       && cleared.pulls === 0 && cleared.unique === 0 && cleared.stardust === 220 && cleared.fav.length === 0;
     const roundTripOk = before.unique > 0 && before.fav.length === 1
-      && clearedOk && sameState(restored, before) && sameState(afterReload, before) && issues7c.all.length === 0;
+      && clearedOk && midImportPulls === cleared.pulls && sameState(restored, before) && sameState(afterReload, before) && issues7c.all.length === 0;
 
     check('存档导出/清空/导入往返还原收藏与星辰', roundTripOk,
       `原 ${before.unique}张/${before.stardust}星辰 → 清空 ${cleared.unique}张/${cleared.stardust}星辰 → 还原 ${restored.unique}张/${restored.stardust}星辰（刷新后 ${afterReload.unique}张/${afterReload.stardust}星辰），错误=${issues7c.all.length}`);

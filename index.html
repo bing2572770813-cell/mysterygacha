@@ -172,6 +172,24 @@
   <section id="view-trophy" class="view">
     <h1 class="view-title">奖杯 <span class="count" id="trophyCount"></span></h1>
     <p class="view-lede">达成条件后自动发放星辰奖励，无需手动领取。</p>
+    <div class="trophy-controls">
+      <div class="trophy-cats" id="trophyCats" role="tablist" aria-label="奖杯分类"></div>
+      <div class="trophy-toolbar">
+        <input type="search" id="trophySearch" class="trophy-search" placeholder="搜索奖杯名称或条件" aria-label="搜索奖杯" autocomplete="off">
+        <div class="trophy-status" id="trophyStatus" role="group" aria-label="完成状态筛选">
+          <button class="tab trophy-status-btn is-on" type="button" data-trophy-status="all" aria-pressed="true">全部</button>
+          <button class="tab trophy-status-btn" type="button" data-trophy-status="unfinished" aria-pressed="false">未完成</button>
+          <button class="tab trophy-status-btn" type="button" data-trophy-status="completed" aria-pressed="false">已完成</button>
+        </div>
+        <select id="trophySort" class="trophy-sort" aria-label="奖杯排序">
+          <option value="unfinished-first">未完成优先</option>
+          <option value="progress-desc">进度优先</option>
+          <option value="tier-asc">阶位从低到高</option>
+          <option value="tier-desc">阶位从高到低</option>
+          <option value="default">默认顺序</option>
+        </select>
+      </div>
+    </div>
     <div class="trophies" id="trophyList"></div>
   </section>
 

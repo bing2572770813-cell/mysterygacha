@@ -721,26 +721,40 @@ test('设置：弱化动效从 localStorage 恢复并在切换时持久化', asy
   localStorage.removeItem('mystica-reduce-motion');
 });
 
-test('设置：存档数据支持从 JSON 文件导入并提示结果', async () => {
+test('设置：存档数据支持从 JSON 文件导入并经确认弹窗覆盖、自动备份与具体错误提示', async () => {
   reset();
+  localStorage.removeItem('mystica-save-backup-1');
   const Settings = await import('../js/app/views/settings.js');
   Settings.openSaveData();
   assert.match(els.get('dialogBody').innerHTML, /id="importFileBtn"/);
   assert.match(els.get('dialogBody').innerHTML, /id="importFile"[^>]*accept="\.json,application\/json"/);
 
-  const backup = { ...S.freshSave(), stardust: 777, cards: { [data.cards[0].id]: 3 } };
+  const backup = { ...S.freshSave(), stardust: 777, pulls: 18, cards: { [data.cards[0].id]: 3 } };
   const fileInput = els.get('importFile');
   fileInput.files = [{ text: async () => JSON.stringify(backup) }];
   await fileInput.onchange();
+  // 先弹出对比确认框，未点击确认前不覆盖现有存档
+  assert.equal(ctx.save.stardust, 220);
+  const diffHtml = els.get('dialogBody').innerHTML;
+  assert.match(diffHtml, /save-diff-table/);
+  assert.match(diffHtml, /777/);
+  assert.match(diffHtml, /id="confirmImportBtn"/);
+
+  // 点击确认后自动备份原存档并完成导入
+  els.get('confirmImportBtn').onclick();
   assert.equal(ctx.save.stardust, 777);
   assert.equal(ctx.save.cards[data.cards[0].id], 3);
-  assert.equal(els.get('toast').textContent, '存档已导入');
+  assert.match(els.get('toast').textContent, /存档已导入/);
+  const preBackup = Settings.readPreImportBackup();
+  assert.ok(preBackup && preBackup.save.stardust === 220, '覆盖前应自动创建可恢复备份');
 
-  // 非法 JSON 文件给出错误提示且不覆盖当前存档
+  // 非法 JSON 文件给出具体 JSON 解析错误且不覆盖当前存档
+  Settings.openSaveData();
   fileInput.files = [{ text: async () => '{bad json' }];
   await fileInput.onchange();
   assert.equal(ctx.save.stardust, 777);
-  assert.equal(els.get('toast').textContent, '存档格式无效，请粘贴或选择本网站导出的 JSON 存档');
+  assert.match(els.get('toast').textContent, /JSON 解析失败/);
+  localStorage.removeItem('mystica-save-backup-1');
   reset();
 });
 
@@ -2360,3 +2374,197 @@ test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAtt
   }
   reset();
 });
+
+test('奖杯视图：6 分类统计、名称搜索、状态筛选与未完成优先/进度/阶位排序', async () => {
+  reset();
+  const TrophyView = await import('../js/app/views/trophy.js');
+  ctx.save.pulls = 12;
+  ctx.save.achieved = ['first', 'ten'];
+  ctx.rev++;
+
+  const achieved = new Set(ctx.save.achieved);
+  const totals = TrophyView.categoryTotals(undefined, achieved);
+  // 全部 + 6 个启用分类
+  assert.equal(totals.length, 7);
+  const pullsCat = totals.find(c => c.key === 'pulls');
+  assert.ok(pullsCat && pullsCat.done === 2 && pullsCat.total >= 6);
+
+  // 未完成优先排序：未完成排在已完成前，且未完成内部按进度比例降序
+  const st = S.stats();
+  const unfinishedFirst = TrophyView.filterAndSortTrophies(undefined, st, achieved, {
+    category: 'pulls', status: 'all', sort: 'unfinished-first', query: '',
+  });
+  assert.equal(unfinishedFirst[0].has, false, '未完成优先应将未完成奖杯排在前面');
+  assert.equal(unfinishedFirst.at(-1).has, true, '已完成奖杯排在后面');
+
+  // 状态筛选：仅已完成 vs 仅未完成
+  const onlyDone = TrophyView.filterAndSortTrophies(undefined, st, achieved, {
+    category: 'all', status: 'completed', sort: 'default', query: '',
+  });
+  assert.equal(onlyDone.length, 2);
+  const onlyUnfinished = TrophyView.filterAndSortTrophies(undefined, st, achieved, {
+    category: 'all', status: 'unfinished', sort: 'default', query: '',
+  });
+  assert.ok(onlyUnfinished.every(item => !item.has));
+
+  // 名称搜索 + 阶位降序
+  const searchRes = TrophyView.filterAndSortTrophies(undefined, st, achieved, {
+    category: 'all', status: 'all', sort: 'tier-desc', query: 'UR',
+  });
+  assert.ok(searchRes.length > 0 && searchRes[0].t.tier === 'prism');
+
+  // renderTrophy 输出分类页签与阶位徽章
+  TrophyView.tstate.category = 'all';
+  TrophyView.tstate.status = 'all';
+  TrophyView.tstate.sort = 'unfinished-first';
+  TrophyView.tstate.query = '';
+  TrophyView.renderTrophy();
+  assert.match(els.get('trophyCats').innerHTML, /抽卡次数/);
+  assert.match(els.get('trophyList').innerHTML, /trophy-tier/);
+  reset();
+});
+
+test('抽卡统计增强：5 项非抽卡消耗计入总消耗、首 UR 50 抽保底色阶、分卡包统计与记录入口', async () => {
+  reset();
+  const P = await import('../js/app/pull.js');
+  const Archive = await import('../js/app/views/archive.js');
+
+  // 首张 UR 按 50 抽上限评估色阶（45/50 = 90% -> late；80 上限时 45/80 = 56% -> mid）
+  assert.equal(Archive.pityPillTone('UR', 45, { isFirstUr: true }), 'late');
+  assert.equal(Archive.pityPillTone('UR', 45, { isFirstUr: false }), 'mid');
+  assert.equal(Archive.pityPillTone('UR', 20, { isFirstUr: true }), 'early');
+
+  // 记录 5 项非抽卡消耗
+  P.recordNonDrawSpend('vault', 320);
+  P.recordNonDrawSpend('boost', 200);
+  P.recordNonDrawSpend('reroll', 80);
+  P.recordNonDrawSpend('shelf', 60);
+  P.recordNonDrawSpend('direct', 180);
+  assert.equal(Archive.nonDrawSpendTotal(ctx.save), 840);
+
+  // 分卡包统计
+  P.applyDraw('base', 1, 0);
+  P.applyDraw('base', 10, 100);
+  P.applyDraw('set:set-runes', 1, 60);
+  const packs = Archive.computePackBreakdown(ctx.save, pool);
+  assert.ok(packs.some(r => r.key === 'ten' && r.pulls === 10 && r.spend === 100));
+  assert.ok(packs.some(r => r.key === 'set:set-runes' && r.pulls === 1 && r.spend === 60));
+
+  ctx.rev++;
+  Archive.renderArchive();
+  const html = els.get('pullAnalytics').innerHTML;
+  assert.match(html, /1,000 星辰/, '累计消耗应汇总抽卡 160 + 非抽卡 840 = 1,000');
+  assert.match(html, /抽卡 160 · 市场\/兑换 840/, '显示抽卡与市场/兑换明细');
+  assert.match(html, /分卡包统计/, '渲染分卡包统计表');
+  assert.match(html, /data-open-history="1"/, '包含直达抽卡记录按钮');
+  assert.match(html, /混合实测/, '明确区分混合卡池实测与当前基础期望');
+  reset();
+});
+
+test('抽卡记录增强：多选稀有度、卡名搜索、仅看新收录、列头排序与清空记录保留保底', async () => {
+  reset();
+  const H = await import('../js/app/views/history.js');
+  const cN = data.cards.find(c => c.rarity === 'N');
+  const cSR = data.cards.find(c => c.rarity === 'SR');
+  const cUR = data.cards.find(c => c.rarity === 'UR');
+  ctx.save.cards = { [cN.id]: 2, [cSR.id]: 1, [cUR.id]: 1 };
+  ctx.save.pity = { sr: 3, ssr: 12, ur: 25, urSeen: true };
+  ctx.save.history = [
+    { ts: 1000, id: cN.id, kind: 'base', tier: 0, isNew: false, dust: 1, pityHit: false, pity: { sr: 1, ssr: 1, ur: 1 } },
+    { ts: 2000, id: cSR.id, kind: 'base', tier: 2, isNew: true, dust: 10, pityHit: false, pity: { sr: 7, ssr: 8, ur: 8 } },
+    { ts: 3000, id: cUR.id, kind: 'set:set-runes', tier: 4, isNew: true, dust: 10, pityHit: false, pity: { sr: 1, ssr: 1, ur: 42 } },
+  ];
+
+  // 多选稀有度：同时选 N 与 UR
+  const multi = H.filterHistory(ctx.save.history, { rarities: new Set(['N', 'UR']) }, pool);
+  assert.equal(multi.length, 2);
+  assert.equal(multi[0].id, cUR.id);
+  assert.equal(multi[1].id, cN.id);
+
+  // 卡名搜索
+  const byName = H.filterHistory(ctx.save.history, { query: cSR.name_cn }, pool);
+  assert.equal(byName.length, 1);
+  assert.equal(byName[0].id, cSR.id);
+
+  // 仅看新收录
+  const onlyNew = H.filterHistory(ctx.save.history, { newOnly: true }, pool);
+  assert.equal(onlyNew.length, 2);
+
+  // 列头排序：按保底升序
+  const byPityAsc = H.filterHistory(ctx.save.history, { sortKey: 'pity', sortDir: 'asc' }, pool);
+  assert.equal(byPityAsc[0].id, cN.id);
+  assert.equal(byPityAsc[2].id, cUR.id);
+
+  // 清空抽卡记录但保留图鉴与保底
+  H.clearPullHistory();
+  assert.equal(ctx.save.history.length, 0);
+  assert.equal(ctx.save.pity.ur, 25);
+  assert.equal(ctx.save.cards[cUR.id], 1);
+  reset();
+});
+
+test('设置与存档安全：选择性重置保留偏好、具体导入错误、备份一键恢复与离线缓存清理', async () => {
+  reset();
+  localStorage.removeItem('mystica-save-backup-1');
+  const Settings = await import('../js/app/views/settings.js');
+
+  // 具体错误信息：空输入 / JSON 语法错 / 缺字段 / 未来版本
+  assert.throws(() => Settings.parseIncomingSave('   '), /存档内容为空/);
+  assert.throws(() => Settings.parseIncomingSave('{bad'), /JSON 解析失败/);
+  assert.throws(() => Settings.parseIncomingSave('{"foo":1}'), /存档结构无效/);
+  assert.throws(() => Settings.parseIncomingSave(JSON.stringify({ v: 99, cards: {} })), /存档版本过新/);
+
+  // 备份与一键恢复
+  ctx.save.stardust = 555;
+  ctx.save.pulls = 33;
+  Settings.writePreImportBackup(ctx.save);
+  ctx.save.stardust = 10;
+  ctx.save.pulls = 1;
+  assert.equal(Settings.restorePreImportBackup(), true);
+  assert.equal(ctx.save.stardust, 555);
+  assert.equal(ctx.save.pulls, 33);
+
+  // 选择性重置：勾选 preservePrefs 时保留弱化动效与自动跳过偏好
+  document.body.classList.add('reduce-motion');
+  localStorage.setItem('mystica-reduce-motion', '1');
+  Settings.writeAutoSkipPref(true);
+  Settings.openSaveData();
+  els.get('preservePrefs').checked = true;
+  els.get('clearSave').onclick();
+  els.get('clearSave').onclick();
+  assert.equal(ctx.save.pulls, 0);
+  assert.equal(document.body.classList.contains('reduce-motion'), true);
+  assert.equal(Settings.isAutoSkipEnabled(), true);
+
+  // 取消勾选 preservePrefs 时重置偏好
+  Settings.openSaveData();
+  els.get('preservePrefs').checked = false;
+  els.get('clearSave').onclick();
+  els.get('clearSave').onclick();
+  assert.equal(document.body.classList.contains('reduce-motion'), false);
+  assert.equal(Settings.isAutoSkipEnabled(), false);
+
+  // 离线缓存统计与清理（使用模拟 caches API）
+  const origCaches = globalThis.caches;
+  const deletedKeys = [];
+  globalThis.caches = {
+    async keys() { return ['mystica-v1']; },
+    async open() { return { async keys() { return [{ url: '/index.html' }, { url: '/img/cards/a.webp' }]; } }; },
+    async delete(k) { deletedKeys.push(k); return true; },
+  };
+  try {
+    const info = await Settings.inspectOfflineCaches();
+    assert.equal(info.supported, true);
+    assert.equal(info.entryCount, 2);
+    assert.equal(info.mediaCount, 1);
+    const cleared = await Settings.clearOfflineCaches();
+    assert.equal(cleared.clearedCaches, 1);
+    assert.equal(cleared.clearedEntries, 2);
+    assert.deepEqual(deletedKeys, ['mystica-v1']);
+  } finally {
+    globalThis.caches = origCaches;
+    localStorage.removeItem('mystica-save-backup-1');
+  }
+  reset();
+});
+

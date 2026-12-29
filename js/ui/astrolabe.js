@@ -2,6 +2,8 @@
    800 枚古文明符号的交互式天球星盘画布、共鸣滤镜、跨文明共时连线与星辰档案。
    纯前端、零外部依赖，严格遵守静音与减弱动效偏好。 */
 
+import { sound } from './sound.js';
+
 const PLANETS = [
   { key: '太阳', sym: '☉', label: '太阳 ☉', freq: 528, lore: '王权、灼明与万物中心之火' },
   { key: '月亮', sym: '☽', label: '月亮 ☽', freq: 440, lore: '潮汐、梦境与银白隐秘之镜' },
@@ -199,7 +201,7 @@ export function formatStarAnnouncement(card, owned, { prefix = '', syncCount = n
   return parts.join('，');
 }
 
-/* ── 轻灵星盘音效（尊重静音与减弱动效） ── */
+/* ── 星图拟音适配器（复用共享 sound.js 门面，统一静音、主音量、减弱动效与解锁容错） ── */
 function isReducedMotion() {
   if (typeof window === 'undefined') return false;
   if (window.MysticaMotion && typeof window.MysticaMotion.prefersReducedMotion === 'function') {
@@ -207,36 +209,27 @@ function isReducedMotion() {
   }
   return Boolean(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
-let astroAc = null;
-function suspendAstroAudio() {
-  if (astroAc && astroAc.state === 'running' && typeof astroAc.suspend === 'function') {
-    astroAc.suspend().catch(() => {});
-  }
-}
-function playChime(freqs, soundEnabled) {
-  if (!soundEnabled) return;
+function playStarChime(kind, tier, soundFacade, soundEnabled) {
+  if (!soundEnabled) return false;
   try {
-    const Ctor = typeof AudioContext !== 'undefined' ? AudioContext : null;
-    if (!Ctor) return;
-    if (!astroAc) astroAc = new Ctor();
-    if (astroAc.state === 'suspended') astroAc.resume();
-    const now = astroAc.currentTime;
-    const arr = Array.isArray(freqs) ? freqs : [freqs];
-    arr.forEach((f, idx) => {
-      const o = astroAc.createOscillator();
-      const g = astroAc.createGain();
-      o.type = idx % 2 === 0 ? 'sine' : 'triangle';
-      o.frequency.value = f;
-      const t0 = now + idx * 0.085;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.042, t0 + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
-      o.connect(g);
-      g.connect(astroAc.destination);
-      o.start(t0);
-      o.stop(t0 + 0.58);
-    });
-  } catch {}
+    if (soundFacade) {
+      if (kind === 'star' && tier && typeof soundFacade.reveal === 'function') {
+        return Boolean(soundFacade.reveal(tier));
+      }
+      if (kind === 'lens' && typeof soundFacade.click === 'function') {
+        return Boolean(soundFacade.click());
+      }
+      if (typeof soundFacade.coin === 'function') {
+        return Boolean(soundFacade.coin());
+      }
+    }
+    if (kind === 'star' && tier && typeof sound.reveal === 'function') {
+      return Boolean(sound.reveal(tier));
+    }
+    return Boolean(typeof sound.chime === 'function' && sound.chime(kind === 'lens' ? 'click' : 'coin'));
+  } catch {
+    return false;
+  }
 }
 
 /* ── 动态注入星图仪专属样式（首屏零开销） ── */
@@ -500,7 +493,7 @@ export function mountAstrolabe(container, deps) {
     return controller;
   }
 
-  const { ctx, openCard, isMuted, goHome, announce: sharedAnnounce } = deps;
+  const { ctx, openCard, isMuted, goHome, announce: sharedAnnounce, sfx: soundFacade } = deps;
   const isSoundOn = () => (typeof isMuted === 'function' ? !isMuted() : Boolean(ctx.save && ctx.save.sound));
   function navigateHome() {
     if (typeof goHome === 'function') {
@@ -1337,9 +1330,7 @@ export function mountAstrolabe(container, deps) {
           announce('已关闭关联筛选');
         } else {
           state.lens = { type, value };
-          const pl = PLANETS.find(p => p.key === value);
-          const el = ELEMENTS.find(e => e.key === value);
-          playChime(pl ? pl.freq : (el ? el.freq : 493.9), isSoundOn());
+          playStarChime('lens', null, soundFacade, isSoundOn());
           const matched = getLensData().lensStars;
           announce(`已开启筛选「${value}」，共 ${matched.length} 个关联符号`);
         }
@@ -1733,8 +1724,7 @@ export function mountAstrolabe(container, deps) {
       state.cam.x = -star.x * m.scale * 0.32;
       state.cam.y = -star.y * m.scale * 0.32;
     }
-    const el = ELEMENTS.find(e => e.key === star.card.element);
-    playChime(el ? el.freq : 523.3, isSoundOn());
+    playStarChime('star', star.card.rarity, soundFacade, isSoundOn());
     const { selSyncs } = getSelSyncData(id);
     announce(formatStarAnnouncement(star.card, isOwned(id), {
       prefix: '已选中符号',
@@ -2076,7 +2066,6 @@ export function mountAstrolabe(container, deps) {
   function syncLoop() {
     if (!isSkyActive()) {
       stopLoop();
-      if (typeof document !== 'undefined' && document.hidden) suspendAstroAudio();
       return;
     }
     if (state.needsDraw) requestDraw();
@@ -2126,7 +2115,6 @@ export function mountAstrolabe(container, deps) {
     pause() {
       hideTooltipNow();
       stopLoop();
-      suspendAstroAudio();
     },
     requestDraw() {
       requestDraw();

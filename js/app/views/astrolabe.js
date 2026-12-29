@@ -35,6 +35,7 @@ export function renderAstrolabe(opts) {
       ctx,
       openCard,
       announce,
+      sfx,
       isMuted: () => sfx.isMuted(),
       goHome: () => { if (typeof onGoHome === 'function') onGoHome(); },
     });

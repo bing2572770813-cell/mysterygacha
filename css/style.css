@@ -1761,3 +1761,88 @@ dialog.is-history .dialog-body {
   .pd-card-grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
 }
 
+/* ── 奖杯筛选、分类统计与阶位徽章 ── */
+.trophy-controls { display: grid; gap: 10px; margin-bottom: 14px; }
+.trophy-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.trophy-cat-tab { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 6px 11px; }
+.trophy-cat-tab.is-complete:not(.is-on) { border-color: rgba(158, 120, 43, .42); color: var(--gold-2); }
+.trophy-cat-num { font-size: 11px; opacity: .82; font-variant-numeric: tabular-nums; }
+.trophy-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trophy-search {
+  flex: 1 1 180px; min-height: 34px; padding: 6px 11px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--paper-2); color: var(--ink); font-size: 12.5px;
+}
+.trophy-status { display: flex; gap: 5px; }
+.trophy-status-btn { font-size: 12px; padding: 5px 10px; min-height: 34px; }
+.trophy-sort {
+  min-height: 34px; padding: 5px 10px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--paper-2); color: var(--ink); font-size: 12px;
+}
+.trophy-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px; }
+.trophy-tier {
+  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; letter-spacing: .03em;
+  background: rgba(140, 134, 120, .16); color: #5f574b;
+}
+.trophy-tier[data-tier="bronze"] { background: rgba(164, 108, 60, .15); color: #7e4b22; }
+.trophy-tier[data-tier="silver"] { background: rgba(94, 114, 136, .16); color: #3c546e; }
+.trophy-tier[data-tier="gold"] { background: rgba(184, 134, 45, .18); color: #825b14; }
+.trophy-tier[data-tier="prism"] { background: rgba(124, 68, 168, .16); color: #5b2e83; }
+.trophy-cat-tag { font-size: 10.5px; color: var(--faint); }
+.trophy-empty { grid-column: 1 / -1; }
+
+/* ── 抽卡统计补充：花费明细、口径说明、分卡包统计与记录入口 ── */
+.analytics-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.analytics-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; border-radius: 10px; background: var(--paper-3); border: 1px solid var(--line);
+}
+.analytics-qualify { flex: 1 1 240px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.analytics-history-btn { flex: 0 0 auto; white-space: nowrap; }
+.analytics-packs { display: grid; gap: 8px; }
+.analytics-pack-table .analytics-pack-name { font-weight: 600; color: var(--ink); }
+
+/* ── 抽卡记录增强：卡名搜索、列头排序与清空记录 ── */
+.history-search {
+  flex: 1 1 150px; min-height: 32px; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid #dcd2ba; background: #fcf9f0; color: var(--ink); font-size: 12px;
+}
+.history-sort-btn {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; white-space: nowrap;
+}
+.history-sort-btn:hover, .history-sort-btn.is-on { color: #27264e; }
+.history-clear-btn { color: var(--seal); border-color: rgba(168, 51, 36, .35); }
+.history-clear-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── 存档安全导入对比、备份恢复与选择性重置 ── */
+.save-error {
+  margin: 8px 0 0; padding: 8px 11px; border-radius: 9px;
+  background: rgba(168, 51, 36, .09); border: 1px solid rgba(168, 51, 36, .32);
+  color: #8c261a; font-size: 12px; line-height: 1.5;
+}
+.save-backup-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px; padding: 8px 11px; border-radius: 9px;
+  background: var(--paper-3); border: 1px solid var(--line-strong);
+  font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+}
+.save-reset-box {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  display: grid; gap: 8px;
+}
+.save-opt {
+  display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); cursor: pointer;
+}
+.save-diff-table {
+  width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden;
+}
+.save-diff-table th, .save-diff-table td { padding: 8px 11px; border-bottom: 1px solid var(--line); text-align: left; }
+.save-diff-table thead tr { background: var(--paper-3); color: var(--muted); font-size: 11.5px; }
+.save-diff-table tbody tr:last-child td { border-bottom: 0; }
+.save-diff-table .is-num { text-align: right; }
+.save-diff-table .is-strong { font-weight: 700; color: var(--ink); }
+.save-diff-note { font-size: 12px; margin: 0 0 10px; }
+.setting-cache { border-top-style: dashed; }
+
+

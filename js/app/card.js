@@ -5,7 +5,7 @@ import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
 import { cardCode, filterAndSortCards } from './catalog.js';
-import { cardMarkup, toggleFav } from './pull.js';
+import { cardMarkup, toggleFav, recordNonDrawSpend } from './pull.js';
 
 export { cardMarkup, toggleFav };
 
@@ -486,6 +486,7 @@ function targetedBuy(id, price) {
   if (save.cards[id]) { toast('该符号已收录，无需重复兑换'); return; }
   if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
   save.stardust -= price;
+  recordNonDrawSpend('direct', price);
   sfx.buy(); questTrack('exchange');
   grantCard(id);
   toast(`已兑换并收录「${pool.card(id).name_cn}」`);
