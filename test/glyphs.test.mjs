@@ -1,6 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
 import vm from 'node:vm';
 
 const glyphsSrc = readFileSync(new URL('../js/ui/glyphs.js', import.meta.url), 'utf8');
@@ -79,10 +79,26 @@ test('all registered glyph families render valid, accessible, deterministic SVG 
 test('Ogham family renders all 20 traditional Ogham letters deterministically', () => {
   const G = loadGlyphs();
   const letters = [
-    'beith', 'luis', 'fearn', 'saille', 'nion',
-    'huath', 'duir', 'tinne', 'coll', 'muin',
-    'gort', 'ngetal', 'straif', 'ruis', 'ailm',
-    'onn', 'ur', 'eadhadh', 'iodhadh', 'eabhadh',
+    'beith',
+    'luis',
+    'fearn',
+    'saille',
+    'nion',
+    'huath',
+    'duir',
+    'tinne',
+    'coll',
+    'muin',
+    'gort',
+    'ngetal',
+    'straif',
+    'ruis',
+    'ailm',
+    'onn',
+    'ur',
+    'eadhadh',
+    'iodhadh',
+    'eabhadh',
   ];
   const outputs = new Set();
   for (const letter of letters) {
@@ -126,11 +142,21 @@ test('unknown, empty, non-string, and prototype-polluting inputs fall back safel
   assert.equal(
     G.render({ id: 'unknown-42', system: '不存在' }),
     G.render({ id: 'unknown-42', system: '不存在' }),
-    'fallback rendering must be deterministic',
+    'fallback rendering must be deterministic'
   );
 
   // Invalid opts are sanitized without throwing or injecting invalid dimensions
-  for (const badOpts of [null, undefined, 123, 'bad', { size: -10 }, { size: 0 }, { size: NaN }, { size: Infinity }, { size: '"><script>' }]) {
+  for (const badOpts of [
+    null,
+    undefined,
+    123,
+    'bad',
+    { size: -10 },
+    { size: 0 },
+    { size: Number.NaN },
+    { size: Number.POSITIVE_INFINITY },
+    { size: '"><script>' },
+  ]) {
     const svg = G.render({ id: 'bael', system: '七十二柱' }, badOpts);
     assertValidGlyphSvg(svg, `badOpts(${String(badOpts)})`);
     assert.match(svg, /width="240" height="240"/);

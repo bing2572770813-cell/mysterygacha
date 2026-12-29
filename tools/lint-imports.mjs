@@ -4,20 +4,20 @@
 // 用法：node tools/lint-imports.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
-import { fromRoot, ROOT, walkFiles } from './lib/common.mjs';
+import { ROOT, fromRoot, walkFiles } from './lib/common.mjs';
 
 /* 清掉注释、保留字符串字面量，避免注释里的示例代码触发误报 */
 function stripComments(src) {
-  return src.replace(
-    /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    m => (m.startsWith('/*') || m.startsWith('//') ? '' : m)
+  return src.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) =>
+    m.startsWith('/*') || m.startsWith('//') ? '' : m
   );
 }
 
 /* 从对象字面量体（花括号内部文本）提取顶层键名，跳过嵌套 [] / {} / () */
 function parseObjectKeys(body) {
   const keys = new Set();
-  let depth = 0, part = '';
+  let depth = 0;
+  let part = '';
   const flush = () => {
     const s = part.trim();
     part = '';
@@ -27,9 +27,13 @@ function parseObjectKeys(body) {
   };
   for (let i = 0; i < body.length; i++) {
     const ch = body[i];
-    if (ch === '{' || ch === '[' || ch === '(') { depth++; part += ch; }
-    else if (ch === '}' || ch === ']' || ch === ')') { depth = Math.max(0, depth - 1); part += ch; }
-    else if (ch === ',' && depth === 0) flush();
+    if (ch === '{' || ch === '[' || ch === '(') {
+      depth++;
+      part += ch;
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth = Math.max(0, depth - 1);
+      part += ch;
+    } else if (ch === ',' && depth === 0) flush();
     else part += ch;
   }
   flush();
@@ -51,12 +55,12 @@ function extractBraceKeys(src, openIdx) {
 }
 
 const files = walkFiles(fromRoot('js'), { ext: '.js' }).map(normalize).sort();
-const rel = p => relative(ROOT, p).replace(/\\/g, '/');
+const rel = (p) => relative(ROOT, p).replace(/\\/g, '/');
 
 /* 收集每个文件的导出名与 Mystica* 全局定义 */
 const exportsOf = new Map();
-const definedGlobals = new Map();       // MysticaX -> normalized file path
-const globalMembers = new Map();        // MysticaX -> Set<string> | null
+const definedGlobals = new Map(); // MysticaX -> normalized file path
+const globalMembers = new Map(); // MysticaX -> Set<string> | null
 const cleanSrcOf = new Map();
 
 for (const f of files) {
@@ -64,10 +68,15 @@ for (const f of files) {
   cleanSrcOf.set(f, clean);
 
   const names = new Set();
-  for (const m of clean.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
+  for (const m of clean.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm))
+    names.add(m[1]);
   for (const m of clean.matchAll(/^export\s*\{([^}]+)\}/gm)) {
     for (const part of m[1].split(',')) {
-      const n = part.trim().split(/\s+as\s+/).pop().trim();
+      const n = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        .trim();
       if (n) names.add(n);
     }
   }
@@ -105,8 +114,11 @@ if (existsSync(indexPath)) {
 }
 
 const problems = [];
-const deps = new Map(files.map(f => [f, new Set()]));
-let checkedImports = 0, checkedFiles = 0, checkedGlobals = 0, dagEdges = 0;
+const deps = new Map(files.map((f) => [f, new Set()]));
+let checkedImports = 0;
+let checkedFiles = 0;
+let checkedGlobals = 0;
+let dagEdges = 0;
 
 /* 严格模块分层约束（DAG 边界）：
    - js/core/：纯逻辑核心，禁止依赖 js/ui/、js/app/、js/game.js
@@ -131,9 +143,15 @@ function checkLayerBoundary(fromFile, toFile, kind) {
   const fromLayer = classifyLayer(fromRel);
   const toLayer = classifyLayer(toRel);
 
-  if (fromLayer === 'core' && (toLayer === 'ui' || toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
+  if (
+    fromLayer === 'core' &&
+    (toLayer === 'ui' || toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')
+  ) {
     problems.push(`分层违规(${kind})：${fromRel} (core) 禁止导入 ${toRel} (${toLayer})`);
-  } else if (fromLayer === 'ui' && (toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
+  } else if (
+    fromLayer === 'ui' &&
+    (toLayer === 'app' || toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')
+  ) {
     problems.push(`分层违规(${kind})：${fromRel} (ui) 禁止导入 ${toRel} (${toLayer})`);
   } else if (fromLayer === 'view' && (toLayer === 'view' || toLayer === 'orchestrator' || toLayer === 'entry')) {
     problems.push(`分层违规(${kind})：${fromRel} (view) 禁止导入 ${toRel} (${toLayer})`);
@@ -159,15 +177,24 @@ for (const f of files) {
       continue;
     }
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) { problems.push(`${rel(f)}: 找不到 ${spec}`); continue; }
-    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    if (!existsSync(target)) {
+      problems.push(`${rel(f)}: 找不到 ${spec}`);
+      continue;
+    }
+    if (!deps.get(f).has(target)) {
+      deps.get(f).add(target);
+      dagEdges++;
+    }
     checkLayerBoundary(f, target, 'import');
     if (!clause) continue;
     const named = /\{([^}]*)\}/.exec(clause);
-    if (!named) continue;                                     // `import x from` 这种本项目没有
+    if (!named) continue; // `import x from` 这种本项目没有
     const set = exportsOf.get(target);
     for (const part of named[1].split(',')) {
-      const n = part.trim().split(/\s+as\s+/)[0].trim();
+      const n = part
+        .trim()
+        .split(/\s+as\s+/)[0]
+        .trim();
       if (!n) continue;
       checkedImports++;
       if (set && !set.has(n)) problems.push(`${rel(f)}: ${spec} 没有导出 ${n}`);
@@ -182,13 +209,22 @@ for (const f of files) {
       continue;
     }
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) { problems.push(`${rel(f)}: re-export 找不到 ${spec}`); continue; }
-    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    if (!existsSync(target)) {
+      problems.push(`${rel(f)}: re-export 找不到 ${spec}`);
+      continue;
+    }
+    if (!deps.get(f).has(target)) {
+      deps.get(f).add(target);
+      dagEdges++;
+    }
     checkLayerBoundary(f, target, 're-export');
     if (m[1]) {
       const set = exportsOf.get(target);
       for (const part of m[1].split(',')) {
-        const n = part.trim().split(/\s+as\s+/)[0].trim();
+        const n = part
+          .trim()
+          .split(/\s+as\s+/)[0]
+          .trim();
         if (!n) continue;
         checkedImports++;
         if (set && !set.has(n)) problems.push(`${rel(f)}: re-export ${spec} 没有导出 ${n}`);
@@ -204,17 +240,27 @@ for (const f of files) {
       continue;
     }
     const target = normalize(join(dirname(f), spec));
-    if (!existsSync(target)) { problems.push(`${rel(f)}: 动态 import 找不到 ${spec}`); continue; }
-    if (!deps.get(f).has(target)) { deps.get(f).add(target); dagEdges++; }
+    if (!existsSync(target)) {
+      problems.push(`${rel(f)}: 动态 import 找不到 ${spec}`);
+      continue;
+    }
+    if (!deps.get(f).has(target)) {
+      deps.get(f).add(target);
+      dagEdges++;
+    }
     checkLayerBoundary(f, target, 'dynamic import');
   }
 
   /* 全局引用检查：window.Mystica* / globalThis.Mystica* / root.Mystica*（排除赋值左侧） */
   const aliases = new Map();
-  for (const m of src.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?!\s*\.)/g)) {
+  for (const m of src.matchAll(
+    /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?!\s*\.)/g
+  )) {
     aliases.set(m[1], m[2]);
   }
-  for (const m of src.matchAll(/\b(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?:\.([A-Za-z_$][\w$]*)\b)?(?!\s*=(?!=))/g)) {
+  for (const m of src.matchAll(
+    /\b(?:window|globalThis|root)\.(Mystica[A-Za-z0-9_$]*)\b(?:\.([A-Za-z_$][\w$]*)\b)?(?!\s*=(?!=))/g
+  )) {
     const gName = m[1];
     const member = m[2];
     checkedGlobals++;
@@ -278,7 +324,9 @@ for (const f of files) {
   if (!color.get(f)) dfs(f);
 }
 
-console.log(`检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${dagEdges} 条 DAG 依赖边、${seenCycles.size} 个循环依赖、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`);
+console.log(
+  `检查 ${checkedFiles} 个文件、${checkedImports} 个具名导入、${dagEdges} 条 DAG 依赖边、${seenCycles.size} 个循环依赖、${checkedGlobals} 处全局引用（定义 ${definedGlobals.size} 个 Mystica*）`
+);
 if (problems.length) {
   for (const p of problems) console.log('✖ ' + p);
   console.log(`\n${problems.length} 处接线问题`);

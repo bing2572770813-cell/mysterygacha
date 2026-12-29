@@ -16,6 +16,8 @@ concurrency:
 env:
   NODE_VERSION: '20'
   PLAYWRIGHT_VERSION: '1.49.0'
+  BIOME_VERSION: '1.9.4'
+  RUFF_VERSION: '0.8.4'
 
 jobs:
   check:
@@ -30,6 +32,28 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: 缓存 Biome（npm cache）
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.npm
+          key: biome-npm-${{ runner.os }}-${{ env.BIOME_VERSION }}
+      - name: Biome 格式与静态检查
+        run: npm run lint:biome
+      - name: 缓存 Ruff 虚拟环境
+        id: ruff-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ruff-venv
+          key: ruff-${{ runner.os }}-${{ env.RUFF_VERSION }}
+      - name: 安装 Ruff（${{ env.RUFF_VERSION }}）
+        if: steps.ruff-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv ~/.cache/ruff-venv
+          ~/.cache/ruff-venv/bin/pip install --quiet "ruff==${RUFF_VERSION}"
+      - name: Ruff Python 静态检查
+        run: |
+          export PATH="$HOME/.cache/ruff-venv/bin:$PATH"
+          npm run lint:ruff
       - name: 回归（构建 + 接线 + 单测 + 审计 + 体积 + dist）
         run: npm run check
       - name: 部署形态冒烟

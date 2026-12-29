@@ -25,7 +25,8 @@ for i, a in enumerate(args):
         quality = int(args[i + 1])
 
 os.makedirs(THUMBS, exist_ok=True)
-manifest = json.load(open(MANIFEST, encoding="utf-8"))
+with open(MANIFEST, encoding="utf-8") as f:
+    manifest = json.load(f)
 
 before = after = 0
 n = 0
@@ -63,5 +64,6 @@ for cid, entry in manifest.items():
     entry["thumb"] = f"img/thumbs/{cid}.webp"
     n += 1
 
-json.dump(manifest, open(MANIFEST, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+with open(MANIFEST, "w", encoding="utf-8") as f:
+    json.dump(manifest, f, ensure_ascii=False, indent=2)
 print(f"生成 {n} 张缩略图：{before/1024/1024:.1f}MB → {after/1024/1024:.1f}MB（{width}px q{quality}）")

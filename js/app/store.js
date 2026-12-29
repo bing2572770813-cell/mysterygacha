@@ -1,8 +1,8 @@
 /* 存档与结算：星辰、经验、收录、委托、奖杯都在这里落地。
    视图只读这里写好的状态，不直接改 save 字段。 */
-import { ctx, STORE, SAVE_VERSION } from './ctx.js';
-import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
+import { SAVE_VERSION, STORE, ctx } from './ctx.js';
 import { toast } from './dom.js';
+import { OFF_QUESTS, OFF_TROPHIES } from './features.js';
 import { sfx } from './sfx.js';
 
 const Econ = window.MysticaEconomy;
@@ -25,10 +25,25 @@ export function freshAnalytics() {
 
 export function freshSave() {
   return {
-    v: SAVE_VERSION, stardust: 220, exp: 0, pulls: 0, synths: 0,
-    cards: {}, fav: [], pity: Econ.newPity(), achieved: [], setsClaimed: [],
-    shelf: { date: '', free: false }, chestReady: 0, chestValue: 0, opened: 0, sound: true,
-    quests: { date: '', items: [] }, milestones: [], seenHint: false, free: { date: '', used: 0 },
+    v: SAVE_VERSION,
+    stardust: 220,
+    exp: 0,
+    pulls: 0,
+    synths: 0,
+    cards: {},
+    fav: [],
+    pity: Econ.newPity(),
+    achieved: [],
+    setsClaimed: [],
+    shelf: { date: '', free: false },
+    chestReady: 0,
+    chestValue: 0,
+    opened: 0,
+    sound: true,
+    quests: { date: '', items: [] },
+    milestones: [],
+    seenHint: false,
+    free: { date: '', used: 0 },
     history: [],
     analytics: freshAnalytics(),
   };
@@ -38,20 +53,23 @@ if (new URLSearchParams(location.search).has('nostore')) {
   try {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
-      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      get() {
+        throw new DOMException('storage disabled', 'SecurityError');
+      },
     });
   } catch {}
 }
 
-const isPlainObject = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const nonNegNum = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fallback);
-const nonNegInt = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback);
+const nonNegInt = (v, fallback) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback;
 
 /* 版本升级链：key 为旧版本号，值为 (save) => nextSave。
    升 SAVE_VERSION 时在此追加对应步骤即可，load() 与导入会自动按序执行。 */
 export const MIGRATIONS = {
-  0: s => ({ ...s, v: 1 }),
-  1: s => ({ ...s, v: 2, history: Array.isArray(s.history) ? s.history : [] }),
+  0: (s) => ({ ...s, v: 1 }),
+  1: (s) => ({ ...s, v: 2, history: Array.isArray(s.history) ? s.history : [] }),
 };
 
 /* 字段逐项修补：缺失项回填默认值，非法类型与已下架卡 id 安全清理。 */
@@ -88,16 +106,16 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
   out.cards = cards;
 
   out.fav = Array.isArray(src.fav)
-    ? [...new Set(src.fav.filter(id => typeof id === 'string' && pool.cards.has(id)))]
+    ? [...new Set(src.fav.filter((id) => typeof id === 'string' && pool.cards.has(id)))]
     : [];
   out.achieved = Array.isArray(src.achieved)
-    ? [...new Set(src.achieved.filter(id => typeof id === 'string' && id.length > 0))]
+    ? [...new Set(src.achieved.filter((id) => typeof id === 'string' && id.length > 0))]
     : [];
   out.setsClaimed = Array.isArray(src.setsClaimed)
-    ? [...new Set(src.setsClaimed.filter(id => typeof id === 'string' && id.length > 0))]
+    ? [...new Set(src.setsClaimed.filter((id) => typeof id === 'string' && id.length > 0))]
     : [];
   out.milestones = Array.isArray(src.milestones)
-    ? [...new Set(src.milestones.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0))]
+    ? [...new Set(src.milestones.filter((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0))]
     : [];
 
   const basePity = Econ.newPity();
@@ -138,9 +156,10 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
     const history = [];
     for (const item of src.history) {
       if (!isPlainObject(item) || typeof item.id !== 'string' || !pool.cards.has(item.id)) continue;
-      const rawTier = typeof item.tier === 'number' && Number.isInteger(item.tier) && item.tier >= 0 && item.tier <= 4
-        ? item.tier
-        : pool.tierIndex(item.id);
+      const rawTier =
+        typeof item.tier === 'number' && Number.isInteger(item.tier) && item.tier >= 0 && item.tier <= 4
+          ? item.tier
+          : pool.tierIndex(item.id);
       const rawP = isPlainObject(item.pity) ? item.pity : {};
       history.push({
         ts: nonNegInt(item.ts, 0),
@@ -164,7 +183,7 @@ function sanitizeSave(raw, targetVersion = SAVE_VERSION) {
 
   const rawAn = isPlainObject(src.analytics) ? src.analytics : {};
   const rawTiers = Array.isArray(rawAn.tierCounts) ? rawAn.tierCounts : [];
-  const tierCounts = [0, 1, 2, 3, 4].map(i => nonNegInt(rawTiers[i], 0));
+  const tierCounts = [0, 1, 2, 3, 4].map((i) => nonNegInt(rawTiers[i], 0));
   const tierSum = tierCounts[0] + tierCounts[1] + tierCounts[2] + tierCounts[3] + tierCounts[4];
   const rawSums = isPlainObject(rawAn.pitySums) ? rawAn.pitySums : {};
   const rawHits = isPlainObject(rawAn.pityHits) ? rawAn.pityHits : {};
@@ -225,7 +244,7 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
 
   let cur = { ...raw, v: ver };
   while (ver < targetVersion) {
-    const step = migrations && migrations[ver];
+    const step = migrations?.[ver];
     if (typeof step !== 'function') {
       throw new Error(`缺少从 v${ver} 升级的迁移步骤`);
     }
@@ -233,9 +252,7 @@ export function migrate(raw, { targetVersion = SAVE_VERSION, migrations = MIGRAT
     if (!isPlainObject(next)) {
       throw new Error(`迁移步骤 v${ver} 返回了无效存档`);
     }
-    const nextVer = typeof next.v === 'number' && Number.isInteger(next.v) && next.v > ver
-      ? next.v
-      : ver + 1;
+    const nextVer = typeof next.v === 'number' && Number.isInteger(next.v) && next.v > ver ? next.v : ver + 1;
     ver = nextVer;
     cur = { ...next, v: ver };
   }
@@ -261,7 +278,7 @@ function safeSetItem(key, value) {
     if (key === STORE) lastSavedJson = value;
     return true;
   } catch (err) {
-    storageError = (err && err.name) ? err.name : 'StorageError';
+    storageError = err?.name ? err.name : 'StorageError';
     if (!quotaWarned && (storageError === 'QuotaExceededError' || storageError === 'NS_ERROR_DOM_QUOTA_REACHED')) {
       quotaWarned = true;
       toast('本地存储空间已满，进度暂存内存，请及时在「存档数据」中导出备份');
@@ -276,7 +293,7 @@ function load() {
     raw = localStorage.getItem(STORE);
     storageError = null;
   } catch (err) {
-    storageError = (err && err.name) ? err.name : 'SecurityError';
+    storageError = err?.name ? err.name : 'SecurityError';
     return freshSave();
   }
   if (!raw) return freshSave();
@@ -383,7 +400,10 @@ export function stats() {
     const ids = pool.sets[i].ids;
     let ok = true;
     for (let j = 0; j < ids.length; j++) {
-      if (!s.cards[ids[j]]) { ok = false; break; }
+      if (!s.cards[ids[j]]) {
+        ok = false;
+        break;
+      }
     }
     if (ok) setsDone++;
   }
@@ -412,7 +432,7 @@ export function gainExp(amount) {
       value += Econ.chestFor(lv).stardust;
       ctx.save.chestReady += 1;
     }
-    ctx.save.chestValue += value;   // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
+    ctx.save.chestValue += value; // 宝箱里的星辰等开箱时再入账，口径与「开启 N 个」一致
     toast(`升到 ${after} 级 · 宝箱 ×${after - before}（+${value} 星辰）`);
   }
 }
@@ -422,7 +442,11 @@ export function collect(id) {
   saveMutationSeq++;
   const tier = pool.tierIndex(id);
   const isNew = !ctx.save.cards[id];
-  if (isNew) { ctx.save.cards[id] = 1; ctx.save.stardust += 10; return { isNew, dust: 10, tier }; }
+  if (isNew) {
+    ctx.save.cards[id] = 1;
+    ctx.save.stardust += 10;
+    return { isNew, dust: 10, tier };
+  }
   ctx.save.cards[id] += 1;
   const dust = Econ.stardustFor(tier);
   ctx.save.stardust += dust;
@@ -451,7 +475,7 @@ export function checkTrophies() {
   }
   if (got.length) {
     sfx.trophy();
-    toast(`奖杯：${got.map(t => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
+    toast(`奖杯：${got.map((t) => t.name).join('、')} +${got.reduce((a, b) => a + b.reward, 0)} 星辰`);
   }
   return got;
 }
@@ -471,13 +495,14 @@ export function questTrack(type, n = 1) {
 }
 
 export function claimQuest(id) {
-  const item = ctx.save.quests.items.find(i => i.id === id);
+  const item = ctx.save.quests.items.find((i) => i.id === id);
   const def = Quests.def(id);
   if (!item || !def || item.claimed || !Quests.isDone(item)) return;
   item.claimed = true;
   ctx.save.stardust += def.reward;
   sfx.coin();
-  persist(); ctx.renderAll();
+  persist();
+  ctx.renderAll();
   toast(`委托完成：${def.name} +${def.reward} 星辰`);
 }
 
@@ -522,4 +547,3 @@ export function importSave(raw, opts = {}) {
   persist();
   return ctx.save;
 }
-

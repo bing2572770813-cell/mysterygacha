@@ -1,11 +1,9 @@
 /* 经济与概率纯逻辑：等级概率、保底、重复卡回收、商店定价、十连、等级曲线。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (root) root.MysticaEconomy = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const HAS_OWN = Object.prototype.hasOwnProperty;
   const MAX_SAFE = Number.MAX_SAFE_INTEGER;
   const TIER_NAMES = Object.freeze(['N', 'R', 'SR', 'SSR', 'UR']);
@@ -222,9 +220,10 @@
 
   // 宝箱：每升一级给一份
   function chestFor(level) {
-    const lv = typeof level === 'number' && Number.isFinite(level) && level >= 1
-      ? Math.min(Math.floor(level), MAX_SAFE_CHEST_LEVEL)
-      : 1;
+    const lv =
+      typeof level === 'number' && Number.isFinite(level) && level >= 1
+        ? Math.min(Math.floor(level), MAX_SAFE_CHEST_LEVEL)
+        : 1;
     return { stardust: 40 + lv * 12, pack: lv % 5 === 0 ? 1 : 0 };
   }
 
@@ -268,10 +267,32 @@
 
   return {
     TIER_NAMES,
-    ODDS_START, ODDS_LIMIT,
-    levelOdds, PITY, STARDUST, EXP, SHOP, TEN, TEN_PULL_COST, MAX_LEVEL, setPackCost, packCost,
-    newPity, normalizePity, advancePity, settlePity, urLimit,
-    expToNext, totalExpForLevel, levelFromExp, tenPullFloors,
-    stardustFor, expFor, cardPrice, chestFor, chestRewardRange, salvageDust,
+    ODDS_START,
+    ODDS_LIMIT,
+    levelOdds,
+    PITY,
+    STARDUST,
+    EXP,
+    SHOP,
+    TEN,
+    TEN_PULL_COST,
+    MAX_LEVEL,
+    setPackCost,
+    packCost,
+    newPity,
+    normalizePity,
+    advancePity,
+    settlePity,
+    urLimit,
+    expToNext,
+    totalExpForLevel,
+    levelFromExp,
+    tenPullFloors,
+    stardustFor,
+    expFor,
+    cardPrice,
+    chestFor,
+    chestRewardRange,
+    salvageDust,
   };
 });

@@ -15,12 +15,15 @@ function parseColor(raw) {
   if (hex) {
     let h = hex[1];
     if (h.length === 3 || h.length === 4) {
-      h = h.split('').map(c => c + c).join('');
+      h = h
+        .split('')
+        .map((c) => c + c)
+        .join('');
     }
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
+    const r = Number.parseInt(h.slice(0, 2), 16);
+    const g = Number.parseInt(h.slice(2, 4), 16);
+    const b = Number.parseInt(h.slice(4, 6), 16);
+    const a = h.length === 8 ? Number.parseInt(h.slice(6, 8), 16) / 255 : 1;
     return { r, g, b, a };
   }
   const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i.exec(s);
@@ -47,7 +50,7 @@ function compositeOver(fg, bg) {
 }
 
 function relativeLuminance(rgb) {
-  const chan = v => {
+  const chan = (v) => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
@@ -79,7 +82,7 @@ const styleCss = readFileSync(STYLE_PATH, 'utf8');
 const pageCss = readFileSync(PAGE_PATH, 'utf8');
 const tokens = parseRootTokens(tokensCss);
 
-const getToken = name => {
+const getToken = (name) => {
   const val = tokens.get(name);
   if (!val) throw new Error(`缺少必需令牌：${name}`);
   return val;
@@ -90,7 +93,7 @@ const exchangeMatch = /\.basis-box\.is-exchange\s*\{[^}]*background\s*:\s*(#[0-9
 const exchangeBg = exchangeMatch ? exchangeMatch[1] : '#f3ead9';
 
 const heroMatch = /\.hero\s+h1\s+em\s*\{[\s\S]*?background\s*:\s*linear-gradient\(([^)]+)\)/i.exec(styleCss);
-const heroStops = heroMatch ? [...heroMatch[1].matchAll(/#[0-9a-f]{3,8}/gi)].map(m => m[0]) : [];
+const heroStops = heroMatch ? [...heroMatch[1].matchAll(/#[0-9a-f]{3,8}/gi)].map((m) => m[0]) : [];
 
 const checks = [];
 const pushPair = (group, label, fg, bg, min) => {
@@ -125,7 +128,15 @@ pushPair('text', `--gold on .basis-box.is-exchange (${exchangeBg})`, getToken('-
 
 // 2. 主标题渐变停靠点对比度 (>= 4.5:1, 同时通过 G18 与 G145)
 if (heroStops.length < 2) {
-  checks.push({ group: 'hero', label: '.hero h1 em 渐变停靠点解析', fg: '-', bg: getToken('--paper'), min: 4.5, ratio: 0, ok: false });
+  checks.push({
+    group: 'hero',
+    label: '.hero h1 em 渐变停靠点解析',
+    fg: '-',
+    bg: getToken('--paper'),
+    min: 4.5,
+    ratio: 0,
+    ok: false,
+  });
 } else {
   for (const [idx, stop] of heroStops.entries()) {
     pushPair('hero', `.hero h1 em stop[${idx}] (${stop}) on --paper`, stop, getToken('--paper'), 4.5);
@@ -173,11 +184,15 @@ for (const [file, nextCss] of [
   }
 }
 
-const failedPairs = checks.filter(c => !c.ok);
-const minText = Math.min(...checks.filter(c => c.group === 'text' || c.group === 'hero').map(c => c.ratio));
-const minNonText = Math.min(...checks.filter(c => c.group === 'border' || c.group === 'progress').map(c => c.ratio));
+const failedPairs = checks.filter((c) => !c.ok);
+const minText = Math.min(...checks.filter((c) => c.group === 'text' || c.group === 'hero').map((c) => c.ratio));
+const minNonText = Math.min(
+  ...checks.filter((c) => c.group === 'border' || c.group === 'progress').map((c) => c.ratio)
+);
 
-console.log(`令牌对比度检查（${checks.length} 组配色：文本最低 ${minText.toFixed(2)}:1 / 阈值 4.50:1，非文本最低 ${minNonText.toFixed(2)}:1 / 阈值 3.00:1）`);
+console.log(
+  `令牌对比度检查（${checks.length} 组配色：文本最低 ${minText.toFixed(2)}:1 / 阈值 4.50:1，非文本最低 ${minNonText.toFixed(2)}:1 / 阈值 3.00:1）`
+);
 for (const f of failedPairs) {
   console.error(`  ✖ [${f.group}] ${f.label} (${f.fg} / ${f.bg}) = ${f.ratio.toFixed(2)}:1 < ${f.min.toFixed(1)}:1`);
 }

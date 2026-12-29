@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
 
-const read = p => readJSON(fromRoot(p));
+const read = (p) => readJSON(fromRoot(p));
 
 const runes = read('tools/src/runes.json');
 const hexagrams = read('tools/src/hexagrams.json');
@@ -48,25 +48,40 @@ const TRIGRAM = {
   艮: { el: '土', dir: '东北', co: '黄', num: '5', pl: '土星' },
   坤: { el: '土', dir: '西南', co: '黄', num: '5', pl: '土星' },
 };
-const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map(n => [n, p])));
+const palaceOf = Object.fromEntries(Object.entries(PALACE).flatMap(([p, list]) => list.map((n) => [n, p])));
 
 const GLYPH_MAP = read('tools/src/glyph-map.json');
 const SYSTEM_NOTES = read('tools/src/system-notes.json');
 const MANUAL_CITE = read('tools/src/citations.json');
-const applyGlyphMap = list => { for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id]; };
+const applyGlyphMap = (list) => {
+  for (const c of list) if (GLYPH_MAP[c.id]) c.glyph = GLYPH_MAP[c.id];
+};
 const cards = [];
-const push = c => cards.push(c);
+const push = (c) => cards.push(c);
 
 // 卢恩
 for (const c of runes.cards) {
   push({
-    id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o,
-    tradition: runes.tradition, system: runes.system, era: runes.era,
-    element: c.el || '—', planet: c.pl || '—', metal: c.me || '—',
-    color: c.co || '—', number: c.num || '—', direction: c.di || '—',
-    meaning: c.m, flavor: c.f, source: runes.source,
-    rarity: c.r, rarity_basis: c.rb || `${runes.system} · 第 ${c.num} 字`,
-    related: [], set: runes.set.id,
+    id: c.id,
+    glyph: c.g,
+    name_cn: c.n,
+    name_orig: c.o,
+    tradition: runes.tradition,
+    system: runes.system,
+    era: runes.era,
+    element: c.el || '—',
+    planet: c.pl || '—',
+    metal: c.me || '—',
+    color: c.co || '—',
+    number: c.num || '—',
+    direction: c.di || '—',
+    meaning: c.m,
+    flavor: c.f,
+    source: runes.source,
+    rarity: c.r,
+    rarity_basis: c.rb || `${runes.system} · 第 ${c.num} 字`,
+    related: [],
+    set: runes.set.id,
   });
 }
 
@@ -74,13 +89,26 @@ for (const c of runes.cards) {
 function pushSource(src) {
   for (const c of src.cards) {
     push({
-      id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o || '—',
-      tradition: src.tradition, system: c.sy || src.system, era: c.era || src.era,
-      element: c.el || '—', planet: c.pl || '—', metal: c.me || '—',
-      color: c.co || '—', number: c.num || '—', direction: c.di || '—',
-      meaning: c.m, flavor: c.f, source: c.src || src.source,
-      rarity: c.r, rarity_basis: c.rb || `${c.sy || src.system} · ${c.n}`,
-      related: [], set: src.set.id,
+      id: c.id,
+      glyph: c.g,
+      name_cn: c.n,
+      name_orig: c.o || '—',
+      tradition: src.tradition,
+      system: c.sy || src.system,
+      era: c.era || src.era,
+      element: c.el || '—',
+      planet: c.pl || '—',
+      metal: c.me || '—',
+      color: c.co || '—',
+      number: c.num || '—',
+      direction: c.di || '—',
+      meaning: c.m,
+      flavor: c.f,
+      source: c.src || src.source,
+      rarity: c.r,
+      rarity_basis: c.rb || `${c.sy || src.system} · ${c.n}`,
+      related: [],
+      set: src.set.id,
     });
   }
 }
@@ -107,43 +135,84 @@ hexagrams.cards.forEach((c, i) => {
   const palace = palaceOf[c.n];
   const t = TRIGRAM[palace] || { el: '—', dir: '—', co: '—', num: '—', pl: '—' };
   push({
-    id: c.id, glyph: String.fromCodePoint(0x4DC0 + i), name_cn: c.n, name_orig: `第 ${i + 1} 卦`,
-    tradition: hexagrams.tradition, system: hexagrams.system, era: hexagrams.era,
-    element: t.el, planet: t.pl, metal: '—',
-    color: t.co, number: String(i + 1), direction: t.dir,
-    meaning: c.m, flavor: c.f, source: hexagrams.source,
-    rarity: c.r, rarity_basis: c.rb || `${hexagrams.system} · ${palace}宫`,
-    related: [], set: hexagrams.set.id,
+    id: c.id,
+    glyph: String.fromCodePoint(0x4dc0 + i),
+    name_cn: c.n,
+    name_orig: `第 ${i + 1} 卦`,
+    tradition: hexagrams.tradition,
+    system: hexagrams.system,
+    era: hexagrams.era,
+    element: t.el,
+    planet: t.pl,
+    metal: '—',
+    color: t.co,
+    number: String(i + 1),
+    direction: t.dir,
+    meaning: c.m,
+    flavor: c.f,
+    source: hexagrams.source,
+    rarity: c.r,
+    rarity_basis: c.rb || `${hexagrams.system} · ${palace}宫`,
+    related: [],
+    set: hexagrams.set.id,
   });
 });
 
 // 七金属
 for (const c of mt.metals.cards) {
   push({
-    id: c.id, glyph: c.g, name_cn: c.n, name_orig: c.o,
-    tradition: mt.metals.tradition, system: mt.metals.system, era: mt.metals.era,
-    element: c.el, planet: c.pl, metal: c.me, color: c.co, number: c.num, direction: c.di,
-    meaning: c.m, flavor: c.f, source: mt.metals.source,
-    rarity: c.r, rarity_basis: `${mt.metals.system} · ${c.pl}对应`,
-    related: [], set: mt.metals.set.id,
+    id: c.id,
+    glyph: c.g,
+    name_cn: c.n,
+    name_orig: c.o,
+    tradition: mt.metals.tradition,
+    system: mt.metals.system,
+    era: mt.metals.era,
+    element: c.el,
+    planet: c.pl,
+    metal: c.me,
+    color: c.co,
+    number: c.num,
+    direction: c.di,
+    meaning: c.m,
+    flavor: c.f,
+    source: mt.metals.source,
+    rarity: c.r,
+    rarity_basis: `${mt.metals.system} · ${c.pl}对应`,
+    related: [],
+    set: mt.metals.set.id,
   });
 }
 
 // 二十二大阿卡纳（无字形，走自绘符印）
 for (const c of mt.tarot.cards) {
   push({
-    id: c.id, glyph: `svg:${c.id}`, name_cn: c.n, name_orig: c.o,
-    tradition: mt.tarot.tradition, system: mt.tarot.system, era: mt.tarot.era,
-    element: c.el || '—', planet: c.pl || '—', metal: '—', color: c.co || '—', number: c.num, direction: '—',
-    meaning: c.m, flavor: c.f, source: mt.tarot.source,
-    rarity: c.r, rarity_basis: `${mt.tarot.system} · ${c.num} 号牌`,
-    related: [], set: mt.tarot.set.id,
+    id: c.id,
+    glyph: `svg:${c.id}`,
+    name_cn: c.n,
+    name_orig: c.o,
+    tradition: mt.tarot.tradition,
+    system: mt.tarot.system,
+    era: mt.tarot.era,
+    element: c.el || '—',
+    planet: c.pl || '—',
+    metal: '—',
+    color: c.co || '—',
+    number: c.num,
+    direction: '—',
+    meaning: c.m,
+    flavor: c.f,
+    source: mt.tarot.source,
+    rarity: c.r,
+    rarity_basis: `${mt.tarot.system} · ${c.num} 号牌`,
+    related: [],
+    set: mt.tarot.set.id,
   });
 }
 
 // 早期样卡：保留未被上面覆盖的（炼金三原质、第五原质、埃及、印度、卡巴拉、所罗门、五芒星）
-const taken = new Set(cards.map(c => c.id));
-const setName = c => {
+const taken = new Set(cards.map((c) => c.id));
+const setName = (c) => {
   if (c.system.includes('三原质') || c.system === '四元素' || c.system === '贤者之石') return 'set-alchemy';
   if (c.system === '十质点') return 'set-kabbalah';
   if (c.system === '七十二柱') return 'set-goetia';
@@ -154,19 +223,22 @@ const setName = c => {
 const DROP = new Set(['yijing-qian', 'yijing-kun', 'kabbalah-tree', 'kabbalah-keter']); // 已被 gua-01/gua-02 取代
 let skipped = 0;
 for (const c of seed.cards) {
-  if (taken.has(c.id) || DROP.has(c.id)) { skipped++; continue; }
+  if (taken.has(c.id) || DROP.has(c.id)) {
+    skipped++;
+    continue;
+  }
   push({ ...c, set: setName(c), related: c.related || [] });
 }
 
 // 统一体系命名：早期样卡遗留的旧体系名并入现行体系
 const SYSTEM_ALIAS = {
-  '象形文字': '埃及圣书体',
-  '种子字': '脉轮与种子字',
-  '三原质': '炼金工序',
-  '四元素': '炼金工序',
-  '贤者之石': '炼金工序',
-  '阴阳': '中国图式',
-  '护符': '跨传统护符',
+  象形文字: '埃及圣书体',
+  种子字: '脉轮与种子字',
+  三原质: '炼金工序',
+  四元素: '炼金工序',
+  贤者之石: '炼金工序',
+  阴阳: '中国图式',
+  护符: '跨传统护符',
 };
 for (const c of cards) if (SYSTEM_ALIAS[c.system]) c.system = SYSTEM_ALIAS[c.system];
 
@@ -197,7 +269,10 @@ const SET_INTRO = {
 
 // 套装
 const sets = [
-  runes.set, hexagrams.set, mt.metals.set, mt.tarot.set,
+  runes.set,
+  hexagrams.set,
+  mt.metals.set,
+  mt.tarot.set,
   { id: 'set-alchemy', name: '炼金术基础', reward: { stardust: 300, unlock: 'recipe-quintessence' } },
   { id: 'set-kabbalah', name: '卡巴拉质点', reward: { stardust: 200, unlock: null } },
   { id: 'set-goetia', name: '所罗门七十二柱', reward: { stardust: 200, unlock: null } },
@@ -215,44 +290,256 @@ const sets = [
   { id: 'set-inuit', name: '因纽特', reward: { stardust: 500, unlock: null } },
   { id: 'set-mantra', name: '印度与密教', reward: { stardust: 200, unlock: null } },
   { id: 'set-misc', name: '散见符号', reward: { stardust: 100, unlock: null } },
-].map(s => {
-  const ids = cards.filter(c => c.set === s.id).map(c => c.id);
-  return { ...s, intro: SET_INTRO[s.id] || '', cards: ids, count: ids.length };
-}).filter(s => s.count > 0);
+]
+  .map((s) => {
+    const ids = cards.filter((c) => c.set === s.id).map((c) => c.id);
+    return { ...s, intro: SET_INTRO[s.id] || '', cards: ids, count: ids.length };
+  })
+  .filter((s) => s.count > 0);
 
 // 配方
 const recipes = [
-  { id: 'recipe-quintessence', name: '三原质归一', inputs: ['alch-sulfur', 'alch-mercury', 'alch-salt'], output: 'alch-stone', cost: 0, desc: '硫、汞、盐合而为一，得第五原质。' },
-  { id: 'recipe-taiji', name: '乾坤合德', inputs: ['gua-01', 'gua-02'], output: 'cn-taiji', cost: 0, desc: '纯阳与纯阴互抱，太极成图。' },
-  { id: 'recipe-gold', name: '铅中生金', inputs: ['metal-lead', 'metal-quicksilver'], output: 'metal-gold', cost: 0, desc: '最卑下的金属，遇上穿行万物的灵。' },
-  { id: 'recipe-world', name: '轮转之钥', inputs: ['tarot-10', 'tarot-19', 'tarot-18'], output: 'tarot-21', cost: 200, desc: '轮、日、月同时在场，花环才会合上。' },
-  { id: 'recipe-weighing', name: '称心', inputs: ['egypt-maat-feather', 'egypt-heart'], output: 'egypt-scales', cost: 150, desc: '一根羽毛，一颗心，天平自有分晓。' },
+  {
+    id: 'recipe-quintessence',
+    name: '三原质归一',
+    inputs: ['alch-sulfur', 'alch-mercury', 'alch-salt'],
+    output: 'alch-stone',
+    cost: 0,
+    desc: '硫、汞、盐合而为一，得第五原质。',
+  },
+  {
+    id: 'recipe-taiji',
+    name: '乾坤合德',
+    inputs: ['gua-01', 'gua-02'],
+    output: 'cn-taiji',
+    cost: 0,
+    desc: '纯阳与纯阴互抱，太极成图。',
+  },
+  {
+    id: 'recipe-gold',
+    name: '铅中生金',
+    inputs: ['metal-lead', 'metal-quicksilver'],
+    output: 'metal-gold',
+    cost: 0,
+    desc: '最卑下的金属，遇上穿行万物的灵。',
+  },
+  {
+    id: 'recipe-world',
+    name: '轮转之钥',
+    inputs: ['tarot-10', 'tarot-19', 'tarot-18'],
+    output: 'tarot-21',
+    cost: 200,
+    desc: '轮、日、月同时在场，花环才会合上。',
+  },
+  {
+    id: 'recipe-weighing',
+    name: '称心',
+    inputs: ['egypt-maat-feather', 'egypt-heart'],
+    output: 'egypt-scales',
+    cost: 150,
+    desc: '一根羽毛，一颗心，天平自有分晓。',
+  },
   // —— 二级合成：产物可再作材料，形成链条 ——
-  { id: 'recipe-gold-liquid', name: '金液', inputs: ['alch-stone', 'metal-gold'], output: 'alch-potable-gold', cost: 200, desc: '把金子溶成可以喝下去的东西，炼金术最古老的执念。' },
-  { id: 'recipe-albedo', name: '白化', inputs: ['alch-raven', 'alch-solutio'], output: 'alch-white-eagle', cost: 120, desc: '黑到尽头，洗净之后才见白。' },
-  { id: 'recipe-egg', name: '哲人蛋', inputs: ['alch-putrefactio', 'alch-congelatio'], output: 'alch-egg', cost: 150, desc: '腐坏与凝固同处一壳，胚变才开始。' },
-  { id: 'recipe-caduceus', name: '双蛇合杖', inputs: ['alch-mercury', 'alch-sulfur'], output: 'alch-caduceus', cost: 150, desc: '硫与汞缠上同一根杖，对立开始调和。' },
-  { id: 'recipe-stages', name: '四阶段流转', inputs: ['alch-calcinatio', 'alch-solutio', 'alch-distillatio'], output: 'alch-stages', cost: 200, desc: '烧、溶、蒸，一次完整的死与生。' },
-  { id: 'recipe-aquaregia', name: '王水', inputs: ['alch-saltpeter', 'alch-alum'], output: 'alch-aqua-regia', cost: 140, desc: '只溶王的那种水，配方写在两个盐里。' },
-  { id: 'recipe-einsof', name: '归于无限', inputs: ['kab-keter', 'kab-binah'], output: 'kab-ein-sof', cost: 300, desc: '最高的质点与理解相合，退回到「无终」。' },
-  { id: 'recipe-adamkadmon', name: '原人成形', inputs: ['kab-tiferet', 'kab-yesod', 'kab-malkuth'], output: 'kab-adam-kadmon', cost: 250, desc: '美、基础、王国三者立住，人才有了形状。' },
-  { id: 'recipe-pillars', name: '三柱鼎立', inputs: ['kab-chesed', 'kab-gevurah'], output: 'kab-pillars', cost: 180, desc: '慈悲与严厉各站一边，中柱自然出现。' },
-  { id: 'recipe-shekhinah', name: '临在', inputs: ['kab-yesod', 'kab-malkuth'], output: 'kab-shekhinah', cost: 200, desc: '基础落进王国，神性于是有了住处。' },
-  { id: 'recipe-heluo', name: '河洛成图', inputs: ['tao-hetu', 'tao-luoshu'], output: 'cn-taiji', cost: 250, desc: '数图相合，阴阳自转。' },
-  { id: 'recipe-leiyin', name: '雷部合印', inputs: ['tao-wulei', 'tao-leizu'], output: 'tao-leizu-yin', cost: 160, desc: '符与符相验，雷部才发印。' },
-  { id: 'recipe-huasha', name: '镜盘定煞', inputs: ['tao-bagua-jing', 'tao-luopan'], output: 'tao-huasha', cost: 140, desc: '先照见，再定向，煞才有处可化。' },
-  { id: 'recipe-sanqing', name: '三清合符', inputs: ['tao-sanqing-yin', 'tao-yuhuang-yin'], output: 'tao-sanqing-fu', cost: 220, desc: '两印相合，才够格称「三清」。' },
-  { id: 'recipe-weighing2', name: '称心（密仪）', inputs: ['egypt-anubis', 'egypt-maat-feather'], output: 'egypt-scales', cost: 220, desc: '由引路者执秤，羽毛才有对手。' },
-  { id: 'recipe-yggdrasil', name: '世界树', inputs: ['rune-eihwaz', 'norse-urdarbrunnr'], output: 'norse-yggdrasil', cost: 300, desc: '紫杉立于命运之泉旁，九界由此贯通。' },
-  { id: 'recipe-sun', name: '星月成日', inputs: ['tarot-17', 'tarot-18'], output: 'tarot-19', cost: 150, desc: '星星与月亮退场，太阳才出来。' },
-  { id: 'recipe-judgement', name: '塔后审判', inputs: ['tarot-13', 'tarot-16'], output: 'tarot-20', cost: 200, desc: '先死后塌，号角才有意义。' },
-  { id: 'recipe-amaterasu', name: '三神器归位', inputs: ['ea-yatakagami', 'ea-kusanagi', 'ea-yasakani'], output: 'ea-amaterasu', cost: 500, desc: '镜、剑、玉同处一室，她才肯出来。' },
-  { id: 'recipe-astrolabe', name: '天象成板', inputs: ['mes-cuneiform', 'mes-tablet'], output: 'mes-astrolabe', cost: 180, desc: '字写在板上，天就有了档案。' },
-  { id: 'recipe-quetzalcoatl', name: '羽蛇归来', inputs: ['meso-sunstone', 'meso-kukulkan'], output: 'meso-quetzalcoatl', cost: 250, desc: '历法与羽蛇相合，回来的那天才算数。' },
-  { id: 'recipe-thor', name: '雷神整装', inputs: ['norse-mjolnir', 'norse-jarngreipr'], output: 'norse-thor', cost: 300, desc: '锤与手套齐了，他才握得住那一击。' },
-  { id: 'recipe-ashe', name: '阿谢之言', inputs: ['afr-eshu', 'afr-ori'], output: 'afr-ashe', cost: 200, desc: '路口之神与个人的头商定，话才生效。' },
-  { id: 'recipe-mandala', name: '坛城现前', inputs: ['india-vajra', 'india-dharma-wheel'], output: 'india-mandala', cost: 200, desc: '杵与轮同时在场，圆心才立得住。' },
-  { id: 'recipe-thunder', name: '五雷合符', inputs: ['tao-wulei', 'tao-leizu-yin'], output: 'tao-leizu', cost: 150, desc: '符与印相合，雷部的文书才算办妥。' },
+  {
+    id: 'recipe-gold-liquid',
+    name: '金液',
+    inputs: ['alch-stone', 'metal-gold'],
+    output: 'alch-potable-gold',
+    cost: 200,
+    desc: '把金子溶成可以喝下去的东西，炼金术最古老的执念。',
+  },
+  {
+    id: 'recipe-albedo',
+    name: '白化',
+    inputs: ['alch-raven', 'alch-solutio'],
+    output: 'alch-white-eagle',
+    cost: 120,
+    desc: '黑到尽头，洗净之后才见白。',
+  },
+  {
+    id: 'recipe-egg',
+    name: '哲人蛋',
+    inputs: ['alch-putrefactio', 'alch-congelatio'],
+    output: 'alch-egg',
+    cost: 150,
+    desc: '腐坏与凝固同处一壳，胚变才开始。',
+  },
+  {
+    id: 'recipe-caduceus',
+    name: '双蛇合杖',
+    inputs: ['alch-mercury', 'alch-sulfur'],
+    output: 'alch-caduceus',
+    cost: 150,
+    desc: '硫与汞缠上同一根杖，对立开始调和。',
+  },
+  {
+    id: 'recipe-stages',
+    name: '四阶段流转',
+    inputs: ['alch-calcinatio', 'alch-solutio', 'alch-distillatio'],
+    output: 'alch-stages',
+    cost: 200,
+    desc: '烧、溶、蒸，一次完整的死与生。',
+  },
+  {
+    id: 'recipe-aquaregia',
+    name: '王水',
+    inputs: ['alch-saltpeter', 'alch-alum'],
+    output: 'alch-aqua-regia',
+    cost: 140,
+    desc: '只溶王的那种水，配方写在两个盐里。',
+  },
+  {
+    id: 'recipe-einsof',
+    name: '归于无限',
+    inputs: ['kab-keter', 'kab-binah'],
+    output: 'kab-ein-sof',
+    cost: 300,
+    desc: '最高的质点与理解相合，退回到「无终」。',
+  },
+  {
+    id: 'recipe-adamkadmon',
+    name: '原人成形',
+    inputs: ['kab-tiferet', 'kab-yesod', 'kab-malkuth'],
+    output: 'kab-adam-kadmon',
+    cost: 250,
+    desc: '美、基础、王国三者立住，人才有了形状。',
+  },
+  {
+    id: 'recipe-pillars',
+    name: '三柱鼎立',
+    inputs: ['kab-chesed', 'kab-gevurah'],
+    output: 'kab-pillars',
+    cost: 180,
+    desc: '慈悲与严厉各站一边，中柱自然出现。',
+  },
+  {
+    id: 'recipe-shekhinah',
+    name: '临在',
+    inputs: ['kab-yesod', 'kab-malkuth'],
+    output: 'kab-shekhinah',
+    cost: 200,
+    desc: '基础落进王国，神性于是有了住处。',
+  },
+  {
+    id: 'recipe-heluo',
+    name: '河洛成图',
+    inputs: ['tao-hetu', 'tao-luoshu'],
+    output: 'cn-taiji',
+    cost: 250,
+    desc: '数图相合，阴阳自转。',
+  },
+  {
+    id: 'recipe-leiyin',
+    name: '雷部合印',
+    inputs: ['tao-wulei', 'tao-leizu'],
+    output: 'tao-leizu-yin',
+    cost: 160,
+    desc: '符与符相验，雷部才发印。',
+  },
+  {
+    id: 'recipe-huasha',
+    name: '镜盘定煞',
+    inputs: ['tao-bagua-jing', 'tao-luopan'],
+    output: 'tao-huasha',
+    cost: 140,
+    desc: '先照见，再定向，煞才有处可化。',
+  },
+  {
+    id: 'recipe-sanqing',
+    name: '三清合符',
+    inputs: ['tao-sanqing-yin', 'tao-yuhuang-yin'],
+    output: 'tao-sanqing-fu',
+    cost: 220,
+    desc: '两印相合，才够格称「三清」。',
+  },
+  {
+    id: 'recipe-weighing2',
+    name: '称心（密仪）',
+    inputs: ['egypt-anubis', 'egypt-maat-feather'],
+    output: 'egypt-scales',
+    cost: 220,
+    desc: '由引路者执秤，羽毛才有对手。',
+  },
+  {
+    id: 'recipe-yggdrasil',
+    name: '世界树',
+    inputs: ['rune-eihwaz', 'norse-urdarbrunnr'],
+    output: 'norse-yggdrasil',
+    cost: 300,
+    desc: '紫杉立于命运之泉旁，九界由此贯通。',
+  },
+  {
+    id: 'recipe-sun',
+    name: '星月成日',
+    inputs: ['tarot-17', 'tarot-18'],
+    output: 'tarot-19',
+    cost: 150,
+    desc: '星星与月亮退场，太阳才出来。',
+  },
+  {
+    id: 'recipe-judgement',
+    name: '塔后审判',
+    inputs: ['tarot-13', 'tarot-16'],
+    output: 'tarot-20',
+    cost: 200,
+    desc: '先死后塌，号角才有意义。',
+  },
+  {
+    id: 'recipe-amaterasu',
+    name: '三神器归位',
+    inputs: ['ea-yatakagami', 'ea-kusanagi', 'ea-yasakani'],
+    output: 'ea-amaterasu',
+    cost: 500,
+    desc: '镜、剑、玉同处一室，她才肯出来。',
+  },
+  {
+    id: 'recipe-astrolabe',
+    name: '天象成板',
+    inputs: ['mes-cuneiform', 'mes-tablet'],
+    output: 'mes-astrolabe',
+    cost: 180,
+    desc: '字写在板上，天就有了档案。',
+  },
+  {
+    id: 'recipe-quetzalcoatl',
+    name: '羽蛇归来',
+    inputs: ['meso-sunstone', 'meso-kukulkan'],
+    output: 'meso-quetzalcoatl',
+    cost: 250,
+    desc: '历法与羽蛇相合，回来的那天才算数。',
+  },
+  {
+    id: 'recipe-thor',
+    name: '雷神整装',
+    inputs: ['norse-mjolnir', 'norse-jarngreipr'],
+    output: 'norse-thor',
+    cost: 300,
+    desc: '锤与手套齐了，他才握得住那一击。',
+  },
+  {
+    id: 'recipe-ashe',
+    name: '阿谢之言',
+    inputs: ['afr-eshu', 'afr-ori'],
+    output: 'afr-ashe',
+    cost: 200,
+    desc: '路口之神与个人的头商定，话才生效。',
+  },
+  {
+    id: 'recipe-mandala',
+    name: '坛城现前',
+    inputs: ['india-vajra', 'india-dharma-wheel'],
+    output: 'india-mandala',
+    cost: 200,
+    desc: '杵与轮同时在场，圆心才立得住。',
+  },
+  {
+    id: 'recipe-thunder',
+    name: '五雷合符',
+    inputs: ['tao-wulei', 'tao-leizu-yin'],
+    output: 'tao-leizu',
+    cost: 150,
+    desc: '符与印相合，雷部的文书才算办妥。',
+  },
 ];
 
 // ── 稀有度重排 ──
@@ -262,7 +549,7 @@ const RANK = { UR: 0, SSR: 1, SR: 2, R: 3, N: 4 };
 const QUOTA = {
   SSR: Math.max(10, Math.round((cards.length + 1) * 0.12)),
   SR: Math.max(20, Math.round((cards.length + 1) * 0.24)),
-  R: Math.max(30, Math.round((cards.length + 1) * 0.30)),
+  R: Math.max(30, Math.round((cards.length + 1) * 0.3)),
 };
 
 for (const c of cards) c.rarityHint = c.rarity;
@@ -279,7 +566,10 @@ const urKeep = new Set();
 for (let round = 0; urKeep.size < UR_CAP; round++) {
   let moved = false;
   for (const list of urPool.values()) {
-    if (round < list.length && urKeep.size < UR_CAP) { urKeep.add(list[round]); moved = true; }
+    if (round < list.length && urKeep.size < UR_CAP) {
+      urKeep.add(list[round]);
+      moved = true;
+    }
   }
   if (!moved) break;
 }
@@ -292,7 +582,7 @@ for (const c of cards) {
   bySystem.get(c.system).push(c);
 }
 for (const list of bySystem.values()) {
-  list.sort((a, b) => (RANK[a.rarityHint] - RANK[b.rarityHint]) || a.id.localeCompare(b.id));
+  list.sort((a, b) => RANK[a.rarityHint] - RANK[b.rarityHint] || a.id.localeCompare(b.id));
 }
 // 系统轮转：每一轮从每个体系各取一张，依次灌进 SSR → SR → R，剩下的给 N
 const sysOrder = [...bySystem.keys()];
@@ -301,7 +591,10 @@ for (let i = 0; ; i++) {
   let moved = false;
   for (const s of sysOrder) {
     const list = bySystem.get(s);
-    if (i < list.length) { queue.push(list[i]); moved = true; }
+    if (i < list.length) {
+      queue.push(list[i]);
+      moved = true;
+    }
   }
   if (!moved) break;
 }
@@ -313,7 +606,7 @@ for (; cursor < queue.length; cursor++) queue[cursor].rarity = 'N';
 applyGlyphMap(cards);
 // 结构化出处试点：七十二柱的灵号即文献序号，逐条可核对
 function structuredCite(list) {
-  const goetia = list.filter(c => c.system === '七十二柱');
+  const goetia = list.filter((c) => c.system === '七十二柱');
   goetia.forEach((c, i) => {
     c.cite = {
       work: 'Ars Goetia',
@@ -329,8 +622,13 @@ structuredCite(cards);
 // 编号即定位：适用于文献本身就有固定序号的成套体系
 function numberedCite(list) {
   const RULES = {
-    '易经六十四卦': { work: '《周易》', part: '卦辞与象传', version: '通行本', loc: c => `第 ${Number(c.number)} 卦` },
-    '老弗萨克': { work: '原始日耳曼语构拟名与《古英语卢恩诗》', part: '24 符文同源对应（非 16 符文挪威/冰岛幼弗萨克诗）', version: '2–8 世纪铭文构拟；约 8–9 世纪古英语诗', loc: c => `第 ${Number(c.number)} 符文` },
+    易经六十四卦: { work: '《周易》', part: '卦辞与象传', version: '通行本', loc: (c) => `第 ${Number(c.number)} 卦` },
+    老弗萨克: {
+      work: '原始日耳曼语构拟名与《古英语卢恩诗》',
+      part: '24 符文同源对应（非 16 符文挪威/冰岛幼弗萨克诗）',
+      version: '2–8 世纪铭文构拟；约 8–9 世纪古英语诗',
+      loc: (c) => `第 ${Number(c.number)} 符文`,
+    },
   };
   for (const c of list) {
     const r = RULES[c.system];
@@ -343,11 +641,26 @@ numberedCite(cards);
 function namedCite(list) {
   for (const c of list) {
     if (c.system === '塔罗大阿卡纳') {
-      c.cite = { work: '马赛塔罗 · 韦特塔罗图像传统', part: '大阿卡纳', version: '15 世纪意大利起源；1909 年韦特版普及', locator: `第 ${Number(c.number)} 号「${c.name_orig}」` };
+      c.cite = {
+        work: '马赛塔罗 · 韦特塔罗图像传统',
+        part: '大阿卡纳',
+        version: '15 世纪意大利起源；1909 年韦特版普及',
+        locator: `第 ${Number(c.number)} 号「${c.name_orig}」`,
+      };
     } else if (c.system === '塔罗小阿卡纳') {
-      c.cite = { work: '马赛塔罗 · 韦特塔罗图像传统', part: '小阿卡纳', version: '15 世纪意大利起源；1909 年韦特版普及', locator: c.name_orig };
+      c.cite = {
+        work: '马赛塔罗 · 韦特塔罗图像传统',
+        part: '小阿卡纳',
+        version: '15 世纪意大利起源；1909 年韦特版普及',
+        locator: c.name_orig,
+      };
     } else if (c.system === '欧甘字母') {
-      c.cite = { work: '《欧甘字母表》（Auraicept na n-Éces）', part: 'aicme 字母组', version: '中世纪抄本传统', locator: `第 ${Number(c.number)} 字母「${c.name_orig}」` };
+      c.cite = {
+        work: '《欧甘字母表》（Auraicept na n-Éces）',
+        part: 'aicme 字母组',
+        version: '中世纪抄本传统',
+        locator: `第 ${Number(c.number)} 字母「${c.name_orig}」`,
+      };
     }
   }
 }
@@ -355,107 +668,107 @@ namedCite(cards);
 // 体系级结构化出处：覆盖其余 17 个体系，确保 800/800 张卡均有完整四段 cite（work/part/version/locator）
 function systemCite(list) {
   const SYS_CITE = {
-    '七金属': {
+    七金属: {
       work: '炼金术七行星—金属对应传统',
       part: '行星与金属配属表',
       version: '古希腊至帕拉塞尔苏斯通行体系',
-      loc: c => `${c.planet}—${c.metal}（${c.name_orig}）`,
+      loc: (c) => `${c.planet}—${c.metal}（${c.name_orig}）`,
     },
-    '埃及圣书体': {
+    埃及圣书体: {
       work: '加德纳圣书体符号表与《亡灵书》传统',
       part: '神圣象形与护符文献',
       version: 'Unicode Egyptian Hieroglyphs / 新王国阿尼纸草等抄本',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '道教符箓': {
+    道教符箓: {
       work: '《正统道藏》与道教神仙符箓谱系',
-      part: c => (String(c.source || '').includes('搜神') ? '《三教源流搜神大全》《云笈七签》神谱' : '符箓与法印部'),
+      part: (c) => (String(c.source || '').includes('搜神') ? '《三教源流搜神大全》《云笈七签》神谱' : '符箓与法印部'),
       version: '明《正统道藏》通行本',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '卡巴拉质点': {
+    卡巴拉质点: {
       work: '《创造之书》（Sefer Yetzirah）与《光辉之书》（Zohar）',
       part: '十质点与生命之树体系',
       version: '中世纪希伯来抄本传统',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '脉轮与种子字': {
+    脉轮与种子字: {
       work: '《曼都基亚奥义书》、往世书与印度密续文献',
       part: '印度诸神、脉轮与种子字（Bīja）传统',
       version: '4–12 世纪梵文文献传统',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '炼金工序': {
+    炼金工序: {
       work: '《翠玉录》与中世纪炼金工序文献',
       part: '大工作（Magnum Opus）工序与象征体系',
       version: '拉丁炼金抄本与帕拉塞尔苏斯学派',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '北欧九界': {
+    北欧九界: {
       work: '《诗体埃达》与《散文埃达》',
       part: '神话与宇宙志篇',
       version: 'Codex Regius（13 世纪）；Snorri Sturluson（13 世纪）',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '美索不达米亚': {
+    美索不达米亚: {
       work: '《埃努玛·埃利什》与《吉尔伽美什史诗》等楔形文字泥板',
       part: '两河神话与天文占卜泥板',
       version: '尼尼微亚述巴尼拔图书馆泥板传统',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '中美洲': {
+    中美洲: {
       work: '《波波尔·乌》、玛雅抄本与阿兹特克历法文献',
       part: '古典玛雅碑铭与中美洲历法神谱',
       version: '古典期碑铭至 16 世纪《德累斯顿》《门多萨》等抄本',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '东亚信仰': {
+    东亚信仰: {
       work: '《古事记》《日本书纪》与东亚神道阴阳文献',
       part: '神代卷、阴阳道与民俗信仰',
       version: '8 世纪成书系统及近世民俗记录',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '斯拉夫神话': {
+    斯拉夫神话: {
       work: '《往年纪事》与东斯拉夫民俗志',
       part: '古罗斯神系与壮歌民俗传统',
       version: '12 世纪编年史与 19 世纪民族志采集',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '非洲与加勒比': {
+    非洲与加勒比: {
       work: '约鲁巴 Ifá 占卜口传与 Vodun 仪式传统',
       part: '奥里沙（Orisha）与洛阿（Loa）谱系',
       version: '口传传统，19–20 世纪民族志著录',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '凯尔特神话': {
+    凯尔特神话: {
       work: '爱尔兰神话循环、《劫牛记》与《马比诺吉昂》',
       part: '神族谱系与德鲁伊仪俗文献',
       version: '中世纪爱尔兰与威尔士抄本传统',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '波利尼西亚': {
+    波利尼西亚: {
       work: '毛利与夏威夷口传创世谱系（Whakapapa / Kumulipo）',
       part: '诸神谱系与纹饰仪礼',
       version: '口传传统，19 世纪起文字记录',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '因纽特': {
+    因纽特: {
       work: '因纽特与尤皮克极地口传神话志',
       part: '海兽主宰、内灵（Inua）与冬祭仪俗',
       version: '口传传统，19–20 世纪极地民族志采集',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '中国图式': {
+    中国图式: {
       work: '《周易》与宋代太极图说传统',
       part: '阴阳图式与河洛象数',
       version: '宋代以来通行图式传统',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
-    '跨传统护符': {
+    跨传统护符: {
       work: '阿格里帕《神秘哲学》与跨文化几何护符传统',
       part: '五芒星与毕达哥拉斯几何象征',
       version: '古典至 16 世纪文艺复兴文献',
-      loc: c => `「${c.name_cn}」（${c.name_orig}）`,
+      loc: (c) => `「${c.name_cn}」（${c.name_orig}）`,
     },
   };
   for (const c of list) {
@@ -489,12 +802,12 @@ function gradeCite(list) {
     else c.citeLevel = 'book';
   }
 }
-gradeCite(cards);  // 用真实 Unicode 覆盖可考证的符印
+gradeCite(cards); // 用真实 Unicode 覆盖可考证的符印
 
 // ── 确定性跨传统关联图谱（related） ──
 // 保留全部手工策划关联（并修正早期样卡已废弃的 ID），为每张卡补齐 2–3 条高信号结构/跨传统互证链接。
 function enrichRelated(list, recipeList) {
-  const byId = new Map(list.map(c => [c.id, c]));
+  const byId = new Map(list.map((c) => [c.id, c]));
   const indexById = new Map(list.map((c, i) => [c.id, i]));
   const LEGACY_REMAP = {
     'yijing-qian': 'gua-01',
@@ -508,7 +821,7 @@ function enrichRelated(list, recipeList) {
   for (const c of list) {
     const init = [];
     const seen = new Set([c.id]);
-    for (const raw of (Array.isArray(c.related) ? c.related : [])) {
+    for (const raw of Array.isArray(c.related) ? c.related : []) {
       const id = LEGACY_REMAP[raw] || raw;
       if (!byId.has(id) || seen.has(id)) continue;
       seen.add(id);
@@ -518,40 +831,64 @@ function enrichRelated(list, recipeList) {
   }
 
   // 收集结构化/主题候选边（按优先级依次加入，单卡上限 MAX_REL）
-  const structCand = new Map(list.map(c => [c.id, []]));
+  const structCand = new Map(list.map((c) => [c.id, []]));
   const pushEdge = (a, b) => {
     if (!a || !b || a === b || !byId.has(a) || !byId.has(b)) return;
     const arr = structCand.get(a);
     if (!arr.includes(b)) arr.push(b);
   };
-  const pair = (a, b) => { pushEdge(a, b); pushEdge(b, a); };
-  const chain = ids => {
+  const pair = (a, b) => {
+    pushEdge(a, b);
+    pushEdge(b, a);
+  };
+  const chain = (ids) => {
     for (let i = 0; i < ids.length - 1; i++) pair(ids[i], ids[i + 1]);
   };
 
   // 1) 经典结构化对照表：
   // 1a) 塔罗大阿卡纳（22）↔ 卡巴拉希伯来字母（22）赫尔墨斯卡巴拉经典路径对应
   const TAROT_KAB_PATHS = [
-    ['tarot-00', 'kab-aleph'], ['tarot-01', 'kab-bet'], ['tarot-02', 'kab-gimel'],
-    ['tarot-03', 'kab-dalet'], ['tarot-04', 'kab-he'], ['tarot-05', 'kab-vav'],
-    ['tarot-06', 'kab-zayin'], ['tarot-07', 'kab-chet'], ['tarot-08', 'kab-tet'],
-    ['tarot-09', 'kab-yod'], ['tarot-10', 'kab-kaf'], ['tarot-11', 'kab-lamed'],
-    ['tarot-12', 'kab-mem'], ['tarot-13', 'kab-nun'], ['tarot-14', 'kab-samekh'],
-    ['tarot-15', 'kab-ayin'], ['tarot-16', 'kab-peh'], ['tarot-17', 'kab-tsadi'],
-    ['tarot-18', 'kab-qof'], ['tarot-19', 'kab-resh'], ['tarot-20', 'kab-shin'],
+    ['tarot-00', 'kab-aleph'],
+    ['tarot-01', 'kab-bet'],
+    ['tarot-02', 'kab-gimel'],
+    ['tarot-03', 'kab-dalet'],
+    ['tarot-04', 'kab-he'],
+    ['tarot-05', 'kab-vav'],
+    ['tarot-06', 'kab-zayin'],
+    ['tarot-07', 'kab-chet'],
+    ['tarot-08', 'kab-tet'],
+    ['tarot-09', 'kab-yod'],
+    ['tarot-10', 'kab-kaf'],
+    ['tarot-11', 'kab-lamed'],
+    ['tarot-12', 'kab-mem'],
+    ['tarot-13', 'kab-nun'],
+    ['tarot-14', 'kab-samekh'],
+    ['tarot-15', 'kab-ayin'],
+    ['tarot-16', 'kab-peh'],
+    ['tarot-17', 'kab-tsadi'],
+    ['tarot-18', 'kab-qof'],
+    ['tarot-19', 'kab-resh'],
+    ['tarot-20', 'kab-shin'],
     ['tarot-21', 'kab-tav'],
   ];
   for (const [t, k] of TAROT_KAB_PATHS) pair(t, k);
 
   // 1b) 七行星金属 ↔ 炼金/塔罗/卡巴拉对应
   const METAL_LINKS = [
-    ['metal-gold', 'tarot-19'], ['metal-gold', 'alch-potable-gold'],
-    ['metal-silver', 'tarot-18'], ['metal-silver', 'alch-luna-corona'],
-    ['metal-quicksilver', 'alch-mercury'], ['metal-quicksilver', 'tarot-01'],
-    ['metal-copper', 'tarot-03'], ['metal-copper', 'alch-green-lion'],
-    ['metal-iron', 'tarot-16'], ['metal-iron', 'kab-gevurah'],
-    ['metal-tin', 'tarot-10'], ['metal-tin', 'kab-chesed'],
-    ['metal-lead', 'tarot-21'], ['metal-lead', 'kab-binah'],
+    ['metal-gold', 'tarot-19'],
+    ['metal-gold', 'alch-potable-gold'],
+    ['metal-silver', 'tarot-18'],
+    ['metal-silver', 'alch-luna-corona'],
+    ['metal-quicksilver', 'alch-mercury'],
+    ['metal-quicksilver', 'tarot-01'],
+    ['metal-copper', 'tarot-03'],
+    ['metal-copper', 'alch-green-lion'],
+    ['metal-iron', 'tarot-16'],
+    ['metal-iron', 'kab-gevurah'],
+    ['metal-tin', 'tarot-10'],
+    ['metal-tin', 'kab-chesed'],
+    ['metal-lead', 'tarot-21'],
+    ['metal-lead', 'kab-binah'],
   ];
   for (const [m, target] of METAL_LINKS) pair(m, target);
 
@@ -559,7 +896,7 @@ function enrichRelated(list, recipeList) {
   for (let i = 1; i <= 64; i += 2) {
     pair(`gua-${String(i).padStart(2, '0')}`, `gua-${String(i + 1).padStart(2, '0')}`);
   }
-  const guaByName = new Map(list.filter(c => c.set === 'set-hexagrams').map(c => [c.name_cn, c.id]));
+  const guaByName = new Map(list.filter((c) => c.set === 'set-hexagrams').map((c) => [c.name_cn, c.id]));
   for (const members of Object.values(PALACE)) {
     const head = guaByName.get(members[0]);
     for (let i = 1; i < members.length; i++) {
@@ -572,22 +909,45 @@ function enrichRelated(list, recipeList) {
 
   // 1d) 炼金术十二工序链 + 经典炼金对偶
   chain([
-    'alch-calcinatio', 'alch-solutio', 'alch-separatio', 'alch-coniunctio',
-    'alch-putrefactio', 'alch-coagulatio', 'alch-sublimatio', 'alch-fermentatio',
-    'alch-distillatio', 'alch-congelatio', 'alch-projectio', 'alch-circulatio',
+    'alch-calcinatio',
+    'alch-solutio',
+    'alch-separatio',
+    'alch-coniunctio',
+    'alch-putrefactio',
+    'alch-coagulatio',
+    'alch-sublimatio',
+    'alch-fermentatio',
+    'alch-distillatio',
+    'alch-congelatio',
+    'alch-projectio',
+    'alch-circulatio',
   ]);
   for (const [a, b] of [
-    ['alch-crucible', 'alch-alembic'], ['alch-raven', 'alch-white-eagle'],
-    ['alch-aqua-vitae', 'alch-aqua-regia'], ['alch-green-lion', 'alch-salamander'],
-    ['alch-two-trees', 'alch-wedding'], ['alch-three-serpents', 'alch-ouroboros'],
-    ['alch-antimony', 'alch-arsenic'], ['alch-saltpeter', 'alch-alum'],
-    ['alch-borax', 'alch-salt'], ['alch-egg', 'alch-stone'],
-  ]) pair(a, b);
+    ['alch-crucible', 'alch-alembic'],
+    ['alch-raven', 'alch-white-eagle'],
+    ['alch-aqua-vitae', 'alch-aqua-regia'],
+    ['alch-green-lion', 'alch-salamander'],
+    ['alch-two-trees', 'alch-wedding'],
+    ['alch-three-serpents', 'alch-ouroboros'],
+    ['alch-antimony', 'alch-arsenic'],
+    ['alch-saltpeter', 'alch-alum'],
+    ['alch-borax', 'alch-salt'],
+    ['alch-egg', 'alch-stone'],
+  ])
+    pair(a, b);
 
   // 1e) 卡巴拉十质点（闪电路径）与四界链
   const SEPHIROTH = [
-    'kab-keter', 'kab-chokhmah', 'kab-binah', 'kab-chesed', 'kab-gevurah',
-    'kab-tiferet', 'kab-netzach', 'kab-hod', 'kab-yesod', 'kab-malkuth',
+    'kab-keter',
+    'kab-chokhmah',
+    'kab-binah',
+    'kab-chesed',
+    'kab-gevurah',
+    'kab-tiferet',
+    'kab-netzach',
+    'kab-hod',
+    'kab-yesod',
+    'kab-malkuth',
   ];
   chain(SEPHIROTH);
   chain(['kab-atziluth', 'kab-beriah', 'kab-yetzirah', 'kab-assiah']);
@@ -612,21 +972,33 @@ function enrichRelated(list, recipeList) {
   }
 
   // 1g) 二十四卢恩（三埃特，每组 8 符文）与欧甘二十字母（四组，每组 5 字母）
-  const runeIds = list.filter(c => c.set === 'set-runes').map(c => c.id);
+  const runeIds = list.filter((c) => c.set === 'set-runes').map((c) => c.id);
   for (let g = 0; g < runeIds.length; g += 8) chain(runeIds.slice(g, g + 8));
-  const oghamIds = list.filter(c => c.set === 'set-ogham').map(c => c.id);
+  const oghamIds = list.filter((c) => c.set === 'set-ogham').map((c) => c.id);
   for (let g = 0; g < oghamIds.length; g += 5) chain(oghamIds.slice(g, g + 5));
 
   // 1h) 印度七脉轮升起序列 + 北欧九界与世界树
   const CHAKRAS = [
-    'india-muladhara', 'india-svadhisthana', 'india-manipura', 'india-anahata',
-    'india-vishuddha', 'india-ajna', 'india-sahasrara',
+    'india-muladhara',
+    'india-svadhisthana',
+    'india-manipura',
+    'india-anahata',
+    'india-vishuddha',
+    'india-ajna',
+    'india-sahasrara',
   ];
   chain(CHAKRAS);
   for (const ch of CHAKRAS) pushEdge(ch, 'india-chakra-chart');
   const REALMS = [
-    'norse-asgard', 'norse-vanaheim', 'norse-alfheim', 'norse-midgard',
-    'norse-jotunheim', 'norse-svartalfheim', 'norse-helheim', 'norse-muspellheim', 'norse-niflheim',
+    'norse-asgard',
+    'norse-vanaheim',
+    'norse-alfheim',
+    'norse-midgard',
+    'norse-jotunheim',
+    'norse-svartalfheim',
+    'norse-helheim',
+    'norse-muspellheim',
+    'norse-niflheim',
   ];
   chain(REALMS);
   for (const rm of REALMS) pushEdge(rm, 'norse-yggdrasil');
@@ -640,9 +1012,12 @@ function enrichRelated(list, recipeList) {
   }
 
   // 2) 建立跨传统符号属性索引（metal > planet > element）
-  const splitTokens = v => {
+  const splitTokens = (v) => {
     if (!v || v === '—') return [];
-    return String(v).split(/[／/]/).map(s => s.trim()).filter(s => s && s !== '—');
+    return String(v)
+      .split(/[／/]/)
+      .map((s) => s.trim())
+      .filter((s) => s && s !== '—');
   };
   const byAttr = { metal: new Map(), planet: new Map(), element: new Map() };
   for (const c of list) {
@@ -660,7 +1035,7 @@ function enrichRelated(list, recipeList) {
       for (const tok of splitTokens(c[field])) {
         const poolIds = byAttr[field].get(tok);
         if (!poolIds || poolIds.length < 2) continue;
-        const diff = poolIds.filter(id => !existingSet.has(id) && byId.get(id).tradition !== c.tradition);
+        const diff = poolIds.filter((id) => !existingSet.has(id) && byId.get(id).tradition !== c.tradition);
         if (diff.length) {
           return diff[(idx * 7 + salt * 13) % diff.length];
         }
@@ -680,14 +1055,14 @@ function enrichRelated(list, recipeList) {
   for (const c of list) {
     const rel = relMap.get(c.id);
     const seen = new Set([c.id, ...rel]);
-    const addRel = id => {
+    const addRel = (id) => {
       if (!id || seen.has(id) || !byId.has(id) || rel.length >= MAX_REL) return false;
       seen.add(id);
       rel.push(id);
       return true;
     };
 
-    const hasCross = () => rel.some(id => byId.get(id).tradition !== c.tradition);
+    const hasCross = () => rel.some((id) => byId.get(id).tradition !== c.tradition);
     const cands = structCand.get(c.id) || [];
 
     // 先填入 1–2 条结构/主题关联（若尚未有跨传统链接，预留 1 槽给跨传统互证）
@@ -703,7 +1078,7 @@ function enrichRelated(list, recipeList) {
       if (!nextCross) break;
       addRel(nextCross);
       // 若已有结构候选待填，先保留空间给剩余结构关联
-      if (salt === 0 && cands.some(cid => !seen.has(cid))) {
+      if (salt === 0 && cands.some((cid) => !seen.has(cid))) {
         for (const cid of cands) {
           if (rel.length >= MAX_REL) break;
           addRel(cid);
@@ -721,12 +1096,14 @@ function enrichRelated(list, recipeList) {
     if (rel.length < 2) {
       const setList = bySet.get(c.set) || [];
       const pos = setList.indexOf(c.id);
-      const sameAttr = setList.find(id => {
+      const sameAttr = setList.find((id) => {
         if (seen.has(id)) return false;
         const o = byId.get(id);
-        return (c.planet !== '—' && o.planet === c.planet)
-          || (c.element !== '—' && o.element === c.element)
-          || (c.direction !== '—' && o.direction === c.direction);
+        return (
+          (c.planet !== '—' && o.planet === c.planet) ||
+          (c.element !== '—' && o.element === c.element) ||
+          (c.direction !== '—' && o.direction === c.direction)
+        );
       });
       if (sameAttr) addRel(sameAttr);
       if (rel.length < 2 && setList.length > 1) {
@@ -747,10 +1124,28 @@ function validate() {
   const errors = [];
   const ids = new Set();
   const nameBySystem = new Map();
-  const setIds = new Set(sets.map(s => s.id));
-  const cardIds = new Set(cards.map(c => c.id));
-  const REQ = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'element', 'planet',
-    'metal', 'color', 'number', 'direction', 'meaning', 'flavor', 'source', 'rarity', 'set'];
+  const setIds = new Set(sets.map((s) => s.id));
+  const cardIds = new Set(cards.map((c) => c.id));
+  const REQ = [
+    'id',
+    'glyph',
+    'name_cn',
+    'name_orig',
+    'tradition',
+    'system',
+    'era',
+    'element',
+    'planet',
+    'metal',
+    'color',
+    'number',
+    'direction',
+    'meaning',
+    'flavor',
+    'source',
+    'rarity',
+    'set',
+  ];
 
   for (const c of cards) {
     for (const f of REQ) {
@@ -764,7 +1159,8 @@ function validate() {
     if (nameBySystem.has(key)) errors.push(`${key}: 与 ${nameBySystem.get(key)} 重名`);
     nameBySystem.set(key, c.id);
     if (String(c.glyph).startsWith('svg:') && String(c.glyph).length <= 4) errors.push(`${c.id}: svg 字形为空`);
-    if (!String(c.glyph).startsWith('svg:') && [...String(c.glyph)].length !== 1) errors.push(`${c.id}: 字形应为单字符或 svg:`);
+    if (!String(c.glyph).startsWith('svg:') && [...String(c.glyph)].length !== 1)
+      errors.push(`${c.id}: 字形应为单字符或 svg:`);
     if (!Array.isArray(c.related) || c.related.length < 2) {
       errors.push(`${c.id}: related 少于 2 条`);
     } else {
@@ -804,7 +1200,13 @@ for (const c of cards) tierCount[c.rarity] = (tierCount[c.rarity] || 0) + 1;
 const out = {
   pool: 'v1',
   tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
-  arts: { fonts: ['fonts/NotoSansRunic-Regular.ttf', 'fonts/NotoSansSymbols-Regular.ttf', 'fonts/NotoSansSymbols2-Regular.ttf'] },
+  arts: {
+    fonts: [
+      'fonts/NotoSansRunic-Regular.ttf',
+      'fonts/NotoSansSymbols-Regular.ttf',
+      'fonts/NotoSansSymbols2-Regular.ttf',
+    ],
+  },
   notes: Object.fromEntries(Object.entries(SYSTEM_NOTES).filter(([k]) => !k.startsWith('_'))),
   stats: { total: cards.length, tiers: tierCount, sets: sets.length, recipes: recipes.length },
   sets,
@@ -819,7 +1221,7 @@ writeJSON(fromRoot('data/cards.json'), out, 1);
 // 运行时渲染（face.js / share.js）对程序符印仅判断 glyph.startsWith('svg:') 并用 card.id 渲染，
 // 因此在部署分片中将 svg:<id> 折叠为 svg:1，避免 645 张卡重复携带 id 字符串（整包 data/cards.json 保持原值）。
 const RUNTIME_SRC_TRIM = /（图案为本站自绘，非翻印）|；封印按文献描述自绘|；符式为本项目按文献描述自绘，非翻印/g;
-const slimForRuntime = c => {
+const slimForRuntime = (c) => {
   const o = { ...c };
   if (String(o.glyph).startsWith('svg:')) o.glyph = 'svg:1';
   if (typeof o.source === 'string') o.source = o.source.replace(RUNTIME_SRC_TRIM, '');
@@ -829,7 +1231,7 @@ const shards = {};
 const runtimeCards = [];
 for (const s of sets) {
   const file = `data/sets/${s.id}.json`;
-  const cardsOfSet = cards.filter(c => c.set === s.id).map(slimForRuntime);
+  const cardsOfSet = cards.filter((c) => c.set === s.id).map(slimForRuntime);
   runtimeCards.push(...cardsOfSet);
   writeJSON(fromRoot(file), cardsOfSet);
   shards[s.id] = file;
@@ -837,10 +1239,10 @@ for (const s of sets) {
 /* 卡片深度文案（meaning / flavor / source）拆到独立 data/lore.json，按需懒加载，
    避免首屏冷启动白白下载 ~60 KB gzip 的长文本。 */
 const loreCols = {
-  id: runtimeCards.map(c => c.id),
-  meaning: runtimeCards.map(c => c.meaning ?? ''),
-  flavor: runtimeCards.map(c => c.flavor ?? ''),
-  source: runtimeCards.map(c => c.source ?? ''),
+  id: runtimeCards.map((c) => c.id),
+  meaning: runtimeCards.map((c) => c.meaning ?? ''),
+  flavor: runtimeCards.map((c) => c.flavor ?? ''),
+  source: runtimeCards.map((c) => c.source ?? ''),
 };
 writeJSON(fromRoot('data/lore.json'), { v: 1, keys: ['id', 'meaning', 'flavor', 'source'], col: loreCols });
 const index = {
@@ -849,7 +1251,7 @@ const index = {
   stats: out.stats,
   arts: out.arts,
   notes: out.notes,
-  sets: sets.map(s => ({ ...s, cards: undefined })),
+  sets: sets.map((s) => ({ ...s, cards: undefined })),
   recipes,
   shards,
   loreFile: 'data/lore.json',
@@ -858,12 +1260,12 @@ writeJSON(fromRoot('data/index.json'), index, 1);
 const idxSize = readFileSync(fromRoot('data/index.json')).length;
 const loreSize = readFileSync(fromRoot('data/lore.json')).length;
 const shardSize = Object.values(shards).reduce((n, f) => n + readFileSync(fromRoot(f)).length, 0);
-console.log(`分片：index ${(idxSize / 1024).toFixed(0)}KB + lore ${(loreSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`);
+console.log(
+  `分片：index ${(idxSize / 1024).toFixed(0)}KB + lore ${(loreSize / 1024).toFixed(0)}KB + ${Object.keys(shards).length} 个分片 ${(shardSize / 1024).toFixed(0)}KB`
+);
 validate();
 
 console.log(`卡池 ${cards.length} 张（跳过重复 ${skipped} 张）`);
 console.log('稀有度：', tierCount);
-console.log('套装：', sets.map(s => `${s.name}(${s.count})`).join(' · '));
+console.log('套装：', sets.map((s) => `${s.name}(${s.count})`).join(' · '));
 console.log('配方：', recipes.length, '条');
-
-

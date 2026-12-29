@@ -13,13 +13,15 @@ let navToken = 0;
 function loadCard() {
   if (cardModule) return Promise.resolve(cardModule);
   if (!cardLoader) {
-    cardLoader = import('./card.js').then(mod => {
-      cardModule = mod;
-      return mod;
-    }).catch(() => {
-      cardLoader = null;
-      return null;
-    });
+    cardLoader = import('./card.js')
+      .then((mod) => {
+        cardModule = mod;
+        return mod;
+      })
+      .catch(() => {
+        cardLoader = null;
+        return null;
+      });
   }
   return cardLoader;
 }
@@ -29,10 +31,12 @@ function openCardLazy(id, opts, token) {
     ctx.openCard(id, opts);
     return Promise.resolve(true);
   }
-  return loadCard().then(mod => {
-    if (!mod || token !== navToken || activeCardId !== id) return false;
-    return mod.openCard(id, opts);
-  }).catch(() => false);
+  return loadCard()
+    .then((mod) => {
+      if (!mod || token !== navToken || activeCardId !== id) return false;
+      return mod.openCard(id, opts);
+    })
+    .catch(() => false);
 }
 
 function loadView(name) {
@@ -45,16 +49,18 @@ function loadView(name) {
     else if (name === 'market') p = import('./views/market.js');
     else if (name === 'astrolabe') p = import('./views/astrolabe.js');
     else return Promise.resolve(null);
-    viewLoaders[name] = p.then(mod => {
-      viewModules[name] = mod;
-      if (name === 'binder' && typeof mod.fillFilters === 'function') {
-        mod.fillFilters();
-      }
-      return mod;
-    }).catch(() => {
-      delete viewLoaders[name];
-      return null;
-    });
+    viewLoaders[name] = p
+      .then((mod) => {
+        viewModules[name] = mod;
+        if (name === 'binder' && typeof mod.fillFilters === 'function') {
+          mod.fillFilters();
+        }
+        return mod;
+      })
+      .catch(() => {
+        delete viewLoaders[name];
+        return null;
+      });
   }
   return viewLoaders[name];
 }
@@ -62,7 +68,8 @@ function loadView(name) {
 function renderLoadedView(name, mod) {
   if (!mod) return;
   if (name === 'binder' && typeof mod.renderBinder === 'function') mod.renderBinder();
-  else if (name === 'astrolabe' && typeof mod.renderAstrolabe === 'function') mod.renderAstrolabe({ goHome: () => go('home') });
+  else if (name === 'astrolabe' && typeof mod.renderAstrolabe === 'function')
+    mod.renderAstrolabe({ goHome: () => go('home') });
   else if (name === 'archive' && typeof mod.renderArchive === 'function') mod.renderArchive();
   else if (name === 'trophy' && typeof mod.renderTrophy === 'function') mod.renderTrophy();
   else if (name === 'market' && typeof mod.renderMarket === 'function') mod.renderMarket();
@@ -120,7 +127,9 @@ export function cardUrl(id) {
 }
 
 export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}) {
-  const str = String(rawHash || '').replace(/^#\/?/, '').trim();
+  const str = String(rawHash || '')
+    .replace(/^#\/?/, '')
+    .trim();
   if (!str) {
     return { kind: 'view', view: DEFAULT_VIEW, card: null, canonical: '', valid: true };
   }
@@ -130,7 +139,11 @@ export function parseHash(rawHash, { pool = ctx.pool, features = FEATURES } = {}
   const cardMatch = /^card\/(.+?)\/?$/i.exec(str);
   if (cardMatch) {
     let id = '';
-    try { id = decodeURIComponent(cardMatch[1]).trim(); } catch { id = ''; }
+    try {
+      id = decodeURIComponent(cardMatch[1]).trim();
+    } catch {
+      id = '';
+    }
     const card = id && pool && typeof pool.card === 'function' ? pool.card(id) : null;
     if (card) {
       return {
@@ -154,7 +167,7 @@ function writeHistory(mode, state, hash) {
   if (typeof history === 'undefined' || typeof location === 'undefined') return;
   const targetHash = hash || '';
   const currentHash = location.hash || '';
-  const url = targetHash || (location.pathname + location.search);
+  const url = targetHash || location.pathname + location.search;
   try {
     if (mode === 'push') {
       if (currentHash === targetHash) history.replaceState(state, '', url);
@@ -179,14 +192,17 @@ function applyView(next, { scroll = true } = {}) {
     viewModules.astrolabe.pauseAstrolabe();
   }
   if (typeof document !== 'undefined') {
-    if (document.body && document.body.dataset) document.body.dataset.view = next;
+    if (document.body?.dataset) document.body.dataset.view = next;
     if (typeof document.querySelectorAll === 'function') {
-      document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-active', v.id === 'view-' + next));
-      document.querySelectorAll('.dock-btn').forEach(b => {
+      for (const v of document.querySelectorAll('.view')) {
+        v.classList.toggle('is-active', v.id === 'view-' + next);
+      }
+      for (const b of document.querySelectorAll('.dock-btn')) {
         const on = b.dataset.view === next;
         b.classList.toggle('is-active', on);
-        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-      });
+        if (on) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      }
     }
   }
   const pending = renderAll(token);
@@ -232,21 +248,21 @@ function syncFromLocation(state, { initial = false } = {}) {
       applyView(bgView, { scroll: false });
     }
     const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-    const needsOpen = activeCardId !== route.card || !(dlg && dlg.open);
+    const needsOpen = activeCardId !== route.card || !dlg?.open;
     activeCardId = route.card;
     if (initial || rawHash !== route.canonical) {
       writeHistory('replace', { view: bgView, card: route.card }, route.canonical);
     }
     if (needsOpen) {
       const cardToken = ++navToken;
-      openCardLazy(route.card, { history: 'none', inPlace: Boolean(dlg && dlg.open) }, cardToken);
+      openCardLazy(route.card, { history: 'none', inPlace: Boolean(dlg?.open) }, cardToken);
     }
     return;
   }
 
   // 'view' 或 'fallback'
   const dlg = typeof document !== 'undefined' ? $('dialog') : null;
-  if (activeCardId || (dlg && dlg.open)) {
+  if (activeCardId || dlg?.open) {
     activeCardId = null;
     navToken++;
     closeDialogSilently();
@@ -268,8 +284,10 @@ function syncFromLocation(state, { initial = false } = {}) {
 export function initRouter() {
   if (!routerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     routerBound = true;
-    window.addEventListener('popstate', e => syncFromLocation(e && e.state));
-    window.addEventListener('hashchange', () => syncFromLocation(typeof history !== 'undefined' ? history.state : null));
+    window.addEventListener('popstate', (e) => syncFromLocation(e?.state));
+    window.addEventListener('hashchange', () =>
+      syncFromLocation(typeof history !== 'undefined' ? history.state : null)
+    );
     const dlg = typeof document !== 'undefined' ? $('dialog') : null;
     if (dlg && typeof dlg.addEventListener === 'function') {
       dlg.addEventListener('close', () => {
@@ -303,20 +321,24 @@ export function renderAll(token = navToken) {
     renderLoadedView(v, mod);
     return;
   }
-  return loadView(v).then(loaded => {
-    if (loaded && token === navToken && ctx.view === v) renderLoadedView(v, loaded);
-  }).catch(() => {});
+  return loadView(v)
+    .then((loaded) => {
+      if (loaded && token === navToken && ctx.view === v) renderLoadedView(v, loaded);
+    })
+    .catch(() => {});
 }
 
 ctx.renderAll = renderAll;
-ctx.openAstrolabeCard = id => {
+ctx.openAstrolabeCard = (id) => {
   go('astrolabe');
   const token = navToken;
-  loadView('astrolabe').then(mod => {
-    if (mod && typeof mod.focusAstrolabeCard === 'function' && token === navToken && ctx.view === 'astrolabe') {
-      mod.focusAstrolabeCard(id);
-    }
-  }).catch(() => {});
+  loadView('astrolabe')
+    .then((mod) => {
+      if (mod && typeof mod.focusAstrolabeCard === 'function' && token === navToken && ctx.view === 'astrolabe') {
+        mod.focusAstrolabeCard(id);
+      }
+    })
+    .catch(() => {});
 };
 ctx.closeCardSilently = closeDialogSilently;
 ctx.cardUrl = cardUrl;
@@ -331,5 +353,3 @@ ctx.onCardOpen = (id, opts = {}) => {
   if (alreadySame) return;
   writeHistory(mode, { view: ctx.view, card: id }, cardHash(id));
 };
-
-

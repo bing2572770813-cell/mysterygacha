@@ -1,21 +1,22 @@
 /* 抽卡引擎纯逻辑：保底推进、按包出卡、成套保底、十连末位保底。
    不碰存档也不碰 DOM；rng 由调用方注入，因此可以在 node 里逐抽复现。 */
-(function (root, factory) {
-  const prng = (typeof module === 'object' && module.exports && typeof require === 'function')
-    ? require('./prng.js')
-    : (root && root['MysticaPrng']) || null;
+((root, factory) => {
+  const prng =
+    typeof module === 'object' && module.exports && typeof require === 'function'
+      ? require('./prng.js')
+      : root?.MysticaPrng || null;
   const api = factory(prng, root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MysticaDraw = api;
-})(typeof self !== 'undefined' ? self : this, function (prng, root) {
-  'use strict';
-
-  const pick = (prng && prng.pick) || function (list, rng) {
-    if (!list || !list.length) return null;
-    return list[Math.floor(rng() * list.length)];
-  };
-  const rngFrom = (prng && prng.rngFrom) || (root && root.MysticaPool && root.MysticaPool.rngFrom) || null;
-  const hash = (prng && prng.hash) || null;
+})(typeof self !== 'undefined' ? self : this, (prng, root) => {
+  const pick =
+    prng?.pick ||
+    ((list, rng) => {
+      if (!list || !list.length) return null;
+      return list[Math.floor(rng() * list.length)];
+    });
+  const rngFrom = prng?.rngFrom || root?.MysticaPool?.rngFrom || null;
+  const hash = prng?.hash || null;
 
   /* 成套保底：这套只差 1–2 张时，直接给出缺的那张；其余情况返回 null。 */
   function setPity(pool, owned, kind, rng, extra) {
@@ -23,7 +24,9 @@
     const set = pool.set(kind.slice(4));
     if (!set) return null;
     const ids = set.ids;
-    let m0 = null, m1 = null, count = 0;
+    let m0 = null;
+    let m1 = null;
+    let count = 0;
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
       if (!owned[id] && (!extra || !extra[id])) {
@@ -48,9 +51,9 @@
   const TIER_BIAS = Object.freeze([
     { start: 0.65, max: 0.55 }, // N
     { start: 0.65, max: 0.62 }, // R
-    { start: 0.60, max: 0.68 }, // SR
+    { start: 0.6, max: 0.68 }, // SR
     { start: 0.22, max: 0.98 }, // SSR：96 张长尾最重，提前介入并强偏置，确保稳居 UR 之前收齐
-    { start: 0.80, max: 0.15 }, // UR：保底必给未收录，自然抽仅在终局末段温和收尾
+    { start: 0.8, max: 0.15 }, // UR：保底必给未收录，自然抽仅在终局末段温和收尾
   ]);
 
   function tierUnownedChance(tierIndex, ownedRatio, floor) {
@@ -67,10 +70,10 @@
   function tierCandidates(pool, kind, tierIndex) {
     if (typeof pool.groupsOf === 'function') {
       const g = pool.groupsOf(kind);
-      return (g && g[tierIndex]) || [];
+      return g?.[tierIndex] || [];
     }
     if (kind === 'base' || kind === 'rare') return pool.byTier[tierIndex] || [];
-    return pool.cardsOf(kind).filter(cid => pool.tierIndex(cid) === tierIndex);
+    return pool.cardsOf(kind).filter((cid) => pool.tierIndex(cid) === tierIndex);
   }
 
   /* 若抽到重复卡且该档同包仍有未收录卡，按保底或长尾偏置改出未收录卡（绝不跨包、绝不跨档）。
@@ -121,7 +124,7 @@
     const o = opts || {};
     const rawCount = o.count === undefined || o.count === null ? 1 : o.count;
     const count = Number.isFinite(rawCount) && rawCount > 0 ? Math.floor(rawCount) : 0;
-    const rng = typeof o.rng === 'function' ? o.rng : (o.seed != null && rngFrom ? rngFrom(o.seed) : Math.random);
+    const rng = typeof o.rng === 'function' ? o.rng : o.seed != null && rngFrom ? rngFrom(o.seed) : Math.random;
     const pity = normalizePity(o.pity);
     const odds = econ.levelOdds(o.level || 1);
     if (count === 0) return { pulls: [], pity, odds };
@@ -224,7 +227,7 @@
   function createRunner(pool, econ, opts) {
     const o = opts || {};
     const kind = o.kind || 'base';
-    const rng = typeof o.rng === 'function' ? o.rng : (o.seed != null && rngFrom ? rngFrom(o.seed) : Math.random);
+    const rng = typeof o.rng === 'function' ? o.rng : o.seed != null && rngFrom ? rngFrom(o.seed) : Math.random;
     const pity = normalizePity(o.pity);
     const owned = o.owned ? Object.assign(Object.create(null), o.owned) : Object.create(null);
     const tierCount = pool.TIERS.length;
@@ -298,7 +301,14 @@
       return result;
     }
 
-    return { pullOne, pity, owned, get remainingUnowned() { return remainingUnowned; } };
+    return {
+      pullOne,
+      pity,
+      owned,
+      get remainingUnowned() {
+        return remainingUnowned;
+      },
+    };
   }
 
   /* 保底进度：还差几抽触发各档保底，用于界面公示。 */

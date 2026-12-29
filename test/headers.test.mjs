@@ -1,8 +1,8 @@
-// 安全头解析与 HTML <meta> 回退注入测试：确保 deploy/_headers 为单一事实来源。
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+// 安全头解析与 HTML <meta> 回退注入测试：确保 deploy/_headers 为单一事实来源。
+import { test } from 'node:test';
 import { fromRoot } from '../tools/lib/common.mjs';
 import {
   deriveMetaCsp,
@@ -65,7 +65,15 @@ test('parseHeadersFile 与 readGlobalHeaders 解析 deploy/_headers 的 /* 全�
   assert.ok(globalHeaders['Content-Security-Policy']?.includes("frame-ancestors 'none'"));
 
   const permissions = globalHeaders['Permissions-Policy'] || '';
-  for (const feature of ['geolocation=()', 'microphone=()', 'camera=()', 'payment=()', 'usb=()', 'browsing-topics=()', 'interest-cohort=()']) {
+  for (const feature of [
+    'geolocation=()',
+    'microphone=()',
+    'camera=()',
+    'payment=()',
+    'usb=()',
+    'browsing-topics=()',
+    'interest-cohort=()',
+  ]) {
     assert.ok(permissions.includes(feature), `Permissions-Policy 应禁用 ${feature}`);
   }
 
@@ -88,13 +96,25 @@ test('CSP 严格不变量：禁止 unsafe-eval、禁止通配符来源、锁定�
   const directives = parseCsp(csp);
 
   assert.ok(!/unsafe-eval/i.test(csp), 'CSP 不得包含 unsafe-eval');
-  assert.ok(!/unsafe-inline/i.test((directives.get('script-src') || []).join(' ')), 'script-src 不得包含 unsafe-inline');
+  assert.ok(
+    !/unsafe-inline/i.test((directives.get('script-src') || []).join(' ')),
+    'script-src 不得包含 unsafe-inline'
+  );
 
-  for (const dir of ['default-src', 'script-src', 'connect-src', 'worker-src', 'font-src', 'object-src', 'frame-src', 'frame-ancestors']) {
+  for (const dir of [
+    'default-src',
+    'script-src',
+    'connect-src',
+    'worker-src',
+    'font-src',
+    'object-src',
+    'frame-src',
+    'frame-ancestors',
+  ]) {
     const tokens = directives.get(dir);
     assert.ok(tokens && tokens.length > 0, `CSP 缺少必要指令：${dir}`);
     assert.ok(!tokens.includes('*'), `${dir} 不得包含通配符 *`);
-    assert.ok(!tokens.some(t => /^https?:\/\//i.test(t)), `${dir} 不得允许外部 http(s) 源`);
+    assert.ok(!tokens.some((t) => /^https?:\/\//i.test(t)), `${dir} 不得允许外部 http(s) 源`);
   }
 
   assert.deepEqual(directives.get('default-src'), ["'self'"]);
@@ -113,27 +133,27 @@ test('deploy/_headers 所有缓存路由段完整且符合预期策略', () => {
     assert.equal(
       sections.get(route)?.get('Cache-Control'),
       'public, max-age=31536000, immutable',
-      `${route} 应为 1 年 immutable 缓存`,
+      `${route} 应为 1 年 immutable 缓存`
     );
   }
   for (const route of EXPECTED_SHORT_CACHE_ROUTES) {
     assert.equal(
       sections.get(route)?.get('Cache-Control'),
       'public, max-age=300, stale-while-revalidate=86400',
-      `${route} 应为短缓存 + SWR`,
+      `${route} 应为短缓存 + SWR`
     );
   }
   for (const route of EXPECTED_REVALIDATE_ROUTES) {
     assert.equal(
       sections.get(route)?.get('Cache-Control'),
       'public, max-age=0, must-revalidate',
-      `${route} 应每次回源校验`,
+      `${route} 应每次回源校验`
     );
   }
   assert.equal(
     sections.get('/sw.js')?.get('Cache-Control'),
     'no-cache, no-store, must-revalidate',
-    '/sw.js 应禁止缓存',
+    '/sw.js 应禁止缓存'
   );
 });
 
@@ -202,8 +222,15 @@ test('injectSecurityMeta 注入 <head>、转义属性、支持无 charset/无 he
     const src = readFileSync(fromRoot(page), 'utf8');
     const once = injectSecurityMeta(src, { csp: metaCsp, referrerPolicy });
     assert.match(once, /<meta http-equiv="Content-Security-Policy" content="[^"]+">/i, `${page} 应注入 CSP meta`);
-    assert.match(once, /<meta name="referrer" content="strict-origin-when-cross-origin">/i, `${page} 应注入 referrer meta`);
-    assert.ok(!/<meta http-equiv="Content-Security-Policy"[^>]*frame-ancestors/i.test(once), `${page} meta CSP 不应含 frame-ancestors`);
+    assert.match(
+      once,
+      /<meta name="referrer" content="strict-origin-when-cross-origin">/i,
+      `${page} 应注入 referrer meta`
+    );
+    assert.ok(
+      !/<meta http-equiv="Content-Security-Policy"[^>]*frame-ancestors/i.test(once),
+      `${page} meta CSP 不应含 frame-ancestors`
+    );
 
     const headEnd = once.indexOf('</head>');
     const cspPos = once.indexOf('http-equiv="Content-Security-Policy"');
@@ -233,7 +260,9 @@ test('若 dist/ 已生成，5 个构建产物 HTML 均包含预期 meta CSP 与 
 
   for (const page of HTML_PAGES) {
     const html = readFileSync(join(distDir, page), 'utf8');
-    const cspMatch = html.match(/<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*content\s*=\s*"([^"]+)"[^>]*>/i);
+    const cspMatch = html.match(
+      /<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*content\s*=\s*"([^"]+)"[^>]*>/i
+    );
     assert.ok(cspMatch, `dist/${page} 缺少 meta Content-Security-Policy`);
     assert.ok(!/\bframe-ancestors\b/i.test(cspMatch[1]), `dist/${page} meta CSP 不应包含 frame-ancestors`);
     for (const dir of EXPECTED_META_DIRECTIVES) {
@@ -242,7 +271,7 @@ test('若 dist/ 已生成，5 个构建产物 HTML 均包含预期 meta CSP 与 
     assert.match(
       html,
       /<meta\b[^>]*name\s*=\s*["']referrer["'][^>]*content\s*=\s*["']strict-origin-when-cross-origin["'][^>]*>/i,
-      `dist/${page} 缺少 meta referrer`,
+      `dist/${page} 缺少 meta referrer`
     );
   }
 });

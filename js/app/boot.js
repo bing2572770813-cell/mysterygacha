@@ -1,11 +1,15 @@
 /* 启动顺序：先挂事件，再把首屏画出来，最后开粒子与自检钩子。 */
 import { ctx } from './ctx.js';
-import { ensureQuests } from './store.js';
+import { applyMotionPref, bindSoundToggles, readMotionPref, renderHint, renderSound } from './prefs.js';
 import { initRouter } from './router.js';
-import { readMotionPref, applyMotionPref, renderSound, renderHint, bindSoundToggles } from './prefs.js';
-import { bindEvents, startStars, bootDevHooks } from './wire.js';
+import { ensureQuests } from './store.js';
+import { bindEvents, bootDevHooks, startStars } from './wire.js';
 
-const mark = name => { try { performance.mark('mystica:' + name); } catch {} };
+const mark = (name) => {
+  try {
+    performance.mark('mystica:' + name);
+  } catch {}
+};
 
 /* 运行时精简清单：卡面渲染与分享图只读 file/thumb，体系图版只读 file；
    其余 Wikimedia 署名元数据已在构建期写入 sources.html，不在常驻内存里保留。
@@ -63,16 +67,26 @@ export function slimRuntimeManifests() {
 let attributionPromise = null;
 export function loadAttribution() {
   if (!attributionPromise) {
-    const fetchPlatesAttribution = () => fetch('img/plates/plates-full.json')
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
-      .catch(() => fetch('img/plates/plates.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
-    const fetchCardsAttribution = () => fetch('img/cards/manifest-full.json')
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
-      .catch(() => fetch('img/cards/manifest.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})));
-    attributionPromise = Promise.all([
-      fetchPlatesAttribution(),
-      fetchCardsAttribution(),
-    ]).then(([plates, cards]) => ({ plates: plates || {}, cards: cards || {} }));
+    const fetchPlatesAttribution = () =>
+      fetch('img/plates/plates-full.json')
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
+        .catch(() =>
+          fetch('img/plates/plates.json')
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({}))
+        );
+    const fetchCardsAttribution = () =>
+      fetch('img/cards/manifest-full.json')
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no-full'))))
+        .catch(() =>
+          fetch('img/cards/manifest.json')
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({}))
+        );
+    attributionPromise = Promise.all([fetchPlatesAttribution(), fetchCardsAttribution()]).then(([plates, cards]) => ({
+      plates: plates || {},
+      cards: cards || {},
+    }));
   }
   return attributionPromise;
 }
@@ -86,7 +100,7 @@ export function boot() {
   mark('b-bind');
   renderSound();
   renderHint();
-  ensureQuests();  // 委托必须在首抽之前就位，否则第一次抽卡不会计数
+  ensureQuests(); // 委托必须在首抽之前就位，否则第一次抽卡不会计数
   mark('b-filters');
   initRouter();
   mark('b-render');

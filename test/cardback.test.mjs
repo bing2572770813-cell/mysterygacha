@@ -1,6 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
 import vm from 'node:vm';
 
 const src = readFileSync(new URL('../js/ui/cardback.js', import.meta.url), 'utf8');
@@ -60,11 +60,15 @@ test('SVG structure, viewBox, accessibility hooks, gradient integrity, and low D
     assert.ok(svg.includes('<defs>') && svg.includes('</defs>'), `${tier}: must contain balanced <defs>`);
 
     // No heavy filters, scripts, or continuous SMIL/CSS animations (reduced-motion safe)
-    assert.doesNotMatch(svg, /<script|<animate|<set\b|<style|<feTurbulence|<filter/i, `${tier}: must stay lightweight and motion-safe`);
+    assert.doesNotMatch(
+      svg,
+      /<script|<animate|<set\b|<style|<feTurbulence|<filter/i,
+      `${tier}: must stay lightweight and motion-safe`
+    );
 
     // Every url(#id) reference must match a defined id="..." in <defs>
-    const definedIds = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
-    const referencedIds = [...svg.matchAll(/url\(#([^)]+)\)/g)].map(m => m[1]);
+    const definedIds = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    const referencedIds = [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
     assert.ok(referencedIds.length >= 3, `${tier}: expected layered gradient references`);
     for (const refId of referencedIds) {
       assert.ok(definedIds.has(refId), `${tier}: broken gradient reference url(#${refId})`);
@@ -72,7 +76,10 @@ test('SVG structure, viewBox, accessibility hooks, gradient integrity, and low D
 
     // Keep SVG DOM node count compact (no per-tick DOM explosion)
     const shapeCount = (svg.match(/<(?:rect|circle|path|line|polygon|ellipse|text)\b/g) || []).length;
-    assert.ok(shapeCount >= 12 && shapeCount <= 40, `${tier}: expected compact SVG node count (12..40), got ${shapeCount}`);
+    assert.ok(
+      shapeCount >= 12 && shapeCount <= 40,
+      `${tier}: expected compact SVG node count (12..40), got ${shapeCount}`
+    );
   }
 });
 
@@ -92,7 +99,7 @@ test('edge and fallback inputs safely default to N palette and XML-escape labels
   assert.doesNotMatch(escapedSvg, /<script>/, 'must never allow unescaped tags in label');
   assert.ok(
     escapedSvg.includes('&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;'),
-    'must XML-escape all 5 special characters in fallback label',
+    'must XML-escape all 5 special characters in fallback label'
   );
 });
 

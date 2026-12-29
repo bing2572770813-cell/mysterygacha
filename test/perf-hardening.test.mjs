@@ -1,14 +1,14 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
+import { test } from 'node:test';
 import { computeSynchronicities, formatStarAnnouncement, mountAstrolabe } from '../js/ui/astrolabe.js';
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = poolData.cards;
 
 const PLANET_SYMS = { 太阳: '☉', 月亮: '☽', 水星: '☿', 金星: '♀', 火星: '♂', 木星: '♃', 土星: '♄' };
-const isFilled = v => v != null && String(v).trim() !== '' && String(v).trim() !== '—';
+const isFilled = (v) => v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 function hashStr(s) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < s.length; i++) {
@@ -26,24 +26,40 @@ function refComputeSynchronicities(card, allCards, { limit = 10, crossOnly = tru
     if (crossOnly && other.system === card.system && !relatedSet.has(other.id)) continue;
     let score = 0;
     const reasons = [];
-    if (relatedSet.has(other.id)) { score += 50; reasons.push('相关符号'); }
+    if (relatedSet.has(other.id)) {
+      score += 50;
+      reasons.push('相关符号');
+    }
     if (isFilled(card.planet) && other.planet === card.planet) {
       score += 24;
       reasons.push(`同属${card.planet}${PLANET_SYMS[card.planet] ? ' ' + PLANET_SYMS[card.planet] : ''}`);
     }
-    if (isFilled(card.metal) && other.metal === card.metal) { score += 20; reasons.push(`同属金属「${card.metal}」`); }
-    if (isFilled(card.number) && other.number === card.number && /^\d+$/.test(String(card.number))) {
-      score += 14; reasons.push(`同属数字 ${card.number}`);
+    if (isFilled(card.metal) && other.metal === card.metal) {
+      score += 20;
+      reasons.push(`同属金属「${card.metal}」`);
     }
-    if (isFilled(card.element) && other.element === card.element) { score += 10; reasons.push(`同属元素「${card.element}」`); }
-    if (isFilled(card.color) && other.color === card.color) { score += 8; reasons.push(`同属颜色「${card.color}」`); }
-    if (isFilled(card.direction) && other.direction === card.direction) { score += 9; reasons.push(`同属方位「${card.direction}」`); }
+    if (isFilled(card.number) && other.number === card.number && /^\d+$/.test(String(card.number))) {
+      score += 14;
+      reasons.push(`同属数字 ${card.number}`);
+    }
+    if (isFilled(card.element) && other.element === card.element) {
+      score += 10;
+      reasons.push(`同属元素「${card.element}」`);
+    }
+    if (isFilled(card.color) && other.color === card.color) {
+      score += 8;
+      reasons.push(`同属颜色「${card.color}」`);
+    }
+    if (isFilled(card.direction) && other.direction === card.direction) {
+      score += 9;
+      reasons.push(`同属方位「${card.direction}」`);
+    }
     if (score >= 18 || (relatedSet.has(other.id) && score > 0)) {
       if (other.tradition !== card.tradition) score += 6;
       scored.push({ card: other, score, reasons });
     }
   }
-  scored.sort((a, b) => (b.score - a.score) || (hashStr(card.id + a.card.id) - hashStr(card.id + b.card.id)));
+  scored.sort((a, b) => b.score - a.score || hashStr(card.id + a.card.id) - hashStr(card.id + b.card.id));
   const out = [];
   const perSys = new Map();
   for (const item of scored) {
@@ -63,9 +79,9 @@ test('computeSynchronicities inverted index matches brute-force 100% and runs fa
     const got = computeSynchronicities(c, cards, { limit: 9, crossOnly: true });
     const exp = refComputeSynchronicities(c, cards, { limit: 9, crossOnly: true });
     assert.deepEqual(
-      got.map(x => ({ id: x.card.id, score: x.score, reasons: x.reasons })),
-      exp.map(x => ({ id: x.card.id, score: x.score, reasons: x.reasons })),
-      `parity mismatch on ${c.id}`,
+      got.map((x) => ({ id: x.card.id, score: x.score, reasons: x.reasons })),
+      exp.map((x) => ({ id: x.card.id, score: x.score, reasons: x.reasons })),
+      `parity mismatch on ${c.id}`
     );
   }
 
@@ -92,14 +108,26 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   assert.doesNotMatch(
     astroUi,
     /weaveProphecy|CIPHER_SEALS|transcribeGlyphs|renderOracleScrollCanvas|wrapCanvasText|GLYPH_INDEX_CACHE|ASTRO_STORE|astroPanelLoom|astroPanelManuscript|astroSendLoom|astroStatusBadge|astro-mode-btn|triangleIds|triSet|msTransInput|loom-grid|ms-seal/,
-    'js/ui/astrolabe.js must not contain Oracle Loom, Forbidden Manuscript, or Arcane Glyph Transcriber code/CSS',
+    'js/ui/astrolabe.js must not contain Oracle Loom, Forbidden Manuscript, or Arcane Glyph Transcriber code/CSS'
   );
 
   assert.equal(existsSync(new URL('../js/ui/audio.js', import.meta.url)), false, 'js/ui/audio.js must be removed');
-  assert.equal(existsSync(new URL('../js/ui/instrument.js', import.meta.url)), false, 'js/ui/instrument.js must be removed');
-  assert.equal(existsSync(new URL('../test/instrument.test.mjs', import.meta.url)), false, 'test/instrument.test.mjs must be removed');
+  assert.equal(
+    existsSync(new URL('../js/ui/instrument.js', import.meta.url)),
+    false,
+    'js/ui/instrument.js must be removed'
+  );
+  assert.equal(
+    existsSync(new URL('../test/instrument.test.mjs', import.meta.url)),
+    false,
+    'test/instrument.test.mjs must be removed'
+  );
   const htmlSrc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(htmlSrc, /astralTrigger|astralOverlay|astral-seal/, 'index.html must not contain Dreamer 1 markup');
+  assert.doesNotMatch(
+    htmlSrc,
+    /astralTrigger|astralOverlay|astral-seal/,
+    'index.html must not contain Dreamer 1 markup'
+  );
   assert.doesNotMatch(htmlSrc, /三仪织梦|秘典封印/, 'index.html must not mention removed Star Map sub-features');
   const cssSrc = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   assert.doesNotMatch(cssSrc, /\.astral-seal/, 'css/style.css must not contain dead .astral-seal rules');
@@ -113,20 +141,44 @@ test('hardening guards exist for astrolabe race, store quota, SW offline audio, 
   assert.match(storeSrc, /lastSavedJson/, 'store must skip redundant identical localStorage writes');
 
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(swSrc, /'js\/ui\/audio\.js'/, 'Service Worker SHELL must not precache removed legacy js/ui/audio.js');
+  assert.doesNotMatch(
+    swSrc,
+    /'js\/ui\/audio\.js'/,
+    'Service Worker SHELL must not precache removed legacy js/ui/audio.js'
+  );
   assert.doesNotMatch(swSrc, /instrument\.js/, 'Service Worker SHELL must not reference removed instrument.js');
-  assert.match(swSrc, /isAsset\s*=\s*p\s*=>\s*\/\\\/\(js\|css\|data\|fonts\|img\)\\\//, 'Service Worker runtime SWR must cache js/css/data/fonts/img assets on demand');
+  assert.match(
+    swSrc,
+    /isAsset\s*=\s*\(?p\)?\s*=>\s*\/\\\/\(js\|css\|data\|fonts\|img\)\\\//,
+    'Service Worker runtime SWR must cache js/css/data/fonts/img assets on demand'
+  );
 
   const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
-  assert.match(pullSrc, /pstate\.ceremony\.cancel\(\)/, 'showResult must cancel active ceremony before creating a new timeline');
-  assert.match(pullSrc, /canFinishTear\(\)/, 'tearAndDraw completion must guard against navigation or overlay mid-tear');
+  assert.match(
+    pullSrc,
+    /pstate\.ceremony\.cancel\(\)/,
+    'showResult must cancel active ceremony before creating a new timeline'
+  );
+  assert.match(
+    pullSrc,
+    /canFinishTear\(\)/,
+    'tearAndDraw completion must guard against navigation or overlay mid-tear'
+  );
 
   assert.doesNotMatch(wireSrc, /patchMiniCardA11y/, 'wire.js must not monkey-patch miniCard a11y');
   assert.match(wireSrc, /g\.globalAlpha\s*=/, 'startStars must use globalAlpha instead of per-frame rgba() strings');
-  assert.match(wireSrc, /document\.hidden \|\| ctx\.view !== 'home'/, 'startStars must auto-pause when hidden or away from home');
+  assert.match(
+    wireSrc,
+    /document\.hidden \|\| ctx\.view !== 'home'/,
+    'startStars must auto-pause when hidden or away from home'
+  );
 
   const faceSrc = readFileSync(new URL('../js/ui/face.js', import.meta.url), 'utf8');
-  assert.match(faceSrc, /<span class="mini-face" aria-hidden="true">/, 'face.js must bake aria-hidden="true" onto .mini-face');
+  assert.match(
+    faceSrc,
+    /<span class="mini-face" aria-hidden="true">/,
+    'face.js must bake aria-hidden="true" onto .mini-face'
+  );
 
   const routerSrc = readFileSync(new URL('../js/app/router.js', import.meta.url), 'utf8');
   assert.match(routerSrc, /window\.scrollY \|\| 0\) > 0/, 'router.js must skip redundant scrollTo when scrollY === 0');
@@ -138,26 +190,57 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   // 1. Performance: offscreen static star cache, zero pointermove/render layout reads, no 60fps idle rAF
   assert.match(astroUi, /ensureStarCache/, 'astrolabe must pre-render static star layer offscreen');
   const pickStarBlock = astroUi.slice(astroUi.indexOf('function pickStar('), astroUi.indexOf('// ── 5.'));
-  assert.doesNotMatch(pickStarBlock, /getBoundingClientRect/, 'pickStar must not call getBoundingClientRect during pointermove');
+  assert.doesNotMatch(
+    pickStarBlock,
+    /getBoundingClientRect/,
+    'pickStar must not call getBoundingClientRect during pointermove'
+  );
   const resizeBlock = astroUi.slice(astroUi.indexOf('function resizeCanvas('), astroUi.indexOf('function drawSky('));
-  assert.doesNotMatch(resizeBlock, /clientWidth|clientHeight|getBoundingClientRect|syncStageGeometry/, 'resizeCanvas must not read layout every frame');
-  const pointerMoveBlock = astroUi.slice(astroUi.indexOf("addEventListener('pointermove'"), astroUi.indexOf('const endDrag'));
+  assert.doesNotMatch(
+    resizeBlock,
+    /clientWidth|clientHeight|getBoundingClientRect|syncStageGeometry/,
+    'resizeCanvas must not read layout every frame'
+  );
+  const pointerMoveBlock = astroUi.slice(
+    astroUi.indexOf("addEventListener('pointermove'"),
+    astroUi.indexOf('const endDrag')
+  );
   assert.doesNotMatch(pointerMoveBlock, /getBoundingClientRect/, 'pointermove must not call getBoundingClientRect');
   const tickBlock = astroUi.slice(astroUi.indexOf('function tick('), astroUi.indexOf('function syncLoop('));
   assert.doesNotMatch(tickBlock, /requestAnimationFrame/, 'dirty-flag tick must not re-queue idle 60fps rAF');
 
   // 2. WCAG 2.2 Accessibility: keyboard focusable canvas, live region, ARIA states, non-drag controls, Star Directory drawer, hoverable tooltip, heading hierarchy
   assert.match(astroUi, /id="astroCanvas"[^>]*tabindex="0"/, 'astroCanvas must be keyboard focusable');
-  assert.match(astroUi, /id="astroCanvas"[^>]*role="region"[^>]*aria-roledescription="交互式星图画布"/, 'astroCanvas must expose region role and aria-roledescription');
-  assert.match(astroUi, /id="astroBanner"[^>]*role="status"[^>]*aria-live="polite"/, 'astroBanner must expose polite status live region');
-  assert.match(astroUi, /id="astroLive"[^>]*aria-live="polite"/, 'astrolabe must expose aria-live="polite" status region');
-  assert.match(astroUi, /id="astroDirToggle"[^>]*aria-expanded="[^"]*"[^>]*aria-controls="astroDirectory"/, 'Star Directory toggle must expose aria-expanded and aria-controls');
+  assert.match(
+    astroUi,
+    /id="astroCanvas"[^>]*role="region"[^>]*aria-roledescription="交互式星图画布"/,
+    'astroCanvas must expose region role and aria-roledescription'
+  );
+  assert.match(
+    astroUi,
+    /id="astroBanner"[^>]*role="status"[^>]*aria-live="polite"/,
+    'astroBanner must expose polite status live region'
+  );
+  assert.match(
+    astroUi,
+    /id="astroLive"[^>]*aria-live="polite"/,
+    'astrolabe must expose aria-live="polite" status region'
+  );
+  assert.match(
+    astroUi,
+    /id="astroDirToggle"[^>]*aria-expanded="[^"]*"[^>]*aria-controls="astroDirectory"/,
+    'Star Directory toggle must expose aria-expanded and aria-controls'
+  );
   assert.match(astroUi, /id="astroDirectory"/, 'Star Directory drawer must exist');
   assert.match(astroUi, /class="astro-pan-pad"/, '4-way directional pan pad must exist inside stage');
   assert.match(astroUi, /<h2 class="sr-only">星图画布与控制<\/h2>/, 'astrolabe must include sr-only h2 heading');
   assert.match(astroUi, /<h2 class="astro-dos-title">/, 'dossier title must use h2 to avoid skipped heading levels');
   assert.match(astroUi, /<h3 class="astro-sync-title">/, 'synchronicity section heading must use h3');
-  assert.doesNotMatch(astroUi, /\.astro-tooltip\{[^}]*pointer-events:\s*none/, 'astro-tooltip must not disable pointer-events so users can hover it');
+  assert.doesNotMatch(
+    astroUi,
+    /\.astro-tooltip\{[^}]*pointer-events:\s*none/,
+    'astro-tooltip must not disable pointer-events so users can hover it'
+  );
   assert.match(astroUi, /aria-pressed="/, 'scope and lens toggle buttons must expose aria-pressed');
   for (const id of ['astroPrevStar', 'astroNextStar', 'astroPanLeft', 'astroPanUp', 'astroPanDown', 'astroPanRight']) {
     assert.match(astroUi, new RegExp(`id="${id}"`), `non-drag accessible control #${id} must exist`);
@@ -167,7 +250,7 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
   assert.match(astroView, /announce/, 'views/astrolabe.js must pass shared announce helper to mountAstrolabe');
 
   // Screen-reader announcement formatting parity
-  const aten = cards.find(c => c.id === 'egypt-aten') || cards[0];
+  const aten = cards.find((c) => c.id === 'egypt-aten') || cards[0];
   const msgUnowned = formatStarAnnouncement(aten, false, { prefix: '聚焦符号', index: 0, total: 800 });
   assert.ok(msgUnowned.includes(aten.name_cn), 'announcement must include star name');
   assert.ok(msgUnowned.includes(aten.rarity), 'announcement must include rarity');
@@ -178,15 +261,39 @@ test('astrolabe Star Map: performance caching, WCAG 2.2 accessibility, owned-onl
 
   // 3. Owned-only empty state & non-overlapping responsive layout
   assert.match(astroUi, /id="astroEmpty"/, 'astrolabe must provide owned-only empty state');
-  assert.match(astroUi, /if \(ownedOnly && getOwnedCount\(\) === 0\)/, 'drawSky must not render unowned arcs/stars in owned-only empty state');
+  assert.match(
+    astroUi,
+    /if \(ownedOnly && getOwnedCount\(\) === 0\)/,
+    'drawSky must not render unowned arcs/stars in owned-only empty state'
+  );
   assert.match(astroUi, /class="astro-hud-bar"/, 'astro-banner must sit in dedicated flow bar outside astro-stage');
   assert.match(astroUi, /\.astro-stage\{[^}]*height:clamp\(/, 'astro-stage must use responsive clamp() height');
-  assert.match(astroUi, /height:clamp\(260px,\s*calc\(100dvh\s*-\s*var\(--astro-stage-top/, 'astro-stage must subtract top offset and dock clearance clamped between 260px and 450px');
-  assert.match(astroUi, /--astro-stage-top/, 'syncStageGeometry must update --astro-stage-top for viewport-aware stage height');
-  assert.match(astroUi, /id="astroDossierBackAll"[^>]*>切回全部符号</, 'dossier empty state must offer 切回全部符号 button');
-  assert.match(astroUi, /id="astroDossierGoHome"[^>]*>前往主页抽卡</, 'dossier empty state must offer 前往主页抽卡 button');
+  assert.match(
+    astroUi,
+    /height:clamp\(260px,\s*calc\(100dvh\s*-\s*var\(--astro-stage-top/,
+    'astro-stage must subtract top offset and dock clearance clamped between 260px and 450px'
+  );
+  assert.match(
+    astroUi,
+    /--astro-stage-top/,
+    'syncStageGeometry must update --astro-stage-top for viewport-aware stage height'
+  );
+  assert.match(
+    astroUi,
+    /id="astroDossierBackAll"[^>]*>切回全部符号</,
+    'dossier empty state must offer 切回全部符号 button'
+  );
+  assert.match(
+    astroUi,
+    /id="astroDossierGoHome"[^>]*>前往主页抽卡</,
+    'dossier empty state must offer 前往主页抽卡 button'
+  );
   assert.match(astroUi, /未在已收录符号中找到/, 'search must report no-match status in owned scope');
-  assert.match(astroUi, /padY\s*=\s*24[\s\S]*?\/\s*1\.07/, 'viewMetrics must reserve >=24px label padding for outer 1.07 ring');
+  assert.match(
+    astroUi,
+    /padY\s*=\s*24[\s\S]*?\/\s*1\.07/,
+    'viewMetrics must reserve >=24px label padding for outer 1.07 ring'
+  );
 });
 
 test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache install', async () => {
@@ -195,7 +302,11 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
   // 1. boot.js defers navigator.serviceWorker.register('sw.js') until window load + idle/timer
   const bootSrc = readFileSync(new URL('../js/app/boot.js', import.meta.url), 'utf8');
   assert.match(bootSrc, /document\.readyState === 'complete'/, 'boot.js must check document.readyState === complete');
-  assert.match(bootSrc, /window\.addEventListener\('load'/, 'boot.js must wait for window load event when not yet complete');
+  assert.match(
+    bootSrc,
+    /window\.addEventListener\('load'/,
+    'boot.js must wait for window load event when not yet complete'
+  );
   assert.match(bootSrc, /requestIdleCallback/, 'boot.js must schedule SW registration with requestIdleCallback');
   assert.match(bootSrc, /setTimeout\(/, 'boot.js must include setTimeout fallback for SW registration');
   assert.match(bootSrc, /q\.has\('sw'\)/, 'boot.js must preserve ?sw query parameter');
@@ -205,7 +316,7 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
   const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const shellMatch = swSrc.match(/const SHELL = \[([\s\S]*?)\];/);
   assert.ok(shellMatch, 'sw.js must define SHELL');
-  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL must not contain duplicate entries');
   for (const forbidden of [
     './',
@@ -234,24 +345,39 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
       URL,
       Response,
       caches: {
-        async keys() { return [...cacheNames]; },
+        async keys() {
+          return [...cacheNames];
+        },
         async open(name) {
           if (!cacheNames.includes(name)) cacheNames.push(name);
           return {
-            async put(url) { putUrls.push(url); },
-            async keys() { return []; },
+            async put(url) {
+              putUrls.push(url);
+            },
+            async keys() {
+              return [];
+            },
           };
         },
-        async delete() { return true; },
+        async delete() {
+          return true;
+        },
       },
       async fetch(url, opts) {
         fetchCalls.push({ url, opts });
-        return { ok: true, clone() { return this; } };
+        return {
+          ok: true,
+          clone() {
+            return this;
+          },
+        };
       },
       self: null,
     };
     sandbox.self = {
-      addEventListener(type, fn) { listeners.set(type, fn); },
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
       async skipWaiting() {},
       clients: { async claim() {} },
     };
@@ -259,7 +385,11 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
     const onInstall = listeners.get('install');
     assert.ok(typeof onInstall === 'function', 'sw.js must register an install listener');
     let pending = null;
-    onInstall({ waitUntil(p) { pending = p; } });
+    onInstall({
+      waitUntil(p) {
+        pending = p;
+      },
+    });
     await pending;
     return { fetchCalls, putUrls };
   }
@@ -267,16 +397,16 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
   const fresh = await runInstall([]);
   assert.equal(fresh.fetchCalls.length, shellItems.length, 'clean install should fetch each SHELL entry once');
   assert.ok(
-    fresh.fetchCalls.every(c => c.opts === undefined),
-    `clean install must use default fetch(url) without no-cache, got: ${JSON.stringify(fresh.fetchCalls)}`,
+    fresh.fetchCalls.every((c) => c.opts === undefined),
+    `clean install must use default fetch(url) without no-cache, got: ${JSON.stringify(fresh.fetchCalls)}`
   );
   assert.deepEqual(fresh.putUrls, shellItems, 'clean install should cache all SHELL entries');
 
   const upgrade = await runInstall(['mystica-prev-hash']);
   assert.equal(upgrade.fetchCalls.length, shellItems.length, 'upgrade install should fetch each SHELL entry once');
   assert.ok(
-    upgrade.fetchCalls.every(c => c.opts && c.opts.cache === 'no-cache'),
-    `upgrade install must use { cache: 'no-cache' } for all SHELL entries, got: ${JSON.stringify(upgrade.fetchCalls)}`,
+    upgrade.fetchCalls.every((c) => c.opts && c.opts.cache === 'no-cache'),
+    `upgrade install must use { cache: 'no-cache' } for all SHELL entries, got: ${JSON.stringify(upgrade.fetchCalls)}`
   );
   assert.deepEqual(upgrade.putUrls, shellItems, 'upgrade install should cache all SHELL entries');
 });
@@ -284,18 +414,34 @@ test('SW registration deferral, SHELL exclusions, and upgrade-only no-cache inst
 test('cold-boot payload regression: no non-home modulepreloads, no eager plates.json fetch, slim plates.json, no #poolIndex.recipes, monotonic router token', () => {
   // 1. Source guards: game.js must not eagerly fetch plates.json; router.js must lazy-load card.js with navToken
   const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(gameSrc, /fetch\(['"]img\/plates\/plates\.json['"]\)/, 'js/game.js must not eagerly fetch img/plates/plates.json');
+  assert.doesNotMatch(
+    gameSrc,
+    /fetch\(['"]img\/plates\/plates\.json['"]\)/,
+    'js/game.js must not eagerly fetch img/plates/plates.json'
+  );
 
   const routerSrc = readFileSync(new URL('../js/app/router.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(routerSrc, /^import\s+\{[^}]*openCard[^}]*\}\s+from\s+['"]\.\/card\.js['"]/m, 'router.js must not statically import card.js');
+  assert.doesNotMatch(
+    routerSrc,
+    /^import\s+\{[^}]*openCard[^}]*\}\s+from\s+['"]\.\/card\.js['"]/m,
+    'router.js must not statically import card.js'
+  );
   assert.match(routerSrc, /import\(['"]\.\/card\.js['"]\)/, 'router.js must dynamically import card.js');
   assert.match(routerSrc, /\bnavToken\b/, 'router.js must guard async view/card transitions with a monotonic navToken');
 
   const pullSrc = readFileSync(new URL('../js/app/pull.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(pullSrc, /^import\s+.*from\s+['"]\.\/(?:card|entries)\.js['"]/m, 'pull.js must not statically import card.js or entries.js');
+  assert.doesNotMatch(
+    pullSrc,
+    /^import\s+.*from\s+['"]\.\/(?:card|entries)\.js['"]/m,
+    'pull.js must not statically import card.js or entries.js'
+  );
 
   const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(wireSrc, /^import\s+.*from\s+['"]\.\/(?:card|entries|views\/settings)\.js['"]/m, 'wire.js must not statically import card.js, entries.js, or settings.js');
+  assert.doesNotMatch(
+    wireSrc,
+    /^import\s+.*from\s+['"]\.\/(?:card|entries|views\/settings)\.js['"]/m,
+    'wire.js must not statically import card.js, entries.js, or settings.js'
+  );
 
   // 2. Built dist/ guards (when dist/ is present)
   const distIndexUrl = new URL('../dist/index.html', import.meta.url);
@@ -317,7 +463,7 @@ test('cold-boot payload regression: no non-home modulepreloads, no eager plates.
   for (const mod of lazyModules) {
     assert.ok(
       !distHtml.includes(`href="${mod}"`),
-      `dist/index.html must not emit modulepreload for lazy module ${mod}`,
+      `dist/index.html must not emit modulepreload for lazy module ${mod}`
     );
   }
 
@@ -329,7 +475,10 @@ test('cold-boot payload regression: no non-home modulepreloads, no eager plates.
 
   // dist/img/plates/plates.json must be slim ({ file } only, ~1.1 KB raw vs 8 KB full) and plates-full.json must exist
   const slimPlatesRaw = readFileSync(new URL('../dist/img/plates/plates.json', import.meta.url), 'utf8');
-  assert.ok(Buffer.byteLength(slimPlatesRaw, 'utf8') < 1200, `dist/img/plates/plates.json should be < 1200 B raw, got ${Buffer.byteLength(slimPlatesRaw, 'utf8')} B`);
+  assert.ok(
+    Buffer.byteLength(slimPlatesRaw, 'utf8') < 1200,
+    `dist/img/plates/plates.json should be < 1200 B raw, got ${Buffer.byteLength(slimPlatesRaw, 'utf8')} B`
+  );
   const slimPlates = JSON.parse(slimPlatesRaw);
   const setIds = Object.keys(slimPlates);
   assert.ok(setIds.length > 0, 'dist/img/plates/plates.json must contain set entries');
@@ -362,16 +511,30 @@ function createMockCtx() {
     font: '',
     textAlign: 'left',
     textBaseline: 'alphabetic',
-    setTransform() { counts.setTransform++; },
-    clearRect() { counts.clearRect++; },
-    drawImage() { counts.drawImage++; },
-    createLinearGradient() { counts.createLinearGradient++; return grad; },
-    createRadialGradient() { counts.createRadialGradient++; return grad; },
+    setTransform() {
+      counts.setTransform++;
+    },
+    clearRect() {
+      counts.clearRect++;
+    },
+    drawImage() {
+      counts.drawImage++;
+    },
+    createLinearGradient() {
+      counts.createLinearGradient++;
+      return grad;
+    },
+    createRadialGradient() {
+      counts.createRadialGradient++;
+      return grad;
+    },
     fillRect() {},
     beginPath() {},
     moveTo() {},
     lineTo() {},
-    arc() { counts.arc++; },
+    arc() {
+      counts.arc++;
+    },
     quadraticCurveTo() {},
     fill() {},
     stroke() {},
@@ -380,7 +543,9 @@ function createMockCtx() {
     translate() {},
     setLineDash() {},
     strokeText() {},
-    fillText() { counts.fillText++; },
+    fillText() {
+      counts.fillText++;
+    },
   };
   return ctx;
 }
@@ -401,7 +566,8 @@ function createMockElement(tag = 'div') {
       _set: new Set(),
       toggle(name, force) {
         if (force === undefined) {
-          if (this._set.has(name)) this._set.delete(name); else this._set.add(name);
+          if (this._set.has(name)) this._set.delete(name);
+          else this._set.add(name);
         } else if (force) {
           this._set.add(name);
         } else {
@@ -410,19 +576,30 @@ function createMockElement(tag = 'div') {
       },
     },
     attributes: {},
-    setAttribute(k, v) { this.attributes[k] = String(v); },
+    setAttribute(k, v) {
+      this.attributes[k] = String(v);
+    },
     addEventListener(type, fn) {
       let arr = listeners.get(type);
-      if (!arr) { arr = []; listeners.set(type, arr); }
+      if (!arr) {
+        arr = [];
+        listeners.set(type, arr);
+      }
       arr.push(fn);
     },
     dispatch(type, evt = {}) {
       const arr = listeners.get(type) || [];
       for (const fn of arr) fn(evt);
     },
-    querySelector() { return null; },
-    querySelectorAll() { return []; },
-    get innerHTML() { return _innerHTML; },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    get innerHTML() {
+      return _innerHTML;
+    },
     set innerHTML(v) {
       _innerHTML = String(v);
       el.innerHtmlWrites = (el.innerHtmlWrites || 0) + 1;
@@ -466,10 +643,16 @@ function createAstrolabeTestEnv({ offscreen2d = true, width = 680, height = 340 
 
   const stage = createMockElement('div');
   Object.defineProperty(stage, 'clientWidth', {
-    get() { metrics.clientWidthReads++; return curW; },
+    get() {
+      metrics.clientWidthReads++;
+      return curW;
+    },
   });
   Object.defineProperty(stage, 'clientHeight', {
-    get() { metrics.clientHeightReads++; return curH; },
+    get() {
+      metrics.clientHeightReads++;
+      return curH;
+    },
   });
   stage.getBoundingClientRect = () => {
     metrics.stageRectCalls++;
@@ -500,9 +683,16 @@ function createAstrolabeTestEnv({ offscreen2d = true, width = 680, height = 340 
 
   const buttons = new Map();
   for (const id of [
-    '#astroBackAll', '#astroZoomIn', '#astroZoomOut', '#astroReset',
-    '#astroPrevStar', '#astroNextStar', '#astroPanLeft', '#astroPanRight',
-    '#astroPanUp', '#astroPanDown',
+    '#astroBackAll',
+    '#astroZoomIn',
+    '#astroZoomOut',
+    '#astroReset',
+    '#astroPrevStar',
+    '#astroNextStar',
+    '#astroPanLeft',
+    '#astroPanRight',
+    '#astroPanUp',
+    '#astroPanDown',
   ]) {
     buttons.set(id, createMockElement('button'));
   }
@@ -544,21 +734,28 @@ function createAstrolabeTestEnv({ offscreen2d = true, width = 680, height = 340 
     if (rafQueue.delete(id)) metrics.rafCancelled++;
   };
   globalThis.ResizeObserver = class {
-    constructor(cb) { resizeCb = cb; }
+    constructor(cb) {
+      resizeCb = cb;
+    }
     observe() {}
   };
   globalThis.window = {
     devicePixelRatio: 1,
     addEventListener(type, fn) {
       let arr = winListeners.get(type);
-      if (!arr) { arr = []; winListeners.set(type, arr); }
+      if (!arr) {
+        arr = [];
+        winListeners.set(type, arr);
+      }
       arr.push(fn);
     },
   };
   globalThis.document = {
     hidden: false,
     head: { appendChild() {} },
-    getElementById() { return null; },
+    getElementById() {
+      return null;
+    },
     createElement(tag) {
       if (tag === 'canvas') {
         const c = { width: 0, height: 0 };
@@ -575,21 +772,27 @@ function createAstrolabeTestEnv({ offscreen2d = true, width = 680, height = 340 
     },
     addEventListener(type, fn) {
       let arr = docListeners.get(type);
-      if (!arr) { arr = []; docListeners.set(type, arr); }
+      if (!arr) {
+        arr = [];
+        docListeners.set(type, arr);
+      }
       arr.push(fn);
     },
   };
 
-  const cardById = new Map(cards.map(c => [c.id, c]));
+  const cardById = new Map(cards.map((c) => [c.id, c]));
   const idsBySet = new Map();
   for (const c of cards) {
     let arr = idsBySet.get(c.set);
-    if (!arr) { arr = []; idsBySet.set(c.set, arr); }
+    if (!arr) {
+      arr = [];
+      idsBySet.set(c.set, arr);
+    }
     arr.push(c.id);
   }
-  const sets = (poolData.sets || []).map(s => ({
+  const sets = (poolData.sets || []).map((s) => ({
     ...s,
-    ids: Array.isArray(s.ids) ? s.ids : (idsBySet.get(s.id) || []),
+    ids: Array.isArray(s.ids) ? s.ids : idsBySet.get(s.id) || [],
   }));
   const ctx = {
     view: 'astrolabe',
@@ -671,7 +874,11 @@ test('astrolabe steady-state 120 frames: zero layout reads, zero gradients, zero
     assert.equal(bgCtx.counts.clearRect, 1, 'initial mount builds bgCache once');
     assert.equal(starCtx.counts.clearRect, 1, 'initial mount builds starCache once');
     assert.equal(env.mainCtx.counts.drawImage, 1, 'initial mount blits composite static scene once');
-    assert.equal(env.mainCtx.counts.createLinearGradient, 0, 'synchronicity gradients render offscreen, not on mainCtx');
+    assert.equal(
+      env.mainCtx.counts.createLinearGradient,
+      0,
+      'synchronicity gradients render offscreen, not on mainCtx'
+    );
 
     env.resetCounters();
 
@@ -685,12 +892,24 @@ test('astrolabe steady-state 120 frames: zero layout reads, zero gradients, zero
     assert.equal(env.metrics.clientHeightReads, 0, 'steady-state frames must have 0 stage.clientHeight reads');
     assert.equal(env.metrics.stageRectCalls, 0, 'steady-state frames must have 0 stage.getBoundingClientRect calls');
     assert.equal(env.metrics.canvasRectCalls, 0, 'steady-state frames must have 0 canvas.getBoundingClientRect calls');
-    assert.equal(env.mainCtx.counts.setTransform, 0, 'steady-state frames must not call g2d.setTransform when size/DPR unchanged');
-    assert.equal(env.mainCtx.counts.createLinearGradient, 0, 'steady-state frames must allocate 0 gradients on mainCtx');
+    assert.equal(
+      env.mainCtx.counts.setTransform,
+      0,
+      'steady-state frames must not call g2d.setTransform when size/DPR unchanged'
+    );
+    assert.equal(
+      env.mainCtx.counts.createLinearGradient,
+      0,
+      'steady-state frames must allocate 0 gradients on mainCtx'
+    );
     assert.equal(starCtx.counts.createLinearGradient, 0, 'steady-state frames must allocate 0 gradients on starCtx');
     assert.equal(starCtx.counts.clearRect, 0, 'steady-state frames must not rebuild starCache or rescan 800 stars');
     assert.equal(bgCtx.counts.clearRect, 0, 'steady-state frames must not rebuild bgCache');
-    assert.equal(env.mainCtx.counts.drawImage, 120, 'each steady-state frame blits cached static scene in one drawImage call');
+    assert.equal(
+      env.mainCtx.counts.drawImage,
+      120,
+      'each steady-state frame blits cached static scene in one drawImage call'
+    );
 
     // Cache invalidation: zoom
     env.buttons.get('#astroZoomIn').onclick();
@@ -711,14 +930,14 @@ test('astrolabe steady-state 120 frames: zero layout reads, zero gradients, zero
     assert.equal(starCtx.counts.clearRect, 4, 'scope toggle to all must invalidate starCache');
 
     // Cache invalidation: lens switch
-    const altLens = env.lensButtons.find(b => b.dataset.lensType === 'element');
+    const altLens = env.lensButtons.find((b) => b.dataset.lensType === 'element');
     assert.ok(altLens, 'element lens button must exist');
     altLens.onclick();
     env.flushRafs();
     assert.equal(starCtx.counts.clearRect, 5, 'lens switch must invalidate starCache');
 
     // Cache invalidation: selecting another star
-    const otherCard = cards.find(c => c.id !== 'egypt-aten');
+    const otherCard = cards.find((c) => c.id !== 'egypt-aten');
     ctrl.focusCard(otherCard.id);
     env.flushRafs();
     assert.equal(starCtx.counts.clearRect, 6, 'selecting another star must invalidate starCache');
@@ -748,14 +967,14 @@ test('astrolabe coalesced pointermove pipeline: 50 bursts -> 1 frame update, GPU
 
     // Compute exact screen coordinates of egypt-aten (default selected star)
     const sets = env.ctx.pool.sets;
-    const setIdx = sets.findIndex(s => s.ids.includes('egypt-aten'));
+    const setIdx = sets.findIndex((s) => s.ids.includes('egypt-aten'));
     const sectorArc = (Math.PI * 2) / sets.length;
     const baseAngle = setIdx * sectorArc - Math.PI / 2;
     const h = hashStr('egypt-aten');
-    const jitterA = (((h % 1000) / 1000) - 0.5) * sectorArc * 0.78;
-    const jitterR = ((((h >>> 10) % 1000) / 1000) - 0.5) * 0.13;
-    const tierRing = { UR: 0.24, SSR: 0.40, SR: 0.56, R: 0.72, N: 0.86 };
-    const card = cards.find(c => c.id === 'egypt-aten');
+    const jitterA = ((h % 1000) / 1000 - 0.5) * sectorArc * 0.78;
+    const jitterR = (((h >>> 10) % 1000) / 1000 - 0.5) * 0.13;
+    const tierRing = { UR: 0.24, SSR: 0.4, SR: 0.56, R: 0.72, N: 0.86 };
+    const card = cards.find((c) => c.id === 'egypt-aten');
     const r = Math.max(0.14, Math.min(0.92, (tierRing[card.rarity] || 0.7) + jitterR));
     const a = baseAngle + jitterA;
     const scale = Math.min(680, 340) * 0.415 * 1.02;
@@ -777,7 +996,11 @@ test('astrolabe coalesced pointermove pipeline: 50 bursts -> 1 frame update, GPU
     env.flushRafs();
     assert.equal(env.tooltip.innerHtmlWrites, 1, 'coalesced frame writes tooltip.innerHTML once');
     assert.equal(env.tooltip.hidden, false, 'tooltip must be visible over hovered star');
-    assert.match(env.tooltip.style.transform || '', /^translate3d\(/, 'tooltip must use GPU-composited translate3d positioning');
+    assert.match(
+      env.tooltip.style.transform || '',
+      /^translate3d\(/,
+      'tooltip must use GPU-composited translate3d positioning'
+    );
     assert.equal(env.tooltip.style.left, undefined, 'tooltip must not mutate style.left');
     assert.equal(env.tooltip.style.top, undefined, 'tooltip must not mutate style.top');
     assert.equal(env.metrics.stageRectCalls, 0, 'coalesced hover frame must not call stage.getBoundingClientRect');
@@ -786,7 +1009,11 @@ test('astrolabe coalesced pointermove pipeline: 50 bursts -> 1 frame update, GPU
     // Moving 1px over the SAME star must update transform without rewriting innerHTML
     env.canvas.dispatch('pointermove', { clientX: starClientX + 1, clientY: starClientY + 1 });
     env.flushRafs();
-    assert.equal(env.tooltip.innerHtmlWrites, 1, 'tooltip.innerHTML must not rewrite when hovered star ID is unchanged');
+    assert.equal(
+      env.tooltip.innerHtmlWrites,
+      1,
+      'tooltip.innerHTML must not rewrite when hovered star ID is unchanged'
+    );
 
     // Pending pointer rAF must be cancelled on controller.pause()
     env.canvas.dispatch('pointermove', { clientX: starClientX, clientY: starClientY });
@@ -812,11 +1039,12 @@ test('astrolabe headless fallback: renders cleanly when offscreen 2D context is 
     assert.doesNotThrow(() => {
       mountAstrolabe(env.container, { ctx: env.ctx, openCard() {}, isMuted: () => true });
     }, 'mountAstrolabe must not throw when offscreen getContext("2d") returns null');
-    assert.ok(env.mainCtx.counts.createRadialGradient >= 1, 'fallback must render dome background directly onto mainCtx');
+    assert.ok(
+      env.mainCtx.counts.createRadialGradient >= 1,
+      'fallback must render dome background directly onto mainCtx'
+    );
     assert.ok(env.mainCtx.counts.arc > 100, 'fallback must render stars directly onto mainCtx');
   } finally {
     env.restore();
   }
 });
-
-

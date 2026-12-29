@@ -1,10 +1,10 @@
+import { execFileSync } from 'node:child_process';
 // 卡面图升级：把宽度不足 480 的 webp 按 Commons 640px 缩略图重取一遍，
 // 落到 _tmp/art/<id>.png，再由 tools/art-to-webp.py 统一转成 480 宽 webp。
 // Commons 对连续请求会 429，所以单线程 + 可调间隔 + 长退避。
 // 用法：node tools/art-upscale.mjs [--delay=1500] [--only=id1,id2]
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { arg, fromRoot, readJSON } from './lib/common.mjs';
 import { downloadFile, fetchImageInfo, sleep } from './lib/wikimedia.mjs';
 
@@ -46,7 +46,10 @@ let ok = 0;
 const failed = [];
 for (const [id, title] of todo) {
   const dest = join(OUT, id + '.png');
-  if (existsSync(dest)) { ok++; continue; }
+  if (existsSync(dest)) {
+    ok++;
+    continue;
+  }
   try {
     const ii = await fetchImageInfo(title, { width: TARGET_W, props: 'url', tries: 4, handle429: true, ua: UA });
     if (!ii || !ii.thumburl) throw new Error('无缩略图');

@@ -1,9 +1,9 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { performance } from 'node:perf_hooks';
 // js/core/synth.js 与 js/ui/motion.js 优化与防御性单元测试
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 
 const require = createRequire(import.meta.url);
 const Synth = require('../js/core/synth.js');
@@ -11,7 +11,7 @@ const Motion = require('../js/ui/motion.js');
 
 const poolData = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const REAL_RECIPES = poolData.recipes;
-const KNOWN_CARD_IDS = new Set(poolData.cards.map(c => c.id));
+const KNOWN_CARD_IDS = new Set(poolData.cards.map((c) => c.id));
 
 /* =========================================================================
    js/core/synth.js — O(1) 索引、校验防御、纯结算与不可变性
@@ -38,7 +38,7 @@ test('Synth.indexRecipes：WeakMap 记忆化 O(1) 索引按 id / output / ingred
   // 按 output 查询（cn-taiji 与 egypt-scales 均有多条配方）
   const taijiRecipes = Synth.findByOutput(REAL_RECIPES, 'cn-taiji');
   assert.equal(taijiRecipes.length, 2);
-  assert.deepEqual(taijiRecipes.map(r => r.id).sort(), ['recipe-heluo', 'recipe-taiji']);
+  assert.deepEqual(taijiRecipes.map((r) => r.id).sort(), ['recipe-heluo', 'recipe-taiji']);
   // 修改返回数组不得污染内部缓存
   taijiRecipes.push({ id: 'fake' });
   assert.equal(Synth.findByOutput(REAL_RECIPES, 'cn-taiji').length, 2);
@@ -51,7 +51,11 @@ test('Synth.indexRecipes：WeakMap 记忆化 O(1) 索引按 id / output / ingred
     { id: '', inputs: ['a'], output: '' },
   ];
   const byA = Synth.findByIngredient(dupList, 'a');
-  assert.deepEqual(byA.map(r => r.id), ['r1', 'r2'], '同一配方重复引用同一材料只应出现一次');
+  assert.deepEqual(
+    byA.map((r) => r.id),
+    ['r1', 'r2'],
+    '同一配方重复引用同一材料只应出现一次'
+  );
   assert.deepEqual(Synth.findByIngredient(dupList, 'missing'), []);
 
   // 数组长度变化时自动重建索引避免脏缓存
@@ -85,7 +89,17 @@ test('Synth.check 与 Synth.summarize：防御畸形存档、原型污染、非�
   const recipe = { id: 'r-dup', inputs: ['a', 'a', 'b'], output: 'c', cost: 100 };
 
   // 畸形库存 / 非有限数 / 负数 / 字符串数量
-  for (const badInv of [null, undefined, 0, 'abc', ['a', 'b'], { a: NaN, b: 1 }, { a: Infinity, b: 1 }, { a: -5, b: 1 }, { a: '2', b: '1' }]) {
+  for (const badInv of [
+    null,
+    undefined,
+    0,
+    'abc',
+    ['a', 'b'],
+    { a: Number.NaN, b: 1 },
+    { a: Number.POSITIVE_INFINITY, b: 1 },
+    { a: -5, b: 1 },
+    { a: '2', b: '1' },
+  ]) {
     const res = Synth.check(badInv, recipe, 100);
     assert.equal(res.ok, false);
   }
@@ -95,24 +109,27 @@ test('Synth.check 与 Synth.summarize：防御畸形存档、原型污染、非�
   assert.equal(Synth.check({}, protoRecipe, 0).ok, false);
 
   // 非有限星辰（Infinity / NaN / -Infinity）不得绕过星辰校验
-  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, Infinity).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, -Infinity).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, NaN).ok, false);
+  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, Number.POSITIVE_INFINITY).ok, false);
+  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, Number.NEGATIVE_INFINITY).ok, false);
+  assert.equal(Synth.check({ a: 2, b: 1 }, recipe, Number.NaN).ok, false);
 
   // 畸形配方（空材料、非字符串材料、负/NaN/Infinity 花费、无效产物）
   assert.equal(Synth.check({ a: 2 }, { id: 'bad1', inputs: ['', 'a'], output: 'c', cost: 0 }, 0).ok, false);
   assert.equal(Synth.check({ a: 2 }, { id: 'bad2', inputs: [null], output: 'c', cost: 0 }, 0).ok, false);
   assert.equal(Synth.check({ a: 2, b: 1 }, { id: 'bad3', inputs: ['a'], output: 'c', cost: -10 }, 100).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, { id: 'bad4', inputs: ['a'], output: 'c', cost: NaN }, 100).ok, false);
-  assert.equal(Synth.check({ a: 2, b: 1 }, { id: 'bad5', inputs: ['a'], output: 'c', cost: Infinity }, 100).ok, false);
+  assert.equal(
+    Synth.check({ a: 2, b: 1 }, { id: 'bad4', inputs: ['a'], output: 'c', cost: Number.NaN }, 100).ok,
+    false
+  );
+  assert.equal(
+    Synth.check({ a: 2, b: 1 }, { id: 'bad5', inputs: ['a'], output: 'c', cost: Number.POSITIVE_INFINITY }, 100).ok,
+    false
+  );
   assert.equal(Synth.check({ a: 2, b: 1 }, { id: 'bad6', inputs: ['a'], output: '   ', cost: 0 }, 100).ok, false);
 
   // knownCards 未知卡牌 ID 拦截
   const realRecipe = Synth.findById(REAL_RECIPES, 'recipe-taiji');
-  assert.equal(
-    Synth.check({ 'gua-01': 1, 'gua-02': 1 }, realRecipe, 0, { knownCards: KNOWN_CARD_IDS }).ok,
-    true,
-  );
+  assert.equal(Synth.check({ 'gua-01': 1, 'gua-02': 1 }, realRecipe, 0, { knownCards: KNOWN_CARD_IDS }).ok, true);
   const ghostInput = { id: 'r-ghost-in', inputs: ['gua-01', 'not-a-real-card'], output: 'cn-taiji', cost: 0 };
   const ghostInRes = Synth.check({ 'gua-01': 1, 'not-a-real-card': 1 }, ghostInput, 0, { knownCards: KNOWN_CARD_IDS });
   assert.equal(ghostInRes.ok, false);
@@ -174,13 +191,25 @@ test('Synth.execute 与 Synth.apply：确定性纯结算、失败绝不修改入
 
   // apply 对畸形配方不修改调用方库存
   const guardInv = { a: 2, b: 1 };
-  assert.deepEqual(Synth.apply(guardInv, { id: 'bad', inputs: ['a', ''], output: 'c', cost: 0 }), { consumed: [], output: null, cost: 0 });
-  assert.deepEqual(Synth.apply(guardInv, { id: 'bad2', inputs: ['a'], output: 'c', cost: NaN }), { consumed: [], output: null, cost: 0 });
+  assert.deepEqual(Synth.apply(guardInv, { id: 'bad', inputs: ['a', ''], output: 'c', cost: 0 }), {
+    consumed: [],
+    output: null,
+    cost: 0,
+  });
+  assert.deepEqual(Synth.apply(guardInv, { id: 'bad2', inputs: ['a'], output: 'c', cost: Number.NaN }), {
+    consumed: [],
+    output: null,
+    cost: 0,
+  });
   assert.deepEqual(guardInv, { a: 2, b: 1 });
 
   // listCraftable 返回当前所有可合成配方
-  const craftable = Synth.listCraftable(REAL_RECIPES, { 'gua-01': 1, 'gua-02': 1, 'metal-lead': 1, 'metal-quicksilver': 1 }, 0);
-  assert.deepEqual(craftable.map(r => r.id).sort(), ['recipe-gold', 'recipe-taiji']);
+  const craftable = Synth.listCraftable(
+    REAL_RECIPES,
+    { 'gua-01': 1, 'gua-02': 1, 'metal-lead': 1, 'metal-quicksilver': 1 },
+    0
+  );
+  assert.deepEqual(craftable.map((r) => r.id).sort(), ['recipe-gold', 'recipe-taiji']);
 });
 
 /* =========================================================================
@@ -221,14 +250,20 @@ test('Motion.prefersReducedMotion：SSR/Node 安全、异常隔离与多源检�
 
   // 正确识别系统偏好、body.reduce-motion、documentElement.reduce-motion 与 dataset.reduceMotion
   assert.equal(Motion.prefersReducedMotion({ mql: { matches: true }, document: null }), true);
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: { body: { classList: { contains: k => k === 'reduce-motion' } } },
-  }), true);
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: { documentElement: { dataset: { reduceMotion: 'true' } } },
-  }), true);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: { body: { classList: { contains: (k) => k === 'reduce-motion' } } },
+    }),
+    true
+  );
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: { documentElement: { dataset: { reduceMotion: 'true' } } },
+    }),
+    true
+  );
 });
 
 test('Motion.subscribe：支持现代 addEventListener 与旧版 addListener，并幂等清理防止泄漏', () => {
@@ -251,10 +286,11 @@ test('Motion.subscribe：支持现代 addEventListener 与旧版 addListener，�
   };
 
   const modernEvents = [];
-  const unsubModern = Motion.subscribe(
-    reduced => modernEvents.push(reduced),
-    { mql: modernMql, document: null, immediate: true },
-  );
+  const unsubModern = Motion.subscribe((reduced) => modernEvents.push(reduced), {
+    mql: modernMql,
+    document: null,
+    immediate: true,
+  });
   assert.equal(modernListeners.size, 1);
   assert.deepEqual(modernEvents, [false]);
 
@@ -286,10 +322,7 @@ test('Motion.subscribe：支持现代 addEventListener 与旧版 addListener，�
   };
 
   const legacyEvents = [];
-  const unsubLegacy = Motion.subscribe(
-    reduced => legacyEvents.push(reduced),
-    { mql: legacyMql, document: null },
-  );
+  const unsubLegacy = Motion.subscribe((reduced) => legacyEvents.push(reduced), { mql: legacyMql, document: null });
   assert.equal(legacyListeners.size, 1);
   legacyMql.emit(true);
   assert.deepEqual(legacyEvents, [true]);
@@ -302,7 +335,7 @@ test('Motion.subscribe：支持现代 addEventListener 与旧版 addListener，�
 
   // SSR / 无 matchMedia / 非法回调均安全返回无操作清理函数
   const noMqlEvents = [];
-  const unsubSsr = Motion.subscribe(v => noMqlEvents.push(v), { root: null, document: null, immediate: true });
+  const unsubSsr = Motion.subscribe((v) => noMqlEvents.push(v), { root: null, document: null, immediate: true });
   assert.deepEqual(noMqlEvents, [false]);
   assert.doesNotThrow(() => unsubSsr());
   assert.doesNotThrow(() => Motion.subscribe(null)());
@@ -311,10 +344,10 @@ test('Motion.subscribe：支持现代 addEventListener 与旧版 addListener，�
 test('Motion.clampTiming 与 Motion.resolveDuration：非法时长夹逼与弱化动效短路', () => {
   assert.equal(Motion.clampTiming(250), 250);
   assert.equal(Motion.clampTiming(-50), 0);
-  assert.equal(Motion.clampTiming(NaN), 0);
-  assert.equal(Motion.clampTiming(NaN, { fallback: 180 }), 180);
-  assert.equal(Motion.clampTiming(Infinity, { fallback: 300 }), 300);
-  assert.equal(Motion.clampTiming(-Infinity, { fallback: 300 }), 300);
+  assert.equal(Motion.clampTiming(Number.NaN), 0);
+  assert.equal(Motion.clampTiming(Number.NaN, { fallback: 180 }), 180);
+  assert.equal(Motion.clampTiming(Number.POSITIVE_INFINITY, { fallback: 300 }), 300);
+  assert.equal(Motion.clampTiming(Number.NEGATIVE_INFINITY, { fallback: 300 }), 300);
   assert.equal(Motion.clampTiming('500', { fallback: 120 }), 120);
   assert.equal(Motion.clampTiming(999999), 60000);
   assert.equal(Motion.clampTiming(500, { min: 100, max: 300 }), 300);
@@ -325,7 +358,7 @@ test('Motion.clampTiming 与 Motion.resolveDuration：非法时长夹逼与弱�
   // 弱化动效短路至 0（或自定义 reducedMs）
   assert.equal(Motion.resolveDuration(320, { mql: { matches: true }, document: null }), 0);
   assert.equal(Motion.resolveDuration(320, { mql: { matches: true }, document: null, reducedMs: 40 }), 40);
-  assert.equal(Motion.resolveDuration(320, { mql: { matches: true }, document: null, reducedMs: NaN }), 0);
+  assert.equal(Motion.resolveDuration(320, { mql: { matches: true }, document: null, reducedMs: Number.NaN }), 0);
 });
 
 test('Motion.schedule 与 Motion.requestFrame：无头/Node 安全、弱化动效短路与可取消', () => {
@@ -337,15 +370,21 @@ test('Motion.schedule 与 Motion.requestFrame：无头/Node 安全、弱化动�
     timers.push({ id, fn, ms });
     return id;
   };
-  const fakeClear = id => cleared.push(id);
+  const fakeClear = (id) => cleared.push(id);
 
   let ran = 0;
-  const cancel1 = Motion.schedule(() => { ran++; }, -100, {
-    mql: { matches: false },
-    document: null,
-    setTimeout: fakeSet,
-    clearTimeout: fakeClear,
-  });
+  const cancel1 = Motion.schedule(
+    () => {
+      ran++;
+    },
+    -100,
+    {
+      mql: { matches: false },
+      document: null,
+      setTimeout: fakeSet,
+      clearTimeout: fakeClear,
+    }
+  );
   assert.equal(timers[0].ms, 0, '负延迟应夹逼为 0');
   cancel1();
   cancel1();
@@ -355,25 +394,36 @@ test('Motion.schedule 与 Motion.requestFrame：无头/Node 安全、弱化动�
 
   // 弱化动效 + syncOnReduced 同步立即结算
   let syncRan = 0;
-  const cancelSync = Motion.schedule(() => { syncRan++; }, 400, {
-    mql: { matches: true },
-    document: null,
-    syncOnReduced: true,
-    setTimeout: fakeSet,
-    clearTimeout: fakeClear,
-  });
+  const cancelSync = Motion.schedule(
+    () => {
+      syncRan++;
+    },
+    400,
+    {
+      mql: { matches: true },
+      document: null,
+      syncOnReduced: true,
+      setTimeout: fakeSet,
+      clearTimeout: fakeClear,
+    }
+  );
   assert.equal(syncRan, 1);
   assert.doesNotThrow(() => cancelSync());
 
   // requestFrame：无 rAF 的 Node 环境退回定时器，且在弱化动效下以 0ms 结算
   let frameTs = -1;
-  const cancelFrame = Motion.requestFrame(ts => { frameTs = ts; }, {
-    root: null,
-    document: null,
-    mql: { matches: true },
-    setTimeout: fakeSet,
-    clearTimeout: fakeClear,
-  });
+  const cancelFrame = Motion.requestFrame(
+    (ts) => {
+      frameTs = ts;
+    },
+    {
+      root: null,
+      document: null,
+      mql: { matches: true },
+      setTimeout: fakeSet,
+      clearTimeout: fakeClear,
+    }
+  );
   assert.equal(timers[timers.length - 1].ms, 0);
   timers[timers.length - 1].fn();
   assert.ok(Number.isFinite(frameTs) && frameTs >= 0);
@@ -383,15 +433,20 @@ test('Motion.schedule 与 Motion.requestFrame：无头/Node 安全、弱化动�
   const rafQueue = [];
   const rafCleared = [];
   let rafCalled = 0;
-  const cancelRaf = Motion.requestFrame(() => { rafCalled++; }, {
-    mql: { matches: false },
-    document: null,
-    requestAnimationFrame: fn => {
-      rafQueue.push(fn);
-      return 77;
+  const cancelRaf = Motion.requestFrame(
+    () => {
+      rafCalled++;
     },
-    cancelAnimationFrame: id => rafCleared.push(id),
-  });
+    {
+      mql: { matches: false },
+      document: null,
+      requestAnimationFrame: (fn) => {
+        rafQueue.push(fn);
+        return 77;
+      },
+      cancelAnimationFrame: (id) => rafCleared.push(id),
+    }
+  );
   cancelRaf();
   cancelRaf();
   assert.deepEqual(rafCleared, [77]);

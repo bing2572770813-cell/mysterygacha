@@ -7,9 +7,13 @@ dns.setDefaultResultOrder('ipv4first');
 export const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
 export const DEFAULT_UA = { 'user-agent': 'symbol-gacha/0.9 (static symbol card game)' };
 
-export const sleep = ms => new Promise(r => setTimeout(r, ms));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const stripHtml = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+export const stripHtml = (s) =>
+  String(s || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 async function fetchWithRetry(url, { tries = 5, backoffMs = 400, handle429 = false, ua = DEFAULT_UA } = {}) {
   let wait429 = 5000;
@@ -48,6 +52,6 @@ export async function fetchImageInfo(title, { width = 480, props = 'url|extmetad
   const fullTitle = title.startsWith('File:') ? title : `File:${title}`;
   const url = `${COMMONS_API}?action=query&format=json&titles=${encodeURIComponent(fullTitle)}&prop=imageinfo&iiprop=${props}&iiurlwidth=${width}`;
   const j = await fetchJSON(url, opts);
-  const page = Object.values((j && j.query && j.query.pages) || {})[0];
-  return (page && page.imageinfo && page.imageinfo[0]) || null;
+  const page = Object.values(j?.query?.pages || {})[0];
+  return page?.imageinfo?.[0] || null;
 }

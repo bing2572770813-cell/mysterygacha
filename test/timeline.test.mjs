@@ -1,6 +1,6 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const Timeline = require('../js/ui/timeline.js');
@@ -17,13 +17,27 @@ function createFakeClock() {
   let cancelRafCalls = 0;
 
   return {
-    get now() { return now; },
-    get setTimeoutCalls() { return setTimeoutCalls; },
-    get clearTimeoutCalls() { return clearTimeoutCalls; },
-    get rafCalls() { return rafCalls; },
-    get cancelRafCalls() { return cancelRafCalls; },
-    get pendingTimers() { return tasks.size; },
-    get pendingRafs() { return rafs.size; },
+    get now() {
+      return now;
+    },
+    get setTimeoutCalls() {
+      return setTimeoutCalls;
+    },
+    get clearTimeoutCalls() {
+      return clearTimeoutCalls;
+    },
+    get rafCalls() {
+      return rafCalls;
+    },
+    get cancelRafCalls() {
+      return cancelRafCalls;
+    },
+    get pendingTimers() {
+      return tasks.size;
+    },
+    get pendingRafs() {
+      return rafs.size;
+    },
     setTimeout(fn, ms) {
       setTimeoutCalls++;
       const id = nextId++;
@@ -79,29 +93,45 @@ function createMockEl(id, { textContent = '', hidden = false } = {}) {
     hidden,
     dataset,
     classList: {
-      add(...names) { for (const n of names) classes.add(n); },
-      remove(...names) { for (const n of names) classes.delete(n); },
-      contains(name) { return classes.has(name); },
-      toArray() { return [...classes]; },
+      add(...names) {
+        for (const n of names) classes.add(n);
+      },
+      remove(...names) {
+        for (const n of names) classes.delete(n);
+      },
+      contains(name) {
+        return classes.has(name);
+      },
+      toArray() {
+        return [...classes];
+      },
     },
-    setAttribute(k, v) { attrs.set(k, String(v)); },
-    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
-    removeAttribute(k) { attrs.delete(k); },
+    setAttribute(k, v) {
+      attrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return attrs.has(k) ? attrs.get(k) : null;
+    },
+    removeAttribute(k) {
+      attrs.delete(k);
+    },
   };
 }
 
 function withMockDom(elements, fn) {
   const origDoc = globalThis.document;
-  const byId = new Map(elements.map(el => [el.id, el]));
+  const byId = new Map(elements.map((el) => [el.id, el]));
   const body = createMockEl('body');
   globalThis.document = {
     body,
-    getElementById(id) { return byId.get(id) || null; },
+    getElementById(id) {
+      return byId.get(id) || null;
+    },
   };
   try {
     return fn({ byId, body });
   } finally {
-    if (origDoc === undefined) delete globalThis.document;
+    if (origDoc === undefined) globalThis.document = undefined;
     else globalThis.document = origDoc;
   }
 }
@@ -117,10 +147,22 @@ test('公开 API 导出与链式调用契约', () => {
     reducedMotion: false,
   });
 
-  assert.equal(tl.at(10, () => {}), tl);
-  assert.equal(tl.stage('flip', 20, () => {}), tl);
-  assert.equal(tl.raf(() => {}), tl);
-  assert.equal(tl.onEnd(() => {}), tl);
+  assert.equal(
+    tl.at(10, () => {}),
+    tl
+  );
+  assert.equal(
+    tl.stage('flip', 20, () => {}),
+    tl
+  );
+  assert.equal(
+    tl.raf(() => {}),
+    tl
+  );
+  assert.equal(
+    tl.onEnd(() => {}),
+    tl
+  );
   assert.equal(tl.isFastMode, false);
   assert.deepEqual(tl.state, {
     running: false,
@@ -194,7 +236,8 @@ test('性能分桶与记忆化：同毫秒回调合并为单计时器，fastMode
     clearTimeout: fastClock.clearTimeout,
     reducedMotion: true,
   });
-  fastTl.at(0, () => fastLog.push('a'))
+  fastTl
+    .at(0, () => fastLog.push('a'))
     .at(200, () => fastLog.push('b'))
     .at(500, () => fastLog.push('c'))
     .at(900, () => fastLog.push('d'))
@@ -217,7 +260,14 @@ test('边界输入与错误隔离：空时间轴、非函数回调、运行后�
     clearTimeout: clock.clearTimeout,
     reducedMotion: false,
   });
-  emptyTl.at(10, null).stage('bad', 20, undefined).raf('not-fn').onEnd(() => { ended++; }).run();
+  emptyTl
+    .at(10, null)
+    .stage('bad', 20, undefined)
+    .raf('not-fn')
+    .onEnd(() => {
+      ended++;
+    })
+    .run();
   assert.equal(emptyTl.state.total, 0);
   assert.equal(emptyTl.state.bucketCount, 0);
   clock.advance(5);
@@ -225,7 +275,9 @@ test('边界输入与错误隔离：空时间轴、非函数回调、运行后�
   assert.equal(emptyTl.state.finished, true);
 
   // 运行后/结束后追加 at/stage 不应修改步骤表
-  emptyTl.at(10, () => { ended += 10; });
+  emptyTl.at(10, () => {
+    ended += 10;
+  });
   assert.equal(emptyTl.state.total, 0);
 
   // 单段抛错不影响后续段落与 onEnd
@@ -235,7 +287,11 @@ test('边界输入与错误隔离：空时间轴、非函数回调、运行后�
     clearTimeout: clock.clearTimeout,
     reducedMotion: false,
   });
-  errTl.at(10, () => { log.push('before'); throw new Error('boom'); })
+  errTl
+    .at(10, () => {
+      log.push('before');
+      throw new Error('boom');
+    })
     .at(20, () => log.push('after'))
     .onEnd(() => log.push('done'))
     .run();
@@ -258,7 +314,10 @@ test('skip / cancel 幂等性与 RAF 取消清理', () => {
   });
   tl.raf(() => log.push('raf-pre'))
     .at(50, () => log.push('step-50'))
-    .onEnd(info => { endCount++; endPayload = info; })
+    .onEnd((info) => {
+      endCount++;
+      endPayload = info;
+    })
     .run();
 
   tl.raf(() => log.push('raf-live'));
@@ -289,7 +348,7 @@ test('独占模式：默认新时间轴自动取消前一个未结束时间轴�
   t3.at(25, () => fired.push('t3')).run();
   assert.equal(t2.state.canceled, false, 'concurrent 时间轴不应取消已有默认时间轴');
 
-  await new Promise(res => setTimeout(res, 70));
+  await new Promise((res) => setTimeout(res, 70));
   assert.deepEqual(fired, ['t2', 't3']);
 });
 
@@ -309,7 +368,9 @@ test('DOM 与 ARIA 不变量：翻牌阶段标记、aria-busy、skipCeremony 标
     });
 
     tl.stage('celebrate', 0, () => {})
-      .stage('flip', 100, () => { flipWrap.classList.add('is-front'); })
+      .stage('flip', 100, () => {
+        flipWrap.classList.add('is-front');
+      })
       .onEnd(() => {})
       .run();
 
@@ -317,7 +378,10 @@ test('DOM 与 ARIA 不变量：翻牌阶段标记、aria-busy、skipCeremony 标
     assert.equal(flipWrap.classList.contains('is-poised'), true);
     assert.equal(flipWrap.getAttribute('aria-busy'), 'true');
     assert.equal(skipBtn.getAttribute('aria-label'), '跳过演出');
-    assert.ok(skipBtn.getAttribute('aria-label').startsWith(skipBtn.textContent), 'aria-label 应以可见文本开头满足 WCAG 2.5.3');
+    assert.ok(
+      skipBtn.getAttribute('aria-label').startsWith(skipBtn.textContent),
+      'aria-label 应以可见文本开头满足 WCAG 2.5.3'
+    );
     assert.equal(skipBtn.getAttribute('aria-keyshortcuts'), 'Escape');
 
     // 0ms 阶段：记录命名阶段
@@ -346,8 +410,11 @@ test('DOM 与 ARIA 不变量：翻牌阶段标记、aria-busy、skipCeremony 标
         clearTimeout: clock2.clearTimeout,
         reducedMotion: false,
       });
-      tl2.at(500, () => {})
-        .onEnd(() => { flipWrap2.classList.add('is-front'); })
+      tl2
+        .at(500, () => {})
+        .onEnd(() => {
+          flipWrap2.classList.add('is-front');
+        })
         .run();
 
       assert.equal(flipWrap2.classList.contains('is-poised'), true);
@@ -373,7 +440,12 @@ test('DOM 与 ARIA 不变量：翻牌阶段标记、aria-busy、skipCeremony 标
         clearTimeout: clock3.clearTimeout,
         reducedMotion: false,
       });
-      tl3.at(200, () => {}).onEnd(() => { ended3++; }).run();
+      tl3
+        .at(200, () => {})
+        .onEnd(() => {
+          ended3++;
+        })
+        .run();
       flipWrap3.classList.add('is-revealed');
       tl3.cancel();
       assert.equal(ended3, 0);

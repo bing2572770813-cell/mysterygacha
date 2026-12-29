@@ -1,9 +1,9 @@
+import { openCard } from '../card.js';
 /* 星图视图懒加载入口：仅在进入「星图」视图时按需载入 js/ui/astrolabe.js，首屏零开销。 */
 import { ctx } from '../ctx.js';
 import { $, announce } from '../dom.js';
-import { sfx } from '../sfx.js';
-import { openCard } from '../card.js';
 import { ensureLore } from '../entries.js';
+import { sfx } from '../sfx.js';
 
 let loader = null;
 let ctrl = null;
@@ -28,28 +28,32 @@ export function renderAstrolabe(opts) {
     }
     return;
   }
-  Promise.all([loadEngine(), ensureLore()]).then(([mod]) => {
-    const mount = $('astrolabeRoot');
-    if (!mount || typeof mod.mountAstrolabe !== 'function') return;
-    ctrl = mod.mountAstrolabe(mount, {
-      ctx,
-      openCard,
-      announce,
-      isMuted: () => sfx.isMuted(),
-      goHome: () => { if (typeof onGoHome === 'function') onGoHome(); },
+  Promise.all([loadEngine(), ensureLore()])
+    .then(([mod]) => {
+      const mount = $('astrolabeRoot');
+      if (!mount || typeof mod.mountAstrolabe !== 'function') return;
+      ctrl = mod.mountAstrolabe(mount, {
+        ctx,
+        openCard,
+        announce,
+        isMuted: () => sfx.isMuted(),
+        goHome: () => {
+          if (typeof onGoHome === 'function') onGoHome();
+        },
+      });
+      if (ctx.view !== 'astrolabe') {
+        ctrl.pause();
+        return;
+      }
+      if (pendingFocusId) {
+        const id = pendingFocusId;
+        pendingFocusId = null;
+        ctrl.focusCard(id);
+      }
+    })
+    .catch(() => {
+      loader = null;
     });
-    if (ctx.view !== 'astrolabe') {
-      ctrl.pause();
-      return;
-    }
-    if (pendingFocusId) {
-      const id = pendingFocusId;
-      pendingFocusId = null;
-      ctrl.focusCard(id);
-    }
-  }).catch(() => {
-    loader = null;
-  });
 }
 
 export function focusAstrolabeCard(id) {

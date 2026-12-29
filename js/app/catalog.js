@@ -12,14 +12,14 @@ export const VOLUMES = [
   { id: 'misc', name: '散见册', sets: ['set-misc'] },
 ];
 
-const VOLUME_SETS = new Map(VOLUMES.map(v => [v.id, new Set(v.sets)]));
+const VOLUME_SETS = new Map(VOLUMES.map((v) => [v.id, new Set(v.sets)]));
 
 export const RARITY_RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
 
 export const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
 
 export function volumeSetOf(volumeId) {
-  return typeof volumeId === 'string' && volumeId ? (VOLUME_SETS.get(volumeId) || null) : null;
+  return typeof volumeId === 'string' && volumeId ? VOLUME_SETS.get(volumeId) || null : null;
 }
 
 function safeText(v) {
@@ -35,9 +35,10 @@ export function cardCode(card, pool) {
   const setId = typeof card.set === 'string' ? card.set : '';
   const numStr = safeText(card.number);
   const setIds = (pool && typeof pool.set === 'function' ? pool.set(setId)?.ids : null) || [];
-  const seq = (SEQ_SETS.has(setId) && /^\d+$/.test(numStr))
-    ? numStr
-    : String(Math.max(1, Array.isArray(setIds) ? setIds.indexOf(card.id) + 1 : 1));
+  const seq =
+    SEQ_SETS.has(setId) && /^\d+$/.test(numStr)
+      ? numStr
+      : String(Math.max(1, Array.isArray(setIds) ? setIds.indexOf(card.id) + 1 : 1));
   const prefix = setId.replace(/^set-/, '').slice(0, 2).toUpperCase() || 'MY';
   return `${prefix}-${seq.padStart(3, '0')}`;
 }
@@ -62,16 +63,16 @@ export function cardSearchHaystack(c) {
 
   const hit = HAY_CACHE.get(c);
   if (
-    hit
-    && hit.nameCn === nameCn
-    && hit.nameOrig === nameOrig
-    && hit.tradition === tradition
-    && hit.system === system
-    && hit.element === element
-    && hit.meaning === meaning
-    && hit.flavor === flavor
-    && hit.source === source
-    && hit.era === era
+    hit &&
+    hit.nameCn === nameCn &&
+    hit.nameOrig === nameOrig &&
+    hit.tradition === tradition &&
+    hit.system === system &&
+    hit.element === element &&
+    hit.meaning === meaning &&
+    hit.flavor === flavor &&
+    hit.source === source &&
+    hit.era === era
   ) {
     return hit.hay;
   }
@@ -86,7 +87,9 @@ export function cardSearchHaystack(c) {
     safeText(flavor),
     safeText(source),
     safeText(era),
-  ].join(' ').toLowerCase();
+  ]
+    .join(' ')
+    .toLowerCase();
 
   HAY_CACHE.set(c, { nameCn, nameOrig, tradition, system, element, meaning, flavor, source, era, hay });
   return hay;
@@ -201,8 +204,8 @@ export function filterAndSortCards(cards, opts = {}) {
   if (sort === 'rarity-desc' || sort === 'rarity-asc') {
     const dir = sort === 'rarity-desc' ? -1 : 1;
     const indexed = list.map((c, i) => ({ c, i, k: RARITY_RANK[c.rarity] ?? 0 }));
-    indexed.sort((a, b) => ((a.k - b.k) * dir) || (a.i - b.i));
-    return indexed.map(x => x.c);
+    indexed.sort((a, b) => (a.k - b.k) * dir || a.i - b.i);
+    return indexed.map((x) => x.c);
   }
   if (sort === 'count-desc') {
     const indexed = list.map((c, i) => ({
@@ -211,19 +214,19 @@ export function filterAndSortCards(cards, opts = {}) {
       cnt: ownedCountOf(ownedCards, c.id),
       rk: RARITY_RANK[c.rarity] ?? 0,
     }));
-    indexed.sort((a, b) => (b.cnt - a.cnt) || (b.rk - a.rk) || (a.i - b.i));
-    return indexed.map(x => x.c);
+    indexed.sort((a, b) => b.cnt - a.cnt || b.rk - a.rk || a.i - b.i);
+    return indexed.map((x) => x.c);
   }
   if (sort === 'unowned-first') {
     const indexed = list.map((c, i) => ({ c, i, own: ownedCountOf(ownedCards, c.id) ? 1 : 0 }));
-    indexed.sort((a, b) => (a.own - b.own) || (a.i - b.i));
-    return indexed.map(x => x.c);
+    indexed.sort((a, b) => a.own - b.own || a.i - b.i);
+    return indexed.map((x) => x.c);
   }
   if (sort === 'score-desc' || sort === 'queue') {
     const dir = sort === 'score-desc' ? -1 : 1;
     const indexed = list.map((c, i) => ({ c, i, s: safeScoreTotal(scoreOf, c) }));
-    indexed.sort((a, b) => ((a.s - b.s) * dir) || (a.i - b.i));
-    return indexed.map(x => x.c);
+    indexed.sort((a, b) => (a.s - b.s) * dir || a.i - b.i);
+    return indexed.map((x) => x.c);
   }
   return list;
 }

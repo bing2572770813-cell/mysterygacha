@@ -42,10 +42,7 @@
       "source": "帕拉塞尔苏斯三原质说；《翠玉录》注疏传统",
       "rarity": "UR",
       "rarity_basis": "三原质之一，全部炼金体系的根",
-      "related": [
-        "alch-mercury",
-        "alch-salt"
-      ]
+      "related": ["alch-mercury", "alch-salt"]
     },
     {
       "id": "alch-mercury",
@@ -66,10 +63,7 @@
       "source": "帕拉塞尔苏斯三原质说；赫尔墨斯主义",
       "rarity": "UR",
       "rarity_basis": "三原质之一，与硫构成全部配比",
-      "related": [
-        "alch-sulfur",
-        "alch-salt"
-      ]
+      "related": ["alch-sulfur", "alch-salt"]
     },
     {
       "id": "alch-salt",
@@ -90,10 +84,7 @@
       "source": "帕拉塞尔苏斯三原质说；后世盐符号为圆中一横",
       "rarity": "SSR",
       "rarity_basis": "三原质之一，但符号晚出、体系内层级略低",
-      "related": [
-        "alch-sulfur",
-        "alch-mercury"
-      ]
+      "related": ["alch-sulfur", "alch-mercury"]
     },
     {
       "id": "alch-stone",
@@ -114,10 +105,7 @@
       "source": "亚里士多德以太说；中世纪炼金术文献",
       "rarity": "UR",
       "rarity_basis": "体系终点，全池最高稀有度",
-      "related": [
-        "alch-fire",
-        "alch-water"
-      ]
+      "related": ["alch-fire", "alch-water"]
     },
     {
       "id": "alch-fire",
@@ -138,10 +126,7 @@
       "source": "恩培多克勒四元素说；炼金符号传统",
       "rarity": "SR",
       "rarity_basis": "四元素之一，基础但不是终点",
-      "related": [
-        "alch-water",
-        "alch-sulfur"
-      ]
+      "related": ["alch-water", "alch-sulfur"]
     },
     {
       "id": "alch-water",
@@ -162,10 +147,7 @@
       "source": "恩培多克勒四元素说；炼金符号传统",
       "rarity": "SR",
       "rarity_basis": "四元素之一",
-      "related": [
-        "alch-fire",
-        "alch-mercury"
-      ]
+      "related": ["alch-fire", "alch-mercury"]
     },
     {
       "id": "metal-gold",
@@ -186,10 +168,7 @@
       "source": "行星—金属对应表（帕拉塞尔苏斯系统）",
       "rarity": "SSR",
       "rarity_basis": "七金属之首",
-      "related": [
-        "metal-silver",
-        "metal-lead"
-      ]
+      "related": ["metal-silver", "metal-lead"]
     },
     {
       "id": "metal-silver",
@@ -210,9 +189,7 @@
       "source": "行星—金属对应表",
       "rarity": "SR",
       "rarity_basis": "七金属第二",
-      "related": [
-        "metal-gold"
-      ]
+      "related": ["metal-gold"]
     },
     {
       "id": "metal-lead",
@@ -233,9 +210,7 @@
       "source": "行星—金属对应表；炼金三阶段（黑化—白化—红化）",
       "rarity": "SSR",
       "rarity_basis": "黑化阶段的核心象征",
-      "related": [
-        "metal-gold"
-      ]
+      "related": ["metal-gold"]
     },
     {
       "id": "rune-fehu",
@@ -256,10 +231,7 @@
       "source": "《卢恩诗》（挪威、冰岛版本）",
       "rarity": "SR",
       "rarity_basis": "老弗萨克第一字",
-      "related": [
-        "rune-thurisaz",
-        "rune-algiz"
-      ]
+      "related": ["rune-thurisaz", "rune-algiz"]
     },
     {
       "id": "rune-thurisaz",
@@ -280,9 +252,7 @@
       "source": "《卢恩诗》；古英语卢恩诗",
       "rarity": "SSR",
       "rarity_basis": "力量型卢恩，常作护符",
-      "related": [
-        "rune-fehu"
-      ]
+      "related": ["rune-fehu"]
     },
     {
       "id": "rune-algiz",
@@ -303,9 +273,7 @@
       "source": "《卢恩诗》；北欧护符传统",
       "rarity": "R",
       "rarity_basis": "常用但层级普通",
-      "related": [
-        "rune-thurisaz"
-      ]
+      "related": ["rune-thurisaz"]
     },
     {
       "id": "yijing-qian",
@@ -326,9 +294,7 @@
       "source": "《周易》乾卦",
       "rarity": "UR",
       "rarity_basis": "六十四卦之首，纯阳",
-      "related": [
-        "yijing-kun"
-      ]
+      "related": ["yijing-kun"]
     },
     {
       "id": "yijing-kun",
@@ -349,9 +315,7 @@
       "source": "《周易》坤卦",
       "rarity": "UR",
       "rarity_basis": "与乾并列的纯阴之卦",
-      "related": [
-        "yijing-qian"
-      ]
+      "related": ["yijing-qian"]
     },
     {
       "id": "cn-taiji",
@@ -372,10 +336,7 @@
       "source": "周敦颐《太极图说》传统（现存图式较晚）",
       "rarity": "SSR",
       "rarity_basis": "体系总图，非具体符号",
-      "related": [
-        "yijing-qian",
-        "yijing-kun"
-      ]
+      "related": ["yijing-qian", "yijing-kun"]
     },
     {
       "id": "kabbalah-tree",
@@ -396,9 +357,7 @@
       "source": "《光辉之书》；《创造之书》传统",
       "rarity": "UR",
       "rarity_basis": "整个体系的骨架",
-      "related": [
-        "kabbalah-keter"
-      ]
+      "related": ["kabbalah-keter"]
     },
     {
       "id": "kabbalah-keter",
@@ -419,9 +378,7 @@
       "source": "《创造之书》；卡巴拉质点谱系",
       "rarity": "SSR",
       "rarity_basis": "质点头位",
-      "related": [
-        "kabbalah-tree"
-      ]
+      "related": ["kabbalah-tree"]
     },
     {
       "id": "goetia-bael",
@@ -442,9 +399,7 @@
       "source": "Ars Goetia（《所罗门的小钥匙》第一部，17世纪）",
       "rarity": "SSR",
       "rarity_basis": "七十二柱首位",
-      "related": [
-        "goetia-paimon"
-      ]
+      "related": ["goetia-paimon"]
     },
     {
       "id": "goetia-paimon",
@@ -465,9 +420,7 @@
       "source": "Ars Goetia（17世纪）",
       "rarity": "UR",
       "rarity_basis": "七十二柱中最广为流传的位阶",
-      "related": [
-        "goetia-bael"
-      ]
+      "related": ["goetia-bael"]
     },
     {
       "id": "egypt-ankh",
@@ -488,9 +441,7 @@
       "source": "埃及《亡灵书》与墓葬图像传统",
       "rarity": "SSR",
       "rarity_basis": "埃及符号中最普及者",
-      "related": [
-        "egypt-horus-eye"
-      ]
+      "related": ["egypt-horus-eye"]
     },
     {
       "id": "egypt-horus-eye",
@@ -511,9 +462,7 @@
       "source": "埃及神话（奥西里斯神话体系）；《亡灵书》",
       "rarity": "UR",
       "rarity_basis": "埃及护符体系核心",
-      "related": [
-        "egypt-ankh"
-      ]
+      "related": ["egypt-ankh"]
     },
     {
       "id": "india-om",
@@ -534,9 +483,7 @@
       "source": "《吠陀》传统；《曼都基亚奥义书》",
       "rarity": "UR",
       "rarity_basis": "真言体系的根",
-      "related": [
-        "india-bija-ah"
-      ]
+      "related": ["india-bija-ah"]
     },
     {
       "id": "india-bija-ah",
@@ -557,9 +504,7 @@
       "source": "密教「阿字本不生」传统；悉昙字传统",
       "rarity": "SSR",
       "rarity_basis": "密教根本种子字",
-      "related": [
-        "india-om"
-      ]
+      "related": ["india-om"]
     },
     {
       "id": "folk-pentagram",
@@ -580,10 +525,7 @@
       "source": "毕达哥拉斯学派；中世纪民间护符；现代民俗使用",
       "rarity": "R",
       "rarity_basis": "极普及，符号学层级不高",
-      "related": [
-        "alch-fire",
-        "alch-water"
-      ]
+      "related": ["alch-fire", "alch-water"]
     }
   ]
 }

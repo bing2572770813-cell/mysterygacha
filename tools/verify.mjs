@@ -3,7 +3,7 @@
 // 用法：node tools/verify.mjs [--browser-only] [--url https://...]
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { arg, fromRoot, hasFlag, isTruthyEnv, ROOT } from './lib/common.mjs';
+import { ROOT, arg, fromRoot, hasFlag, isTruthyEnv } from './lib/common.mjs';
 import { findChrome } from './lib/harness.mjs';
 
 const URL_ = arg('--url', '');
@@ -42,15 +42,26 @@ for (const [name, args, needsBrowser] of steps) {
     continue;
   }
   const started = Date.now();
-  let state = 'pass', tail = '';
+  let state = 'pass';
+  let tail = '';
   try {
-    const out = execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const out = execFileSync(process.execPath, args, {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     tail = out.trim().split('\n').slice(-1)[0] || '';
   } catch (e) {
     // 退出码 2 = 环境缺失（没有 playwright-core / 浏览器），MYSTICA_REQUIRE_BROWSER=1 时同样视为失败
     state = e.status === 2 && !REQUIRE_BROWSER ? 'skip' : 'fail';
     const out = (e.stdout || '') + (e.stderr || '');
-    tail = out.trim().split('\n').filter(l => l.trim()).slice(-2).join(' | ') || e.message;
+    tail =
+      out
+        .trim()
+        .split('\n')
+        .filter((l) => l.trim())
+        .slice(-2)
+        .join(' | ') || e.message;
   }
   results.push({ name, state, ms: Date.now() - started, note: tail });
 }
@@ -61,9 +72,15 @@ console.log('\n全量验证');
 for (const r of results) {
   console.log(`${MARK[r.state]} ${pad(r.name, 40)} ${String(r.ms + 'ms').padStart(7)}  ${r.note}`);
 }
-const failed = results.filter(r => r.state === 'fail').length;
-const skipped = results.filter(r => r.state === 'skip').length;
+const failed = results.filter((r) => r.state === 'fail').length;
+const skipped = results.filter((r) => r.state === 'skip').length;
 const gateFailed = failed > 0 || (REQUIRE_BROWSER && skipped > 0);
-console.log(`\n共 ${results.length} 组，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s — `
-  + (gateFailed ? `${failed} 组失败${skipped ? `，${skipped} 组跳过` : ''}` : skipped ? `通过，${skipped} 组跳过（环境缺浏览器，未覆盖）` : '全部通过'));
+console.log(
+  `\n共 ${results.length} 组，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s — ` +
+    (gateFailed
+      ? `${failed} 组失败${skipped ? `，${skipped} 组跳过` : ''}`
+      : skipped
+        ? `通过，${skipped} 组跳过（环境缺浏览器，未覆盖）`
+        : '全部通过')
+);
 process.exit(gateFailed ? 1 : 0);

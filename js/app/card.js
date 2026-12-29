@@ -1,11 +1,20 @@
+import { cardCode, filterAndSortCards } from './catalog.js';
 /* 单张卡：卡面标记、典藏详情检视器（3D 审视 / 著录 / 统计 / 快捷切换 / 分享 / 深链）、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, esc, toast, announce, openDialog, updateDialog } from './dom.js';
-import { sfx } from './sfx.js';
-import { persist, questTrack, grantCard, levelState } from './store.js';
-import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
-import { cardCode, filterAndSortCards } from './catalog.js';
+import { $, announce, esc, openDialog, toast, updateDialog } from './dom.js';
+import {
+  ensureLore,
+  ensurePlates,
+  entryScore,
+  hayOf,
+  isLoreLoaded,
+  isPlatesLoaded,
+  oddsOf,
+  plateHtml,
+} from './entries.js';
 import { cardMarkup, toggleFav } from './pull.js';
+import { sfx } from './sfx.js';
+import { grantCard, levelState, persist, questTrack } from './store.js';
 
 export { cardMarkup, toggleFav };
 
@@ -24,8 +33,7 @@ function isFilled(v) {
   return v != null && String(v).trim() !== '' && String(v).trim() !== '—';
 }
 
-const CATALOG_IDS = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map(c => c.id) : [];
-
+const CATALOG_IDS = ctx.data && Array.isArray(ctx.data.cards) ? ctx.data.cards.map((c) => c.id) : [];
 
 function isReducedMotion() {
   return Boolean(typeof window !== 'undefined' && window.MysticaMotion && window.MysticaMotion.prefersReducedMotion());
@@ -53,18 +61,22 @@ function bindCardTilt(cardEl) {
   };
 
   let cachedRect = null;
-  const invalidateRect = () => { cachedRect = null; };
+  const invalidateRect = () => {
+    cachedRect = null;
+  };
 
   const onEnter = () => {
     cachedRect = typeof cardEl.getBoundingClientRect === 'function' ? cardEl.getBoundingClientRect() : null;
   };
 
-  const onMove = e => {
+  const onMove = (e) => {
     if (isReducedMotion() || (typeof document !== 'undefined' && document.hidden)) {
       if (active) onLeave();
       return;
     }
-    const rect = cachedRect || (typeof cardEl.getBoundingClientRect === 'function' ? (cachedRect = cardEl.getBoundingClientRect()) : null);
+    const rect =
+      cachedRect ||
+      (typeof cardEl.getBoundingClientRect === 'function' ? (cachedRect = cardEl.getBoundingClientRect()) : null);
     if (!rect || !rect.width || !rect.height) return;
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
@@ -137,7 +149,9 @@ function activeBinderIds() {
   const element = $('filterElement')?.value || '';
   const owned = $('filterOwned')?.value || '';
   const sort = $('sortBy')?.value || '';
-  const q = String($('search')?.value || '').trim().toLowerCase();
+  const q = String($('search')?.value || '')
+    .trim()
+    .toLowerCase();
 
   return filterAndSortCards(allCards, {
     volume: volId,
@@ -152,7 +166,7 @@ function activeBinderIds() {
     favIds: save.fav,
     hayOf,
     scoreOf: entryScore,
-  }).map(c => c.id);
+  }).map((c) => c.id);
 }
 
 function resolveNavList(id, opts) {
@@ -161,7 +175,7 @@ function resolveNavList(id, opts) {
     return ctx.binderIds;
   }
   const binderIds = activeBinderIds();
-  if (binderIds && binderIds.includes(id)) return binderIds;
+  if (binderIds?.includes(id)) return binderIds;
   return CATALOG_IDS.includes(id) ? CATALOG_IDS : [id];
 }
 
@@ -183,13 +197,16 @@ function buildTelemetryHtml(c) {
 
   const setObj = pool.set(c.set);
   const setIds = setObj?.ids || [];
-  const setOwned = setIds.filter(x => save.cards[x]).length;
+  const setOwned = setIds.filter((x) => save.cards[x]).length;
   const setPct = setIds.length ? Math.round((setOwned / setIds.length) * 100) : 0;
   const totalOwned = Object.keys(save.cards).length;
-  const nextMs = [25, 50, 75, 100].find(m => totalOwned < Math.ceil(pool.size * m / 100));
-  const msHint = setOwned === setIds.length && setIds.length > 0
-    ? '套系已集齐'
-    : (nextMs ? `距 ${nextMs}% 差 ${Math.ceil(pool.size * nextMs / 100) - totalOwned} 张` : '全图鉴达成');
+  const nextMs = [25, 50, 75, 100].find((m) => totalOwned < Math.ceil((pool.size * m) / 100));
+  const msHint =
+    setOwned === setIds.length && setIds.length > 0
+      ? '套系已集齐'
+      : nextMs
+        ? `距 ${nextMs}% 差 ${Math.ceil((pool.size * nextMs) / 100) - totalOwned} 张`
+        : '全图鉴达成';
 
   return `<section class="insp-telemetry" aria-label="收录记录">
     <div class="insp-stat">
@@ -229,7 +246,9 @@ function buildLoreHtml(c) {
   }
   const sourceLine = citeParts.length
     ? `出处：${citeParts.join(' · ')}`
-    : (isFilled(c.source) ? `来源：${esc(c.source)}` : '');
+    : isFilled(c.source)
+      ? `来源：${esc(c.source)}`
+      : '';
 
   if (!facts.length && !sourceLine) return '';
   return `<section class="insp-lore" aria-label="背景与出处">
@@ -285,7 +304,7 @@ async function copyText(text) {
 function bindGlobalInspectorEvents() {
   if (!keyBound && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     keyBound = true;
-    document.addEventListener('keydown', e => {
+    document.addEventListener('keydown', (e) => {
       if (!activeCardId) return;
       const dlg = $('dialog');
       if (!dlg || !dlg.open) return;
@@ -305,7 +324,10 @@ function bindGlobalInspectorEvents() {
   if (!dialogCloseBound && dlg && typeof dlg.addEventListener === 'function') {
     dialogCloseBound = true;
     dlg.addEventListener('close', () => {
-      if (cleanupTilt) { cleanupTilt(); cleanupTilt = null; }
+      if (cleanupTilt) {
+        cleanupTilt();
+        cleanupTilt = null;
+      }
       activeCardId = null;
       clearTimeout(copyResetTimer);
       if (dlg.dataset) delete dlg.dataset.inspCard;
@@ -318,7 +340,10 @@ export function openCard(id, opts = {}) {
   if (!c) return false;
   bindGlobalInspectorEvents();
 
-  if (cleanupTilt) { cleanupTilt(); cleanupTilt = null; }
+  if (cleanupTilt) {
+    cleanupTilt();
+    cleanupTilt = null;
+  }
   clearTimeout(copyResetTimer);
 
   const navList = resolveNavList(c.id, opts);
@@ -326,9 +351,9 @@ export function openCard(id, opts = {}) {
   activeCardId = c.id;
   activeNavList = navList;
 
-  const related = (c.related || []).map(rid => pool.card(rid)).filter(Boolean);
+  const related = (c.related || []).map((rid) => pool.card(rid)).filter(Boolean);
   const relatedHtml = related.length
-    ? `<p class="muted card-related">关联：${related.map(r => `<button class="link-inline" type="button" data-rel="${esc(r.id)}">${esc(r.name_cn)}</button>`).join('、')}</p>`
+    ? `<p class="muted card-related">关联：${related.map((r) => `<button class="link-inline" type="button" data-rel="${esc(r.id)}">${esc(r.name_cn)}</button>`).join('、')}</p>`
     : '';
   const archiveNote = `<p class="source">卡号 ${esc(cardCode(c, pool))} · ${esc(c.tradition)} · ${esc(c.system)}</p>`;
   const moreHtml = plateHtml(c) + relatedHtml + archiveNote;
@@ -361,7 +386,7 @@ export function openCard(id, opts = {}) {
   const dlg = $('dialog');
   const titleText = `${c.tradition} · ${c.name_cn}`;
   const fullHtml = navHtml + cardBlock + telemetryHtml + loreHtml + buyHtml;
-  const updateInPlace = Boolean(dlg && dlg.open && (opts.inPlace || (dlg.dataset && dlg.dataset.inspCard)));
+  const updateInPlace = Boolean(dlg?.open && (opts.inPlace || dlg.dataset?.inspCard));
   const idx = navList.indexOf(c.id);
   const canPrev = idx > 0;
   const canNext = idx >= 0 && idx < navList.length - 1;
@@ -380,13 +405,13 @@ export function openCard(id, opts = {}) {
       },
     });
   } else {
-    if (dlg && dlg.open) {
+    if (dlg?.open) {
       if (ctx.closeCardSilently) ctx.closeCardSilently();
       else dlg.close();
     }
     openDialog(titleText, fullHtml);
   }
-  if (dlg && dlg.dataset) dlg.dataset.inspCard = c.id;
+  if (dlg?.dataset) dlg.dataset.inspCard = c.id;
   if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
   if (opts.history !== 'none') sfx.flip();
   if (opts.inPlace && opts.history !== 'none') {
@@ -400,20 +425,29 @@ export function openCard(id, opts = {}) {
   const nextBtn = $('cardNext');
   if (prevBtn) {
     prevBtn.disabled = !canPrev;
-    if (canPrev) prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });
+    if (canPrev)
+      prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });
   }
   if (nextBtn) {
     nextBtn.disabled = !canNext;
-    if (canNext) nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: 'replace', inPlace: true, list: navList });
+    if (canNext)
+      nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: 'replace', inPlace: true, list: navList });
   }
 
   const tbuy = $('targetBuy');
-  if (tbuy) tbuy.onclick = () => { targetedBuy(c.id, price); $('dialog').close(); };
-  $('cardFav').onclick = () => { toggleFav(id); openCard(id, { history: 'none', inPlace: true, list: navList }); };
+  if (tbuy)
+    tbuy.onclick = () => {
+      targetedBuy(c.id, price);
+      $('dialog').close();
+    };
+  $('cardFav').onclick = () => {
+    toggleFav(id);
+    openCard(id, { history: 'none', inPlace: true, list: navList });
+  };
   const astroBtn = $('cardAstro');
   if (astroBtn) {
     astroBtn.onclick = () => {
-      if (dlg && dlg.open) dlg.close();
+      if (dlg?.open) dlg.close();
       if (typeof ctx.openAstrolabeCard === 'function') ctx.openAstrolabeCard(c.id);
     };
   }
@@ -426,7 +460,7 @@ export function openCard(id, opts = {}) {
       const origLabel = shareBtn.textContent;
       shareBtn.textContent = '生成中…';
       import('./share.js')
-        .then(m => m.saveCardImage(c.id))
+        .then((m) => m.saveCardImage(c.id))
         .catch(() => toast('保存卡面图片失败，请稍后重试'))
         .finally(() => {
           shareBtn.disabled = false;
@@ -458,35 +492,41 @@ export function openCard(id, opts = {}) {
     };
   }
 
-  document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
+  for (const b of document.querySelectorAll('#dialogBody [data-rel]')) {
     b.onclick = () => openCard(b.dataset.rel);
-  });
+  }
 
   const hadLore = isLoreLoaded();
   const hadPlates = isPlatesLoaded();
   if (!hadLore || !hadPlates) {
     const reqId = c.id;
-    Promise.all([
-      hadLore ? Promise.resolve() : ensureLore(),
-      hadPlates ? Promise.resolve() : ensurePlates(),
-    ]).then(() => {
-      if ((!hadLore && !isLoreLoaded()) && (!hadPlates && !isPlatesLoaded())) return;
-      const gotNew = (!hadLore && isLoreLoaded()) || (!hadPlates && isPlatesLoaded());
-      if (!gotNew) return;
-      const curDlg = $('dialog');
-      if (activeCardId !== reqId || !curDlg || !curDlg.open) return;
-      openCard(reqId, { history: 'none', inPlace: true, list: navList });
-    }).catch(() => {});
+    Promise.all([hadLore ? Promise.resolve() : ensureLore(), hadPlates ? Promise.resolve() : ensurePlates()])
+      .then(() => {
+        if (!hadLore && !isLoreLoaded() && !hadPlates && !isPlatesLoaded()) return;
+        const gotNew = (!hadLore && isLoreLoaded()) || (!hadPlates && isPlatesLoaded());
+        if (!gotNew) return;
+        const curDlg = $('dialog');
+        if (activeCardId !== reqId || !curDlg || !curDlg.open) return;
+        openCard(reqId, { history: 'none', inPlace: true, list: navList });
+      })
+      .catch(() => {});
   }
   return true;
 }
 
 // ── 对话框 ──
 function targetedBuy(id, price) {
-  if (save.cards[id]) { toast('该符号已收录，无需重复兑换'); return; }
-  if (save.stardust < price) { toast(`星辰不足，还差 ${price - save.stardust} 星辰`); return; }
+  if (save.cards[id]) {
+    toast('该符号已收录，无需重复兑换');
+    return;
+  }
+  if (save.stardust < price) {
+    toast(`星辰不足，还差 ${price - save.stardust} 星辰`);
+    return;
+  }
   save.stardust -= price;
-  sfx.buy(); questTrack('exchange');
+  sfx.buy();
+  questTrack('exchange');
   grantCard(id);
   toast(`已兑换并收录「${pool.card(id).name_cn}」`);
 }

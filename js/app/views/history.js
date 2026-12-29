@@ -1,7 +1,7 @@
+import { openCard } from './../card.js';
 /* 抽卡记录弹窗：保底概览、来源与稀有度筛选、分页列表、点击看卡、导出 CSV / JSON。 */
 import { ctx } from './../ctx.js';
-import { $, esc, fmt, toast, openDialog } from './../dom.js';
-import { openCard } from './../card.js';
+import { $, esc, fmt, openDialog, toast } from './../dom.js';
 import { MAX_HISTORY } from './../store.js';
 
 const Econ = window.MysticaEconomy;
@@ -38,7 +38,7 @@ export function sourceLabel(kind, activePool = pool) {
   if (typeof kind === 'string' && kind.startsWith('set:')) {
     const setId = kind.slice(4);
     const set = activePool && typeof activePool.set === 'function' ? activePool.set(setId) : null;
-    return set && set.name ? set.name : setId;
+    return set?.name ? set.name : setId;
   }
   return String(kind);
 }
@@ -46,11 +46,11 @@ export function sourceLabel(kind, activePool = pool) {
 function tierNameOf(entry, activePool = pool) {
   if (typeof entry?.tier === 'number' && TIER_NAMES[entry.tier]) return TIER_NAMES[entry.tier];
   const card = activePool && typeof activePool.card === 'function' ? activePool.card(entry?.id) : null;
-  return (card && card.rarity) || 'N';
+  return card?.rarity || 'N';
 }
 
 function pityValueForRow(entry, rarity) {
-  const p = entry && entry.pity ? entry.pity : { sr: 0, ssr: 0, ur: 0 };
+  const p = entry?.pity ? entry.pity : { sr: 0, ssr: 0, ur: 0 };
   if (rarity === 'UR') return Number(p.ur) || 0;
   if (rarity === 'SSR') return Number(p.ssr) || 0;
   return Number(p.sr) || 0;
@@ -100,23 +100,27 @@ export function formatHistoryCsv(entries, activePool = pool) {
     const src = sourceLabel(entry.kind, activePool);
     const status = entry.isNew ? (entry.pityHit ? '新收录（成套保底）' : '新收录') : '重复';
     const p = entry.pity || { sr: 0, ssr: 0, ur: 0 };
-    lines.push([
-      formatHistoryTime(entry.ts, true),
-      name,
-      rarity,
-      src,
-      status,
-      Number(entry.dust) || 0,
-      Number(p.sr) || 0,
-      Number(p.ssr) || 0,
-      Number(p.ur) || 0,
-    ].map(csvCell).join(','));
+    lines.push(
+      [
+        formatHistoryTime(entry.ts, true),
+        name,
+        rarity,
+        src,
+        status,
+        Number(entry.dust) || 0,
+        Number(p.sr) || 0,
+        Number(p.ssr) || 0,
+        Number(p.ur) || 0,
+      ]
+        .map(csvCell)
+        .join(',')
+    );
   }
   return '\uFEFF' + lines.join('\r\n');
 }
 
 export function formatHistoryJson(entries, activePool = pool) {
-  const rows = (entries || []).map(entry => {
+  const rows = (entries || []).map((entry) => {
     const card = activePool && typeof activePool.card === 'function' ? activePool.card(entry.id) : null;
     const rarity = tierNameOf(entry, activePool);
     const p = entry.pity || { sr: 0, ssr: 0, ur: 0 };
@@ -162,7 +166,7 @@ function collectSources(history) {
     if (seen.has(k)) opts.push({ value: k, label: s.name });
   }
   for (const k of seen) {
-    if (k !== 'base' && k !== 'rare' && !opts.some(o => o.value === k)) {
+    if (k !== 'base' && k !== 'rare' && !opts.some((o) => o.value === k)) {
       opts.push({ value: k, label: sourceLabel(k) });
     }
   }
@@ -173,7 +177,7 @@ function buildHistoryHtml() {
   const save = ctx.save;
   const history = Array.isArray(save.history) ? save.history : [];
   const sources = collectSources(history);
-  if (!sources.some(o => o.value === hstate.source)) hstate.source = 'all';
+  if (!sources.some((o) => o.value === hstate.source)) hstate.source = 'all';
 
   const filtered = filterHistory(history, hstate, pool);
   const { items, page, totalPages, total } = paginateHistory(filtered, hstate.page, PAGE_SIZE);
@@ -186,10 +190,12 @@ function buildHistoryHtml() {
   const urCap = Econ.urLimit(pity);
 
   const sourceOptionsHtml = sources
-    .map(o => `<option value="${esc(o.value)}"${o.value === hstate.source ? ' selected' : ''}>${esc(o.label)}</option>`)
+    .map(
+      (o) => `<option value="${esc(o.value)}"${o.value === hstate.source ? ' selected' : ''}>${esc(o.label)}</option>`
+    )
     .join('');
 
-  const pillsHtml = RARITIES.map(r => {
+  const pillsHtml = RARITIES.map((r) => {
     const label = r === 'all' ? '全部' : r;
     const on = hstate.rarity === r;
     return `<button class="history-pill${on ? ' is-on' : ''}" type="button" data-history-rarity="${esc(r)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}</button>`;
@@ -202,18 +208,21 @@ function buildHistoryHtml() {
       : '暂无抽卡记录，在主页撕开卡包后会自动记录在这里。';
     tableBodyHtml = `<tr><td colspan="6" class="history-empty">${esc(msg)}</td></tr>`;
   } else {
-    tableBodyHtml = items.map(entry => {
-      const card = pool.card(entry.id);
-      const name = card ? card.name_cn : entry.id;
-      const rarity = tierNameOf(entry, pool);
-      const src = sourceLabel(entry.kind, pool);
-      const statusText = entry.isNew
-        ? (entry.pityHit ? '新收录 · 保底' : '新收录')
-        : `重复 +${fmt(Number(entry.dust) || 0)} 星辰`;
-      const p = entry.pity || { sr: 0, ssr: 0, ur: 0 };
-      const pityVal = pityValueForRow(entry, rarity);
-      const pityTip = `SR ${p.sr} / SSR ${p.ssr} / UR ${p.ur}`;
-      return `<tr>
+    tableBodyHtml = items
+      .map((entry) => {
+        const card = pool.card(entry.id);
+        const name = card ? card.name_cn : entry.id;
+        const rarity = tierNameOf(entry, pool);
+        const src = sourceLabel(entry.kind, pool);
+        const statusText = entry.isNew
+          ? entry.pityHit
+            ? '新收录 · 保底'
+            : '新收录'
+          : `重复 +${fmt(Number(entry.dust) || 0)} 星辰`;
+        const p = entry.pity || { sr: 0, ssr: 0, ur: 0 };
+        const pityVal = pityValueForRow(entry, rarity);
+        const pityTip = `SR ${p.sr} / SSR ${p.ssr} / UR ${p.ur}`;
+        return `<tr>
         <td class="history-time" title="${esc(formatHistoryTime(entry.ts, true))}">${esc(formatHistoryTime(entry.ts, false))}</td>
         <td><button class="history-card-btn" type="button" data-history-card="${esc(entry.id)}">${esc(name)}</button></td>
         <td><span class="history-badge" data-tier="${esc(rarity)}">${esc(rarity)}</span></td>
@@ -221,7 +230,8 @@ function buildHistoryHtml() {
         <td class="history-status ${entry.isNew ? 'is-new' : 'is-dup'}">${esc(statusText)}</td>
         <td class="history-pity" title="${esc(pityTip)}">${pityVal}</td>
       </tr>`;
-    }).join('');
+      })
+      .join('');
   }
 
   return `
@@ -280,25 +290,28 @@ function bindHistoryModal() {
     };
   }
 
-  body.querySelectorAll('[data-history-rarity]').forEach(btn => {
+  for (const btn of body.querySelectorAll('[data-history-rarity]')) {
     btn.onclick = () => {
       hstate.rarity = btn.dataset.historyRarity || 'all';
       hstate.page = 0;
       renderHistoryModal();
     };
-  });
+  }
 
-  body.querySelectorAll('[data-history-card]').forEach(btn => {
+  for (const btn of body.querySelectorAll('[data-history-card]')) {
     btn.onclick = () => {
       const id = btn.dataset.historyCard;
       if (id) openCard(id);
     };
-  });
+  }
 
   const prev = $('historyPrev');
   if (prev) {
     prev.onclick = () => {
-      if (hstate.page > 0) { hstate.page -= 1; renderHistoryModal(); }
+      if (hstate.page > 0) {
+        hstate.page -= 1;
+        renderHistoryModal();
+      }
     };
   }
   const next = $('historyNext');
@@ -313,7 +326,10 @@ function bindHistoryModal() {
   if (csvBtn) {
     csvBtn.onclick = () => {
       const list = filterHistory(ctx.save.history, hstate, pool);
-      if (!list.length) { toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件'); return; }
+      if (!list.length) {
+        toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件');
+        return;
+      }
       downloadBlob(formatHistoryCsv(list, pool), 'text/csv;charset=utf-8', 'csv');
       toast(`已导出 ${list.length} 条 CSV 记录`);
     };
@@ -323,7 +339,10 @@ function bindHistoryModal() {
   if (jsonBtn) {
     jsonBtn.onclick = () => {
       const list = filterHistory(ctx.save.history, hstate, pool);
-      if (!list.length) { toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件'); return; }
+      if (!list.length) {
+        toast('当前筛选条件下暂无可导出的抽卡记录，请先抽卡或调整筛选条件');
+        return;
+      }
       downloadBlob(formatHistoryJson(list, pool), 'application/json;charset=utf-8', 'json');
       toast(`已导出 ${list.length} 条 JSON 记录`);
     };
@@ -341,6 +360,6 @@ export function openHistory() {
   hstate.page = 0;
   openDialog('抽卡记录', buildHistoryHtml());
   const dlg = $('dialog');
-  if (dlg && dlg.classList) dlg.classList.add('is-history');
+  if (dlg?.classList) dlg.classList.add('is-history');
   bindHistoryModal();
 }

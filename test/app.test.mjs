@@ -1,10 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 // 状态层测试：存档、收录、经验、奖杯、存档重置。
 // js/app/store.js 是 ES 模块且依赖浏览器的 window/document/localStorage，
 // 这里在导入前把这些垫好，用真实卡池跑逻辑。
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Pool = require('../js/core/pool.js');
@@ -20,12 +20,13 @@ const els = new Map();
 const makeClassList = () => {
   const set = new Set();
   return {
-    contains: k => set.has(k),
-    add: k => set.add(k),
-    remove: k => set.delete(k),
+    contains: (k) => set.has(k),
+    add: (k) => set.add(k),
+    remove: (k) => set.delete(k),
     toggle: (k, force) => {
       const on = force === undefined ? !set.has(k) : !!force;
-      if (on) set.add(k); else set.delete(k);
+      if (on) set.add(k);
+      else set.delete(k);
       return on;
     },
   };
@@ -46,9 +47,15 @@ const fakeEl = (id = '') => {
     children: [],
     files: [],
     classList: makeClassList(),
-    setAttribute(k, v) { attrs.set(k, String(v)); },
-    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
-    removeAttribute(k) { attrs.delete(k); },
+    setAttribute(k, v) {
+      attrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return attrs.has(k) ? attrs.get(k) : null;
+    },
+    removeAttribute(k) {
+      attrs.delete(k);
+    },
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener(ev, fn) {
@@ -60,7 +67,7 @@ const fakeEl = (id = '') => {
     },
     appendChild(child) {
       this.children.push(child);
-      if (child && child.id) els.set(child.id, child);
+      if (child?.id) els.set(child.id, child);
       return child;
     },
     append(...nodes) {
@@ -70,14 +77,20 @@ const fakeEl = (id = '') => {
       this.children = [];
       for (const n of nodes) this.appendChild(n);
     },
-    showModal() { el.open = true; },
+    showModal() {
+      el.open = true;
+    },
     close() {
       if (!el.open) return;
       el.open = false;
       el.dispatchEvent({ type: 'close' });
     },
-    click() { this.clicked = true; },
-    get childElementCount() { return this.innerHTML ? 1 : this.children.length; },
+    click() {
+      this.clicked = true;
+    },
+    get childElementCount() {
+      return this.innerHTML ? 1 : this.children.length;
+    },
   };
   return el;
 };
@@ -111,14 +124,18 @@ globalThis.history = {
   },
 };
 globalThis.localStorage = {
-  getItem: k => (store.has(k) ? store.get(k) : null),
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),
-  removeItem: k => store.delete(k),
+  removeItem: (k) => store.delete(k),
 };
 globalThis.document = {
   body: fakeEl('body'),
   createElement: () => fakeEl(),
-  getElementById: id => (id === 'filterOwned' ? (els.get(id) || null) : (els.has(id) ? els.get(id) : (els.set(id, fakeEl(id)), els.get(id)))),
+  getElementById: (id) => {
+    if (id === 'filterOwned') return els.get(id) || null;
+    if (!els.has(id)) els.set(id, fakeEl(id));
+    return els.get(id);
+  },
   querySelectorAll: () => [],
 };
 els.set('sortBy', fakeEl('sortBy'));
@@ -131,7 +148,7 @@ window.MysticaSynth = require('../js/core/synth.js');
 window.MysticaDraw = require('../js/core/draw.js');
 window.MysticaOddsReport = require('../js/core/odds-report.js');
 window.MysticaMotion = require('../js/ui/motion.js');
-window.MysticaFace = { face: () => '', miniCard: c => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
+window.MysticaFace = { face: () => '', miniCard: (c) => `<div data-card="${c.id}" data-r="${c.rarity}"></div>` };
 
 const { ctx } = await import('../js/app/ctx.js');
 ctx.pool = pool;
@@ -219,7 +236,7 @@ test('resetSave：原地改写，引用不变', () => {
 
 test('stats：收录数与档位统计跟存档走', () => {
   reset();
-  const ur = data.cards.find(c => c.rarity === 'UR');
+  const ur = data.cards.find((c) => c.rarity === 'UR');
   S.collect(ur.id);
   S.collect(data.cards[0].id);
   const st = S.stats();
@@ -247,9 +264,9 @@ test('todayKey：形如 YYYY-MM-DD', () => {
 test('每日委托：当天只生成一次', () => {
   reset();
   S.ensureQuests();
-  const items = ctx.save.quests.items.map(i => i.id).join(',');
+  const items = ctx.save.quests.items.map((i) => i.id).join(',');
   S.ensureQuests();
-  assert.equal(ctx.save.quests.items.map(i => i.id).join(','), items);
+  assert.equal(ctx.save.quests.items.map((i) => i.id).join(','), items);
   assert.ok(ctx.save.quests.items.length > 0);
 });
 
@@ -263,7 +280,10 @@ test('载入：坏存档不炸，回落到新档', () => {
 
 test('载入：卡池里不存在的卡会被清掉', () => {
   reset();
-  localStorage.setItem('mystica-save-1', JSON.stringify({ ...S.freshSave(), cards: { 'no-such-card': 1, [data.cards[0].id]: 1 } }));
+  localStorage.setItem(
+    'mystica-save-1',
+    JSON.stringify({ ...S.freshSave(), cards: { 'no-such-card': 1, [data.cards[0].id]: 1 } })
+  );
   const s = S.initSave();
   assert.equal(s.cards['no-such-card'], undefined);
   assert.equal(s.cards[data.cards[0].id], 1);
@@ -312,18 +332,18 @@ test('migrate：可扩展的多步迁移链（v1 → v2 → v3）按序迁移进
   const trace = [];
   const migrations = {
     ...S.MIGRATIONS,
-    1: s => {
+    1: (s) => {
       trace.push('1->2');
       return { ...s, v: 2, stardust: (s.stardust || 0) + 100, migratedAtV2: true };
     },
-    2: s => {
+    2: (s) => {
       trace.push('2->3');
       return { ...s, v: 3, pulls: (s.pulls || 0) + 5, migratedAtV3: 'ok' };
     },
   };
   const out = S.migrate(
     { v: 1, stardust: 300, pulls: 10, cards: { [id]: 2, 'removed-id': 1 } },
-    { targetVersion: 3, migrations },
+    { targetVersion: 3, migrations }
   );
   assert.deepEqual(trace, ['1->2', '2->3']);
   assert.equal(out.v, 3);
@@ -336,8 +356,8 @@ test('migrate：可扩展的多步迁移链（v1 → v2 → v3）按序迁移进
 
 test('migrate：缺少迁移步骤时明确抛错', () => {
   assert.throws(
-    () => S.migrate({ v: 1 }, { targetVersion: 3, migrations: { 1: s => ({ ...s, v: 2 }) } }),
-    /缺少从 v2 升级的迁移步骤/,
+    () => S.migrate({ v: 1 }, { targetVersion: 3, migrations: { 1: (s) => ({ ...s, v: 2 }) } }),
+    /缺少从 v2 升级的迁移步骤/
   );
 });
 
@@ -346,7 +366,7 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
   const legacy = {
     // 缺少 v（按 v0 → v1 迁移）
     stardust: -50,
-    exp: NaN,
+    exp: Number.NaN,
     pulls: -4,
     synths: 'bad',
     cards: { [id]: 2.9, 'no-such': 5, [data.cards[1].id]: 0 },
@@ -354,7 +374,7 @@ test('migrate：旧版/残缺存档自动补全默认值并修补异常字段', 
     pity: { sr: -2, ssr: 7.8, ur: 'x', urSeen: 'yes' },
     achieved: ['a1', 'a1', 99],
     setsClaimed: null,
-    milestones: [0.25, 0.25, NaN, '0.5'],
+    milestones: [0.25, 0.25, Number.NaN, '0.5'],
     shelf: { date: 123, free: 1 },
     quests: { date: '2026-12-22', items: [{ id: 'draw5', progress: 3.7, claimed: 0 }, null, { progress: 1 }] },
     free: { date: '2026-12-22', used: -3 },
@@ -459,10 +479,7 @@ test('importSave：拒绝未来版本与格式错误存档，且不破坏当前�
   S.persist();
   const beforeDust = ctx.save.stardust;
 
-  assert.throws(
-    () => S.importSave(JSON.stringify({ v: 99, stardust: 99999 })),
-    /存档版本过新（v99）/,
-  );
+  assert.throws(() => S.importSave(JSON.stringify({ v: 99, stardust: 99999 })), /存档版本过新（v99）/);
   assert.equal(ctx.save.stardust, beforeDust, '拒绝未来版本时不清空现有星辰');
   assert.equal(ctx.save.cards[id], 1, '拒绝未来版本时不清空现有图鉴');
 
@@ -493,12 +510,43 @@ test('resetSave：走迁移与字段修补，过滤无效卡并保持引用不�
 
 test('路由解析：顶层视图、别名、卡片深链、锚点与兜底', () => {
   assert.deepEqual(R.parseHash(''), { kind: 'view', view: 'home', card: null, canonical: '', valid: true });
-  assert.deepEqual(R.parseHash('#binder'), { kind: 'view', view: 'binder', card: null, canonical: '#binder', valid: true });
+  assert.deepEqual(R.parseHash('#binder'), {
+    kind: 'view',
+    view: 'binder',
+    card: null,
+    canonical: '#binder',
+    valid: true,
+  });
   assert.deepEqual(R.parseHash('#draw'), { kind: 'view', view: 'home', card: null, canonical: '#home', valid: true });
-  assert.deepEqual(R.parseHash('#workshop'), { kind: 'view', view: 'archive', card: null, canonical: '#archive', valid: true });
-  assert.deepEqual(R.parseHash('#market'), { kind: 'view', view: 'market', card: null, canonical: '#market', valid: true });
-  assert.deepEqual(R.parseHash('#trophy'), { kind: 'view', view: 'trophy', card: null, canonical: '#trophy', valid: true });
-  assert.deepEqual(R.parseHash('#main'), { kind: 'anchor', anchor: 'main', view: null, card: null, canonical: '#main', valid: true });
+  assert.deepEqual(R.parseHash('#workshop'), {
+    kind: 'view',
+    view: 'archive',
+    card: null,
+    canonical: '#archive',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#market'), {
+    kind: 'view',
+    view: 'market',
+    card: null,
+    canonical: '#market',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#trophy'), {
+    kind: 'view',
+    view: 'trophy',
+    card: null,
+    canonical: '#trophy',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#main'), {
+    kind: 'anchor',
+    anchor: 'main',
+    view: null,
+    card: null,
+    canonical: '#main',
+    valid: true,
+  });
 
   const cardRoute = R.parseHash('#card/' + sampleCardId);
   assert.equal(cardRoute.kind, 'card');
@@ -522,7 +570,7 @@ test('路由历史：切视图、重复点击当前页签不冗余入栈、卡�
   R.initRouter();
   assert.equal(ctx.view, 'binder');
   assert.equal(location.hash, '#binder');
-  assert.equal(histLog.filter(x => x.op === 'push').length, 0, '初始化只 replace 不 push');
+  assert.equal(histLog.filter((x) => x.op === 'push').length, 0, '初始化只 replace 不 push');
 
   // 重复点击当前页签不产生冗余历史记录
   histLog.length = 0;
@@ -584,7 +632,10 @@ test('路由历史：切视图、重复点击当前页签不冗余入栈、卡�
 
 test('dom.esc：转义 HTML 特殊字符并兼容空值', async () => {
   const { esc } = await import('../js/app/dom.js');
-  assert.equal(esc('<img src=x onerror="alert(\'1\')">&'), '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;');
+  assert.equal(
+    esc('<img src=x onerror="alert(\'1\')">&'),
+    '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;'
+  );
   assert.equal(esc(null), '');
   assert.equal(esc(undefined), '');
   assert.equal(esc(42), '42');
@@ -608,7 +659,13 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(html.includes('UR&quot; onmouseover=&quot;alert(1)'));
 
-  const svgEvil = { id: 'svg-evil-1', name_cn: 'Test', glyph: 'svg:test', number: '<svg onload=alert(1)>', rarity: 'SR' };
+  const svgEvil = {
+    id: 'svg-evil-1',
+    name_cn: 'Test',
+    glyph: 'svg:test',
+    number: '<svg onload=alert(1)>',
+    rarity: 'SR',
+  };
   const svgHtml = Face.face(svgEvil, { size: '100" onload="alert(1)' });
   assert.ok(!svgHtml.includes('<svg onload='));
   assert.ok(!svgHtml.includes('onload="alert(1)'));
@@ -630,7 +687,7 @@ test('MysticaFace：卡面与迷你卡转义危险字符并拦截不安全图片
   assert.ok(v2ThumbHtml.includes('src="img/thumbs/test2.webp?v=2"'));
   const v2FullHtml = Face.face({ id: 'art-v2', name_cn: 'V2', glyph: '✧', number: '1', rarity: 'N' }, { size: 220 });
   assert.ok(v2FullHtml.includes('src="img/cards/test2.webp?v=2"'));
-  delete window.__cardArt;
+  window.__cardArt = undefined;
 });
 
 test('deploy/_headers：包含加固后的安全响应头与 CSP 指令', () => {
@@ -668,8 +725,8 @@ test('图鉴：#sortBy 填充玩家排序项并注入 #filterOwned 收录筛选'
 
 test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优先）', () => {
   reset();
-  const nCard = data.cards.find(c => c.rarity === 'N');
-  const urCard = data.cards.find(c => c.rarity === 'UR');
+  const nCard = data.cards.find((c) => c.rarity === 'N');
+  const urCard = data.cards.find((c) => c.rarity === 'UR');
   S.collect(nCard.id);
   S.collect(nCard.id);
   S.collect(urCard.id);
@@ -679,13 +736,13 @@ test('图鉴：按收录状态筛选与排序（稀有度/持有数/未收录优
   Binder.bstate.sort = 'count-desc';
   Binder.bstate.page = 0;
   Binder.renderBinder();
-  const ownedIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  const ownedIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ownedIds, [nCard.id, urCard.id], '持有数从多到少：2 张 N 排在 1 张 UR 前');
 
   // 稀有度从高到低
   Binder.bstate.sort = 'rarity-desc';
   Binder.renderBinder();
-  const rarityDescIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
+  const rarityDescIds = [...els.get('binderGrid').innerHTML.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(rarityDescIds, [urCard.id, nCard.id], '稀有度从高到低：UR 排在 N 前');
 
   // 仅未收录
@@ -789,10 +846,7 @@ test('主页：renderHome 同步十连按钮费用、可负担状态与保底条
   assert.equal(els.get('drawTenCost').textContent, `${Econ.TEN_PULL_COST} 星辰`);
 
   await R.go('market');
-  assert.ok(
-    els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML),
-    '主页与市场保底条保持同步'
-  );
+  assert.ok(els.get('pityLine').innerHTML.startsWith(els.get('homePityLine').innerHTML), '主页与市场保底条保持同步');
   R.go('home');
   reset();
 });
@@ -816,7 +870,7 @@ test('boot.slimRuntimeManifests：解码紧凑清单 (_c: 1) 并兼容未压缩�
   };
   slimRuntimeManifests();
   assert.deepEqual(window.__cardArt.x, { file: 'img/cards/x.webp', thumb: 'img/thumbs/x.webp', v: 2 });
-  delete window.__cardArt;
+  window.__cardArt = undefined;
 });
 
 /* ── Domain 3 加固测试：自愈存储、配额降级、单次批量落盘、wire/sfx、Share Studio 2x、离线 PWA ── */
@@ -838,7 +892,7 @@ test('存储自愈：损坏 JSON 与非法字段自动修复并保留有效进�
   const partial = {
     v: 1,
     stardust: 450,
-    exp: NaN,
+    exp: Number.NaN,
     pulls: -7,
     cards: { [id0]: 3, [id1]: -2, 'ghost-card': 9 },
     fav: [id0, 'ghost-card', 123, id0],
@@ -885,9 +939,11 @@ test('存储降级：QuotaExceededError 与 SecurityError 时内存降级且零�
   try {
     // QuotaExceededError：写盘失败时不抛错，内存状态与 ctx.rev 仍正常推进
     globalThis.localStorage = {
-      getItem: k => origLS.getItem(k),
-      setItem: () => { throw new DOMException('quota exceeded', 'QuotaExceededError'); },
-      removeItem: k => origLS.removeItem(k),
+      getItem: (k) => origLS.getItem(k),
+      setItem: () => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError');
+      },
+      removeItem: (k) => origLS.removeItem(k),
     };
     const revBefore = ctx.rev;
     S.collect(data.cards[0].id);
@@ -900,7 +956,9 @@ test('存储降级：QuotaExceededError 与 SecurityError 时内存降级且零�
     // SecurityError（隐私模式禁用 localStorage）：读写均不抛错
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
-      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      get() {
+        throw new DOMException('storage disabled', 'SecurityError');
+      },
     });
     const memSave = S.initSave();
     assert.equal(memSave.stardust, 220);
@@ -965,7 +1023,7 @@ test('sfx.js 回归：已移除 webkitAudioContext 且无 AudioContext 或 resum
   const origAudioContext = globalThis.AudioContext;
   try {
     // 1. 无 AudioContext（无头/受限环境）：静默不抛错
-    delete globalThis.AudioContext;
+    globalThis.AudioContext = undefined;
     assert.doesNotThrow(() => {
       sfx.tear();
       sfx.reveal('UR');
@@ -977,13 +1035,21 @@ test('sfx.js 回归：已移除 webkitAudioContext 且无 AudioContext 或 resum
 
     // 2. AudioContext.resume() 返回 rejected Promise：不应产生未处理拒绝
     let unhandled = 0;
-    const onUnhandled = () => { unhandled++; };
+    const onUnhandled = () => {
+      unhandled++;
+    };
     process.on('unhandledRejection', onUnhandled);
     const origRIC = globalThis.requestIdleCallback;
-    globalThis.requestIdleCallback = fn => fn();
+    globalThis.requestIdleCallback = (fn) => fn();
     globalThis.AudioContext = class FakeAudioContext {
-      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
-      resume() { return Promise.reject(new Error('autoplay blocked')); }
+      constructor() {
+        this.state = 'suspended';
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      resume() {
+        return Promise.reject(new Error('autoplay blocked'));
+      }
       createOscillator() {
         return {
           type: 'sine',
@@ -1003,14 +1069,14 @@ test('sfx.js 回归：已移除 webkitAudioContext 且无 AudioContext 或 resum
     try {
       sfx.coin();
       sfx.coin();
-      await new Promise(r => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 20));
       assert.equal(unhandled, 0, 'ac.resume() 拒绝不得产生 unhandledRejection');
     } finally {
       process.off('unhandledRejection', onUnhandled);
       globalThis.requestIdleCallback = origRIC;
     }
   } finally {
-    if (origAudioContext === undefined) delete globalThis.AudioContext;
+    if (origAudioContext === undefined) globalThis.AudioContext = undefined;
     else globalThis.AudioContext = origAudioContext;
   }
 });
@@ -1044,9 +1110,15 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
     const ops = [];
     let tainted = false;
     const mockCtx = {
-      save() { ops.push('save'); },
-      restore() { ops.push('restore'); },
-      scale(sx, sy) { ops.push(['scale', sx, sy]); },
+      save() {
+        ops.push('save');
+      },
+      restore() {
+        ops.push('restore');
+      },
+      scale(sx, sy) {
+        ops.push(['scale', sx, sy]);
+      },
       beginPath() {},
       closePath() {},
       moveTo() {},
@@ -1058,10 +1130,12 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
       stroke() {},
       fillRect() {},
       fillText() {},
-      measureText: t => ({ width: String(t || '').length * 8 }),
+      measureText: (t) => ({ width: String(t || '').length * 8 }),
       createLinearGradient: () => ({ addColorStop() {} }),
       createRadialGradient: () => ({ addColorStop() {} }),
-      drawImage() { if (taintNext) tainted = true; },
+      drawImage() {
+        if (taintNext) tainted = true;
+      },
     };
     const cv = {
       width: 0,
@@ -1077,7 +1151,7 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
     return cv;
   };
 
-  document.createElement = tag => (tag === 'canvas' ? makeMockCanvas() : origCreateElement(tag));
+  document.createElement = (tag) => (tag === 'canvas' ? makeMockCanvas() : origCreateElement(tag));
   try {
     // 1. 单卡 2x HiDPI 与导出延迟 < 150ms
     const t0 = performance.now();
@@ -1110,7 +1184,7 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
         sawCrossOrigin = this.crossOrigin || null;
         this.naturalWidth = 400;
         this.naturalHeight = 600;
-        queueMicrotask(() => this.onload && this.onload());
+        queueMicrotask(() => this.onload?.());
       }
     };
     taintNext = true;
@@ -1119,9 +1193,9 @@ test('Share Studio：2x HiDPI 渲染、脏画布安全回落、离线字体兜�
     assert.ok(recoveredUrl.startsWith('data:image/png;base64,'), '脏画布应自动回落安全重绘并导出 PNG');
   } finally {
     taintNext = false;
-    delete window.__cardArt;
+    window.__cardArt = undefined;
     document.createElement = origCreateElement;
-    if (origImage === undefined) delete globalThis.Image;
+    if (origImage === undefined) globalThis.Image = undefined;
     else globalThis.Image = origImage;
   }
 });
@@ -1134,16 +1208,10 @@ test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版�
 
   const shellMatch = swSrc.match(/const SHELL = \[([\s\S]*?)\];/);
   assert.ok(shellMatch, 'sw.js 应声明 SHELL 预缓存列表');
-  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const shellItems = [...shellMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.equal(shellItems.length, new Set(shellItems).size, 'SHELL 不应包含重复项');
   assert.ok(shellItems.length <= 8, `SHELL 应保持最小核心壳（<= 8 项），当前 ${shellItems.length} 项`);
-  for (const asset of [
-    'index.html',
-    'css/style.css',
-    'js/lib.js',
-    'js/game.js',
-    'manifest.webmanifest',
-  ]) {
+  for (const asset of ['index.html', 'css/style.css', 'js/lib.js', 'js/game.js', 'manifest.webmanifest']) {
     assert.ok(shellItems.includes(asset), `SHELL 必须预缓存核心壳资产 ${asset}`);
   }
   for (const eager of [
@@ -1161,7 +1229,7 @@ test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版�
   ]) {
     assert.ok(!shellItems.includes(eager), `SHELL 不应首访热预缓存非核心或大体积资源 ${eager}`);
   }
-  assert.ok(!shellItems.some(x => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
+  assert.ok(!shellItems.some((x) => x.startsWith('js/app/views/')), 'SHELL 不应预缓存各视图模块（改走运行时按需缓存）');
 
   const installBlock = swSrc.match(/addEventListener\('install'[\s\S]*?\n\}\);/)?.[0] || '';
   assert.match(installBlock, /caches\.keys\(\)/, 'install 应通过 caches.keys() 检测是否从旧 mystica- 缓存升级');
@@ -1184,9 +1252,27 @@ test('离线 PWA：sw.js 最小核心壳预缓存、运行时按需缓存与版�
 });
 
 test('星图：路由与跨文明共时连线', async () => {
-  assert.deepEqual(R.parseHash('#astrolabe'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
-  assert.deepEqual(R.parseHash('#sky'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
-  assert.deepEqual(R.parseHash('#stars'), { kind: 'view', view: 'astrolabe', card: null, canonical: '#astrolabe', valid: true });
+  assert.deepEqual(R.parseHash('#astrolabe'), {
+    kind: 'view',
+    view: 'astrolabe',
+    card: null,
+    canonical: '#astrolabe',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#sky'), {
+    kind: 'view',
+    view: 'astrolabe',
+    card: null,
+    canonical: '#astrolabe',
+    valid: true,
+  });
+  assert.deepEqual(R.parseHash('#stars'), {
+    kind: 'view',
+    view: 'astrolabe',
+    card: null,
+    canonical: '#astrolabe',
+    valid: true,
+  });
 
   const astro = await import('../js/ui/astrolabe.js');
   const aten = pool.card('egypt-aten');
@@ -1194,8 +1280,14 @@ test('星图：路由与跨文明共时连线', async () => {
 
   const syncs = astro.computeSynchronicities(aten, data.cards, { limit: 8, crossOnly: true });
   assert.ok(syncs.length >= 4, '太阳圆盘至少找到 4 条跨文明共时连线');
-  assert.ok(syncs.every(s => s.card.system !== aten.system), '跨文明连线不含同体系卡片');
-  assert.ok(syncs.every(s => Array.isArray(s.reasons) && s.reasons.length > 0), '每条连线均有明确共振依据');
+  assert.ok(
+    syncs.every((s) => s.card.system !== aten.system),
+    '跨文明连线不含同体系卡片'
+  );
+  assert.ok(
+    syncs.every((s) => Array.isArray(s.reasons) && s.reasons.length > 0),
+    '每条连线均有明确共振依据'
+  );
 });
 
 test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部版本号', async () => {
@@ -1204,14 +1296,14 @@ test('boot.slimRuntimeManifests：紧凑清单 ver 分桶保留 v2/v3/v4 全部�
     _c: 1,
     ids: ['a', 'b', 'c', 'd'],
     noThumb: ['b'],
-    ver: { '2': ['a'], '3': ['b'], '4': ['c'] },
+    ver: { 2: ['a'], 3: ['b'], 4: ['c'] },
   };
   slimRuntimeManifests();
   assert.deepEqual(window.__cardArt.a, { file: 'img/cards/a.webp', thumb: 'img/thumbs/a.webp', v: 2 });
   assert.deepEqual(window.__cardArt.b, { file: 'img/cards/b.webp', thumb: '', v: 3 });
   assert.deepEqual(window.__cardArt.c, { file: 'img/cards/c.webp', thumb: 'img/thumbs/c.webp', v: 4 });
   assert.deepEqual(window.__cardArt.d, { file: 'img/cards/d.webp', thumb: 'img/thumbs/d.webp', v: undefined });
-  delete window.__cardArt;
+  window.__cardArt = undefined;
 });
 
 test('store.stats 缓存随 collect / gainExp / resetSave 精确失效且返回独立副本', () => {
@@ -1238,16 +1330,21 @@ test('Face.miniCard 直接输出无障碍标记，且 pull.showResult 切换前�
 
   const { showResult, pstate } = await import('../js/app/pull.js');
   let canceled = 0;
-  pstate.ceremony = { cancel() { canceled++; }, skip() {} };
+  pstate.ceremony = {
+    cancel() {
+      canceled++;
+    },
+    skip() {},
+  };
   showResult({ id: ctx.data.cards[0].id, isNew: true, dust: 0, tier: 0 });
   assert.equal(canceled, 1, '再次调用 showResult 前应取消旧 ceremony 时间轴');
-  if (pstate.ceremony && pstate.ceremony.cancel) pstate.ceremony.cancel();
+  if (pstate.ceremony?.cancel) pstate.ceremony.cancel();
 });
 
 test('build-site：预载核心 JSON 数据并排除懒加载 share.js', () => {
   const buildSrc = readFileSync(new URL('../tools/build-site.mjs', import.meta.url), 'utf8');
   assert.ok(buildSrc.includes('href="data/pool.json" as="fetch"'), '应预载 data/pool.json');
-  assert.ok(buildSrc.includes("js/app/share.js"), '应排除按需懒加载模块 js/app/share.js');
+  assert.ok(buildSrc.includes('js/app/share.js'), '应排除按需懒加载模块 js/app/share.js');
 });
 
 test('设置：自动跳过动画默认关闭，#setAutoSkip 切换、持久化与无存储降级安全', async () => {
@@ -1259,7 +1356,7 @@ test('设置：自动跳过动画默认关闭，#setAutoSkip 切换、持久化�
   Settings.openSettings();
   assert.match(
     els.get('dialogBody').innerHTML,
-    /<span class="setting-row-title">自动跳过动画<\/span>[\s\S]*?id="setAutoSkip"[^>]*aria-pressed="false"[^>]*>关<\/button>/,
+    /<span class="setting-row-title">自动跳过动画<\/span>[\s\S]*?id="setAutoSkip"[^>]*aria-pressed="false"[^>]*>关<\/button>/
   );
 
   els.get('setAutoSkip').onclick();
@@ -1288,7 +1385,9 @@ test('设置：自动跳过动画默认关闭，#setAutoSkip 切换、持久化�
   try {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
-      get() { throw new DOMException('storage disabled', 'SecurityError'); },
+      get() {
+        throw new DOMException('storage disabled', 'SecurityError');
+      },
     });
     assert.doesNotThrow(() => {
       assert.equal(Settings.isAutoSkipEnabled(), false);
@@ -1318,7 +1417,7 @@ test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌�
   const scheduled = [];
   let timelineCreated = 0;
 
-  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  document.querySelector = (sel) => (sel === '.stage' ? stage : null);
   globalThis.setTimeout = (fn, ms) => {
     scheduled.push({ fn, ms });
     return scheduled.length;
@@ -1327,8 +1426,12 @@ test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌�
     create() {
       timelineCreated++;
       return {
-        at() { return this; },
-        onEnd() { return this; },
+        at() {
+          return this;
+        },
+        onEnd() {
+          return this;
+        },
         run() {},
         cancel() {},
       };
@@ -1348,8 +1451,12 @@ test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌�
 
     // 1. 存在未结束的 ceremony 时，showResult 会先 cancel 再立即展示
     let cancelled = false;
-    Pull.pstate.ceremony = { cancel() { cancelled = true; } };
-    const urCard = data.cards.find(c => c.rarity === 'UR');
+    Pull.pstate.ceremony = {
+      cancel() {
+        cancelled = true;
+      },
+    };
+    const urCard = data.cards.find((c) => c.rarity === 'UR');
     Pull.showResult({ id: urCard.id, isNew: true, dust: 10, tier: 4 });
     assert.equal(cancelled, true, '应先取消活跃的 ceremony');
     assert.equal(Pull.pstate.ceremony, null);
@@ -1370,7 +1477,7 @@ test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌�
     Pull.tearAndDraw();
     assert.equal(ctx.save.pulls, pullsBefore + 1, 'tearAndDraw 应同步落账');
     assert.equal(stage.classList.contains('is-tearing'), false);
-    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, '不应调度 520ms 撕包延时');
+    assert.equal(scheduled.filter((t) => t.ms === 520).length, 0, '不应调度 520ms 撕包延时');
     assert.equal(els.get('resultOverlay').hidden, false);
     assert.equal(els.get('flipWrap').classList.contains('is-front'), true);
     assert.equal(els.get('flipWrap').classList.contains('is-revealed'), true);
@@ -1379,7 +1486,7 @@ test('抽卡：开启自动跳过时同步撕包、跳过演出与定时翻牌�
     els.get('resultAgain').onclick();
     assert.equal(ctx.save.pulls, pullsBefore + 2, '#resultAgain 应立即触发下一抽');
     assert.equal(els.get('resultOverlay').hidden, false);
-    assert.equal(scheduled.filter(t => t.ms === 520).length, 0);
+    assert.equal(scheduled.filter((t) => t.ms === 520).length, 0);
   } finally {
     document.querySelector = origQS;
     globalThis.setTimeout = origSetTimeout;
@@ -1401,7 +1508,7 @@ test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出�
   const scheduled = [];
   let timelineRuns = 0;
 
-  document.querySelector = sel => (sel === '.stage' ? stage : null);
+  document.querySelector = (sel) => (sel === '.stage' ? stage : null);
   globalThis.setTimeout = (fn, ms) => {
     scheduled.push({ fn, ms });
     return scheduled.length;
@@ -1411,12 +1518,24 @@ test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出�
       const steps = [];
       let endFn = null;
       return {
-        at(ms, fn) { steps.push({ ms, fn }); return this; },
-        onEnd(fn) { endFn = fn; return this; },
-        run() { timelineRuns++; },
-        cancel() { endFn = null; },
+        at(ms, fn) {
+          steps.push({ ms, fn });
+          return this;
+        },
+        onEnd(fn) {
+          endFn = fn;
+          return this;
+        },
+        run() {
+          timelineRuns++;
+        },
+        cancel() {
+          endFn = null;
+        },
         steps,
-        get endFn() { return endFn; },
+        get endFn() {
+          return endFn;
+        },
       };
     },
   };
@@ -1435,7 +1554,7 @@ test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出�
     Pull.tearAndDraw();
     assert.equal(ctx.save.pulls, pullsBefore, '默认模式不应在 520ms 前同步落账');
     assert.equal(stage.classList.contains('is-tearing'), true);
-    const tearJob = scheduled.find(t => t.ms === 520);
+    const tearJob = scheduled.find((t) => t.ms === 520);
     assert.ok(tearJob, '默认模式应调度 520ms 撕包定时器');
     tearJob.fn();
     assert.equal(stage.classList.contains('is-tearing'), false);
@@ -1451,7 +1570,7 @@ test('抽卡：关闭自动跳过时保持默认 520ms 撕包与时间轴演出�
     Pull.tearAndDraw();
     assert.equal(ctx.save.pulls, pullsBefore + 2, 'reduce-motion 下 CSS 撕包应同步落账');
     assert.equal(stage.classList.contains('is-tearing'), false);
-    assert.equal(scheduled.filter(t => t.ms === 520).length, 0, 'reduce-motion 下不应调度 520ms 定时器');
+    assert.equal(scheduled.filter((t) => t.ms === 520).length, 0, 'reduce-motion 下不应调度 520ms 定时器');
   } finally {
     document.body.classList.remove('reduce-motion');
     document.querySelector = origQS;
@@ -1481,7 +1600,11 @@ test('history: 存档校验过滤无效条目并截断至最近 1,000 条，导�
       pity: { sr: (i % 10) + 1, ssr: (i % 50) + 1, ur: (i % 50) + 1 },
     });
   }
-  bigHistory.push(null, { id: 'ghost-card', ts: 123 }, { id: id0, ts: -5, kind: '', tier: 99, dust: -3, pity: { sr: -1, ssr: 4.8, ur: 'x' } });
+  bigHistory.push(
+    null,
+    { id: 'ghost-card', ts: 123 },
+    { id: id0, ts: -5, kind: '', tier: 99, dust: -3, pity: { sr: -1, ssr: 4.8, ur: 'x' } }
+  );
 
   const out = S.migrate({ v: 2, stardust: 300, cards: { [id0]: 2 }, history: bigHistory });
   assert.equal(out.v, 2);
@@ -1505,8 +1628,8 @@ test('history: 存档校验过滤无效条目并截断至最近 1,000 条，导�
 });
 
 test('抽卡统计：sanitizeSave 安全修复残缺与越界 analytics 数据，并将高稀有记录截断为最新 24 条', () => {
-  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
-  const urCard = data.cards.find(c => c.rarity === 'UR');
+  const ssrCard = data.cards.find((c) => c.rarity === 'SSR');
+  const urCard = data.cards.find((c) => c.rarity === 'UR');
   assert.ok(ssrCard && urCard);
 
   // 1. 缺失 analytics 的旧存档：保留原 pulls，analytics 回落默认值
@@ -1533,7 +1656,7 @@ test('抽卡统计：sanitizeSave 安全修复残缺与越界 analytics 数据�
       trackedPulls: -10,
       stardustSpent: 'bad',
       tierCounts: [10, -2, 'x', 3.9, 1, 999],
-      pitySums: { sr: -5, ssr: 42.7, ur: NaN },
+      pitySums: { sr: -5, ssr: 42.7, ur: Number.NaN },
       pityHits: { sr: 'bad', ssr: 2, ur: -1 },
       recentHighPity: [
         null,
@@ -1575,7 +1698,7 @@ test('抽卡统计：免费单抽不计消耗、付费十连与成套包计入�
   assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST);
 
   // 付费成套单抽：stardustSpent +60，trackedPulls +1
-  const set = pool.sets.find(s => s.ids.length >= 4);
+  const set = pool.sets.find((s) => s.ids.length >= 4);
   assert.equal(drawAndShow('set:' + set.id, 60), true);
   assert.equal(ctx.save.analytics.trackedPulls, 12);
   assert.equal(ctx.save.analytics.stardustSpent, Econ.TEN_PULL_COST + 60);
@@ -1664,8 +1787,8 @@ test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档�
   assert.equal(pityPillTone('SSR', 44), 'late');
 
   // 1. 旧档场景：pulls=100 但 trackedPulls=20，显示提示且实测概率按 trackedPulls=20 计算
-  const ssrCard = data.cards.find(c => c.rarity === 'SSR');
-  const urCard = data.cards.find(c => c.rarity === 'UR');
+  const ssrCard = data.cards.find((c) => c.rarity === 'SSR');
+  const urCard = data.cards.find((c) => c.rarity === 'UR');
   ctx.save.pulls = 100;
   ctx.save.pity = { sr: 4, ssr: 22, ur: 41, urSeen: true };
   ctx.save.analytics = {
@@ -1699,7 +1822,7 @@ test('进度页抽卡统计：渲染五档概率对比、平均保底、旧档�
   dlg.open = false;
   els.get('pullAnalytics').dispatchEvent({
     type: 'click',
-    target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: urCard.id } } : null) },
+    target: { closest: (sel) => (sel === '[data-card]' ? { dataset: { card: urCard.id } } : null) },
   });
   assert.equal(dlg.open, true, '点击保底胶囊应打开卡牌详情弹窗');
   assert.equal(location.hash, '#card/' + urCard.id);
@@ -1755,59 +1878,87 @@ test('MysticaMotion.prefersReducedMotion：同时检测系统偏好与 body.redu
   assert.equal(Motion.QUERY, '(prefers-reduced-motion: reduce)');
 
   const makeDoc = (bodyClasses = [], docElClasses = [], dataset = {}) => ({
-    body: { classList: { contains: k => bodyClasses.includes(k) } },
-    documentElement: { classList: { contains: k => docElClasses.includes(k) }, dataset },
+    body: { classList: { contains: (k) => bodyClasses.includes(k) } },
+    documentElement: { classList: { contains: (k) => docElClasses.includes(k) }, dataset },
   });
 
   // 均未开启时返回 false
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: makeDoc(),
-  }), false);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: makeDoc(),
+    }),
+    false
+  );
 
   // 仅系统 prefers-reduced-motion 开启
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: q => ({ matches: q === Motion.QUERY }) },
-    document: makeDoc(),
-  }), true);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: (q) => ({ matches: q === Motion.QUERY }) },
+      document: makeDoc(),
+    }),
+    true
+  );
 
   // 仅 body.reduce-motion 开启
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: makeDoc(['reduce-motion']),
-  }), true);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: makeDoc(['reduce-motion']),
+    }),
+    true
+  );
 
   // 仅 documentElement.reduce-motion 或 dataset.reduceMotion 开启
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: makeDoc([], ['reduce-motion']),
-  }), true);
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia: () => ({ matches: false }) },
-    document: makeDoc([], [], { reduceMotion: 'true' }),
-  }), true);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: makeDoc([], ['reduce-motion']),
+    }),
+    true
+  );
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: { matchMedia: () => ({ matches: false }) },
+      document: makeDoc([], [], { reduceMotion: 'true' }),
+    }),
+    true
+  );
 
   // 传入 mql 时优先读取 mql.matches
-  assert.equal(Motion.prefersReducedMotion({
-    mql: { matches: true },
-    document: makeDoc(),
-  }), true);
-  assert.equal(Motion.prefersReducedMotion({
-    mql: { matches: false },
-    document: makeDoc(['reduce-motion']),
-  }), true);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      mql: { matches: true },
+      document: makeDoc(),
+    }),
+    true
+  );
+  assert.equal(
+    Motion.prefersReducedMotion({
+      mql: { matches: false },
+      document: makeDoc(['reduce-motion']),
+    }),
+    true
+  );
 
   // 异常或缺失宿主环境时不抛错
-  assert.equal(Motion.prefersReducedMotion({
-    root: { matchMedia() { throw new Error('blocked'); } },
-    document: null,
-  }), false);
+  assert.equal(
+    Motion.prefersReducedMotion({
+      root: {
+        matchMedia() {
+          throw new Error('blocked');
+        },
+      },
+      document: null,
+    }),
+    false
+  );
 });
 
 test('pull.showResult：开启 body.reduce-motion 时跳过 SSR/UR 大演出', async () => {
   window.MysticaTimeline = require('../js/ui/timeline.js');
   const { showResult, pstate } = await import('../js/app/pull.js');
-  const urCard = data.cards.find(c => c.rarity === 'UR');
+  const urCard = data.cards.find((c) => c.rarity === 'UR');
   assert.ok(urCard, '卡池应包含 UR 卡');
 
   const prevMatchMedia = window.matchMedia;
@@ -1836,7 +1987,7 @@ test('pull.showResult：将操作栏与概率文案移至 .result-footer（.card
   window.MysticaTimeline = require('../js/ui/timeline.js');
   const { showResult, pstate } = await import('../js/app/pull.js');
   const { cardMarkup } = await import('../js/app/card.js');
-  const rCard = data.cards.find(c => c.rarity === 'R');
+  const rCard = data.cards.find((c) => c.rarity === 'R');
   assert.ok(rCard, '卡池应包含 R 卡');
 
   showResult({ id: rCard.id, isNew: true, dust: 0, synth: false });
@@ -1859,11 +2010,16 @@ test('pull.showResult：将操作栏与概率文案移至 .result-footer（.card
 
   // cardMarkup 仍保留 extra 注入能力，供 #dialog 典藏检视器使用
   const dialogCardHtml = cardMarkup(rCard.id, '<div class="result-actions insp-actions"></div>');
-  assert.ok(dialogCardHtml.indexOf('insp-actions') < dialogCardHtml.indexOf('</article>'), 'cardMarkup 应继续在 .card 内注入 extra');
+  assert.ok(
+    dialogCardHtml.indexOf('insp-actions') < dialogCardHtml.indexOf('</article>'),
+    'cardMarkup 应继续在 .card 内注入 extra'
+  );
 });
 
 test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测试', async () => {
-  const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import('../js/app/catalog.js');
+  const { VOLUMES, volumeSetOf, RARITY_RANK, SEQ_SETS, cardCode, filterAndSortCards } = await import(
+    '../js/app/catalog.js'
+  );
 
   // VOLUMES 与 volumeSetOf
   assert.equal(VOLUMES.length, 8);
@@ -1876,7 +2032,7 @@ test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测�
   assert.ok(SEQ_SETS.has('set-hexagrams') && SEQ_SETS.has('set-tarot'));
 
   // cardCode：序列体系用体系序号，非序列体系用套装位置，缺卡/缺池不抛错
-  const hexCard = data.cards.find(c => c.set === 'set-hexagrams' && /^\d+$/.test(String(c.number)));
+  const hexCard = data.cards.find((c) => c.set === 'set-hexagrams' && /^\d+$/.test(String(c.number)));
   assert.ok(hexCard);
   assert.equal(cardCode(hexCard, pool), `HE-${String(hexCard.number).padStart(3, '0')}`);
 
@@ -1888,32 +2044,114 @@ test('catalog：VOLUMES / volumeSetOf / cardCode / filterAndSortCards 单元测�
 
   // filterAndSortCards：全维度筛选与排序（含稳定性）
   const sample = [
-    { id: 'c1', set: 'set-hexagrams', system: '易经六十四卦', element: '火', rarity: 'R', name_cn: '离卦', name_orig: 'Li', meaning: '光明', source: '周易' },
-    { id: 'c2', set: 'set-tarot', system: '塔罗大阿卡纳', element: '火', rarity: 'UR', name_cn: '太阳', name_orig: 'Sun', meaning: '照耀', source: '韦特' },
-    { id: 'c3', set: 'set-hexagrams', system: '易经六十四卦', element: '水', rarity: 'SR', name_cn: '坎卦', name_orig: 'Kan', meaning: '深水', source: '周易' },
-    { id: 'c4', set: 'set-tarot', system: '塔罗大阿卡纳', element: '土', rarity: 'R', name_cn: '隐者', name_orig: 'Hermit', meaning: '独行', source: '韦特' },
+    {
+      id: 'c1',
+      set: 'set-hexagrams',
+      system: '易经六十四卦',
+      element: '火',
+      rarity: 'R',
+      name_cn: '离卦',
+      name_orig: 'Li',
+      meaning: '光明',
+      source: '周易',
+    },
+    {
+      id: 'c2',
+      set: 'set-tarot',
+      system: '塔罗大阿卡纳',
+      element: '火',
+      rarity: 'UR',
+      name_cn: '太阳',
+      name_orig: 'Sun',
+      meaning: '照耀',
+      source: '韦特',
+    },
+    {
+      id: 'c3',
+      set: 'set-hexagrams',
+      system: '易经六十四卦',
+      element: '水',
+      rarity: 'SR',
+      name_cn: '坎卦',
+      name_orig: 'Kan',
+      meaning: '深水',
+      source: '周易',
+    },
+    {
+      id: 'c4',
+      set: 'set-tarot',
+      system: '塔罗大阿卡纳',
+      element: '土',
+      rarity: 'R',
+      name_cn: '隐者',
+      name_orig: 'Hermit',
+      meaning: '独行',
+      source: '韦特',
+    },
   ];
   const ownedCards = { c1: 3, c2: 1, c4: 3 };
   const favIds = ['c2', 'c3'];
   const scoreMap = { c1: 5, c2: 9, c3: 2, c4: 7 };
-  const scoreOf = c => ({ total: scoreMap[c.id] || 0 });
+  const scoreOf = (c) => ({ total: scoreMap[c.id] || 0 });
 
-  assert.deepEqual(filterAndSortCards(sample, { volume: 'cn' }).map(c => c.id), ['c1', 'c3']);
-  assert.deepEqual(filterAndSortCards(sample, { favOnly: true, favIds }).map(c => c.id), ['c2', 'c3']);
-  assert.deepEqual(filterAndSortCards(sample, { owned: 'owned', ownedCards }).map(c => c.id), ['c1', 'c2', 'c4']);
-  assert.deepEqual(filterAndSortCards(sample, { owned: 'unowned', ownedCards }).map(c => c.id), ['c3']);
-  assert.deepEqual(filterAndSortCards(sample, { system: '塔罗大阿卡纳' }).map(c => c.id), ['c2', 'c4']);
-  assert.deepEqual(filterAndSortCards(sample, { element: '火' }).map(c => c.id), ['c1', 'c2']);
-  assert.deepEqual(filterAndSortCards(sample, { tier: 'R' }).map(c => c.id), ['c1', 'c4']);
-  assert.deepEqual(filterAndSortCards(sample, { query: '  sun ' }).map(c => c.id), ['c2']);
+  assert.deepEqual(
+    filterAndSortCards(sample, { volume: 'cn' }).map((c) => c.id),
+    ['c1', 'c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { favOnly: true, favIds }).map((c) => c.id),
+    ['c2', 'c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { owned: 'owned', ownedCards }).map((c) => c.id),
+    ['c1', 'c2', 'c4']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { owned: 'unowned', ownedCards }).map((c) => c.id),
+    ['c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { system: '塔罗大阿卡纳' }).map((c) => c.id),
+    ['c2', 'c4']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { element: '火' }).map((c) => c.id),
+    ['c1', 'c2']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { tier: 'R' }).map((c) => c.id),
+    ['c1', 'c4']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { query: '  sun ' }).map((c) => c.id),
+    ['c2']
+  );
 
   // 排序模式
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-desc' }).map(c => c.id), ['c2', 'c3', 'c1', 'c4']);
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'rarity-asc' }).map(c => c.id), ['c1', 'c4', 'c3', 'c2']);
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'count-desc', ownedCards }).map(c => c.id), ['c1', 'c4', 'c2', 'c3']);
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'unowned-first', ownedCards }).map(c => c.id), ['c3', 'c1', 'c2', 'c4']);
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'score-desc', scoreOf }).map(c => c.id), ['c2', 'c4', 'c1', 'c3']);
-  assert.deepEqual(filterAndSortCards(sample, { sort: 'queue', scoreOf }).map(c => c.id), ['c3', 'c1', 'c4', 'c2']);
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'rarity-desc' }).map((c) => c.id),
+    ['c2', 'c3', 'c1', 'c4']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'rarity-asc' }).map((c) => c.id),
+    ['c1', 'c4', 'c3', 'c2']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'count-desc', ownedCards }).map((c) => c.id),
+    ['c1', 'c4', 'c2', 'c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'unowned-first', ownedCards }).map((c) => c.id),
+    ['c3', 'c1', 'c2', 'c4']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'score-desc', scoreOf }).map((c) => c.id),
+    ['c2', 'c4', 'c1', 'c3']
+  );
+  assert.deepEqual(
+    filterAndSortCards(sample, { sort: 'queue', scoreOf }).map((c) => c.id),
+    ['c3', 'c1', 'c4', 'c2']
+  );
 });
 
 test('设置与快捷键：单键快捷键开关持久化、存储异常内存回退，停用时拦截 1/0/? 而保留 Space/Esc', async () => {
@@ -1960,9 +2198,15 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
   const origStorage = globalThis.localStorage;
   try {
     globalThis.localStorage = {
-      getItem() { throw new Error('SecurityError'); },
-      setItem() { throw new Error('QuotaExceededError'); },
-      removeItem() { throw new Error('SecurityError'); },
+      getItem() {
+        throw new Error('SecurityError');
+      },
+      setItem() {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem() {
+        throw new Error('SecurityError');
+      },
     };
     assert.equal(Settings.setSingleKeyShortcutsEnabled(true), true);
     assert.equal(Settings.isSingleKeyShortcutsEnabled(), true);
@@ -1983,9 +2227,14 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
     if (!docListeners.has(ev)) docListeners.set(ev, []);
     docListeners.get(ev).push(fn);
   };
-  const dispatchKey = ev => {
+  const dispatchKey = (ev) => {
     let prevented = false;
-    const event = { preventDefault() { prevented = true; }, ...ev };
+    const event = {
+      preventDefault() {
+        prevented = true;
+      },
+      ...ev,
+    };
     for (const fn of docListeners.get('keydown') || []) fn(event);
     return prevented;
   };
@@ -2002,7 +2251,11 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
     assert.equal(els.get('dialog').open, false, '停用单键快捷键时按 ? 不打开快捷键弹窗');
     assert.equal(dispatchKey({ key: '1', target: document.body }), false, '停用单键快捷键时按 1 不抽卡');
     assert.equal(dispatchKey({ key: '0', target: document.body }), false, '停用单键快捷键时按 0 不十连');
-    assert.equal(dispatchKey({ key: ' ', code: 'Space', target: document.body }), true, '停用单键快捷键时非字符键 Space 仍保持有效');
+    assert.equal(
+      dispatchKey({ key: ' ', code: 'Space', target: document.body }),
+      true,
+      '停用单键快捷键时非字符键 Space 仍保持有效'
+    );
     els.get('resultOverlay').hidden = true;
 
     // 重新开启单键快捷键
@@ -2025,7 +2278,7 @@ test('设置与快捷键：单键快捷键开关持久化、存储异常内存�
     // 非输入态下按 ? 打开快捷键弹窗，按 Escape 关闭
     document.activeElement = document.body;
     assert.equal(dispatchKey({ key: '?', shiftKey: true, target: document.body }), true);
-    await new Promise(r => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
     assert.equal(els.get('dialog').open, true);
 
     // 弹窗打开时按 1/0 始终被拦截
@@ -2054,7 +2307,9 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
     el.hidden = !visible;
     el.disabled = false;
     el.isConnected = true;
-    el.focus = () => { document.activeElement = el; };
+    el.focus = () => {
+      document.activeElement = el;
+    };
     return el;
   };
   try {
@@ -2066,7 +2321,7 @@ test('卡片弹窗：原地更新保留焦点不落回 body，边界禁用回退
     const triggerBtn = makeFocusable(fakeEl('triggerCardBtn'));
     document.querySelector = () => null;
 
-    const list = data.cards.slice(0, 3).map(c => c.id);
+    const list = data.cards.slice(0, 3).map((c) => c.id);
 
     // 1. 从触发按钮打开首张卡：焦点移入 #dialogClose
     document.activeElement = triggerBtn;
@@ -2169,18 +2424,18 @@ test('计数一致性：说明、进度与市场共享规范的 6 档里程碑�
   Market.renderMarket();
   assert.match(els.get('marketWallet').innerHTML, new RegExp(`成套 0/${pool.sets.length}`));
   const setPackCount = (els.get('shop').innerHTML.match(/data-buy="set:/g) || []).length;
-  assert.equal(setPackCount, pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS).length);
+  assert.equal(setPackCount, pool.sets.filter((s) => s.ids.length >= PACK_SET_MIN_CARDS).length);
   assert.equal(setPackCount, 20);
   reset();
 });
 
 test('冷启动优化：ensureLore 按需拉取并缓存一次，且刷新搜索索引', async () => {
   const { ensureLore, isLoreLoaded, hayOf } = await import('../js/app/entries.js?coldboot=1');
-  const saved = data.cards.map(c => ({ meaning: c.meaning, flavor: c.flavor, source: c.source }));
+  const saved = data.cards.map((c) => ({ meaning: c.meaning, flavor: c.flavor, source: c.source }));
   for (const c of data.cards) {
-    delete c.meaning;
-    delete c.flavor;
-    delete c.source;
+    c.meaning = undefined;
+    c.flavor = undefined;
+    c.source = undefined;
   }
   const sample = data.cards[0];
 
@@ -2235,13 +2490,13 @@ test('冷启动与视图隔离：主页冷启动与抽卡不改动进度页节�
   const { applyDraw, tenPull } = await import('../js/app/pull.js');
 
   const origMiniCard = window.MysticaFace.miniCard;
-  window.MysticaFace.miniCard = c =>
+  window.MysticaFace.miniCard = (c) =>
     `<button class="mini" data-card="${c.id}" type="button"><img src="img/thumbs/${c.id}.webp" alt="${c.name_cn}" loading="lazy" decoding="async"></button>`;
 
   try {
     // 构造 8 张已收录卡的回流玩家存档
-    const ownedIds = data.cards.slice(0, 8).map(c => c.id);
-    ctx.save.cards = Object.fromEntries(ownedIds.map(id => [id, 1]));
+    const ownedIds = data.cards.slice(0, 8).map((c) => c.id);
+    ctx.save.cards = Object.fromEntries(ownedIds.map((id) => [id, 1]));
     ctx.save.exp = 120;
     ctx.save.chestReady = 2;
     ctx.save.chestValue = 160;
@@ -2307,7 +2562,7 @@ test('冷启动与视图隔离：主页冷启动与抽卡不改动进度页节�
     const lastOwnedId = Object.keys(ctx.save.cards).slice(-1)[0];
     recentRow.dispatchEvent({
       type: 'click',
-      target: { closest: sel => (sel === '[data-card]' ? { dataset: { card: lastOwnedId } } : null) },
+      target: { closest: (sel) => (sel === '[data-card]' ? { dataset: { card: lastOwnedId } } : null) },
     });
     assert.equal(els.get('dialog').open, true, '点击最近收录缩略图应打开卡片详情');
     els.get('dialog').close();
@@ -2342,10 +2597,20 @@ test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAtt
   globalThis.fetch = async (url) => {
     fetched.push(url);
     if (url === 'img/plates/plates-full.json') {
-      return { ok: true, async json() { return { 'set-runes': { file: 'img/plates/set-runes.webp', title: 'Runes' } }; } };
+      return {
+        ok: true,
+        async json() {
+          return { 'set-runes': { file: 'img/plates/set-runes.webp', title: 'Runes' } };
+        },
+      };
     }
     if (url === 'img/cards/manifest-full.json') {
-      return { ok: true, async json() { return { 'rune-fehu': { file: 'img/cards/rune-fehu.webp', artist: 'Test' } }; } };
+      return {
+        ok: true,
+        async json() {
+          return { 'rune-fehu': { file: 'img/cards/rune-fehu.webp', artist: 'Test' } };
+        },
+      };
     }
     return { ok: false };
   };

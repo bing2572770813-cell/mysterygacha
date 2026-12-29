@@ -13,8 +13,13 @@ export function renderHome() {
   const save = ctx.save;
   const ownedCount = Object.keys(save.cards).length;
   const sig = [
-    ctx.rev, save.stardust, ownedCount,
-    save.pity?.sr, save.pity?.ssr, save.pity?.ur, save.pity?.urSeen ? 1 : 0,
+    ctx.rev,
+    save.stardust,
+    ownedCount,
+    save.pity?.sr,
+    save.pity?.ssr,
+    save.pity?.ur,
+    save.pity?.urSeen ? 1 : 0,
   ].join('|');
   const poolCountEl = $('poolCount');
   if (sig === lastHomeSig && poolCountEl && poolCountEl.textContent) return;
@@ -46,4 +51,3 @@ export function renderHome() {
   const homePity = $('homePityLine');
   if (homePity) homePity.innerHTML = pityLine();
 }
-

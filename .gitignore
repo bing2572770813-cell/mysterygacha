@@ -25,3 +25,7 @@ _tmp/
 
 # 一次性脚本与中间产物
 tmp-*
+
+# Lint 与 Python 缓存
+.ruff_cache/
+__pycache__/

@@ -1,8 +1,8 @@
+import { openCard } from './card.js';
 /* 概率与卡池详情弹窗：三标签（当前概率 / 卡池列表 / 规则与保底），复用共享 #dialog。 */
 import { ctx } from './ctx.js';
 import { $, esc, openDialog } from './dom.js';
 import { levelState } from './store.js';
-import { openCard } from './card.js';
 
 const Econ = window.MysticaEconomy;
 const Draw = window.MysticaDraw;
@@ -25,12 +25,16 @@ function capLabel(report, t) {
 }
 
 function renderOddsTab(report) {
-  const rowsHtml = report.tiers.map(t => `<tr class="pd-row">
+  const rowsHtml = report.tiers
+    .map(
+      (t) => `<tr class="pd-row">
     <td class="pd-tier tier-${esc(t.rarity)}">${esc(t.rarity)}</td>
     <td class="pd-num pd-pct">${OddsReport.formatPct(t.pct)}</td>
     <td class="pd-num">${t.ownedCount} / ${t.total} 张</td>
     <td class="pd-num pd-cap">${esc(capLabel(report, t))}</td>
-  </tr>`).join('');
+  </tr>`
+    )
+    .join('');
 
   const urLabel = report.urSeen ? 'UR' : '首张 UR';
   let setBanner = '';
@@ -73,12 +77,19 @@ function renderOddsTab(report) {
 }
 
 function renderPoolTab(report) {
-  const sections = report.tiers.map(t => {
-    const items = t.cards.map(c => `<button class="pd-card-item${c.owned ? ' is-owned' : ' is-unowned'}" type="button" data-pool-card="${esc(c.id)}">
+  const sections = report.tiers
+    .map((t) => {
+      const items = t.cards
+        .map(
+          (
+            c
+          ) => `<button class="pd-card-item${c.owned ? ' is-owned' : ' is-unowned'}" type="button" data-pool-card="${esc(c.id)}">
       <span class="pd-card-name">${esc(c.name)}</span>
       <span class="pd-card-mark">${c.owned ? '已收' : '未收'}</span>
-    </button>`).join('');
-    return `<section class="pd-tier-group">
+    </button>`
+        )
+        .join('');
+      return `<section class="pd-tier-group">
       <header class="pd-tier-head">
         <span class="pd-tier-badge tier-${esc(t.rarity)}">${esc(t.rarity)}</span>
         <span class="pd-tier-rate">${OddsReport.formatPct(t.pct)}</span>
@@ -86,33 +97,37 @@ function renderPoolTab(report) {
       </header>
       <div class="pd-card-grid">${items}</div>
     </section>`;
-  }).join('');
+    })
+    .join('');
 
   return `<p class="pd-pool-summary">本卡池共 <b>${report.totalCards}</b> 张符号 · 已收录 <b>${report.ownedCards}</b> / ${report.totalCards}（点击条目查看详情）</p>
     <div class="pd-pool-scroll">${sections}</div>`;
 }
 
 function renderRulesTab(report) {
-  const biasRows = report.tiers.map(t => {
-    const startText = `${Math.round(t.biasStart * 100)}%`;
-    const maxText = `${Math.round(t.biasMax * 100)}%`;
-    const ownedPct = `${Math.round(t.ownedRatio * 100)}%`;
-    const liveText = t.missingCount === 0
-      ? '已全收'
-      : (t.biasChance > 0 ? OddsReport.formatPct(t.biasChance * 100, 1) : '未触发');
-    return `<tr>
+  const biasRows = report.tiers
+    .map((t) => {
+      const startText = `${Math.round(t.biasStart * 100)}%`;
+      const maxText = `${Math.round(t.biasMax * 100)}%`;
+      const ownedPct = `${Math.round(t.ownedRatio * 100)}%`;
+      const liveText =
+        t.missingCount === 0 ? '已全收' : t.biasChance > 0 ? OddsReport.formatPct(t.biasChance * 100, 1) : '未触发';
+      return `<tr>
       <td class="pd-tier tier-${esc(t.rarity)}">${esc(t.rarity)}</td>
       <td class="pd-num">${startText}</td>
       <td class="pd-num">${maxText}</td>
       <td class="pd-num">${t.ownedCount}/${t.total} (${ownedPct})</td>
       <td class="pd-num pd-pct">${liveText}</td>
     </tr>`;
-  }).join('');
+    })
+    .join('');
 
   const setRuleExtra = report.setPity.eligible
-    ? (report.setPity.active
+    ? report.setPity.active
       ? `（本套当前差 ${report.setPity.missing} 张，已触发）`
-      : (report.setPity.completed ? '（本套系已集齐）' : `（本套当前差 ${report.setPity.missing} 张）`))
+      : report.setPity.completed
+        ? '（本套系已集齐）'
+        : `（本套当前差 ${report.setPity.missing} 张）`
     : '';
 
   return `<div class="pd-rules-list">
@@ -151,7 +166,7 @@ function renderRulesTab(report) {
 }
 
 export function renderPackDetailsMarkup(report, activeTab = 'odds', deferPool = false) {
-  const tabsHtml = TABS.map(tab => {
+  const tabsHtml = TABS.map((tab) => {
     const selected = tab.id === activeTab;
     return `<button class="pd-tab${selected ? ' is-active' : ''}" id="pdTab-${tab.id}" type="button" role="tab" aria-selected="${selected ? 'true' : 'false'}" aria-controls="pdPanel-${tab.id}" tabindex="${selected ? '0' : '-1'}" data-pd-tab="${tab.id}">${tab.label}</button>`;
   }).join('');
@@ -175,7 +190,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
   const save = ctx.save;
   if (!pool || !save) return null;
 
-  const initialTab = TABS.some(t => t.id === opts.tab) ? opts.tab : 'odds';
+  const initialTab = TABS.some((t) => t.id === opts.tab) ? opts.tab : 'odds';
   const report = OddsReport.buildPackReport(pool, Econ, Draw, {
     kind,
     level: levelState().level,
@@ -185,7 +200,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
 
   const title = `${report.packName} · 概率与卡池`;
   const dlg = $('dialog');
-  if (dlg && dlg.dataset) {
+  if (dlg?.dataset) {
     delete dlg.dataset.inspCard;
     delete dlg.dataset.shortcutsDialog;
   }
@@ -196,8 +211,8 @@ export function openPackDetails(kind = 'base', opts = {}) {
   if (!body || typeof body.querySelectorAll !== 'function') return report;
 
   const tabBtns = [...body.querySelectorAll('[role="tab"]')];
-  const panels = new Map(TABS.map(t => [t.id, $(`pdPanel-${t.id}`)]));
-  const allPackIds = report.tiers.flatMap(t => t.cards.map(c => c.id));
+  const panels = new Map(TABS.map((t) => [t.id, $(`pdPanel-${t.id}`)]));
+  const allPackIds = report.tiers.flatMap((t) => t.cards.map((c) => c.id));
   let poolRendered = initialTab === 'pool';
 
   const ensurePoolRendered = () => {
@@ -215,7 +230,9 @@ export function openPackDetails(kind = 'base', opts = {}) {
       btn.setAttribute('tabindex', on ? '0' : '-1');
       if (btn.classList) btn.classList.toggle('is-active', on);
       if (on && focusTab && typeof btn.focus === 'function') {
-        try { btn.focus({ preventScroll: true }); } catch {}
+        try {
+          btn.focus({ preventScroll: true });
+        } catch {}
       }
     }
     for (const [id, panel] of panels) {
@@ -229,7 +246,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
 
   const tablist = body.querySelector('[role="tablist"]');
   if (tablist && typeof tablist.addEventListener === 'function') {
-    tablist.addEventListener('keydown', e => {
+    tablist.addEventListener('keydown', (e) => {
       const curIdx = tabBtns.indexOf(document.activeElement);
       if (curIdx < 0) return;
       let nextIdx = -1;
@@ -246,9 +263,9 @@ export function openPackDetails(kind = 'base', opts = {}) {
 
   const poolPanel = panels.get('pool');
   if (poolPanel && typeof poolPanel.addEventListener === 'function') {
-    poolPanel.addEventListener('click', e => {
-      const btn = e.target && e.target.closest ? e.target.closest('[data-pool-card]') : null;
-      if (btn && btn.dataset && btn.dataset.poolCard) {
+    poolPanel.addEventListener('click', (e) => {
+      const btn = e.target?.closest ? e.target.closest('[data-pool-card]') : null;
+      if (btn?.dataset?.poolCard) {
         openCard(btn.dataset.poolCard, { list: allPackIds });
       }
     });

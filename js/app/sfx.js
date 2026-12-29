@@ -1,6 +1,6 @@
+import { sound } from '../ui/sound.js';
 /* 音效门面：委托至纯 Web Audio 程序化拟音引擎 js/ui/sound.js，零外部音频资源。 */
 import { ctx } from './ctx.js';
-import { sound } from '../ui/sound.js';
 
 function isAllowed() {
   if (sound.isMuted()) return false;
@@ -10,7 +10,7 @@ function isAllowed() {
 
 export const sfx = {
   isMuted: () => !isAllowed(),
-  setMuted: muted => {
+  setMuted: (muted) => {
     const next = sound.setMuted(Boolean(muted), { persist: true });
     if (ctx.save) ctx.save.sound = !next;
     return next;
@@ -23,7 +23,7 @@ export const sfx = {
   unlock: () => sound.unlock(),
   tear: () => (isAllowed() ? sound.packTear() : false),
   flip: () => (isAllowed() ? sound.cardFlip() : false),
-  reveal: tier => (isAllowed() ? sound.reveal(tier) : false),
+  reveal: (tier) => (isAllowed() ? sound.reveal(tier) : false),
   coin: () => (isAllowed() ? sound.chime('coin') : false),
   buy: () => (isAllowed() ? sound.chime('buy') : false),
   trophy: () => (isAllowed() ? sound.chime('trophy') : false),

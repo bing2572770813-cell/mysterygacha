@@ -1,6 +1,6 @@
 // 抓所罗门七十二柱封印：Commons 的 "Category:Sigils of demons" 里有 "NN-Name seal.png" 系列。
 // 按柱号对应，文件名必须含该柱名，否则不用。输出 png 到 img/cards/ 并合并 manifest.json。
-import { mkdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromRoot, readJSON, writeJSON } from './lib/common.mjs';
 import { COMMONS_API, downloadFile, fetchImageInfo, fetchJSON, stripHtml } from './lib/wikimedia.mjs';
@@ -9,12 +9,11 @@ const OUT = fromRoot('img/cards');
 const WIDTH = 480;
 const ACCEPT = /public domain|cc0/i;
 
-const cards = readJSON(fromRoot('data/cards.json')).cards
-  .filter(c => c.set === 'set-goetia');
+const cards = readJSON(fromRoot('data/cards.json')).cards.filter((c) => c.set === 'set-goetia');
 
 const catUrl = `${COMMONS_API}?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=500&cmtitle=${encodeURIComponent('Category:Sigils of demons')}`;
 const listing = await fetchJSON(catUrl, { tries: 6 });
-const files = listing.query.categorymembers.map(m => m.title.replace(/^File:/, ''));
+const files = listing.query.categorymembers.map((m) => m.title.replace(/^File:/, ''));
 
 /* NN-Name seal.png / NN-Name seal01.png：先按柱号归组，优先无编号后缀的那张 */
 const byRank = new Map();
@@ -38,27 +37,50 @@ for (const c of cards) {
   const rank = Number(c.number);
   const hit = byRank.get(rank);
   const dest = join(OUT, c.id + '.png');
-  if (!hit) { stats.missing.push(`${rank} ${c.name_orig}`); continue; }
-  const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
-  if (norm(hit.name) !== norm(c.name_orig)) { stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`); continue; }
-  if (existsSync(dest) && manifest[c.id]) { stats.have++; continue; }
+  if (!hit) {
+    stats.missing.push(`${rank} ${c.name_orig}`);
+    continue;
+  }
+  const norm = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
+  if (norm(hit.name) !== norm(c.name_orig)) {
+    stats.mismatch.push(`${rank} ${hit.name} vs ${c.name_orig}`);
+    continue;
+  }
+  if (existsSync(dest) && manifest[c.id]) {
+    stats.have++;
+    continue;
+  }
 
   let ii;
-  try { ii = await fetchImageInfo(hit.file, { width: WIDTH, tries: 6 }); } catch { stats.missing.push(`${rank} ${c.name_orig} api`); continue; }
-  if (!ii) { stats.missing.push(`${rank} ${c.name_orig} noimage`); continue; }
+  try {
+    ii = await fetchImageInfo(hit.file, { width: WIDTH, tries: 6 });
+  } catch {
+    stats.missing.push(`${rank} ${c.name_orig} api`);
+    continue;
+  }
+  if (!ii) {
+    stats.missing.push(`${rank} ${c.name_orig} noimage`);
+    continue;
+  }
   const md = ii.extmetadata || {};
-  const license = stripHtml(md.LicenseShortName && md.LicenseShortName.value);
-  if (!ACCEPT.test(license)) { stats.license.push(`${rank} ${c.name_orig} — ${license}`); continue; }
+  const license = stripHtml(md.LicenseShortName?.value);
+  if (!ACCEPT.test(license)) {
+    stats.license.push(`${rank} ${c.name_orig} — ${license}`);
+    continue;
+  }
 
   try {
     if (!existsSync(dest)) await downloadFile(ii.thumburl, dest, { tries: 6 });
-  } catch { stats.missing.push(`${rank} ${c.name_orig} dl`); continue; }
+  } catch {
+    stats.missing.push(`${rank} ${c.name_orig} dl`);
+    continue;
+  }
 
   manifest[c.id] = {
     file: `img/cards/${c.id}.webp`,
     title: hit.file,
     license,
-    artist: stripHtml(md.Artist && md.Artist.value),
+    artist: stripHtml(md.Artist?.value),
     page: ii.descriptionurl,
   };
   stats.ok++;

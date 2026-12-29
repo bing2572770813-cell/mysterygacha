@@ -1,12 +1,10 @@
 /* 确定性伪随机与哈希工具：Mulberry32 PRNG、FNV-1a 32-bit 哈希、字符串种子哈希与随机抽取。
    纯逻辑，无副作用，Node 与浏览器共用。 */
-(function (root, factory) {
+((root, factory) => {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (root) root.MysticaPrng = api;
-})(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
+})(typeof self !== 'undefined' ? self : this, () => {
   const MAX_UNIT = 1 - 1 / 4294967296;
 
   function toSafeString(value) {
@@ -38,21 +36,21 @@
     if (typeof seed === 'bigint') {
       const lo = Number(seed & 0xffffffffn) >>> 0;
       const hi = Number((seed >> 32n) & 0xffffffffn) >>> 0;
-      return (lo ^ hi) || 1;
+      return lo ^ hi || 1;
     }
     if (typeof seed !== 'number' || !Number.isFinite(seed)) return 1;
     if (seed < -0x80000000 || seed > 0xffffffff) {
       const lo = seed >>> 0;
       const hi = Math.floor(seed / 4294967296) >>> 0;
-      return (lo ^ hi) || 1;
+      return lo ^ hi || 1;
     }
-    return (seed >>> 0) || 1;
+    return seed >>> 0 || 1;
   }
 
   /* Mulberry32 确定性 PRNG：将 seed 归一化为非零 uint32，返回 [0, 1) 浮点数生成器。 */
   function rngFrom(seed) {
     let a = normalizeSeed(seed);
-    return function () {
+    return () => {
       a = (a + 0x6d2b79f5) >>> 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);

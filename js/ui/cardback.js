@@ -1,33 +1,66 @@
 /* 卡背：按稀有度程序绘制的日光雪花石膏 × 鎏金星盘罗经 SVG 纹样，无外部图片资源。 */
-(function (root) {
-  'use strict';
-
+((root) => {
   /* 对齐日光雪花石膏主调与 3D 象牙金箔卡包（#fffefb / #f9f3e4 / #f0e5cd + #c89634 / #966a16） */
   const PALETTE = {
     N: {
-      bg: '#fffefb', bg2: '#f7f1e3', bg3: '#ede2cb',
-      ink: '#5a4e3f', accent: '#b59254', goldHi: '#e4c786', goldMid: '#c4963c', goldLo: '#8c651c',
-      halo: '#f5dfab', seal: '#b59254',
+      bg: '#fffefb',
+      bg2: '#f7f1e3',
+      bg3: '#ede2cb',
+      ink: '#5a4e3f',
+      accent: '#b59254',
+      goldHi: '#e4c786',
+      goldMid: '#c4963c',
+      goldLo: '#8c651c',
+      halo: '#f5dfab',
+      seal: '#b59254',
     },
     R: {
-      bg: '#fcfdff', bg2: '#eef3fa', bg3: '#dfe9f5',
-      ink: '#245896', accent: '#5386c2', goldHi: '#e3c78a', goldMid: '#bf933c', goldLo: '#84601b',
-      halo: '#cfe2f8', seal: '#245896',
+      bg: '#fcfdff',
+      bg2: '#eef3fa',
+      bg3: '#dfe9f5',
+      ink: '#245896',
+      accent: '#5386c2',
+      goldHi: '#e3c78a',
+      goldMid: '#bf933c',
+      goldLo: '#84601b',
+      halo: '#cfe2f8',
+      seal: '#245896',
     },
     SR: {
-      bg: '#fdfbff', bg2: '#f2ecfa', bg3: '#e6dcf5',
-      ink: '#613ca4', accent: '#8e6ec9', goldHi: '#e5c88c', goldMid: '#c4963e', goldLo: '#8a631c',
-      halo: '#e3d5f8', seal: '#613ca4',
+      bg: '#fdfbff',
+      bg2: '#f2ecfa',
+      bg3: '#e6dcf5',
+      ink: '#613ca4',
+      accent: '#8e6ec9',
+      goldHi: '#e5c88c',
+      goldMid: '#c4963e',
+      goldLo: '#8a631c',
+      halo: '#e3d5f8',
+      seal: '#613ca4',
     },
     SSR: {
-      bg: '#fffef8', bg2: '#faf0d7', bg3: '#f0dfba',
-      ink: '#825409', accent: '#c89634', goldHi: '#f0d590', goldMid: '#c89634', goldLo: '#865a10',
-      halo: '#f8df96', seal: '#a86f12',
+      bg: '#fffef8',
+      bg2: '#faf0d7',
+      bg3: '#f0dfba',
+      ink: '#825409',
+      accent: '#c89634',
+      goldHi: '#f0d590',
+      goldMid: '#c89634',
+      goldLo: '#865a10',
+      halo: '#f8df96',
+      seal: '#a86f12',
     },
     UR: {
-      bg: '#fffbfd', bg2: '#f8edf2', bg3: '#efdde5',
-      ink: '#962c64', accent: '#c8729e', goldHi: '#f0d494', goldMid: '#c89634', goldLo: '#8b425c',
-      halo: '#f7d8c2', seal: '#a83324',
+      bg: '#fffbfd',
+      bg2: '#f8edf2',
+      bg3: '#efdde5',
+      ink: '#962c64',
+      accent: '#c8729e',
+      goldHi: '#f0d494',
+      goldMid: '#c89634',
+      goldLo: '#8b425c',
+      halo: '#f7d8c2',
+      seal: '#a83324',
     },
   };
 
@@ -67,8 +100,7 @@
     'M15 15L23 23M185 15L177 23M15 265L23 257M185 265L177 257';
 
   /* 顶部与底部鎏金饰线（含两端菱形微钉） */
-  const FRAME_RULES_D =
-    `M46 31H88M112 31H154M44 252H76M124 252H156`;
+  const FRAME_RULES_D = 'M46 31H88M112 31H154M44 252H76M124 252H156';
 
   /* 中央星盘子午轴线与四向指针菱标 */
   const MERIDIAN_D =
@@ -79,14 +111,17 @@
     `M174 ${CY}L176.5 ${CY - 2.4}L179 ${CY}L176.5 ${CY + 2.4}Z`;
 
   function escapeText(s) {
-    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    return String(s).replace(
+      /[&<>"']/g,
+      (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
+    );
   }
 
   function star8Path(rOuter, rMid, rInner) {
     let d = '';
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8 - Math.PI / 2;
-      const r = i % 4 === 0 ? rOuter : (i % 2 === 0 ? rMid : rInner);
+      const r = i % 4 === 0 ? rOuter : i % 2 === 0 ? rMid : rInner;
       const x = (CX + Math.cos(a) * r).toFixed(1);
       const y = (CY + Math.sin(a) * r).toFixed(1);
       d += (i === 0 ? 'M' : 'L') + x + ' ' + y;
@@ -156,7 +191,7 @@
         `<radialGradient id="cb-ssr-fill" cx="50%" cy="46%" r="54%">` +
         `<stop offset="0%" stop-color="#e8c26a" stop-opacity=".28"/>` +
         `<stop offset="100%" stop-color="#c89634" stop-opacity=".05"/>` +
-        `</radialGradient>`;
+        '</radialGradient>';
     } else if (tier === 'UR') {
       extra =
         `<linearGradient id="cb-ur-ring" x1="0%" y1="0%" x2="100%" y2="100%">` +
@@ -164,35 +199,37 @@
         `<stop offset="34%" stop-color="#c89634"/>` +
         `<stop offset="68%" stop-color="#2e5e96"/>` +
         `<stop offset="100%" stop-color="#65429e"/>` +
-        `</linearGradient>` +
+        '</linearGradient>' +
         `<radialGradient id="cb-ur-fill" cx="50%" cy="46%" r="58%">` +
         `<stop offset="0%" stop-color="#d8ab5c" stop-opacity=".22"/>` +
         `<stop offset="100%" stop-color="#9e356d" stop-opacity=".06"/>` +
-        `</radialGradient>`;
+        '</radialGradient>';
     }
-    return `<defs>` +
+    return (
+      '<defs>' +
       `<radialGradient id="cb-bg-${id}" cx="50%" cy="32%" r="76%">` +
       `<stop offset="0%" stop-color="${p.bg}"/>` +
       `<stop offset="56%" stop-color="${p.bg2}"/>` +
       `<stop offset="100%" stop-color="${p.bg3}"/>` +
-      `</radialGradient>` +
+      '</radialGradient>' +
       `<radialGradient id="cb-halo-${id}" cx="50%" cy="48.5%" r="38%">` +
       `<stop offset="0%" stop-color="${p.halo}" stop-opacity=".42"/>` +
       `<stop offset="65%" stop-color="${p.halo}" stop-opacity=".1"/>` +
       `<stop offset="100%" stop-color="${p.halo}" stop-opacity="0"/>` +
-      `</radialGradient>` +
+      '</radialGradient>' +
       `<linearGradient id="cb-gold-${id}" x1="0%" y1="0%" x2="100%" y2="100%">` +
       `<stop offset="0%" stop-color="${p.goldHi}"/>` +
       `<stop offset="36%" stop-color="${p.goldMid}"/>` +
       `<stop offset="68%" stop-color="${p.goldLo}"/>` +
       `<stop offset="100%" stop-color="${p.goldHi}"/>` +
-      `</linearGradient>` +
+      '</linearGradient>' +
       `<linearGradient id="cb-sheen-${id}" x1="8%" y1="0%" x2="92%" y2="100%">` +
       `<stop offset="0%" stop-color="#ffffff" stop-opacity=".36"/>` +
       `<stop offset="38%" stop-color="#fffaf0" stop-opacity=".08"/>` +
       `<stop offset="64%" stop-color="#ffffff" stop-opacity="0"/>` +
       `<stop offset="100%" stop-color="#d8b56a" stop-opacity=".12"/>` +
-      `</linearGradient>${extra}</defs>`;
+      `</linearGradient>${extra}</defs>`
+    );
   }
 
   /* 日光雪花石膏压印卡背：温润纸感分层 + 香槟金双线花丝框 + 精密刻度星盘罗经 + 四角几何钉饰 */
@@ -207,7 +244,7 @@
     const id = safeTier.toLowerCase();
     const label = known ? tier : escapeText(key);
     const goldRef = `url(#cb-gold-${id})`;
-    const trimRef = safeTier === 'UR' ? 'url(#cb-ur-ring)' : (safeTier === 'SSR' ? goldRef : p.accent);
+    const trimRef = safeTier === 'UR' ? 'url(#cb-ur-ring)' : safeTier === 'SSR' ? goldRef : p.accent;
     const outerStroke = safeTier === 'UR' ? 'url(#cb-ur-ring)' : goldRef;
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="card-back-svg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-hidden="true">${tierDefs(safeTier, p)}

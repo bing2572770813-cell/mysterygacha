@@ -5,42 +5,82 @@ const WAVE = ['sine', 'triangle'];
 
 // [freq, delay, dur, waveIdx, gain, filterFreq, detune]
 const VOICINGS = [
-  [[329.63, 0, .16, 0, .024, 1800, 0]],
-  [[440, 0, .14, 1, .028, 2600, 0], [659.25, .035, .18, 0, .020, 3200, 0]],
-  [[493.88, 0, .34, 0, .032, 3400, 0], [622.25, .05, .36, 1, .024, 3000, 0], [739.99, .1, .4, 0, .024, 3600, 0]],
-  [[587.33, 0, .48, 0, .036, 4200, 0], [739.99, .055, .5, 1, .028, 3800, 0], [880, .11, .54, 0, .030, 4400, 0], [1108.73, .165, .58, 0, .022, 4600, 0], [293.66, .02, .64, 0, .020, 1200, 0]],
-  [[528, 0, .92, 0, .038, 4200, 0], [528, .01, .88, 0, .022, 3600, 6], [792, .05, .82, 1, .026, 3800, -4], [1056, .1, .78, 0, .024, 4800, 0], [1457.28, .15, .72, 0, .018, 5200, 5], [2112, .21, .66, 0, .014, 5600, -3], [264, .02, .96, 0, .022, 1100, 0]],
+  [[329.63, 0, 0.16, 0, 0.024, 1800, 0]],
+  [
+    [440, 0, 0.14, 1, 0.028, 2600, 0],
+    [659.25, 0.035, 0.18, 0, 0.02, 3200, 0],
+  ],
+  [
+    [493.88, 0, 0.34, 0, 0.032, 3400, 0],
+    [622.25, 0.05, 0.36, 1, 0.024, 3000, 0],
+    [739.99, 0.1, 0.4, 0, 0.024, 3600, 0],
+  ],
+  [
+    [587.33, 0, 0.48, 0, 0.036, 4200, 0],
+    [739.99, 0.055, 0.5, 1, 0.028, 3800, 0],
+    [880, 0.11, 0.54, 0, 0.03, 4400, 0],
+    [1108.73, 0.165, 0.58, 0, 0.022, 4600, 0],
+    [293.66, 0.02, 0.64, 0, 0.02, 1200, 0],
+  ],
+  [
+    [528, 0, 0.92, 0, 0.038, 4200, 0],
+    [528, 0.01, 0.88, 0, 0.022, 3600, 6],
+    [792, 0.05, 0.82, 1, 0.026, 3800, -4],
+    [1056, 0.1, 0.78, 0, 0.024, 4800, 0],
+    [1457.28, 0.15, 0.72, 0, 0.018, 5200, 5],
+    [2112, 0.21, 0.66, 0, 0.014, 5600, -3],
+    [264, 0.02, 0.96, 0, 0.022, 1100, 0],
+  ],
 ];
 
 const CHIMES = {
-  buy: [[659.25, 0, .1, 1, .028], [880, .06, .14, 0, .026]],
-  trophy: [[523.25, 0, .14, 0, .032], [783.99, .08, .22, 0, .030]],
-  complete: [[523.25, 0, .22, 0, .026], [659.25, .08, .22, 0, .026], [783.99, .16, .22, 0, .026], [1046.5, .24, .22, 0, .026]],
-  unmute: [[587.33, 0, .11, 0, .024], [880, .055, .14, 0, .020]],
-  click: [[680, 0, .04, 0, .016, 500]],
-  coin: [[880, 0, .09, 0, .024]],
+  buy: [
+    [659.25, 0, 0.1, 1, 0.028],
+    [880, 0.06, 0.14, 0, 0.026],
+  ],
+  trophy: [
+    [523.25, 0, 0.14, 0, 0.032],
+    [783.99, 0.08, 0.22, 0, 0.03],
+  ],
+  complete: [
+    [523.25, 0, 0.22, 0, 0.026],
+    [659.25, 0.08, 0.22, 0, 0.026],
+    [783.99, 0.16, 0.22, 0, 0.026],
+    [1046.5, 0.24, 0.22, 0, 0.026],
+  ],
+  unmute: [
+    [587.33, 0, 0.11, 0, 0.024],
+    [880, 0.055, 0.14, 0, 0.02],
+  ],
+  click: [[680, 0, 0.04, 0, 0.016, 500]],
+  coin: [[880, 0, 0.09, 0, 0.024]],
 };
 
 export function createSoundEngine(env = {}) {
-  const root = () => (env.root !== undefined ? env.root : (typeof window !== 'undefined' ? window : globalThis));
-  const doc = () => (env.document !== undefined ? env.document : (typeof document !== 'undefined' ? document : null));
+  const root = () => (env.root !== undefined ? env.root : typeof window !== 'undefined' ? window : globalThis);
+  const doc = () => (env.document !== undefined ? env.document : typeof document !== 'undefined' ? document : null);
   const key = env.storageKey || AUDIO_STORAGE_KEY;
   const defMuted = env.defaultMuted !== undefined ? Boolean(env.defaultMuted) : true;
 
-  let ac = null, master = null, noiseBuf = null, unlocked = false;
+  let ac = null;
+  let master = null;
+  let noiseBuf = null;
+  let unlocked = false;
   let explicitMuted = readPref();
 
   function getStore() {
     const r = root();
-    return env.storage || (r && r.localStorage) || null;
+    return env.storage || r?.localStorage || null;
   }
 
   function readPref() {
     try {
       const st = getStore();
       const v = st && typeof st.getItem === 'function' ? st.getItem(key) : null;
-      return v === '1' || v === 'true' ? true : (v === '0' || v === 'false' ? false : null);
-    } catch { return null; }
+      return v === '1' || v === 'true' ? true : v === '0' || v === 'false' ? false : null;
+    } catch {
+      return null;
+    }
   }
 
   function writePref(m) {
@@ -52,16 +92,16 @@ export function createSoundEngine(env = {}) {
 
   function isReducedMotion() {
     const r = root();
-    const motion = (r && r.MysticaMotion) || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
-    return Boolean(motion && motion.prefersReducedMotion({ root: r, document: doc(), matchMedia: env.matchMedia }));
+    const motion = r?.MysticaMotion || (typeof globalThis !== 'undefined' && globalThis.MysticaMotion);
+    return Boolean(motion?.prefersReducedMotion({ root: r, document: doc(), matchMedia: env.matchMedia }));
   }
 
-  const isMuted = () => (explicitMuted !== null ? explicitMuted : (isReducedMotion() ? true : defMuted));
+  const isMuted = () => (explicitMuted !== null ? explicitMuted : isReducedMotion() ? true : defMuted);
 
   function syncGain() {
     if (!ac || !master || !master.gain) return;
     const g = master.gain;
-    const t = isMuted() ? 0.0001 : (isReducedMotion() ? 0.45 : 0.82);
+    const t = isMuted() ? 0.0001 : isReducedMotion() ? 0.45 : 0.82;
     try {
       const now = ac.currentTime || 0;
       if (typeof g.cancelScheduledValues === 'function') g.cancelScheduledValues(now);
@@ -69,24 +109,33 @@ export function createSoundEngine(env = {}) {
         g.setValueAtTime(Math.max(0.0001, g.value || t), now);
         g.linearRampToValueAtTime(t, now + 0.012);
       } else g.value = t;
-    } catch { try { g.value = t; } catch {} }
+    } catch {
+      try {
+        g.value = t;
+      } catch {}
+    }
   }
 
   function ensureCtx() {
     if (ac) return ac;
     const r = root();
-    const Ctor = env.AudioContext !== undefined
-      ? env.AudioContext
-      : (env.root !== undefined
-        ? (r && r.AudioContext)
-        : (typeof AudioContext !== 'undefined' ? AudioContext : (r && r.AudioContext)));
+    const Ctor =
+      env.AudioContext !== undefined
+        ? env.AudioContext
+        : env.root !== undefined
+          ? r?.AudioContext
+          : typeof AudioContext !== 'undefined'
+            ? AudioContext
+            : r?.AudioContext;
     if (typeof Ctor !== 'function') return null;
     try {
       ac = new Ctor();
       master = ac.createGain();
-      master.gain.value = isMuted() ? 0.0001 : (isReducedMotion() ? 0.45 : 0.82);
+      master.gain.value = isMuted() ? 0.0001 : isReducedMotion() ? 0.45 : 0.82;
       master.connect(ac.destination);
-    } catch { ac = master = null; }
+    } catch {
+      ac = master = null;
+    }
     return ac;
   }
 
@@ -98,7 +147,9 @@ export function createSoundEngine(env = {}) {
       }
       unlocked = true;
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function unlock() {
@@ -122,10 +173,14 @@ export function createSoundEngine(env = {}) {
     const len = Math.max(1, Math.floor(rate * 0.45));
     const buf = ctx.createBuffer(1, len, rate);
     const ch = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
     for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
-      b0 = 0.996 * b0 + w * 0.03; b1 = 0.982 * b1 + w * 0.034; b2 = 0.945 * b2 + w * 0.05;
+      b0 = 0.996 * b0 + w * 0.03;
+      b1 = 0.982 * b1 + w * 0.034;
+      b2 = 0.945 * b2 + w * 0.05;
       ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + w * 0.16) * 1.5));
     }
     return (noiseBuf = buf);
@@ -147,7 +202,8 @@ export function createSoundEngine(env = {}) {
       f.frequency.setValueAtTime(freq, now);
       if (freqTo) f.frequency.exponentialRampToValueAtTime(Math.max(80, freqTo), now + dur);
       if (q && f.Q) f.Q.setValueAtTime(q, now);
-      src.connect(f); f.connect(env);
+      src.connect(f);
+      f.connect(env);
     } else src.connect(env);
   }
 
@@ -160,7 +216,8 @@ export function createSoundEngine(env = {}) {
     if (detune && osc.detune) osc.detune.setValueAtTime(detune, now);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + d);
     connectFiltered(ctx, osc, envGain(ctx, now, atk, gain || 0.03, d), 'lowpass', fltFreq, 0, 0, now, d);
-    osc.start(now); osc.stop(now + d + 0.02);
+    osc.start(now);
+    osc.stop(now + d + 0.02);
   }
 
   function noise(ctx, freq, freqTo, q, delay, dur, gain, fltType = 'bandpass', atk = 0.008) {
@@ -181,7 +238,9 @@ export function createSoundEngine(env = {}) {
       noise(ctx, 2900, 0, 0.9, 0.075, 0.06, 0.036, 'highpass', 0.003);
       tone(ctx, 380, 0.085, 0.12, 0, 0.018, 0, 0, 620, 0.01);
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function cardFlip() {
@@ -191,7 +250,9 @@ export function createSoundEngine(env = {}) {
       noise(ctx, 860, 2200, 1.5, 0, 0.09, 0.03, 'bandpass', 0.006);
       tone(ctx, 440, 0.022, 0.045, 1, 0.022, 1800, 0, 210, 0.003);
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function reveal(tier) {
@@ -201,7 +262,9 @@ export function createSoundEngine(env = {}) {
       const idx = Math.max(0, TIERS.indexOf(String(tier || 'N').toUpperCase()));
       for (const n of VOICINGS[idx] || VOICINGS[0]) tone(ctx, n[0], n[1], n[2], n[3], n[4], n[5], n[6], 0, 0.009);
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function chime(kind = 'coin') {
@@ -210,7 +273,9 @@ export function createSoundEngine(env = {}) {
     try {
       for (const n of CHIMES[kind] || CHIMES.coin) tone(ctx, n[0], n[1], n[2], n[3], n[4], 0, 0, n[5] || 0, 0.006);
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function setMuted(muted, { persist = true } = {}) {
@@ -233,7 +298,14 @@ export function createSoundEngine(env = {}) {
     cardFlip,
     reveal,
     chime,
-    getState: () => ({ muted: isMuted(), explicitMuted, reducedMotion: isReducedMotion(), unlocked, hasContext: !!ac, externalAssets: 0 }),
+    getState: () => ({
+      muted: isMuted(),
+      explicitMuted,
+      reducedMotion: isReducedMotion(),
+      unlocked,
+      hasContext: !!ac,
+      externalAssets: 0,
+    }),
   };
 }
 

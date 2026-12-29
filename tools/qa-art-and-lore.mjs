@@ -3,7 +3,7 @@
 //   node tools/qa-art-and-lore.mjs                  # 全卡池完整质检（合并后 CI 使用）
 //   node tools/qa-art-and-lore.mjs --guild guild-0  # 仅针对指定公会范围验收
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { arg, fromRoot, readJSON } from './lib/common.mjs';
@@ -21,22 +21,20 @@ const PLACEHOLDER_RE = /\b(TODO|TBD|FIXME|XXX|placeholder|stub)\b/i;
 const ARTIFACT_RE = /(Unknown authorUnknown author|^Template:)/i;
 const CN_SETS = new Set(['set-hexagrams', 'set-taoist']);
 const CN_SYSTEMS = new Set(['易经六十四卦', '道教与中华信仰']);
-const nonWsLen = s => [...String(s || '')].filter(ch => !/\s/.test(ch)).length;
-const isMissingOrPlaceholder = v => {
+const nonWsLen = (s) => [...String(s || '')].filter((ch) => !/\s/.test(ch)).length;
+const isMissingOrPlaceholder = (v) => {
   if (v === undefined || v === null) return true;
   const s = String(v).trim();
   return !s || s === '—' || PLACEHOLDER_RE.test(s);
 };
 
 const rawGuild = arg('--guild', '').trim();
-const guildFilter = rawGuild
-  ? (/^\d+$/.test(rawGuild) ? `guild-${rawGuild}` : rawGuild.toLowerCase())
-  : '';
+const guildFilter = rawGuild ? (/^\d+$/.test(rawGuild) ? `guild-${rawGuild}` : rawGuild.toLowerCase()) : '';
 const isGuild0 = guildFilter === 'guild-0';
 
 const cardsData = readJSON(fromRoot('data/cards.json'));
 const cards = cardsData.cards;
-const cardById = new Map(cards.map(c => [c.id, c]));
+const cardById = new Map(cards.map((c) => [c.id, c]));
 const manifest = readJSON(fromRoot('img/cards/manifest.json'));
 const manifestsDir = fromRoot('tools/manifests');
 
@@ -46,11 +44,13 @@ const info = [];
 
 // 收集公会清单片段
 const fragmentFiles = existsSync(manifestsDir)
-  ? readdirSync(manifestsDir).filter(n => n.endsWith('.json')).sort()
+  ? readdirSync(manifestsDir)
+      .filter((n) => n.endsWith('.json'))
+      .sort()
   : [];
 
 const targetFragments = guildFilter
-  ? fragmentFiles.filter(f => f.toLowerCase().startsWith(guildFilter))
+  ? fragmentFiles.filter((f) => f.toLowerCase().startsWith(guildFilter))
   : fragmentFiles;
 
 const newRedesignIds = new Set(); // guild-[1-8]-*.json 中的新制/重绘图
@@ -207,7 +207,7 @@ if (guildFilter && !isGuild0) {
     if (c) guildOwnedSets.add(c.set);
   }
 }
-const inLoreScope = c => {
+const inLoreScope = (c) => {
   if (!guildFilter) return true;
   if (isGuild0) return false;
   return scopedImageIds.has(c.id) || guildOwnedSets.has(c.set);
@@ -242,7 +242,7 @@ let deferredLoreCount = 0;
 
 for (const c of cards) {
   const enforce = inLoreScope(c);
-  const record = msg => {
+  const record = (msg) => {
     if (enforce) errors.push(msg);
     else deferredLoreCount++;
   };
@@ -273,8 +273,11 @@ for (const c of cards) {
 
 for (const [key, list] of templateBuckets) {
   if (list.length > 3) {
-    const enforce = list.some(c => inLoreScope(c));
-    const msg = `[anti-template] ${key} 重复 ${list.length} 次（上限 3）：${list.slice(0, 4).map(c => c.id).join(', ')}`;
+    const enforce = list.some((c) => inLoreScope(c));
+    const msg = `[anti-template] ${key} 重复 ${list.length} 次（上限 3）：${list
+      .slice(0, 4)
+      .map((c) => c.id)
+      .join(', ')}`;
     if (enforce) errors.push(msg);
     else deferredLoreCount++;
   }
@@ -293,7 +296,9 @@ if (!existsSync(poolDistPath)) {
   const poolGz = gzipSync(poolBuf, { level: 9 }).length;
   const delta = poolGz - BASELINE_POOL_GZ;
   const sign = delta >= 0 ? '+' : '';
-  info.push(`dist/data/pool.json gzip: ${poolGz.toLocaleString()} B（基线 ${BASELINE_POOL_GZ.toLocaleString()} B，差值 ${sign}${delta} B）`);
+  info.push(
+    `dist/data/pool.json gzip: ${poolGz.toLocaleString()} B（基线 ${BASELINE_POOL_GZ.toLocaleString()} B，差值 ${sign}${delta} B）`
+  );
   if (delta > 25000) {
     errors.push(`[pool-budget] dist/data/pool.json gzip 增量过大（${sign}${delta} B > +25,000 B）`);
   }
@@ -301,7 +306,21 @@ if (!existsSync(poolDistPath)) {
 
 // 2.5 800/800 考据完整度、零占位与全局唯一性校验
 let scholarlyOk = 0;
-const CORE_REQUIRED = ['id', 'glyph', 'name_cn', 'name_orig', 'tradition', 'system', 'era', 'meaning', 'flavor', 'source', 'rarity', 'rarity_basis', 'set'];
+const CORE_REQUIRED = [
+  'id',
+  'glyph',
+  'name_cn',
+  'name_orig',
+  'tradition',
+  'system',
+  'era',
+  'meaning',
+  'flavor',
+  'source',
+  'rarity',
+  'rarity_basis',
+  'set',
+];
 const CITE_REQUIRED = ['work', 'part', 'version', 'locator'];
 const seenUnique = {
   id: new Map(),
@@ -351,15 +370,15 @@ for (const c of cards) {
 }
 
 const recipeIds = new Set();
-for (const r of (cardsData.recipes || [])) {
+for (const r of cardsData.recipes || []) {
   if (recipeIds.has(r.id)) errors.push(`[recipe-dup] 配方 id 重复：${r.id}`);
   recipeIds.add(r.id);
 }
 
 // 2.6 跨体系注记（system-notes.json）、人工出处（citations.json）与图版（img/plates/plates.json）双向核验
 const systemNotes = readJSON(fromRoot('tools/src/system-notes.json'));
-const actualSystems = new Set(cards.map(c => c.system));
-const noteKeys = Object.keys(systemNotes).filter(k => !k.startsWith('_'));
+const actualSystems = new Set(cards.map((c) => c.system));
+const noteKeys = Object.keys(systemNotes).filter((k) => !k.startsWith('_'));
 const noteKeySet = new Set(noteKeys);
 for (const sys of actualSystems) {
   if (!noteKeySet.has(sys)) errors.push(`[system-notes] 缺少体系注记：${sys}`);
@@ -382,7 +401,7 @@ for (const [cid, entry] of Object.entries(manualCitations)) {
 }
 
 const plates = readJSON(fromRoot('img/plates/plates.json'));
-const actualSets = new Set((cardsData.sets || []).map(s => s.id));
+const actualSets = new Set((cardsData.sets || []).map((s) => s.id));
 const plateKeys = Object.keys(plates);
 const plateKeySet = new Set(plateKeys);
 for (const sid of actualSets) {
@@ -410,8 +429,12 @@ for (const [sid, p] of Object.entries(plates)) {
 /* ── 输出报告 ── */
 const scopeLabel = guildFilter ? `公会模式 (${guildFilter})` : '全卡池模式';
 console.log(`=== 双层质检门禁 · ${scopeLabel} ===`);
-console.log(`扫描卡面：${imageIdsToScan.length} 张（其中新制/重绘 ${newRedesignIds.size} 张）· 清单总条目：${Object.keys(manifest).length} 条 · 卡池：${cards.length} 张`);
-console.log(`考据完整度：${scholarlyOk}/${cards.length} · 体系注记 ${noteKeys.length}/${actualSystems.size} · 图版 ${plateKeys.length}/${actualSets.size} · 错误 ${errors.length} · 警告 ${warnings.length}`);
+console.log(
+  `扫描卡面：${imageIdsToScan.length} 张（其中新制/重绘 ${newRedesignIds.size} 张）· 清单总条目：${Object.keys(manifest).length} 条 · 卡池：${cards.length} 张`
+);
+console.log(
+  `考据完整度：${scholarlyOk}/${cards.length} · 体系注记 ${noteKeys.length}/${actualSystems.size} · 图版 ${plateKeys.length}/${actualSets.size} · 错误 ${errors.length} · 警告 ${warnings.length}`
+);
 for (const line of info) console.log(`ℹ ${line}`);
 for (const w of warnings) console.log(`⚠ ${w}`);
 for (const e of errors.slice(0, 40)) console.log(`✖ ${e}`);

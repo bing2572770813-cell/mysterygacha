@@ -32,10 +32,11 @@ try {
   const page = await browser.newPage({ viewport: VIEWPORTS.mobile });
   const mon = await attachMonitors(page);
 
-  const state = () => page.evaluate(() => {
-    const s = window.__mystica.save();
-    return { pulls: s.pulls, fav: s.fav.length, stardust: s.stardust };
-  });
+  const state = () =>
+    page.evaluate(() => {
+      const s = window.__mystica.save();
+      return { pulls: s.pulls, fav: s.fav.length, stardust: s.stardust };
+    });
 
   await page.goto(base + '/index.html', { waitUntil: 'load' });
   await waitForAppReady(page, { timeout: 20000 });
@@ -60,8 +61,11 @@ try {
     await page.keyboard.press('Space');
     await page.waitForTimeout(200);
     const after = await state();
-    check('对话框里按空格不抽卡、不改收藏', after.pulls === before.pulls && after.fav === before.fav,
-      `pulls ${before.pulls}→${after.pulls}，收藏 ${before.fav}→${after.fav}`);
+    check(
+      '对话框里按空格不抽卡、不改收藏',
+      after.pulls === before.pulls && after.fav === before.fav,
+      `pulls ${before.pulls}→${after.pulls}，收藏 ${before.fav}→${after.fav}`
+    );
     await page.keyboard.press('Escape');
     await waitFor(page, () => !document.getElementById('dialog')?.open, { timeout: 5000, label: 'dialog close' });
   }
@@ -75,20 +79,30 @@ try {
     await waitFor(p2, () => !document.getElementById('cutin')?.hidden, { timeout: 5000, label: 'ur cutin' });
     const cutinShown = await p2.evaluate(() => !document.getElementById('cutin')?.hidden);
     await p2.keyboard.press('Escape');
-    await waitFor(p2, () => !document.getElementById('resultOverlay')?.hidden
-      && Boolean(document.querySelector('#resultBody .card-name')?.textContent), { timeout: 5000, label: 'skip to result' });
+    await waitFor(
+      p2,
+      () =>
+        !document.getElementById('resultOverlay')?.hidden &&
+        Boolean(document.querySelector('#resultBody .card-name')?.textContent),
+      { timeout: 5000, label: 'skip to result' }
+    );
     const afterSkip = await p2.evaluate(() => ({
       hidden: document.getElementById('resultOverlay')?.hidden,
       name: document.querySelector('#resultBody .card-name')?.textContent || '',
     }));
     await p2.keyboard.press('Escape');
-    await waitFor(p2, () => document.getElementById('resultOverlay')?.hidden === true, { timeout: 5000, label: 'close result' });
+    await waitFor(p2, () => document.getElementById('resultOverlay')?.hidden === true, {
+      timeout: 5000,
+      label: 'close result',
+    });
     const closed = await p2.evaluate(() => document.getElementById('resultOverlay')?.hidden === true);
     const issues2 = await mon2.getIssues();
-    check('演出中按 Esc 先跳过演出', cutinShown && afterSkip.hidden === false && Boolean(afterSkip.name),
-      `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`);
-    check('再按一次才关掉结果层', closed && issues2.all.length === 0,
-      `关闭 ${closed}，错误 ${issues2.all.length}`);
+    check(
+      '演出中按 Esc 先跳过演出',
+      cutinShown && afterSkip.hidden === false && Boolean(afterSkip.name),
+      `cutin ${cutinShown}，结果 ${afterSkip.name || '无'}`
+    );
+    check('再按一次才关掉结果层', closed && issues2.all.length === 0, `关闭 ${closed}，错误 ${issues2.all.length}`);
     await p2.close();
   }
 
@@ -111,7 +125,7 @@ try {
     const p5 = await browser.newPage({ viewport: VIEWPORTS.mobile });
     const mon5 = await attachMonitors(p5);
     await p5.addInitScript(() => {
-      delete Navigator.prototype.serviceWorker;
+      Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
     });
     await p5.goto(base + '/index.html?sw=1', { waitUntil: 'load' });
     await waitForAppReady(p5, { timeout: 20000 });
@@ -120,13 +134,15 @@ try {
     await p5.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
     const after = await p5.evaluate(() => ({
       pulls: window.__mystica.save().pulls,
-      banner: [...document.querySelectorAll('body > pre')].some(p => p.textContent.includes('加载失败')),
+      banner: [...document.querySelectorAll('body > pre')].some((p) => p.textContent.includes('加载失败')),
       failShown: !document.getElementById('loadFail')?.hidden,
     }));
     const issues5 = await mon5.getIssues();
-    check('没有 Service Worker 时照常能玩',
+    check(
+      '没有 Service Worker 时照常能玩',
       after.pulls === before + 1 && !after.banner && !after.failShown && issues5.all.length === 0,
-      `pulls ${before}→${after.pulls}，错误横幅 ${after.banner}，错误 ${issues5.all.length}`);
+      `pulls ${before}→${after.pulls}，错误横幅 ${after.banner}，错误 ${issues5.all.length}`
+    );
     await p5.close();
   }
 
@@ -146,16 +162,22 @@ try {
       pool: document.getElementById('poolCount')?.textContent,
     }));
     const issues6 = await mon6.getIssues();
-    check('SW 注册失败不影响启动', ok.booted && ok.pool === '800' && issues6.all.length === 0,
-      `pool ${ok.pool}，错误 ${issues6.all.length}`);
+    check(
+      'SW 注册失败不影响启动',
+      ok.booted && ok.pool === '800' && issues6.all.length === 0,
+      `pool ${ok.pool}，错误 ${issues6.all.length}`
+    );
     await p6.close();
   }
 
   /* 7. 主流程零报错校验 */
   {
     const mainIssues = await mon.getIssues();
-    check('主流程 0 控制台/页面/网络/CSP 报错', mainIssues.all.length === 0,
-      mainIssues.all.slice(0, 2).join(' | ') || '0 issues');
+    check(
+      '主流程 0 控制台/页面/网络/CSP 报错',
+      mainIssues.all.length === 0,
+      mainIssues.all.slice(0, 2).join(' | ') || '0 issues'
+    );
     await page.close();
   }
 
@@ -166,7 +188,9 @@ try {
     await p3.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
         configurable: true,
-        get() { throw new DOMException('storage disabled', 'SecurityError'); },
+        get() {
+          throw new DOMException('storage disabled', 'SecurityError');
+        },
       });
     });
     await p3.goto(base + '/index.html', { waitUntil: 'load' });
@@ -179,9 +203,11 @@ try {
       name: document.querySelector('#resultBody .card-name')?.textContent || '',
     }));
     const issues3 = await mon3.getIssues();
-    check('禁用存储时仍能启动并抽卡',
+    check(
+      '禁用存储时仍能启动并抽卡',
       after.pulls === before + 1 && Boolean(after.name) && issues3.all.length === 0,
-      `pulls ${before}→${after.pulls}，卡 ${after.name || '无'}，错误 ${issues3.all.length}`);
+      `pulls ${before}→${after.pulls}，卡 ${after.name || '无'}，错误 ${issues3.all.length}`
+    );
     await p3.close();
   }
 
@@ -192,12 +218,16 @@ try {
     await p4.addInitScript(() => {
       const real = window.localStorage;
       const proxy = {
-        getItem: k => real.getItem(k),
-        removeItem: k => real.removeItem(k),
+        getItem: (k) => real.getItem(k),
+        removeItem: (k) => real.removeItem(k),
         clear: () => real.clear(),
-        key: i => real.key(i),
-        get length() { return real.length; },
-        setItem() { throw new DOMException('quota', 'QuotaExceededError'); },
+        key: (i) => real.key(i),
+        get length() {
+          return real.length;
+        },
+        setItem() {
+          throw new DOMException('quota', 'QuotaExceededError');
+        },
       };
       Object.defineProperty(window, 'localStorage', { configurable: true, get: () => proxy });
     });
@@ -208,22 +238,33 @@ try {
     await p4.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 }).catch(() => {});
     const after = await p4.evaluate(() => window.__mystica.save().pulls);
     const issues4 = await mon4.getIssues();
-    check('存储写满时仍能继续抽卡', after === before + 1 && issues4.all.length === 0,
-      `pulls ${before}→${after}，错误 ${issues4.all.length}`);
+    check(
+      '存储写满时仍能继续抽卡',
+      after === before + 1 && issues4.all.length === 0,
+      `pulls ${before}→${after}，错误 ${issues4.all.length}`
+    );
     await p4.close();
   }
 
   /* 10. 损坏的 localStorage 恢复（非法 JSON 与字段类型污染）：应当自愈并照常抽卡落盘 */
   for (const [label, payload] of [
     ['非法 JSON 存档自愈', '{corrupt json!!!'],
-    ['字段污染存档自愈', JSON.stringify({ v: 999, pulls: 'NaN', stardust: -999, cards: null, fav: 123, pity: 'broken', quests: 'bad' })],
+    [
+      '字段污染存档自愈',
+      JSON.stringify({ v: 999, pulls: 'NaN', stardust: -999, cards: null, fav: 123, pity: 'broken', quests: 'bad' }),
+    ],
   ]) {
     const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
     const pc = await ctx.newPage();
     const monC = await attachMonitors(pc);
-    await pc.addInitScript(({ k, v }) => {
-      try { localStorage.setItem(k, v); } catch {}
-    }, { k: STORE_KEY, v: payload });
+    await pc.addInitScript(
+      ({ k, v }) => {
+        try {
+          localStorage.setItem(k, v);
+        } catch {}
+      },
+      { k: STORE_KEY, v: payload }
+    );
     await pc.goto(base + '/index.html', { waitUntil: 'load' });
     await waitForAppReady(pc, { timeout: 20000 });
     const before = await pc.evaluate(() => {
@@ -232,17 +273,25 @@ try {
     });
     await pc.click('#pouch');
     await pc.waitForSelector('#resultOverlay:not([hidden])', { timeout: 8000 });
-    const after = await pc.evaluate(k => {
+    const after = await pc.evaluate((k) => {
       const s = window.__mystica.save();
       let persistedOk = false;
-      try { persistedOk = JSON.parse(localStorage.getItem(k) || 'null')?.pulls === s.pulls; } catch {}
+      try {
+        persistedOk = JSON.parse(localStorage.getItem(k) || 'null')?.pulls === s.pulls;
+      } catch {}
       return { pulls: s.pulls, stardust: s.stardust, persistedOk };
     }, STORE_KEY);
     const issuesC = await monC.getIssues();
-    check(label,
-      before.isObj && before.pulls === 0 && before.stardust >= 0
-      && after.pulls === 1 && after.persistedOk && issuesC.all.length === 0,
-      `pulls ${before.pulls}→${after.pulls} stardust=${after.stardust} persisted=${after.persistedOk} err=${issuesC.all.length}`);
+    check(
+      label,
+      before.isObj &&
+        before.pulls === 0 &&
+        before.stardust >= 0 &&
+        after.pulls === 1 &&
+        after.persistedOk &&
+        issuesC.all.length === 0,
+      `pulls ${before.pulls}→${after.pulls} stardust=${after.stardust} persisted=${after.persistedOk} err=${issuesC.all.length}`
+    );
     await ctx.close();
   }
 
@@ -254,105 +303,128 @@ try {
     await p7.addInitScript(() => {
       window.__shareCapture = null;
       const origClick = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
+      HTMLAnchorElement.prototype.click = function (...args) {
         if (this.download && typeof this.href === 'string' && this.href.startsWith('data:image/')) {
           window.__shareCapture = { download: this.download, href: this.href };
           return;
         }
-        return origClick.apply(this, arguments);
+        return origClick.apply(this, args);
       };
     });
 
     await p7.goto(base + '/index.html', { waitUntil: 'load' });
     await waitForAppReady(p7, { timeout: 20000 });
 
-    const verifyPng = (expectedW, expectedH, minChars) => p7.evaluate(async ({ expectedW, expectedH, minChars }) => {
-      const cap = window.__shareCapture;
-      if (!cap || typeof cap.href !== 'string') return { ok: false, reason: '未捕获到导出链接' };
-      if (!cap.href.startsWith('data:image/png;base64,') || cap.href.length < minChars) {
-        return { ok: false, reason: `data URL 异常（${cap.href.length} 字符）` };
-      }
-      const img = new Image();
-      const loaded = await new Promise(resolve => {
-        img.onload = () => resolve(true);
-        img.onerror = () => resolve(false);
-        img.src = cap.href;
-      });
-      if (!loaded) return { ok: false, reason: 'PNG 解码失败' };
-      const cv = document.createElement('canvas');
-      cv.width = img.naturalWidth;
-      cv.height = img.naturalHeight;
-      const g = cv.getContext('2d');
-      g.drawImage(img, 0, 0);
-      const data = g.getImageData(0, 0, cv.width, cv.height).data;
-      const colors = new Set();
-      let nonZeroAlpha = 0;
-      const step = Math.max(4, Math.floor(data.length / 4000) * 4);
-      for (let i = 0; i < data.length; i += step) {
-        if (data[i + 3] > 0) nonZeroAlpha++;
-        colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-        if (colors.size >= 8 && nonZeroAlpha > 0) break;
-      }
-      const ok = img.naturalWidth === expectedW && img.naturalHeight === expectedH && nonZeroAlpha > 0 && colors.size >= 3;
-      return {
-        ok,
-        download: cap.download,
-        bytes: cap.href.length,
-        w: img.naturalWidth,
-        h: img.naturalHeight,
-        colors: colors.size,
-        toast: (document.getElementById('toast')?.textContent || '').trim(),
-      };
-    }, { expectedW, expectedH, minChars });
+    const verifyPng = (expectedW, expectedH, minChars) =>
+      p7.evaluate(
+        async ({ expectedW, expectedH, minChars }) => {
+          const cap = window.__shareCapture;
+          if (!cap || typeof cap.href !== 'string') return { ok: false, reason: '未捕获到导出链接' };
+          if (!cap.href.startsWith('data:image/png;base64,') || cap.href.length < minChars) {
+            return { ok: false, reason: `data URL 异常（${cap.href.length} 字符）` };
+          }
+          const img = new Image();
+          const loaded = await new Promise((resolve) => {
+            img.onload = () => resolve(true);
+            img.onerror = () => resolve(false);
+            img.src = cap.href;
+          });
+          if (!loaded) return { ok: false, reason: 'PNG 解码失败' };
+          const cv = document.createElement('canvas');
+          cv.width = img.naturalWidth;
+          cv.height = img.naturalHeight;
+          const g = cv.getContext('2d');
+          g.drawImage(img, 0, 0);
+          const data = g.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set();
+          let nonZeroAlpha = 0;
+          const step = Math.max(4, Math.floor(data.length / 4000) * 4);
+          for (let i = 0; i < data.length; i += step) {
+            if (data[i + 3] > 0) nonZeroAlpha++;
+            colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+            if (colors.size >= 8 && nonZeroAlpha > 0) break;
+          }
+          const ok =
+            img.naturalWidth === expectedW && img.naturalHeight === expectedH && nonZeroAlpha > 0 && colors.size >= 3;
+          return {
+            ok,
+            download: cap.download,
+            bytes: cap.href.length,
+            w: img.naturalWidth,
+            h: img.naturalHeight,
+            colors: colors.size,
+            toast: (document.getElementById('toast')?.textContent || '').trim(),
+          };
+        },
+        { expectedW, expectedH, minChars }
+      );
 
     // 11a. 单卡分享图
     await p7.click('#drawOne');
     await p7.waitForSelector('#resultOverlay:not([hidden])', { timeout: 10000 });
     await p7.waitForSelector('#resultBody [data-share]', { state: 'visible', timeout: 5000 });
     await p7.click('#resultBody [data-fav]');
-    await p7.evaluate(() => { window.__shareCapture = null; });
+    await p7.evaluate(() => {
+      window.__shareCapture = null;
+    });
     await p7.click('#resultBody [data-share]');
     await waitFor(p7, () => !!window.__shareCapture, { timeout: 10000, label: 'single share png' });
     const singleImg = await verifyPng(1040, 1640, 2000);
     const issues7a = await mon7.getIssues();
-    check('单卡分享图生成有效 PNG',
-      singleImg.ok && /^symbol-.+\.png$/.test(singleImg.download || '') && singleImg.toast === '卡面已保存' && issues7a.all.length === 0,
-      `${singleImg.download || '无'} ${singleImg.w || 0}x${singleImg.h || 0} ${singleImg.bytes || 0}B toast=${singleImg.toast || ''} 错误=${issues7a.all.length}`);
+    check(
+      '单卡分享图生成有效 PNG',
+      singleImg.ok &&
+        /^symbol-.+\.png$/.test(singleImg.download || '') &&
+        singleImg.toast === '卡面已保存' &&
+        issues7a.all.length === 0,
+      `${singleImg.download || '无'} ${singleImg.w || 0}x${singleImg.h || 0} ${singleImg.bytes || 0}B toast=${singleImg.toast || ''} 错误=${issues7a.all.length}`
+    );
     await dismissResultOverlay(p7);
 
     // 11b. 十连分享图
     await p7.click('.dock-btn[data-view="market"]');
     await p7.click('[data-buy="ten"]');
     await p7.waitForSelector('#tenOverlay:not([hidden])', { timeout: 10000 });
-    await p7.evaluate(() => { window.__shareCapture = null; });
+    await p7.evaluate(() => {
+      window.__shareCapture = null;
+    });
     await p7.click('#tenShare');
     await waitFor(p7, () => !!window.__shareCapture, { timeout: 10000, label: 'ten share png' });
     const tenImg = await verifyPng(2160, 1520, 5000);
     const issues7b = await mon7.getIssues();
-    check('十连分享图生成有效 PNG',
-      tenImg.ok && tenImg.download === 'symbols-ten.png' && tenImg.toast === '十连图已保存' && issues7b.all.length === 0,
-      `${tenImg.download || '无'} ${tenImg.w || 0}x${tenImg.h || 0} ${tenImg.bytes || 0}B toast=${tenImg.toast || ''} 错误=${issues7b.all.length}`);
+    check(
+      '十连分享图生成有效 PNG',
+      tenImg.ok &&
+        tenImg.download === 'symbols-ten.png' &&
+        tenImg.toast === '十连图已保存' &&
+        issues7b.all.length === 0,
+      `${tenImg.download || '无'} ${tenImg.w || 0}x${tenImg.h || 0} ${tenImg.bytes || 0}B toast=${tenImg.toast || ''} 错误=${issues7b.all.length}`
+    );
     await dismissTenOverlay(p7);
 
     // 11c. 存档导出 → 清空 → 导入往返（含刷新持久性校验）
     // renderHome 仅在激活主页视图时刷新 #uniqueCount，切回主页后再校验导出/清空/导入与刷新往返
     await p7.click('.dock-btn[data-view="home"]');
-    await waitFor(p7, () => document.body.dataset.view === 'home', { timeout: 5000, label: 'home before save roundtrip' });
-    const snapshot = () => p7.evaluate(() => {
-      const s = window.__mystica.save();
-      const sortedCards = Object.fromEntries(Object.entries(s.cards || {}).sort(([a], [b]) => a.localeCompare(b)));
-      return {
-        v: s.v,
-        pulls: s.pulls,
-        stardust: s.stardust,
-        exp: s.exp,
-        fav: [...(s.fav || [])].sort(),
-        cards: sortedCards,
-        unique: Object.keys(sortedCards).length,
-        domUnique: (document.getElementById('uniqueCount')?.textContent || '').trim(),
-        domDust: (document.getElementById('stardust')?.textContent || '').trim(),
-      };
+    await waitFor(p7, () => document.body.dataset.view === 'home', {
+      timeout: 5000,
+      label: 'home before save roundtrip',
     });
+    const snapshot = () =>
+      p7.evaluate(() => {
+        const s = window.__mystica.save();
+        const sortedCards = Object.fromEntries(Object.entries(s.cards || {}).sort(([a], [b]) => a.localeCompare(b)));
+        return {
+          v: s.v,
+          pulls: s.pulls,
+          stardust: s.stardust,
+          exp: s.exp,
+          fav: [...(s.fav || [])].sort(),
+          cards: sortedCards,
+          unique: Object.keys(sortedCards).length,
+          domUnique: (document.getElementById('uniqueCount')?.textContent || '').trim(),
+          domDust: (document.getElementById('stardust')?.textContent || '').trim(),
+        };
+      });
 
     const before = await snapshot();
     await p7.click('#openData');
@@ -379,21 +451,34 @@ try {
     const issues7c = await mon7.getIssues();
 
     const sameState = (a, b) =>
-      a.pulls === b.pulls
-      && a.stardust === b.stardust
-      && a.exp === b.exp
-      && JSON.stringify(a.cards) === JSON.stringify(b.cards)
-      && JSON.stringify(a.fav) === JSON.stringify(b.fav)
-      && a.domUnique === String(a.unique)
-      && a.domDust === String(a.stardust);
+      a.pulls === b.pulls &&
+      a.stardust === b.stardust &&
+      a.exp === b.exp &&
+      JSON.stringify(a.cards) === JSON.stringify(b.cards) &&
+      JSON.stringify(a.fav) === JSON.stringify(b.fav) &&
+      a.domUnique === String(a.unique) &&
+      a.domDust === String(a.stardust);
 
-    const clearedOk = armedText === '再点一次确认' && midPulls === before.pulls
-      && cleared.pulls === 0 && cleared.unique === 0 && cleared.stardust === 220 && cleared.fav.length === 0;
-    const roundTripOk = before.unique > 0 && before.fav.length === 1
-      && clearedOk && sameState(restored, before) && sameState(afterReload, before) && issues7c.all.length === 0;
+    const clearedOk =
+      armedText === '再点一次确认' &&
+      midPulls === before.pulls &&
+      cleared.pulls === 0 &&
+      cleared.unique === 0 &&
+      cleared.stardust === 220 &&
+      cleared.fav.length === 0;
+    const roundTripOk =
+      before.unique > 0 &&
+      before.fav.length === 1 &&
+      clearedOk &&
+      sameState(restored, before) &&
+      sameState(afterReload, before) &&
+      issues7c.all.length === 0;
 
-    check('存档导出/清空/导入往返还原收藏与星辰', roundTripOk,
-      `原 ${before.unique}张/${before.stardust}星辰 → 清空 ${cleared.unique}张/${cleared.stardust}星辰 → 还原 ${restored.unique}张/${restored.stardust}星辰（刷新后 ${afterReload.unique}张/${afterReload.stardust}星辰），错误=${issues7c.all.length}`);
+    check(
+      '存档导出/清空/导入往返还原收藏与星辰',
+      roundTripOk,
+      `原 ${before.unique}张/${before.stardust}星辰 → 清空 ${cleared.unique}张/${cleared.stardust}星辰 → 还原 ${restored.unique}张/${restored.stardust}星辰（刷新后 ${afterReload.unique}张/${afterReload.stardust}星辰），错误=${issues7c.all.length}`
+    );
     await p7.close();
   }
 
@@ -415,11 +500,13 @@ try {
         const idxState = await p8.evaluate(async () => {
           const script = document.getElementById('poolIndex');
           let parsed = false;
-          try { parsed = Boolean(script && script.type === 'application/json' && JSON.parse(script.textContent)); } catch {}
+          try {
+            parsed = Boolean(script && script.type === 'application/json' && JSON.parse(script.textContent));
+          } catch {}
           let active = false;
           if ('serviceWorker' in navigator) {
             const r = await navigator.serviceWorker.ready;
-            active = Boolean(r && r.active);
+            active = Boolean(r?.active);
           }
           return { parsed, active };
         });
@@ -435,13 +522,18 @@ try {
         };
       });
       if (!info.csp || /\bframe-ancestors\b/i.test(info.csp)) metaProblems.push(`${path}: meta CSP 异常`);
-      if (info.ref !== 'strict-origin-when-cross-origin') metaProblems.push(`${path}: meta referrer=${info.ref || '无'}`);
+      if (info.ref !== 'strict-origin-when-cross-origin')
+        metaProblems.push(`${path}: meta referrer=${info.ref || '无'}`);
     }
 
     const issues8 = await mon8.getIssues();
-    check('5 页 meta CSP/referrer 与 SW/poolIndex 零违规加载',
+    check(
+      '5 页 meta CSP/referrer 与 SW/poolIndex 零违规加载',
       metaProblems.length === 0 && poolIndexOk && swActive && issues8.all.length === 0,
-      [...metaProblems, ...(poolIndexOk ? [] : ['poolIndex 异常']), ...(swActive ? [] : ['SW 未激活']), ...issues8.all].slice(0, 3).join(' | ') || '5/5 页 0 违规，SW active');
+      [...metaProblems, ...(poolIndexOk ? [] : ['poolIndex 异常']), ...(swActive ? [] : ['SW 未激活']), ...issues8.all]
+        .slice(0, 3)
+        .join(' | ') || '5/5 页 0 违规，SW active'
+    );
     await p8.close();
   }
 } finally {
@@ -449,6 +541,6 @@ try {
   stop();
 }
 
-const failed = results.filter(x => !x).length;
+const failed = results.filter((x) => !x).length;
 console.log(failed ? `\n${failed} 项失败` : `\n全部通过（${results.length} 项）`);
 process.exit(failed ? 1 : 0);

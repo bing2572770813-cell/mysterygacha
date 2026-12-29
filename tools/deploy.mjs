@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hasFlag, ROOT } from './lib/common.mjs';
+import { ROOT, hasFlag } from './lib/common.mjs';
 
 export function defaultRunner(cmd, args, { cwd = ROOT, capture = false } = {}) {
   const res = spawnSync(cmd, args, {
@@ -80,12 +80,14 @@ export function runDeploy({
   const statusRes = runner('git', statusArgs, { cwd, capture: true });
   if (!isSuccess(statusRes)) {
     const code = failCode(statusRes);
-    error(`发版中止：无法检查 Git 工作区状态（${formatCommand('git', statusArgs)}）：${formatFailureDetail(statusRes)}`);
+    error(
+      `发版中止：无法检查 Git 工作区状态（${formatCommand('git', statusArgs)}）：${formatFailureDetail(statusRes)}`
+    );
     return { ok: false, code, step: 'status' };
   }
   const dirtyLines = String(statusRes.stdout || '')
     .split(/\r?\n/)
-    .filter(line => line.trim().length > 0);
+    .filter((line) => line.trim().length > 0);
   if (dirtyLines.length > 0) {
     error('发版中止：工作区存在未提交或未跟踪的改动（本脚本不会自动暂存或提交，请先显式提交或清理）：');
     for (const line of dirtyLines) {
@@ -113,7 +115,9 @@ export function runDeploy({
   const workflowRes = runner('gh', workflowArgs, { cwd, capture: false });
   if (!isSuccess(workflowRes)) {
     const code = failCode(workflowRes);
-    error(`发版中止：触发 GitHub Actions 失败（${formatCommand('gh', workflowArgs)}）：${formatFailureDetail(workflowRes)}`);
+    error(
+      `发版中止：触发 GitHub Actions 失败（${formatCommand('gh', workflowArgs)}）：${formatFailureDetail(workflowRes)}`
+    );
     return { ok: false, code, step: 'workflow' };
   }
 
