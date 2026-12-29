@@ -307,12 +307,32 @@ let batchDepth = 0;
 let persistDirty = false;
 let microtaskScheduled = false;
 
+function ensureFastSaveInvariants(s) {
+  s.v = SAVE_VERSION;
+  s.stardust = nonNegNum(s.stardust, 220);
+  s.exp = nonNegNum(s.exp, 0);
+  s.pulls = nonNegInt(s.pulls, 0);
+  s.synths = nonNegInt(s.synths, 0);
+  s.chestReady = nonNegInt(s.chestReady, 0);
+  s.chestValue = nonNegNum(s.chestValue, 0);
+  s.opened = nonNegInt(s.opened, 0);
+  if (Array.isArray(s.history) && s.history.length > MAX_HISTORY) {
+    s.history.splice(0, s.history.length - MAX_HISTORY);
+  }
+  if (s.analytics && Array.isArray(s.analytics.recentHighPity) && s.analytics.recentHighPity.length > HIGH_PITY_LIMIT) {
+    s.analytics.recentHighPity.splice(0, s.analytics.recentHighPity.length - HIGH_PITY_LIMIT);
+  }
+}
+
 function writeSaveNow() {
   persistDirty = false;
   ctx.rev++;
   saveMutationSeq++;
-  const clean = sanitizeSave(ctx.save, SAVE_VERSION);
-  applySave(clean);
+  if (!isPlainObject(ctx.save)) {
+    applySave(sanitizeSave(ctx.save, SAVE_VERSION));
+  } else {
+    ensureFastSaveInvariants(ctx.save);
+  }
   const json = JSON.stringify(ctx.save);
   if (json !== lastSavedJson) {
     safeSetItem(STORE, json);
