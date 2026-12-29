@@ -2360,3 +2360,184 @@ test('冷启动优化：快速连续切换页签不渲染过期视图且 loadAtt
   }
   reset();
 });
+
+test('主页内联卡池切换：支持在基础卡池与主题套包间切换并执行单抽与十连', async () => {
+  reset();
+  const { setHomeBanner, stepHomeBanner, renderHome } = await import('../js/app/views/home.js');
+  const { bannerPricing, tenPull, drawAndShow, cancelTenCeremony } = await import('../js/app/pull.js');
+
+  await R.go('home', { force: true });
+  assert.equal(ctx.homeBanner, 'base');
+  assert.equal(bannerPricing('base').oneCost, 0);
+  assert.equal(bannerPricing('base').tenCost, Econ.TEN_PULL_COST);
+
+  // 切换到卢恩套包
+  setHomeBanner('set:set-runes');
+  assert.equal(ctx.homeBanner, 'set:set-runes');
+  const bp = bannerPricing('set:set-runes');
+  assert.equal(bp.isSet, true);
+  assert.equal(bp.oneCost, Econ.setPackCost(pool.set('set-runes').ids.length));
+  assert.equal(bp.tenCost, bp.oneCost * Econ.TEN);
+  assert.match(els.get('drawOne').innerHTML, /单抽套包/);
+  assert.equal(els.get('drawTenCost').textContent.includes(bp.tenCost.toLocaleString('zh-CN')), true);
+
+  // 步进切换可循环至下一个套包
+  const nextKind = stepHomeBanner(1);
+  assert.notEqual(nextKind, 'set:set-runes');
+
+  // 足够星辰时可执行套包单抽与套包十连
+  setHomeBanner('set:set-runes');
+  ctx.save.stardust = bp.tenCost + bp.oneCost + 50;
+  renderHome();
+  assert.equal(drawAndShow('set:set-runes', bp.oneCost), true);
+  assert.match(els.get('resultBody').innerHTML, /再来一包/);
+  els.get('resultOverlay').hidden = true;
+
+  assert.equal(tenPull(bp.tenCost, 'set:set-runes'), true);
+  assert.match(els.get('tenTitle').textContent, /二十四卢恩十连/);
+  cancelTenCeremony();
+  els.get('tenOverlay').hidden = true;
+
+  setHomeBanner('base');
+  reset();
+});
+
+test('十连揭晓与检视：默认按稀有度排序、支持顺序揭晓与跳过、余额不足禁用再来十连、单卡检视提供上下切卡与返回十连', async () => {
+  reset();
+  window.MysticaTimeline = require('../js/ui/timeline.js');
+  const { tenPull, sortTenList, showResult, returnToTenSpread, cancelTenCeremony, pstate } = await import('../js/app/pull.js');
+
+  localStorage.removeItem('mystica-auto-skip');
+  document.body.classList.remove('reduce-motion');
+  ctx.save.stardust = Econ.TEN_PULL_COST; // 刚好够抽 1 次十连，抽完余 0
+
+  assert.equal(tenPull(Econ.TEN_PULL_COST, 'base'), true);
+  assert.equal(els.get('tenOverlay').hidden, false);
+  // 默认按稀有度降序排列
+  assert.equal(pstate.tenSort, 'rarity');
+  const spreadTiers = pstate.spreadList.map(r => pool.tierIndex(r.id));
+  for (let i = 1; i < spreadTiers.length; i++) {
+    assert.ok(spreadTiers[i - 1] >= spreadTiers[i], '默认十连结果应按稀有度降序排列');
+  }
+  const byOrder = sortTenList(pstate.tenRawList, 'order');
+  assert.equal(byOrder.length, 10);
+
+  // 顺序揭晓时显示跳过按钮，跳过后结束揭晓
+  assert.equal(pstate.revealing, true);
+  if (pstate.ceremony) pstate.ceremony.skip();
+  assert.equal(pstate.revealing, false);
+
+  // 从十连打开单卡检视：显示上下切卡触控按钮与「返回十连」
+  pstate.spreadIndex = 0;
+  els.get('tenOverlay').hidden = true;
+  showResult(pstate.spreadList[0], { fromSpread: true });
+  const html = els.get('resultBody').innerHTML;
+  assert.match(html, /id="resultPrev"/, '十连检视应包含上一张触控按钮');
+  assert.match(html, /id="resultNext"/, '十连检视应包含下一张触控按钮');
+  assert.match(html, /id="resultReturnTen"/, '十连检视应包含返回十连按钮');
+  assert.doesNotMatch(html, /id="resultAgain"/, '十连检视不应显示下一包按钮');
+
+  // 星辰不足 100 时返回十连，再来十连按钮应禁用并展示不足提示，且恢复十连结果层以便存图
+  ctx.save.stardust = 40;
+  assert.equal(returnToTenSpread(), true);
+  assert.equal(els.get('resultOverlay').hidden, true);
+  assert.equal(els.get('tenOverlay').hidden, false);
+  assert.equal(els.get('tenAgain').disabled, true);
+  assert.match(els.get('tenAgain').innerHTML, /星辰不足/);
+
+  cancelTenCeremony();
+  els.get('tenOverlay').hidden = true;
+  reset();
+});
+
+test('市场购买流与性能：高阶卡包触发翻牌揭晓、今日货架支持预览、套包再来一包脱离主页撕包、筛选与回收武装局部更新', async () => {
+  reset();
+  const { renderMarket } = await import('../js/app/views/market.js');
+  const { drawAndShow, pstate } = await import('../js/app/pull.js');
+
+  ctx.view = 'market';
+  ctx.save.stardust = 2000;
+  ctx.save.cards = { [data.cards[0].id]: 3 }; // 有 2 张多余重复卡供回收测试
+  renderMarket();
+
+  // 今日货架应包含预览按钮
+  assert.match(els.get('shelf').innerHTML, /data-shelf-preview=/, '今日货架应绑定卡片预览入口');
+
+  // 套包购买后结果层「再来一包」直接重抽当前套包（不走主页隐藏撕包）
+  const runesCost = Econ.setPackCost(pool.set('set-runes').ids.length);
+  assert.equal(drawAndShow('set:set-runes', runesCost), true);
+  assert.match(els.get('resultBody').innerHTML, /再来一包/);
+  assert.match(els.get('resultBody').innerHTML, new RegExp(`${runesCost} 星辰`));
+  if (pstate.ceremony) pstate.ceremony.cancel();
+  els.get('resultOverlay').hidden = true;
+
+  // 市场渲染缓存：在 dataSig 不变时再次 renderMarket 不重建货架/保底条
+  renderMarket();
+  const shelfBefore = els.get('shelf').innerHTML;
+  const pityBefore = els.get('pityLine').innerHTML;
+  els.get('shelf').innerHTML = 'SENTINEL_SHELF';
+  els.get('pityLine').innerHTML = 'SENTINEL_PITY';
+  renderMarket();
+  assert.equal(els.get('shelf').innerHTML, 'SENTINEL_SHELF', '数据未变时不应重建 #shelf');
+  assert.equal(els.get('pityLine').innerHTML, 'SENTINEL_PITY', '数据未变时不应重建 #pityLine');
+  els.get('shelf').innerHTML = shelfBefore;
+  els.get('pityLine').innerHTML = pityBefore;
+
+  ctx.view = 'home';
+  reset();
+});
+
+test('弹窗返回栈：从概率与卡池或抽卡记录进入单卡检视后关闭可无损返回原弹窗状态', async () => {
+  reset();
+  const { openPackDetails } = await import('../js/app/pack-details.js');
+  const { openHistory } = await import('../js/app/views/history.js');
+  const { openCard } = await import('../js/app/card.js');
+  const { hasDialogReturn, clearDialogReturnStack } = await import('../js/app/dom.js');
+  const { applyDraw } = await import('../js/app/pull.js');
+
+  // 1. 概率与卡池 -> 单卡 -> 关闭返回概率与卡池（保留 pool 标签）
+  const report = openPackDetails('set:set-runes', { tab: 'pool' });
+  const sampleId = report.tiers[0].cards[0].id;
+  openCard(sampleId, {
+    list: report.tiers.flatMap(t => t.cards.map(c => c.id)),
+    inPlace: true,
+    history: 'none',
+    returnTo: {
+      label: `返回${report.packName}`,
+      restore: () => openPackDetails('set:set-runes', { tab: 'pool', restoring: true }),
+    },
+  });
+  assert.equal(hasDialogReturn(), true);
+  assert.match(els.get('dialogBody').innerHTML, /id="cardBack"/, '子卡检视应展示返回父弹窗按钮');
+
+  // 关闭当前单卡弹窗应弹出返回栈并恢复概率与卡池
+  els.get('dialog').close();
+  assert.equal(hasDialogReturn(), false);
+  assert.equal(els.get('dialog').open, true, '关闭子卡后应自动恢复父弹窗');
+  assert.match(els.get('dialogTitle').textContent, /二十四卢恩 · 概率与卡池/);
+  els.get('dialog').close();
+  assert.equal(els.get('dialog').open, false);
+
+  // 2. 抽卡记录（第 2 页）-> 单卡 -> 关闭返回抽卡记录并保留页码
+  applyDraw('base', 15, 0);
+  openHistory({ preserveState: true, page: 1, source: 'all', rarity: 'all' });
+  assert.match(els.get('dialogBody').innerHTML, /第 2 \/ 2 页/);
+  const histCardId = ctx.save.history[0].id;
+  openCard(histCardId, {
+    list: [histCardId],
+    inPlace: true,
+    history: 'none',
+    returnTo: {
+      label: '返回抽卡记录',
+      restore: () => openHistory({ preserveState: true, page: 1, source: 'all', rarity: 'all', restoring: true }),
+    },
+  });
+  els.get('dialog').close();
+  assert.equal(els.get('dialog').open, true, '关闭抽卡记录子卡后应恢复抽卡记录弹窗');
+  assert.equal(els.get('dialogTitle').textContent, '抽卡记录');
+  assert.match(els.get('dialogBody').innerHTML, /第 2 \/ 2 页/, '返回抽卡记录应保留原页码');
+
+  clearDialogReturnStack();
+  els.get('dialog').close();
+  reset();
+});

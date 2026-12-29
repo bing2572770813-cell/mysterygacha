@@ -3,9 +3,10 @@ import { ctx } from './../ctx.js';
 import { $, esc, fmt, toast } from './../dom.js';
 import { persist, grantCard, todayKey, questTrack, checkTrophies } from './../store.js';
 import { sfx } from './../sfx.js';
-import { drawAndShow, tenPull, setMissing, pityLine } from './../pull.js';
+import { drawAndShow, tenPull, showResult, setMissing, pityLine } from './../pull.js';
 import { PACK_SET_MIN_CARDS } from './../progression.js';
 import { openPackDetails } from './../pack-details.js';
+import { openCard } from './../card.js';
 
 const Econ = window.MysticaEconomy;
 const Pool = window.MysticaPool;
@@ -17,7 +18,11 @@ const renderAll = () => ctx.renderAll();
 let packFilter = 'all';
 let salvageArmed = false;
 let salvageTimer = 0;
-let lastMarketSig = '';
+let lastDataSig = '';
+let lastFilterRendered = '';
+let cachedMissingBySet = null;
+let cachedAllTiles = [];
+let cachedDupes = { copies: 0, dust: 0 };
 const ALL_R_PLUS = pool.byTier.slice(1).flat();
 const PACK_SETS = pool.sets.filter(s => s.ids.length >= PACK_SET_MIN_CARDS);
 
@@ -152,10 +157,28 @@ function ensureMarketBar() {
   return bar;
 }
 
+function salvageBtnLabel(dupes) {
+  if (dupes.copies <= 0) return '暂无多余重复卡';
+  return salvageArmed
+    ? `再点一次确认回收（+${fmt(dupes.dust)} 星辰）`
+    : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`;
+}
+
+function syncSalvageButton() {
+  const salvageBtn = $('salvageDupes');
+  if (!salvageBtn) return;
+  const dupes = cachedDupes;
+  if (dupes.copies <= 0 && salvageArmed) resetSalvageArm();
+  salvageBtn.textContent = salvageBtnLabel(dupes);
+  salvageBtn.disabled = dupes.copies <= 0;
+  if (salvageBtn.classList) salvageBtn.classList.toggle('primary', dupes.copies > 0 && salvageArmed);
+}
+
 function renderMarketBar(packSets, missingBySet) {
   const bar = ensureMarketBar();
   if (!bar) return;
-  const getMiss = s => (missingBySet ? missingBySet.get(s.id) : setMissing(s));
+  const map = missingBySet || cachedMissingBySet;
+  const getMiss = s => (map && map.has(s.id) ? map.get(s.id) : setMissing(s));
   const allSets = Array.isArray(pool.sets) ? pool.sets : packSets;
   let doneSets = 0;
   for (let i = 0; i < allSets.length; i++) {
@@ -168,14 +191,10 @@ function renderMarketBar(packSets, missingBySet) {
   }
   const dust = save.stardust;
   const freeBadge = save.shelf.free ? '今日免费已领' : '今日免费可领';
-  const dupes = duplicateStats();
+  const dupes = cachedDupes;
   if (dupes.copies <= 0 && salvageArmed) resetSalvageArm();
 
-  const salvageBtnText = dupes.copies <= 0
-    ? '暂无多余重复卡'
-    : (salvageArmed
-      ? `再点一次确认回收（+${fmt(dupes.dust)} 星辰）`
-      : `回收 ${dupes.copies} 张重复卡（+${fmt(dupes.dust)} 星辰）`);
+  const salvageBtnText = salvageBtnLabel(dupes);
 
   bar.innerHTML = `
     <div class="market-wallet-top">
@@ -200,15 +219,15 @@ function renderMarketBar(packSets, missingBySet) {
   const salvageBtn = $('salvageDupes');
   if (salvageBtn) {
     salvageBtn.onclick = () => {
-      if (dupes.copies <= 0) return;
+      if (cachedDupes.copies <= 0) return;
       if (!salvageArmed) {
         salvageArmed = true;
         clearTimeout(salvageTimer);
         salvageTimer = setTimeout(() => {
           salvageArmed = false;
-          renderMarketBar(packSets);
+          syncSalvageButton();
         }, 4000);
-        renderMarketBar(packSets);
+        syncSalvageButton();
         toast('再点一次即可确认回收多余重复卡');
         return;
       }
@@ -324,21 +343,45 @@ function renderLateGameVault() {
     <div class="vault-grid">${vaultCardsHtml}</div>
     <div class="boost-grid">${boostCardsHtml}</div>`;
 
+  const buyVaultOffer = offerId => {
+    const offer = VAULT_OFFERS.find(v => v.id === offerId);
+    if (!offer) return false;
+    const missing = unownedInRange(offer.minTier, offer.maxTier);
+    if (!missing.length) { toast('该档位符号已全部收录'); return false; }
+    if (save.stardust < offer.cost) { toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`); return false; }
+    const pickedId = missing[Math.floor(Math.random() * missing.length)];
+    save.stardust -= offer.cost;
+    questTrack('exchange');
+    const granted = grantCard(pickedId);
+    sfx.complete();
+    const leftCount = Math.max(0, missing.length - 1);
+    const nextLack = Math.max(0, offer.cost - save.stardust);
+    const repeatDisabled = leftCount <= 0 || nextLack > 0;
+    const repeatSub = leftCount <= 0
+      ? '该档已全收录'
+      : (nextLack > 0 ? `缺 ${fmt(nextLack)} 星辰` : `${fmt(offer.cost)} 星辰`);
+    showResult(
+      {
+        id: pickedId,
+        isNew: granted ? Boolean(granted.isNew) : true,
+        dust: granted ? Number(granted.dust) || 0 : 0,
+        tier: pool.tierIndex(pickedId),
+        vaultName: offer.name,
+      },
+      {
+        kind: 'vault:' + offer.id,
+        cost: offer.cost,
+        repeatLabel: '再开一匣',
+        repeatSub,
+        repeatDisabled,
+        onRepeat: () => buyVaultOffer(offer.id),
+      },
+    );
+    return true;
+  };
+
   box.querySelectorAll('[data-vault]').forEach(btn => {
-    btn.onclick = () => {
-      const offer = VAULT_OFFERS.find(v => v.id === btn.dataset.vault);
-      if (!offer) return;
-      const missing = unownedInRange(offer.minTier, offer.maxTier);
-      if (!missing.length) { toast('该档位符号已全部收录'); return; }
-      if (save.stardust < offer.cost) { toast(`星辰不足，还差 ${fmt(offer.cost - save.stardust)} 星辰`); return; }
-      const pickedId = missing[Math.floor(Math.random() * missing.length)];
-      save.stardust -= offer.cost;
-      questTrack('exchange');
-      grantCard(pickedId);
-      sfx.complete();
-      const card = pool.card(pickedId);
-      toast(`开启${offer.name} · 收录「${card.name_cn}」(${card.rarity})`);
-    };
+    btn.onclick = () => buyVaultOffer(btn.dataset.vault);
   });
 
   box.querySelectorAll('[data-boost]').forEach(btn => {
@@ -379,6 +422,73 @@ function ensurePackFilters() {
   return bar;
 }
 
+function syncPackFilterButtons() {
+  const bar = $('shopFilters');
+  if (!bar || typeof bar.querySelectorAll !== 'function') return;
+  bar.querySelectorAll('[data-pack-filter]').forEach(b => {
+    const on = (b.dataset.packFilter || 'all') === packFilter;
+    if (b.classList) b.classList.toggle('is-on', on);
+    if (typeof b.setAttribute === 'function') b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderShopGrid() {
+  const shopEl = $('shop');
+  if (!shopEl) return;
+  lastFilterRendered = packFilter;
+  const visibleTiles = cachedAllTiles.filter(t => {
+    if (packFilter === 'pity') return t.pity;
+    if (packFilter === 'incomplete') return !t.done;
+    if (packFilter === 'affordable') return save.stardust >= (Number(t.cost) || 0);
+    return true;
+  });
+
+  if (!visibleTiles.length) {
+    shopEl.innerHTML = `<div class="empty shop-empty">当前筛选下暂无卡包，可切换回「全部卡包」查看</div>`;
+    return;
+  }
+
+  shopEl.innerHTML = visibleTiles.map(t => {
+    const cost = Number(t.cost) || 0;
+    const lack = Math.max(0, cost - save.stardust);
+    const disabled = lack > 0;
+    const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
+    const btnLabel = disabled
+      ? `${cost} 星辰<small class="tile-lack">缺 ${lack}</small>`
+      : `${cost} 星辰`;
+    const barHtml = t.pct === null
+      ? ''
+      : `<div class="tile-bar" aria-hidden="true"><i style="width:${t.pct}%"></i></div>`;
+
+    return `<div class="pack-tile${t.pity ? ' is-pity' : ''}" title="${esc(t.tip)}" style="--pack-accent:${t.theme.accent}">
+      <div class="tile-mark" aria-hidden="true" style="--pack-bg:${t.theme.bg};--pack-shadow:${t.theme.shadow}">${t.emblem}</div>
+      <p class="tile-name">${esc(t.name)}</p>
+      <p class="tile-sub">${t.subHtml}</p>
+      ${barHtml}
+      <p class="tile-meta">${t.metaHtml}</p>
+      <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
+      <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
+    </div>`;
+  }).join('');
+
+  shopEl.querySelectorAll('[data-buy]').forEach(b => {
+    b.onclick = () => {
+      const key = b.dataset.buy;
+      let ok = false;
+      if (key === 'ten') ok = tenPull(Econ.TEN_PULL_COST);
+      else {
+        const s = pool.set(key.slice(4));
+        ok = drawAndShow(key, s ? Econ.setPackCost(s.ids.length) : Econ.setPackCost(1));
+      }
+      if (ok) renderAll();
+    };
+  });
+
+  shopEl.querySelectorAll('[data-pack-details]').forEach(b => {
+    b.onclick = () => openPackDetails(b.dataset.packDetails);
+  });
+}
+
 function renderPackFilters(counts) {
   const bar = ensurePackFilters();
   if (!bar) return;
@@ -394,8 +504,11 @@ function renderPackFilters(counts) {
   }).join('');
   bar.querySelectorAll('[data-pack-filter]').forEach(b => {
     b.onclick = () => {
-      packFilter = b.dataset.packFilter || 'all';
-      renderMarket();
+      const nextFilter = b.dataset.packFilter || 'all';
+      if (nextFilter === packFilter) return;
+      packFilter = nextFilter;
+      syncPackFilterButtons();
+      renderShopGrid();
     };
   });
 }
@@ -410,10 +523,17 @@ export function renderMarket() {
   }
   const reroll = currentShelfReroll();
   const pity = save.pity || {};
-  const mSig = `${ctx.rev}|${today}|${packFilter}|${salvageArmed ? 1 : 0}|${save.stardust}|${save.shelf.free ? 1 : 0}|${reroll}|${Object.keys(save.cards || {}).length}|${pity.sr}|${pity.ssr}|${pity.ur}`;
+  const dataSig = `${ctx.rev}|${today}|${save.stardust}|${save.shelf.free ? 1 : 0}|${reroll}|${Object.keys(save.cards || {}).length}|${pity.sr}|${pity.ssr}|${pity.ur}`;
   const shopCheck = $('shop');
-  if (mSig === lastMarketSig && shopCheck && shopCheck.childElementCount) return;
-  lastMarketSig = mSig;
+  if (dataSig === lastDataSig && cachedMissingBySet && shopCheck && shopCheck.childElementCount) {
+    if (packFilter !== lastFilterRendered) {
+      syncPackFilterButtons();
+      renderShopGrid();
+    }
+    syncSalvageButton();
+    return;
+  }
+  lastDataSig = dataSig;
 
   const packSets = PACK_SETS;
   const missingBySet = new Map();
@@ -421,6 +541,8 @@ export function renderMarket() {
     const s = pool.sets[i];
     missingBySet.set(s.id, setMissing(s));
   }
+  cachedMissingBySet = missingBySet;
+  cachedDupes = duplicateStats();
   renderMarketBar(packSets, missingBySet);
 
   const ids = shelfCards(reroll);
@@ -489,15 +611,25 @@ export function renderMarket() {
           <b title="${esc(c.name_cn)}">${esc(c.name_cn)}</b>
           <span class="tier-badge">${esc(c.rarity)}</span>
         </div>
-        <div class="shelf-card-body">
-          ${Face.face(c, { size: 64 })}
-          <span class="muted shelf-card-sys">${esc(c.system)}</span>
-        </div>
+        <button class="shelf-card-preview" type="button" data-shelf-preview="${esc(id)}" aria-label="预览「${esc(c.name_cn)}」卡面与介绍">
+          <div class="shelf-card-body">
+            ${Face.face(c, { size: 64 })}
+            <span class="muted shelf-card-sys">${esc(c.system)}</span>
+          </div>
+          <span class="shelf-preview-hint">点击预览</span>
+        </button>
         <p class="shelf-card-tag${!owned && setMiss === 1 ? ' is-accent' : ''}">${esc(valueTag)}</p>
         <p class="shelf-card-hint">${esc(setHint)}</p>
         <button class="btn${!disabled ? ' primary' : ''}" type="button" data-shelf="${esc(id)}"${tip}${disabled ? ' disabled' : ''}>${esc(label)}</button>
       </div>`;
     }).join('');
+
+    shelfEl.querySelectorAll('[data-shelf-preview]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.shelfPreview;
+        if (id) openCard(id, { list: ids });
+      };
+    });
 
     shelfEl.querySelectorAll('[data-shelf]').forEach(b => {
       b.onclick = () => {
@@ -589,6 +721,7 @@ export function renderMarket() {
     }),
   ];
 
+  cachedAllTiles = allTiles;
   const counts = {
     all: allTiles.length,
     pity: allTiles.filter(t => t.pity).length,
@@ -596,60 +729,7 @@ export function renderMarket() {
     affordable: allTiles.filter(t => save.stardust >= (Number(t.cost) || 0)).length,
   };
   renderPackFilters(counts);
-
-  const visibleTiles = allTiles.filter(t => {
-    if (packFilter === 'pity') return t.pity;
-    if (packFilter === 'incomplete') return !t.done;
-    if (packFilter === 'affordable') return save.stardust >= (Number(t.cost) || 0);
-    return true;
-  });
-
-  const shopEl = $('shop');
-  if (shopEl) {
-    if (!visibleTiles.length) {
-      shopEl.innerHTML = `<div class="empty shop-empty">当前筛选下暂无卡包，可切换回「全部卡包」查看</div>`;
-    } else {
-      shopEl.innerHTML = visibleTiles.map(t => {
-        const cost = Number(t.cost) || 0;
-        const lack = Math.max(0, cost - save.stardust);
-        const disabled = lack > 0;
-        const btnTip = disabled ? ` title="${esc(`星辰不足，需要 ${cost} 星辰，还差 ${lack} 星辰`)}"` : '';
-        const btnLabel = disabled
-          ? `${cost} 星辰<small class="tile-lack">缺 ${lack}</small>`
-          : `${cost} 星辰`;
-        const barHtml = t.pct === null
-          ? ''
-          : `<div class="tile-bar" aria-hidden="true"><i style="width:${t.pct}%"></i></div>`;
-
-        return `<div class="pack-tile${t.pity ? ' is-pity' : ''}" title="${esc(t.tip)}" style="--pack-accent:${t.theme.accent}">
-          <div class="tile-mark" aria-hidden="true" style="--pack-bg:${t.theme.bg};--pack-shadow:${t.theme.shadow}">${t.emblem}</div>
-          <p class="tile-name">${esc(t.name)}</p>
-          <p class="tile-sub">${t.subHtml}</p>
-          ${barHtml}
-          <p class="tile-meta">${t.metaHtml}</p>
-          <button class="btn tile-btn${!disabled && (t.featured || t.pity) ? ' primary' : ''}" data-buy="${esc(t.key)}" type="button"${btnTip}${disabled ? ' disabled aria-disabled="true"' : ''}>${btnLabel}</button>
-          <button class="tile-detail-btn" data-pack-details="${esc(t.key)}" type="button" aria-label="查看${esc(t.name)}概率与卡池">详情</button>
-        </div>`;
-      }).join('');
-
-      shopEl.querySelectorAll('[data-buy]').forEach(b => {
-        b.onclick = () => {
-          const key = b.dataset.buy;
-          let ok = false;
-          if (key === 'ten') ok = tenPull(Econ.TEN_PULL_COST);
-          else {
-            const s = pool.set(key.slice(4));
-            ok = drawAndShow(key, s ? Econ.setPackCost(s.ids.length) : Econ.setPackCost(1));
-          }
-          if (ok) renderAll();
-        };
-      });
-
-      shopEl.querySelectorAll('[data-pack-details]').forEach(b => {
-        b.onclick = () => openPackDetails(b.dataset.packDetails);
-      });
-    }
-  }
+  renderShopGrid();
 
   const pl = $('pityLine');
   if (pl) {
