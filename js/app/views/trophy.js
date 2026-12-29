@@ -3,6 +3,11 @@ import { ctx } from './../ctx.js';
 import { $, esc } from './../dom.js';
 import { stats } from './../store.js';
 import { OFF_TROPHIES } from './../features.js';
+import { loadStylesheet } from './../lazy-lib.js';
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await loadStylesheet('css/lazy/trophy.css');
+}
 
 const Trophy = window.MysticaTrophy;
 const OFF = new Set(OFF_TROPHIES);

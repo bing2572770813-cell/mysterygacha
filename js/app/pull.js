@@ -5,9 +5,10 @@ import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState, MAX_HISTORY, freshAnalytics, HIGH_PITY_LIMIT } from './store.js';
 import { isAutoSkipEnabled } from './prefs.js';
+import { ensureFace, ensureRevealLib } from './lazy-lib.js';
 
 const Econ = window.MysticaEconomy;
-const Face = window.MysticaFace;
+const getFace = () => window.MysticaFace;
 const pool = ctx.pool;
 const SEQ_SETS = new Set(['set-goetia', 'set-hexagrams', 'set-runes', 'set-tarot']);
 
@@ -50,7 +51,7 @@ export function cardMarkup(id, extra = '', moreExtra = '') {
     <span class="card-frame" aria-hidden="true"></span>
     <span class="insp-sheen" aria-hidden="true"></span>
     <div class="card-top"><span>${esc(c.tradition)} · ${esc(c.system)}</span><span class="card-meta">${seal ? `<span class="card-seal" aria-hidden="true">${seal}</span>` : ''}<span class="card-no">${esc(code)}</span><span class="tier-badge">${rarity}</span></span></div>
-    <div class="card-face">${Face.face(c, { size: 240 })}</div>
+    <div class="card-face">${getFace().face(c, { size: 240 })}</div>
     <h2 class="card-name">${esc(c.name_cn)}</h2>
     ${origHtml}
     ${flavorHtml}
@@ -122,6 +123,8 @@ function isReducedMotion() {
 export function tearAndDraw() {
   if (tearing || pstate.revealing) return;
   if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
+  // 撕包动画期间提前并行预热卡面/卡背/时间轴脚本，揭晓时零等待
+  ensureRevealLib().catch(() => {});
   if (isAutoSkipEnabled()) {
     sfx.tear();
     drawAndShow('base', 0);
@@ -283,7 +286,13 @@ function bindResultActions(res) {
   if (shareBtn) shareBtn.onclick = () => import('./share.js').then(m => m.saveCardImage(shareBtn.dataset.share)).catch(() => toast('保存卡面图片失败，请稍后重试'));
 }
 
-export function showResult(res, { fromSpread = false } = {}) {
+export function showResult(res, { fromSpread = false, _loaded = false } = {}) {
+  const needTimeline = !isAutoSkipEnabled();
+  const isRealBrowser = typeof window !== 'undefined' && typeof window.HTMLScriptElement === 'function';
+  if (!_loaded && isRealBrowser && (!getFace() || (needTimeline && (!window.MysticaTimeline || !window.MysticaCardBack)))) {
+    ensureRevealLib().then(() => showResult(res, { fromSpread, _loaded: true })).catch(() => {});
+    return;
+  }
   if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
     pstate.ceremony.cancel();
     pstate.ceremony = null;
@@ -407,7 +416,12 @@ export function showResult(res, { fromSpread = false } = {}) {
   announce(formatDrawAnnouncement([res], pool));
 }
 
-function showTen(list) {
+function showTen(list, _loaded = false) {
+  const isRealBrowser = typeof window !== 'undefined' && typeof window.HTMLScriptElement === 'function';
+  if (!_loaded && isRealBrowser && !getFace()) {
+    ensureFace().then(() => showTen(list, true)).catch(() => {});
+    return;
+  }
   const news = list.filter(r => r.isNew).length;
   const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
   const bestTierIdx = list.reduce((m, r) => Math.max(m, pool.tierIndex(r.id)), 0);
@@ -417,7 +431,7 @@ function showTen(list) {
   if (sum) {
     sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> 张，拆成 <b>${dust}</b> 星辰`;
   }
-  $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
+  $('tenGrid').innerHTML = list.map(r => getFace().miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
   $('tenOverlay').hidden = false;
   pstate.spreadList = list;
   pstate.spreadIndex = -1;

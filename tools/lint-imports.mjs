@@ -91,7 +91,7 @@ for (const f of files) {
   }
 }
 
-/* 收集 index.html 引入的经典脚本，确保被引用的 Mystica* 全局真的挂到了页面上 */
+/* 收集 index.html 引入的经典脚本，以及 lazy-lib.js 按需加载的经典脚本，确保被引用的 Mystica* 全局都有明确加载源 */
 const htmlScripts = new Set();
 const indexPath = join(ROOT, 'index.html');
 if (existsSync(indexPath)) {
@@ -101,6 +101,12 @@ if (existsSync(indexPath)) {
     if (!src.startsWith('http') && !src.startsWith('//')) {
       htmlScripts.add(normalize(join(ROOT, src)));
     }
+  }
+}
+const lazyLibPath = normalize(join(ROOT, 'js/app/lazy-lib.js'));
+if (cleanSrcOf.has(lazyLibPath)) {
+  for (const m of cleanSrcOf.get(lazyLibPath).matchAll(/\bloadClassicScript\(\s*['"]([^'"]+)['"]/g)) {
+    htmlScripts.add(normalize(join(ROOT, m[1])));
   }
 }
 
@@ -113,7 +119,7 @@ let checkedImports = 0, checkedFiles = 0, checkedGlobals = 0, dagEdges = 0;
    - js/ui/：通用 UI 组件，禁止依赖 js/app/（含 views）或 js/game.js
    - js/app/views/：视图层，禁止跨视图互相依赖，禁止反向依赖入口/编排器（boot/router/wire/game）
    - js/app/（非编排器）：共享应用层，禁止反向依赖 js/app/views/ 或 js/game.js */
-const ORCHESTRATORS = new Set(['js/app/boot.js', 'js/app/router.js', 'js/app/wire.js']);
+const ORCHESTRATORS = new Set(['js/app/boot.js', 'js/app/router.js', 'js/app/wire.js', 'js/app/dev-hooks.js']);
 
 function classifyLayer(relPath) {
   if (relPath.startsWith('js/core/')) return 'core';

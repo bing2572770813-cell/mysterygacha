@@ -6,8 +6,18 @@ import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
 import { cardCode, filterAndSortCards } from './catalog.js';
 import { cardMarkup, toggleFav } from './pull.js';
+import { ensureFace, loadStylesheet } from './lazy-lib.js';
 
 export { cardMarkup, toggleFav };
+
+if (typeof window !== 'undefined' && typeof window.HTMLLinkElement === 'function') {
+  await Promise.all([
+    window.MysticaFace ? Promise.resolve() : ensureFace(),
+    loadStylesheet('css/lazy/card-inspector.css'),
+  ]);
+} else if (typeof window !== 'undefined' && !window.MysticaFace) {
+  await ensureFace();
+}
 
 const Econ = window.MysticaEconomy;
 const pool = ctx.pool;

@@ -1017,8 +1017,10 @@ test('sfx.js 回归：已移除 webkitAudioContext 且无 AudioContext 或 resum
 
 test('wire.js 回归：无重复 dialog 分支且 bootDevHooks 在非本地域名静默返回', async () => {
   const wireSrc = readFileSync(new URL('../js/app/wire.js', import.meta.url), 'utf8');
+  const devHooksSrc = readFileSync(new URL('../js/app/dev-hooks.js', import.meta.url), 'utf8');
   assert.equal(/act === ['"]dialog['"]/.test(wireSrc), false, '应移除冗余的 act=dialog 分支');
-  assert.match(wireSrc, /fetch\(['"]\/perf['"][^\n]*\)\.catch\(/, '/perf 上报必须捕获 Promise 拒绝');
+  assert.equal(/act === ['"]dialog['"]/.test(devHooksSrc), false, 'dev-hooks.js 不应含冗余的 act=dialog 分支');
+  assert.match(devHooksSrc, /fetch\(['"]\/perf['"][^\n]*\)\.catch\(/, '/perf 上报必须捕获 Promise 拒绝');
 
   const { bootDevHooks } = await import('../js/app/wire.js');
   const origHost = globalThis.location.hostname;

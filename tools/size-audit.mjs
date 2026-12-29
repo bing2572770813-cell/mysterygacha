@@ -50,9 +50,15 @@ const addDir = (dir, group, skipRel = null) => {
    css/page.css 仅供 about/sources/privacy 静态页使用，不属于首页首屏；
    astrolabe.js、share.js 与非首页视图按需懒加载，不属于首屏阻塞资源。 */
 const LAZY_SCRIPTS = new Set([
+  'js/core/odds-report.js',
   'js/ui/astrolabe.js',
+  'js/ui/cardback.js',
+  'js/ui/face.js',
+  'js/ui/glyphs.js',
+  'js/ui/timeline.js',
   'js/app/card.js',
   'js/app/catalog.js',
+  'js/app/dev-hooks.js',
   'js/app/entries.js',
   'js/app/pack-details.js',
   'js/app/share.js',
@@ -66,7 +72,7 @@ const LAZY_SCRIPTS = new Set([
 ]);
 const indexHtml = existsSync(join(DIST, 'index.html')) ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
 const indexInlined = indexHtml.includes('id="poolIndex"');
-const entryFiles = ['index.html', 'css/tokens.css', 'css/style.css', 'js/game.js', 'data/pool.json', 'img/cards/manifest.json'];
+const entryFiles = ['index.html', 'css/tokens.css', 'css/style.css', 'js/game.js', 'data/pool.json'];
 if (!indexInlined) entryFiles.push('data/index.json');
 const entryFileSet = new Set(entryFiles);
 
@@ -81,7 +87,13 @@ for (const m of indexHtml.matchAll(/<link\b[^>]*rel=["']modulepreload["'][^>]*hr
 const gameJsPath = join(DIST, 'js/game.js');
 if (existsSync(gameJsPath)) {
   const gameSrc = readFileSync(gameJsPath, 'utf8');
-  const FALLBACK_ONLY_JSON = new Set(['data/cards.json', ...(indexInlined ? ['data/index.json'] : [])]);
+  const FALLBACK_ONLY_JSON = new Set([
+    'data/cards.json',
+    'img/plates/plates-full.json',
+    'img/plates/plates.json',
+    'img/cards/manifest-full.json',
+    ...(indexInlined ? ['data/index.json', 'img/cards/manifest.json'] : []),
+  ]);
   for (const m of gameSrc.matchAll(/\bfetch\(\s*['"]([^'"]+\.json)['"]\s*\)/g)) {
     const url = m[1].replace(/^\.\//, '');
     if (FALLBACK_ONLY_JSON.has(url)) continue;
@@ -91,11 +103,13 @@ if (existsSync(gameJsPath)) {
   }
 }
 for (const f of entryFiles) {
-  const group = f.startsWith('data/') ? '卡池数据' : (f === 'img/cards/manifest.json' ? '清单' : '页面与入口');
+  const group = f.startsWith('data/')
+    ? '卡池数据'
+    : (f.startsWith('js/') ? '脚本' : (f === 'img/cards/manifest.json' ? '清单' : '页面与入口'));
   add(join(DIST, f), group);
 }
 add(join(DIST, 'js/lib.js'), '脚本');
-addDir(join(DIST, 'js/core'), '脚本');
+addDir(join(DIST, 'js/core'), '脚本', LAZY_SCRIPTS);
 addDir(join(DIST, 'js/ui'), '脚本', LAZY_SCRIPTS);
 addDir(join(DIST, 'js/app'), '脚本', LAZY_SCRIPTS);
 addDir(join(DIST, 'data/sets'), '卡池分片');

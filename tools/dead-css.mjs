@@ -83,6 +83,9 @@ export function collectReachableJs(root, htmlEntries) {
         enqueue(resolveModuleEdge(root, file, m[1]));
       }
     }
+    for (const m of cleanText.matchAll(/\bloadClassicScript\s*\(\s*['"]([^'"]+)['"]/g)) {
+      enqueue(resolveLocalPath(root, join(root, 'index.html'), m[1]));
+    }
   }
 
   return reachable;
@@ -100,7 +103,16 @@ export function extractRootCustomProps(cleanCss) {
 }
 
 export function auditDeadCss({ root = ROOT, cssRelPaths = DEFAULT_CSS_FILES } = {}) {
-  const cssFiles = cssRelPaths
+  const expandedCssPaths = [...cssRelPaths];
+  if (cssRelPaths === DEFAULT_CSS_FILES) {
+    const lazyCssDir = join(root, 'css/lazy');
+    if (existsSync(lazyCssDir)) {
+      for (const n of readdirSync(lazyCssDir).filter(f => f.endsWith('.css')).sort()) {
+        expandedCssPaths.push(`css/lazy/${n}`);
+      }
+    }
+  }
+  const cssFiles = expandedCssPaths
     .map(p => normalize(join(root, p)))
     .filter(p => existsSync(p));
 

@@ -1,0 +1,14 @@
+/* ── 奖杯 ── */
+.trophy { display: flex; gap: 12px; align-items: center; position: relative; padding-bottom: 15px; }
+.trophy-icon {
+  width: 26px; height: 26px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 7px;
+  border: 1px solid var(--line-strong); color: var(--faint); font-size: 12px; background: var(--well);
+}
+.trophy.done .trophy-icon { color: #241a0a; background: linear-gradient(145deg, #fbe292, #dfa938); border-color: var(--gold-accent); }
+.trophy-main { flex: 1; min-width: 0; }
+.trophy-name { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.trophy-desc { display: block; font-size: 11px; color: var(--muted); }
+.trophy-prog { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.trophy-bar { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 3px; border-radius: 99px; background: var(--well); overflow: hidden; }
+.trophy-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--progress-fill-start), var(--progress-fill-end)); transition: width .4s var(--ease); }
+.trophy.done .trophy-bar i { background: linear-gradient(90deg, var(--progress-fill-start), var(--progress-fill-end)); }
