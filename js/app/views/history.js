@@ -1,6 +1,6 @@
 /* 抽卡记录弹窗：保底概览、来源与稀有度筛选、分页列表、点击看卡、导出 CSV / JSON。 */
 import { ctx } from './../ctx.js';
-import { $, esc, fmt, toast, openDialog } from './../dom.js';
+import { $, esc, fmt, toast, openDialog, clearDialogReturnStack } from './../dom.js';
 import { openCard } from './../card.js';
 import { MAX_HISTORY } from './../store.js';
 
@@ -291,7 +291,35 @@ function bindHistoryModal() {
   body.querySelectorAll('[data-history-card]').forEach(btn => {
     btn.onclick = () => {
       const id = btn.dataset.historyCard;
-      if (id) openCard(id);
+      if (!id) return;
+      const filtered = filterHistory(ctx.save.history, hstate, pool);
+      const seen = new Set();
+      const scopedIds = [];
+      for (const entry of filtered) {
+        if (entry && entry.id && !seen.has(entry.id)) {
+          seen.add(entry.id);
+          scopedIds.push(entry.id);
+        }
+      }
+      const savedPage = hstate.page;
+      const savedSource = hstate.source;
+      const savedRarity = hstate.rarity;
+      openCard(id, {
+        list: scopedIds.includes(id) ? scopedIds : [id],
+        inPlace: true,
+        history: 'none',
+        returnTo: {
+          label: '返回抽卡记录',
+          restore: () => openHistory({
+            preserveState: true,
+            page: savedPage,
+            source: savedSource,
+            rarity: savedRarity,
+            focusCard: id,
+            restoring: true,
+          }),
+        },
+      });
     };
   });
 
@@ -337,10 +365,35 @@ function renderHistoryModal() {
   bindHistoryModal();
 }
 
-export function openHistory() {
-  hstate.page = 0;
-  openDialog('抽卡记录', buildHistoryHtml());
+export function openHistory(opts = {}) {
+  if (!opts.restoring) clearDialogReturnStack();
+  if (opts.preserveState) {
+    if (typeof opts.source === 'string') hstate.source = opts.source;
+    if (typeof opts.rarity === 'string') hstate.rarity = opts.rarity;
+    if (typeof opts.page === 'number' && Number.isFinite(opts.page) && opts.page >= 0) {
+      hstate.page = Math.floor(opts.page);
+    }
+  } else {
+    hstate.page = 0;
+  }
   const dlg = $('dialog');
+  if (dlg && dlg.dataset) {
+    delete dlg.dataset.inspCard;
+    delete dlg.dataset.shortcutsDialog;
+  }
+  openDialog('抽卡记录', buildHistoryHtml());
   if (dlg && dlg.classList) dlg.classList.add('is-history');
   bindHistoryModal();
+  if (opts.focusCard) {
+    const body = $('dialogBody');
+    if (body && typeof body.querySelector === 'function') {
+      const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape
+        : s => String(s).replace(/["\\]/g, '\\$&');
+      const target = body.querySelector(`[data-history-card="${escCss(opts.focusCard)}"]`);
+      if (target && typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch {}
+      }
+    }
+  }
 }

@@ -7,6 +7,32 @@ let toastTimer = 0;
 let dialogTrigger = null;
 let dialogTriggerSel = '';
 let dialogCloseBound = false;
+const dialogReturnStack = [];
+let restoringFromStack = false;
+
+export function pushDialogReturn(entry) {
+  if (!entry || typeof entry.restore !== 'function') return;
+  dialogReturnStack.push({
+    label: String(entry.label || '返回'),
+    restore: entry.restore,
+  });
+}
+
+export function popDialogReturn() {
+  return dialogReturnStack.length ? dialogReturnStack.pop() : null;
+}
+
+export function peekDialogReturn() {
+  return dialogReturnStack.length ? dialogReturnStack[dialogReturnStack.length - 1] : null;
+}
+
+export function hasDialogReturn() {
+  return dialogReturnStack.length > 0;
+}
+
+export function clearDialogReturnStack() {
+  dialogReturnStack.length = 0;
+}
 
 function describeTrigger(el) {
   if (!el || typeof el.getAttribute !== 'function') return '';
@@ -88,11 +114,14 @@ function restoreFocus(target, sel, fallbackSelectors = null, root = null) {
 export function openDialog(title, html) {
   const dlg = $('dialog');
   if (!dlg) return;
-  if (!dlg.open && typeof document !== 'undefined') {
-    const active = document.activeElement;
-    if (active && active !== document.body && active !== dlg) {
-      dialogTrigger = active;
-      dialogTriggerSel = describeTrigger(active);
+  if (!dlg.open && !restoringFromStack) {
+    dialogReturnStack.length = 0;
+    if (typeof document !== 'undefined') {
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== dlg) {
+        dialogTrigger = active;
+        dialogTriggerSel = describeTrigger(active);
+      }
     }
   }
   if (!dialogCloseBound && typeof dlg.addEventListener === 'function') {
@@ -101,6 +130,18 @@ export function openDialog(title, html) {
       if (e.target === dlg && dlg.open) dlg.close();
     });
     dlg.addEventListener('close', () => {
+      if (dialogReturnStack.length > 0) {
+        const entry = dialogReturnStack.pop();
+        if (entry && typeof entry.restore === 'function') {
+          restoringFromStack = true;
+          try {
+            entry.restore();
+          } finally {
+            restoringFromStack = false;
+          }
+          return;
+        }
+      }
       const target = dialogTrigger;
       const sel = dialogTriggerSel;
       dialogTrigger = null;

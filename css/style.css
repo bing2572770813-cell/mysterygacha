@@ -1761,3 +1761,39 @@ dialog.is-history .dialog-body {
   .pd-card-grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
 }
 
+/* ── 主页卡池切换、货架预览、十连顺序揭晓与弹窗返回栈 ── */
+.home-banner { max-width: 380px; margin: 0 auto 6px; text-align: center; }
+.home-banner-nav { display: flex; align-items: center; gap: 6px; }
+.home-banner-step { min-width: 34px; min-height: 34px; padding: 0; border-radius: var(--radius-sm); font-size: 16px; line-height: 1; }
+.home-banner-select {
+  flex: 1; min-width: 0; min-height: 34px; padding: 5px 10px;
+  border-radius: var(--radius-sm); border: 1px solid var(--line-control);
+  background: var(--paper-2); color: var(--ink); font-size: 12.5px; font-weight: 600;
+}
+.home-banner-meta { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); }
+.home-banner-meta.is-pity { color: var(--seal); font-weight: 600; }
+
+.shelf-card-preview {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%;
+  padding: 6px; border: 1px dashed transparent; border-radius: var(--radius-sm);
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+  transition: background .15s var(--ease), border-color .15s var(--ease);
+}
+.shelf-card-preview:hover { background: var(--paper-3); border-color: var(--line-control); }
+.shelf-preview-hint { font-size: 10.5px; color: var(--gold-2); text-align: right; letter-spacing: .04em; }
+
+.ten-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ten-head-bar h2 { margin: 0; text-align: left; }
+.ten-head-bar + .ten-summary { margin-top: 0; }
+.ten-head-ctrls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ten-ctrl-btn { min-height: 28px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; white-space: nowrap; }
+.ten-slot { display: flex; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+.ten-slot > .mini { width: 100%; }
+.ten-slot.is-pending { opacity: .28; transform: scale(.94); filter: saturate(.25); }
+.ten-slot.is-revealed { opacity: 1; transform: none; filter: none; }
+
+.result-spread-nav { max-width: 440px; margin: 0 auto 10px; }
+.insp-back-row { margin: 0 0 8px; }
+.insp-back-btn { min-height: 30px; padding: 4px 12px; border-radius: var(--radius-pill); font-size: 11.5px; }
+
+

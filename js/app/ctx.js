@@ -10,6 +10,7 @@ export const ctx = {
   save: null,
   rev: 0,
   view: 'home',
+  homeBanner: 'base',
   renderAll: () => {},
 };
 

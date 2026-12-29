@@ -1,6 +1,6 @@
 /* 抽卡：撕包演出 → 结算 → 结果层。纯逻辑在 core/draw.js，这边只管表现与落账。 */
 import { ctx } from './ctx.js';
-import { $, esc, toast, announce } from './dom.js';
+import { $, esc, fmt, toast, announce } from './dom.js';
 import { sfx } from './sfx.js';
 import { formatDrawAnnouncement } from './shortcuts.js';
 import { batch, persist, collect, gainExp, checkTrophies, questTrack, levelState, MAX_HISTORY, freshAnalytics, HIGH_PITY_LIMIT } from './store.js';
@@ -75,7 +75,27 @@ export function toggleFav(id) {
 }
 
 /* 演出层的跨模块可见状态：跳过演出、遮罩点击判断与十连卡阵步进都要用。 */
-export const pstate = { ceremony: null, revealing: false, spreadList: null, spreadIndex: -1 };
+export const pstate = {
+  ceremony: null,
+  revealing: false,
+  spreadList: null,
+  spreadIndex: -1,
+  inspectingSpread: false,
+  lastTen: { kind: 'base', cost: Econ.TEN_PULL_COST },
+  tenSort: 'rarity',
+  tenRawList: null,
+};
+
+export function bannerPricing(kind = 'base') {
+  if (typeof kind === 'string' && kind.startsWith('set:')) {
+    const set = pool && typeof pool.set === 'function' ? pool.set(kind.slice(4)) : null;
+    if (set) {
+      const oneCost = Econ.setPackCost(set.ids.length);
+      return { kind, isSet: true, set, name: set.name, oneCost, tenCost: oneCost * Econ.TEN };
+    }
+  }
+  return { kind: 'base', isSet: false, set: null, name: '基础卡池', oneCost: 0, tenCost: Econ.TEN_PULL_COST };
+}
 
 // WebGL 糖纸：不可用时返回 { ok:false }，自动退回 CSS 卡包
 export const pack3d = (function initPack() {
@@ -119,16 +139,21 @@ function isReducedMotion() {
 }
 
 /* 撕包：封口飞走 → 包体收缩 → 出卡。动画时长与 CSS 对齐（0.52s）。 */
-export function tearAndDraw() {
+export function tearAndDraw(kind = ctx.homeBanner || 'base') {
   if (tearing || pstate.revealing) return;
   if (!$('resultOverlay').hidden || !$('tenOverlay').hidden) return;
+  const bp = bannerPricing(kind);
+  if (bp.oneCost > ctx.save.stardust) {
+    toast(`星辰不足，还差 ${bp.oneCost - ctx.save.stardust} 星辰`);
+    return;
+  }
   if (isAutoSkipEnabled()) {
     sfx.tear();
-    drawAndShow('base', 0);
+    drawAndShow(bp.kind, bp.oneCost);
     return;
   }
   const stage = document.querySelector('.stage');
-  if (!stage) { drawAndShow('base', 0); return; }
+  if (!stage) { drawAndShow(bp.kind, bp.oneCost); return; }
   tearing = true;
   sfx.tear();
   if (fxBurst) fxBurst();
@@ -136,21 +161,21 @@ export function tearAndDraw() {
     // WebGL：由着色器演撕开，结束后复位卡包
     pack3d.tear(() => {
       tearing = false;
-      if (canFinishTear()) drawAndShow('base', 0);
+      if (canFinishTear()) drawAndShow(bp.kind, bp.oneCost);
       setTimeout(() => pack3d.reset(), 260);
     });
     return;
   }
   if (isReducedMotion()) {
     tearing = false;
-    if (canFinishTear()) drawAndShow('base', 0);
+    if (canFinishTear()) drawAndShow(bp.kind, bp.oneCost);
     return;
   }
   stage.classList.add('is-tearing');
   setTimeout(() => {
     stage.classList.remove('is-tearing');
     tearing = false;
-    if (canFinishTear()) drawAndShow('base', 0);
+    if (canFinishTear()) drawAndShow(bp.kind, bp.oneCost);
   }, 520);
 }
 
@@ -239,21 +264,22 @@ export function drawAndShow(kind, cost) {
     checkTrophies();
     persist();
   });
-  showResult(res);   // 结果层盖住整屏，视图等关掉再重画
+  showResult(res, { kind, cost });   // 结果层盖住整屏，视图等关掉再重画
   return true;
 }
 
-export function tenPull(cost) {
+export function tenPull(cost, kind = 'base') {
   if (cost > ctx.save.stardust) { toast(`星辰不足，还差 ${cost - ctx.save.stardust} 星辰`); return false; }
   sfx.tear();
   let out;
   batch(() => {
     ctx.save.stardust -= cost;
-    out = applyDraw('base', Econ.TEN, cost);
+    if (String(kind).startsWith('set:') && cost > 0) questTrack('pack');
+    out = applyDraw(kind, Econ.TEN, cost);
     checkTrophies();
     persist();
   });
-  showTen(out);       // 同上
+  showTen(out, { kind, cost });       // 同上
   return true;
 }
 
@@ -274,35 +300,111 @@ function celebrate(tier) {
   cutTimer = setTimeout(() => { c.hidden = true; document.body.classList.remove('shake-ur'); }, 1600);
 }
 
-function bindResultActions(res) {
+function bindResultActions(res, opts = {}) {
+  const retBtn = $('resultReturnTen');
+  if (retBtn) retBtn.onclick = () => returnToTenSpread();
+  const prevBtn = $('resultPrev');
+  if (prevBtn) prevBtn.onclick = () => stepSpread(-1);
+  const nextBtn = $('resultNext');
+  if (nextBtn) nextBtn.onclick = () => stepSpread(1);
+
   const again = $('resultAgain');
-  if (again) again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw(); };
+  if (again) {
+    const kind = opts.kind || 'base';
+    if (typeof opts.onRepeat === 'function') {
+      again.onclick = () => {
+        if (again.disabled) return;
+        $('resultOverlay').hidden = true;
+        opts.onRepeat();
+      };
+    } else if (typeof kind === 'string' && kind.startsWith('set:')) {
+      const bp = bannerPricing(kind);
+      const nextCost = opts.cost > 0 ? opts.cost : bp.oneCost;
+      again.onclick = () => {
+        if (ctx.save.stardust < nextCost) {
+          toast(`星辰不足，还差 ${nextCost - ctx.save.stardust} 星辰`);
+          return;
+        }
+        $('resultOverlay').hidden = true;
+        if (drawAndShow(bp.kind, nextCost)) ctx.renderAll();
+      };
+    } else {
+      again.onclick = () => { $('resultOverlay').hidden = true; tearAndDraw('base'); };
+    }
+  }
   const fav = $('resultBody').querySelector('[data-fav]');
   if (fav) fav.onclick = e => toggleFav(e.currentTarget.dataset.fav);
   const shareBtn = $('resultBody').querySelector('[data-share]');
   if (shareBtn) shareBtn.onclick = () => import('./share.js').then(m => m.saveCardImage(shareBtn.dataset.share)).catch(() => toast('保存卡面图片失败，请稍后重试'));
 }
 
-export function showResult(res, { fromSpread = false } = {}) {
+export function showResult(res, opts = {}) {
+  const {
+    fromSpread = false,
+    kind = 'base',
+    cost = 0,
+    onRepeat = null,
+    repeatLabel = '',
+    repeatSub = '',
+    repeatDisabled = false,
+  } = opts;
   if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
     pstate.ceremony.cancel();
     pstate.ceremony = null;
   }
-  if (!fromSpread) {
+  const inspecting = Boolean(fromSpread && Array.isArray(pstate.spreadList) && pstate.spreadList.length > 0);
+  pstate.inspectingSpread = inspecting;
+  if (!inspecting) {
     pstate.spreadList = null;
     pstate.spreadIndex = -1;
   }
+  const closeBtn = $('resultClose');
+  if (closeBtn && typeof closeBtn.setAttribute === 'function') {
+    closeBtn.setAttribute('aria-label', inspecting ? '返回十连结果' : '关闭抽卡结果');
+  }
+
   const c = pool.card(res.id);
   const od = drawOddsOf(c);
   /* 合成产物也走这个结果层：重复时不能叫「拆解」，合成不发星辰 */
-  const tail = res.synth
-    ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
-    : (res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰');
+  const tail = res.vaultName
+    ? `${esc(res.vaultName)} · 新收录`
+    : (res.synth
+      ? (res.isNew ? '合成成功 · 新收录' : '合成成功 · 已有此卡')
+      : (res.isNew ? '新收录' : '重复 · 拆解为 ' + res.dust + ' 星辰'));
+
+  let primaryBtnHtml;
+  if (inspecting) {
+    primaryBtnHtml = '<button class="btn primary" id="resultReturnTen" type="button">返回十连</button>';
+  } else if (typeof onRepeat === 'function') {
+    const disAttr = repeatDisabled ? ' disabled aria-disabled="true"' : '';
+    const subHtml = repeatSub ? `<small>${esc(repeatSub)}</small>` : '';
+    primaryBtnHtml = `<button class="btn primary${repeatDisabled ? ' is-unaffordable' : ''}" id="resultAgain" type="button"${disAttr}>${esc(repeatLabel || '再开一匣')}${subHtml}</button>`;
+  } else if (typeof kind === 'string' && kind.startsWith('set:')) {
+    const bp = bannerPricing(kind);
+    const nextCost = cost > 0 ? cost : bp.oneCost;
+    const lack = Math.max(0, nextCost - ctx.save.stardust);
+    const affordable = lack === 0;
+    const disAttr = affordable ? '' : ` disabled aria-disabled="true" title="${esc(`星辰不足，需要 ${nextCost} 星辰，还差 ${lack} 星辰`)}"`;
+    const subText = affordable ? `${fmt(nextCost)} 星辰` : `缺 ${fmt(lack)} 星辰`;
+    primaryBtnHtml = `<button class="btn primary${affordable ? '' : ' is-unaffordable'}" id="resultAgain" type="button"${disAttr}>再来一包<small>${esc(subText)}</small></button>`;
+  } else {
+    primaryBtnHtml = '<button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>';
+  }
+
+  const spreadNavHtml = inspecting && pstate.spreadList.length > 1
+    ? `<nav class="insp-nav result-spread-nav" aria-label="十连切卡">
+        <button class="insp-nav-btn" id="resultPrev" type="button" aria-label="上一张"><span aria-hidden="true">‹</span><span>上一张</span></button>
+        <span class="insp-nav-pos" aria-label="当前位置">${pstate.spreadIndex + 1} / ${pstate.spreadList.length}</span>
+        <button class="insp-nav-btn" id="resultNext" type="button" aria-label="下一张"><span>下一张</span><span aria-hidden="true">›</span></button>
+      </nav>`
+    : '';
+
   const footer = `<div class="result-footer">
+    ${spreadNavHtml}
     <div class="result-actions">
       <button class="btn" data-fav="${res.id}" type="button">${ctx.save.fav.includes(res.id) ? '取消收藏' : '收藏'}</button>
       <button class="btn" type="button" data-share="${res.id}">存图</button>
-      <button class="btn primary" id="resultAgain" type="button">下一包<small>免费</small></button>
+      ${primaryBtnHtml}
     </div>
     <p class="result-report">${tail} · 单抽命中这张的概率 <b>1/${od.oneIn}</b></p>
   </div>`;
@@ -313,7 +415,7 @@ export function showResult(res, { fromSpread = false } = {}) {
       <div class="flip-front">${cardMarkup(res.id)}</div>
     </div>
   </div>${footer}`;
-  bindResultActions(res);
+  bindResultActions(res, { kind, cost, onRepeat });
 
   if (!isFilled(c.meaning) && !isFilled(c.flavor)) {
     const shownId = res.id;
@@ -407,32 +509,218 @@ export function showResult(res, { fromSpread = false } = {}) {
   announce(formatDrawAnnouncement([res], pool));
 }
 
-function showTen(list) {
-  const news = list.filter(r => r.isNew).length;
-  const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
-  const bestTierIdx = list.reduce((m, r) => Math.max(m, pool.tierIndex(r.id)), 0);
-  sfx.reveal(pool.TIERS[bestTierIdx] || 'N');
-  $('tenTitle').textContent = `十连 · 新收录 ${news} 张`;
-  const sum = $('tenSummary');
-  if (sum) {
-    sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${10 - news}</b> 张，拆成 <b>${dust}</b> 星辰`;
+export function cancelTenCeremony() {
+  if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
+    pstate.ceremony.cancel();
+    pstate.ceremony = null;
   }
-  $('tenGrid').innerHTML = list.map(r => Face.miniCard(pool.card(r.id), { owned: true, fresh: r.isNew })).join('');
-  $('tenOverlay').hidden = false;
-  pstate.spreadList = list;
-  pstate.spreadIndex = -1;
-  announce(formatDrawAnnouncement(list, pool));
-  $('tenShare').onclick = () => import('./share.js').then(m => m.saveTenImage(list)).catch(() => toast('保存十连结果图片失败，请稍后重试'));
-  $('tenGrid').querySelectorAll('[data-card]').forEach((btn, i) => {
+  pstate.revealing = false;
+  const skipBtn = $('tenSkip');
+  if (skipBtn) skipBtn.hidden = true;
+}
+
+export function sortTenList(raw, mode = 'rarity') {
+  if (!Array.isArray(raw)) return [];
+  if (mode !== 'rarity') return raw.slice();
+  return raw
+    .map((item, idx) => ({ item, idx, tier: pool.tierIndex(item.id) }))
+    .sort((a, b) => {
+      if (b.tier !== a.tier) return b.tier - a.tier;
+      const na = a.item.isNew ? 1 : 0;
+      const nb = b.item.isNew ? 1 : 0;
+      if (nb !== na) return nb - na;
+      return a.idx - b.idx;
+    })
+    .map(x => x.item);
+}
+
+function syncTenAgainButton(kind, cost) {
+  const again = $('tenAgain');
+  if (!again) return;
+  const actualCost = Math.max(0, Number(cost) || 0);
+  const lack = Math.max(0, actualCost - ctx.save.stardust);
+  const affordable = lack === 0;
+  again.disabled = !affordable;
+  if (typeof again.setAttribute === 'function') {
+    again.setAttribute('aria-disabled', affordable ? 'false' : 'true');
+  }
+  if (again.classList) again.classList.toggle('is-unaffordable', !affordable);
+  if (affordable) {
+    if (typeof again.removeAttribute === 'function') again.removeAttribute('title');
+    again.innerHTML = `再来十连<small>${esc(fmt(actualCost))} 星辰</small>`;
+  } else {
+    if (typeof again.setAttribute === 'function') {
+      again.setAttribute('title', `星辰不足，需要 ${actualCost} 星辰，还差 ${lack} 星辰`);
+    }
+    again.innerHTML = `星辰不足<small>需 ${esc(fmt(actualCost))} · 缺 ${esc(fmt(lack))}</small>`;
+  }
+  again.onclick = () => {
+    if (ctx.save.stardust < actualCost) {
+      toast(`星辰不足，还差 ${actualCost - ctx.save.stardust} 星辰`);
+      return;
+    }
+    cancelTenCeremony();
+    $('tenOverlay').hidden = true;
+    if (tenPull(actualCost, kind)) ctx.renderAll();
+  };
+}
+
+function renderTenGrid(displayList, { immediate = true } = {}) {
+  const grid = $('tenGrid');
+  if (!grid) return;
+  const slotCls = immediate ? 'ten-slot is-revealed' : 'ten-slot is-pending';
+  grid.innerHTML = displayList.map((r, i) => {
+    const c = pool.card(r.id);
+    const tierCls = c && c.rarity ? ` tier-${c.rarity}` : '';
+    return `<div class="${slotCls}${tierCls}" data-ten-slot="${i}">${Face.miniCard(c, { owned: true, fresh: r.isNew })}</div>`;
+  }).join('');
+  pstate.spreadList = displayList;
+  const shareBtn = $('tenShare');
+  if (shareBtn) {
+    shareBtn.onclick = () => import('./share.js').then(m => m.saveTenImage(displayList)).catch(() => toast('保存十连结果图片失败，请稍后重试'));
+  }
+  grid.querySelectorAll('[data-card]').forEach((btn, i) => {
     btn.onclick = () => {
-      const r = list[i];
+      if (pstate.revealing && pstate.ceremony) {
+        pstate.ceremony.skip();
+        return;
+      }
+      const r = displayList[i];
       const id = btn.dataset.card;
       $('tenOverlay').hidden = true;
-      pstate.spreadList = list;
+      pstate.spreadList = displayList;
       pstate.spreadIndex = i;
       showResult({ id, isNew: Boolean(r && r.isNew), dust: r ? r.dust : 0, tier: pool.tierIndex(id) }, { fromSpread: true });
     };
   });
+}
+
+function showTen(list, { kind = 'base', cost = Econ.TEN_PULL_COST } = {}) {
+  cancelTenCeremony();
+  pstate.inspectingSpread = false;
+  pstate.tenRawList = list.slice();
+  pstate.lastTen = { kind, cost };
+  const bp = bannerPricing(kind);
+  const news = list.filter(r => r.isNew).length;
+  const dust = list.reduce((a, r) => a + (r.isNew ? 0 : r.dust), 0);
+  const bestTierIdx = list.reduce((m, r) => Math.max(m, pool.tierIndex(r.id)), 0);
+  const titlePrefix = bp.isSet ? `${bp.name}十连` : '十连';
+  const titleEl = $('tenTitle');
+  if (titleEl) titleEl.textContent = `${titlePrefix} · 新收录 ${news} 张`;
+  const sum = $('tenSummary');
+  if (sum) {
+    sum.innerHTML = `新收 <b>${news}</b> · 重复 <b>${list.length - news}</b> 张，拆成 <b>${dust}</b> 星辰`;
+  }
+
+  const displayList = sortTenList(list, pstate.tenSort);
+  const immediate = isAutoSkipEnabled() || isReducedMotion() || lowPower || !window.MysticaTimeline;
+  renderTenGrid(displayList, { immediate });
+  syncTenAgainButton(kind, cost);
+
+  const sortBtn = $('tenSort');
+  const syncSortBtn = () => {
+    if (!sortBtn) return;
+    const isRarity = pstate.tenSort === 'rarity';
+    sortBtn.textContent = isRarity ? '稀有度优先' : '抽卡顺序';
+    if (typeof sortBtn.setAttribute === 'function') {
+      sortBtn.setAttribute('aria-pressed', isRarity ? 'true' : 'false');
+    }
+  };
+  syncSortBtn();
+  if (sortBtn) {
+    sortBtn.onclick = () => {
+      if (pstate.revealing && pstate.ceremony) pstate.ceremony.skip();
+      pstate.tenSort = pstate.tenSort === 'rarity' ? 'order' : 'rarity';
+      syncSortBtn();
+      renderTenGrid(sortTenList(pstate.tenRawList || list, pstate.tenSort), { immediate: true });
+    };
+  }
+
+  const skipBtn = $('tenSkip');
+  if (skipBtn) {
+    skipBtn.hidden = immediate;
+    skipBtn.onclick = () => {
+      if (pstate.ceremony) pstate.ceremony.skip();
+    };
+  }
+
+  $('tenOverlay').hidden = false;
+  pstate.spreadIndex = -1;
+  announce(formatDrawAnnouncement(displayList, pool));
+
+  if (immediate) {
+    sfx.reveal(pool.TIERS[bestTierIdx] || 'N');
+    pstate.revealing = false;
+    return;
+  }
+
+  pstate.revealing = true;
+  const revealSlot = idx => {
+    const grid = $('tenGrid');
+    if (!grid || typeof grid.querySelector !== 'function') return;
+    const slot = grid.querySelector(`[data-ten-slot="${idx}"]`);
+    if (slot && slot.classList) {
+      slot.classList.remove('is-pending');
+      slot.classList.add('is-revealed');
+    }
+  };
+  const revealAllSlots = () => {
+    const grid = $('tenGrid');
+    if (grid && typeof grid.querySelectorAll === 'function') {
+      grid.querySelectorAll('.ten-slot').forEach(slot => {
+        if (slot.classList) {
+          slot.classList.remove('is-pending');
+          slot.classList.add('is-revealed');
+        }
+      });
+    }
+  };
+
+  const tl = window.MysticaTimeline.create();
+  for (let i = 0; i < displayList.length; i++) {
+    tl.at(i * 85, () => {
+      revealSlot(i);
+      if (i % 2 === 0) sfx.flip();
+    });
+  }
+  tl.at(displayList.length * 85 + 60, () => {
+    sfx.reveal(pool.TIERS[bestTierIdx] || 'N');
+  });
+  tl.onEnd(() => {
+    revealAllSlots();
+    pstate.revealing = false;
+    if (skipBtn) skipBtn.hidden = true;
+  });
+  pstate.ceremony = tl;
+  tl.run();
+}
+
+export function returnToTenSpread() {
+  if (!pstate.inspectingSpread) return false;
+  if (pstate.ceremony && typeof pstate.ceremony.cancel === 'function') {
+    pstate.ceremony.cancel();
+    pstate.ceremony = null;
+  }
+  pstate.revealing = false;
+  pstate.inspectingSpread = false;
+  const ov = $('resultOverlay');
+  if (ov) ov.hidden = true;
+  const closeBtn = $('resultClose');
+  if (closeBtn && typeof closeBtn.setAttribute === 'function') {
+    closeBtn.setAttribute('aria-label', '关闭抽卡结果');
+  }
+  const tenOv = $('tenOverlay');
+  if (tenOv) {
+    syncTenAgainButton(pstate.lastTen.kind, pstate.lastTen.cost);
+    tenOv.hidden = false;
+    const grid = $('tenGrid');
+    const items = grid && typeof grid.querySelectorAll === 'function' ? [...grid.querySelectorAll('[data-card]')] : [];
+    const target = (pstate.spreadIndex >= 0 && items[pstate.spreadIndex]) || $('tenClose');
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch {}
+    }
+  }
+  return true;
 }
 
 export function stepSpread(delta) {

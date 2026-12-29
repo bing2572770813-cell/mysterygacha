@@ -1,6 +1,6 @@
 /* 单张卡：卡面标记、典藏详情检视器（3D 审视 / 著录 / 统计 / 快捷切换 / 分享 / 深链）、收藏、兑换。 */
 import { ctx } from './ctx.js';
-import { $, esc, toast, announce, openDialog, updateDialog } from './dom.js';
+import { $, esc, toast, announce, openDialog, updateDialog, pushDialogReturn, peekDialogReturn, hasDialogReturn, clearDialogReturnStack } from './dom.js';
 import { sfx } from './sfx.js';
 import { persist, questTrack, grantCard, levelState } from './store.js';
 import { plateHtml, oddsOf, entryScore, hayOf, isLoreLoaded, ensureLore, isPlatesLoaded, ensurePlates } from './entries.js';
@@ -298,7 +298,7 @@ function bindGlobalInspectorEvents() {
       const nextIdx = e.key === 'ArrowLeft' ? idx - 1 : idx + 1;
       if (nextIdx < 0 || nextIdx >= activeNavList.length) return;
       e.preventDefault();
-      openCard(activeNavList[nextIdx], { history: 'replace', inPlace: true, list: activeNavList });
+      openCard(activeNavList[nextIdx], { history: hasDialogReturn() ? 'none' : 'replace', inPlace: true, list: activeNavList });
     });
   }
   const dlg = typeof document !== 'undefined' ? $('dialog') : null;
@@ -359,14 +359,22 @@ export function openCard(id, opts = {}) {
     : '';
 
   const dlg = $('dialog');
+  if (opts.returnTo && typeof opts.returnTo.restore === 'function') {
+    pushDialogReturn(opts.returnTo);
+  }
+  const retEntry = peekDialogReturn();
+  const backHtml = retEntry
+    ? `<div class="insp-back-row"><button class="btn tiny insp-back-btn" id="cardBack" type="button">‹ ${esc(retEntry.label)}</button></div>`
+    : '';
   const titleText = `${c.tradition} · ${c.name_cn}`;
-  const fullHtml = navHtml + cardBlock + telemetryHtml + loreHtml + buyHtml;
-  const updateInPlace = Boolean(dlg && dlg.open && (opts.inPlace || (dlg.dataset && dlg.dataset.inspCard)));
+  const fullHtml = backHtml + navHtml + cardBlock + telemetryHtml + loreHtml + buyHtml;
+  const updateInPlace = Boolean(dlg && dlg.open && (opts.inPlace || opts.returnTo || (dlg.dataset && dlg.dataset.inspCard)));
   const idx = navList.indexOf(c.id);
   const canPrev = idx > 0;
   const canNext = idx >= 0 && idx < navList.length - 1;
 
   if (updateInPlace) {
+    if (dlg && dlg.classList) dlg.classList.remove('is-history');
     updateDialog(titleText, fullHtml, {
       fallbackSelectors: {
         '#cardPrev': ['#cardNext', '#dialogClose'],
@@ -381,13 +389,14 @@ export function openCard(id, opts = {}) {
     });
   } else {
     if (dlg && dlg.open) {
+      clearDialogReturnStack();
       if (ctx.closeCardSilently) ctx.closeCardSilently();
       else dlg.close();
     }
     openDialog(titleText, fullHtml);
   }
   if (dlg && dlg.dataset) dlg.dataset.inspCard = c.id;
-  if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts);
+  if (ctx.onCardOpen) ctx.onCardOpen(c.id, opts.returnTo ? { ...opts, history: 'none' } : opts);
   if (opts.history !== 'none') sfx.flip();
   if (opts.inPlace && opts.history !== 'none') {
     if (navIdx >= 0) announce(`第 ${navIdx + 1} / ${navList.length} 张：${c.rarity} ${c.name_cn}`);
@@ -396,15 +405,21 @@ export function openCard(id, opts = {}) {
   const cardEl = $('dialogBody')?.querySelector?.('.card');
   if (cardEl) cleanupTilt = bindCardTilt(cardEl);
 
+  const backBtn = $('cardBack');
+  if (backBtn) {
+    backBtn.onclick = () => { if (dlg && dlg.open) dlg.close(); };
+  }
+
   const prevBtn = $('cardPrev');
   const nextBtn = $('cardNext');
+  const stepHist = hasDialogReturn() ? 'none' : 'replace';
   if (prevBtn) {
     prevBtn.disabled = !canPrev;
-    if (canPrev) prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: 'replace', inPlace: true, list: navList });
+    if (canPrev) prevBtn.onclick = () => openCard(navList[navIdx - 1], { history: stepHist, inPlace: true, list: navList });
   }
   if (nextBtn) {
     nextBtn.disabled = !canNext;
-    if (canNext) nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: 'replace', inPlace: true, list: navList });
+    if (canNext) nextBtn.onclick = () => openCard(navList[navIdx + 1], { history: stepHist, inPlace: true, list: navList });
   }
 
   const tbuy = $('targetBuy');
@@ -413,6 +428,7 @@ export function openCard(id, opts = {}) {
   const astroBtn = $('cardAstro');
   if (astroBtn) {
     astroBtn.onclick = () => {
+      clearDialogReturnStack();
       if (dlg && dlg.open) dlg.close();
       if (typeof ctx.openAstrolabeCard === 'function') ctx.openAstrolabeCard(c.id);
     };
@@ -459,7 +475,7 @@ export function openCard(id, opts = {}) {
   }
 
   document.querySelectorAll('#dialogBody [data-rel]').forEach(b => {
-    b.onclick = () => openCard(b.dataset.rel);
+    b.onclick = () => openCard(b.dataset.rel, hasDialogReturn() ? { history: 'none', inPlace: true } : {});
   });
 
   const hadLore = isLoreLoaded();

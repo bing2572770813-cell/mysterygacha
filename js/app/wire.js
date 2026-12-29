@@ -1,12 +1,12 @@
 /* 接线：一次性把 DOM 事件、粒子背景、自检钩子挂上。 */
 import { ctx, STORE } from './ctx.js';
-import { $ } from './dom.js';
+import { $, clearDialogReturnStack } from './dom.js';
 import { sfx } from './sfx.js';
 import { isTypingTarget, resolveShortcut } from './shortcuts.js';
 import { persist, collect, questTrack, levelState } from './store.js';
-import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, rng, setBurst, pstate } from './pull.js';
+import { pack3d, applyDraw, drawAndShow, tenPull, showResult, tearAndDraw, stepSpread, returnToTenSpread, cancelTenCeremony, bannerPricing, rng, setBurst, pstate } from './pull.js';
 import { go } from './router.js';
-import { renderHome } from './views/home.js';
+import { renderHome, setHomeBanner, stepHomeBanner } from './views/home.js';
 import { isSingleKeyShortcutsEnabled } from './prefs.js';
 
 let settingsLoader = null;
@@ -88,7 +88,11 @@ function bindCoreControls() {
   onEl('openHelp', 'onclick', () => loadSettings().then(m => m.openHelp()).catch(() => {}));
   onEl('openShortcuts', 'onclick', () => loadSettings().then(m => m.openShortcuts()).catch(() => {}));
   onEl('openHistory', 'onclick', () => loadHistory().then(m => m.openHistory()).catch(() => {}));
-  onEl('openPoolDetails', 'onclick', () => loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {}));
+  onEl('openPoolDetails', 'onclick', () => loadPackDetails().then(m => m.openPackDetails(ctx.homeBanner || 'base')).catch(() => {}));
+  onEl('bannerPrev', 'onclick', () => stepHomeBanner(-1));
+  onEl('bannerNext', 'onclick', () => stepHomeBanner(1));
+  const bannerSel = $('homeBannerSelect');
+  if (bannerSel) bannerSel.onchange = () => setHomeBanner(bannerSel.value || 'base');
 
   if (pack3d.ok) {
     const stage = document.querySelector('.stage');
@@ -106,20 +110,35 @@ function bindCoreControls() {
     }
   }
 
+  const runHomeTenPull = () => {
+    const bp = bannerPricing(ctx.homeBanner || 'base');
+    if (tenPull(bp.tenCost, bp.kind)) renderAll();
+  };
   onEl('pouch', 'onclick', () => tearAndDraw());
   onEl('drawOne', 'onclick', () => tearAndDraw());
-  onEl('drawTen', 'onclick', () => { if (tenPull(Econ.TEN_PULL_COST)) renderAll(); });
-  onEl('tenClose', 'onclick', () => { $('tenOverlay').hidden = true; renderAll(); });
-  onEl('tenOverlay', 'onclick', e => { if (e.target === $('tenOverlay')) { $('tenOverlay').hidden = true; renderAll(); } });
-  onEl('tenAgain', 'onclick', () => { $('tenOverlay').hidden = true; if (tenPull(Econ.TEN_PULL_COST)) renderAll(); });
+  onEl('drawTen', 'onclick', runHomeTenPull);
+  const closeTen = () => {
+    cancelTenCeremony();
+    $('tenOverlay').hidden = true;
+    renderAll();
+  };
+  onEl('tenClose', 'onclick', closeTen);
+  onEl('tenOverlay', 'onclick', e => { if (e.target === $('tenOverlay')) closeTen(); });
+  onEl('tenAgain', 'onclick', () => {
+    const { kind, cost } = pstate.lastTen || { kind: 'base', cost: Econ.TEN_PULL_COST };
+    cancelTenCeremony();
+    $('tenOverlay').hidden = true;
+    if (tenPull(cost, kind)) renderAll();
+  });
 
-  document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => go(b.dataset.view); });
+  document.querySelectorAll('.dock-btn').forEach(b => { b.onclick = () => { clearDialogReturnStack(); go(b.dataset.view); }; });
   const empty = $('binderEmpty');
   if (empty) empty.hidden = true;
   onEl('skipCeremony', 'onclick', e => { e.stopPropagation(); if (pstate.ceremony) pstate.ceremony.skip(); });
 
   const closeResult = () => {
     if (pstate.revealing && pstate.ceremony) { pstate.ceremony.skip(); return; }
+    if (returnToTenSpread()) return;
     $('resultOverlay').hidden = true;
     renderAll();
   };
@@ -305,7 +324,7 @@ function bindKeyboardShortcuts() {
       view: ctx.view,
       activeModal: activeModalKind,
       shortcutsOpen: Boolean(dlg && dlg.open && dlg.dataset && dlg.dataset.shortcutsDialog === '1'),
-      revealing: Boolean(pstate.revealing && pstate.ceremony),
+      revealing: Boolean(pstate.revealing && pstate.ceremony && activeModalKind !== 'dialog'),
       filterPanelOpen: Boolean(filterPanel && !filterPanel.hidden),
       tooltipOpen: Boolean(astroTooltip && !astroTooltip.hidden),
       interactive,
@@ -326,8 +345,14 @@ function bindKeyboardShortcuts() {
     }
     if (action === 'close-modal') {
       if (dlg && dlg.open) { e.preventDefault(); dlg.close(); return; }
-      if ($('tenOverlay') && !$('tenOverlay').hidden) { e.preventDefault(); $('tenOverlay').hidden = true; renderAll(); return; }
-      if ($('resultOverlay') && !$('resultOverlay').hidden) { e.preventDefault(); $('resultOverlay').hidden = true; renderAll(); return; }
+      if ($('tenOverlay') && !$('tenOverlay').hidden) { e.preventDefault(); cancelTenCeremony(); $('tenOverlay').hidden = true; renderAll(); return; }
+      if ($('resultOverlay') && !$('resultOverlay').hidden) {
+        e.preventDefault();
+        if (returnToTenSpread()) return;
+        $('resultOverlay').hidden = true;
+        renderAll();
+        return;
+      }
       return;
     }
     if (action === 'close-filter') {
@@ -358,7 +383,8 @@ function bindKeyboardShortcuts() {
     }
     if (action === 'draw-ten') {
       e.preventDefault();
-      if (tenPull(Econ.TEN_PULL_COST)) renderAll();
+      const bp = bannerPricing(ctx.homeBanner || 'base');
+      if (tenPull(bp.tenCost, bp.kind)) renderAll();
       return;
     }
     if (action === 'open-history') {
@@ -368,7 +394,7 @@ function bindKeyboardShortcuts() {
     }
     if (action === 'open-details') {
       e.preventDefault();
-      loadPackDetails().then(m => m.openPackDetails('base')).catch(() => {});
+      loadPackDetails().then(m => m.openPackDetails(ctx.homeBanner || 'base')).catch(() => {});
       return;
     }
     if (action === 'modal-prev' || action === 'modal-next') {

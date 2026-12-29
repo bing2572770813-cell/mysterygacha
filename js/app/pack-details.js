@@ -1,6 +1,6 @@
 /* 概率与卡池详情弹窗：三标签（当前概率 / 卡池列表 / 规则与保底），复用共享 #dialog。 */
 import { ctx } from './ctx.js';
-import { $, esc, openDialog } from './dom.js';
+import { $, esc, openDialog, clearDialogReturnStack } from './dom.js';
 import { levelState } from './store.js';
 import { openCard } from './card.js';
 
@@ -185,6 +185,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
 
   const title = `${report.packName} · 概率与卡池`;
   const dlg = $('dialog');
+  if (!opts.restoring) clearDialogReturnStack();
   if (dlg && dlg.dataset) {
     delete dlg.dataset.inspCard;
     delete dlg.dataset.shortcutsDialog;
@@ -198,6 +199,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
   const tabBtns = [...body.querySelectorAll('[role="tab"]')];
   const panels = new Map(TABS.map(t => [t.id, $(`pdPanel-${t.id}`)]));
   const allPackIds = report.tiers.flatMap(t => t.cards.map(c => c.id));
+  let currentTab = initialTab;
   let poolRendered = initialTab === 'pool';
 
   const ensurePoolRendered = () => {
@@ -208,6 +210,7 @@ export function openPackDetails(kind = 'base', opts = {}) {
   };
 
   const activateTab = (tabId, focusTab = false) => {
+    currentTab = tabId;
     if (tabId === 'pool') ensurePoolRendered();
     for (const btn of tabBtns) {
       const on = btn.dataset.pdTab === tabId;
@@ -249,9 +252,29 @@ export function openPackDetails(kind = 'base', opts = {}) {
     poolPanel.addEventListener('click', e => {
       const btn = e.target && e.target.closest ? e.target.closest('[data-pool-card]') : null;
       if (btn && btn.dataset && btn.dataset.poolCard) {
-        openCard(btn.dataset.poolCard, { list: allPackIds });
+        const cardId = btn.dataset.poolCard;
+        const savedTab = currentTab;
+        openCard(cardId, {
+          list: allPackIds,
+          inPlace: true,
+          history: 'none',
+          returnTo: {
+            label: `返回${report.packName}`,
+            restore: () => openPackDetails(kind, { tab: savedTab, focusCard: cardId, restoring: true }),
+          },
+        });
       }
     });
+  }
+
+  if (opts.focusCard && poolPanel && typeof poolPanel.querySelector === 'function') {
+    const escCss = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape
+      : s => String(s).replace(/["\\]/g, '\\$&');
+    const target = poolPanel.querySelector(`[data-pool-card="${escCss(opts.focusCard)}"]`);
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch {}
+    }
   }
 
   return report;
